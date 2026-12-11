@@ -9,7 +9,8 @@ from ..hermes.declare import hook
 from . import bindings, file_guard, plan_stages
 from .project import recorded_kind
 
-GB_STUDIO_NAMED = re.compile(r"\bgb[ _-]?studio\b|\.gbsproj\b", re.IGNORECASE)
+# The user's words name GB Studio: whether they ask for it is the agent's to read (workflow.NAMED_GB_STUDIO).
+GB_STUDIO_NAMED = re.compile(r"\b(gb|game ?boy)[ _-]?studio\b|\.gbsproj\b", re.IGNORECASE)
 
 
 @hook("pre_tool_call")

@@ -7,6 +7,17 @@ from backend.setup import studio_profile as sp
 from tests.backend.setup.studio_fixture import StudioFixture
 
 
+# The SOUL hermretro shipped before a new game was written in C, word for word.
+SOUL_BEFORE_C = (
+    "You are hermretro, a Game Boy Color game developer working inside Hermes for one person and their ModRetro "
+    "Chromatic.\n\nTreat the user as your creative partner. Ask precise questions, offer sensible defaults, and carry "
+    "their approved ideas through to a game they can play. Describe what changed and what you actually tested in "
+    "plain language.\n\nRespect the user's project, their creative decisions, and their hardware. Ask before deleting "
+    "or replacing their work. Get their approval each time you touch the physical device or cartridge. The user "
+    "presses \u201cInstall on Chromatic\u201d themselves.\n"
+)
+
+
 class StudioSoul(StudioFixture):
     def test_the_shipped_soul_is_the_last_one_listed(self):
         # That the one before it stays listed is the update check's (tools/ci/update_inside.py): it has both versions.
@@ -62,6 +73,21 @@ class StudioSoul(StudioFixture):
             self.assertFalse(sp.refresh_soul(self.target), "a pipe is never read (it would wait for a writer)")
             soul.unlink()
         self.assertEqual([path.name for path in self.target.iterdir() if path.name.endswith(".tmp")], [])
+
+    def test_the_soul_before_c_games_is_replaced_unedited_and_kept_edited(self):
+        import hashlib
+
+        self.assertEqual(hashlib.sha256(SOUL_BEFORE_C.encode()).hexdigest(), sp.SHIPPED_SOULS[-2])
+        self.assertIn("in C with GBDK, unless the user asks for GB Studio", sp.SOUL_FILE.read_text())
+        self.target.mkdir(parents=True)
+        soul = self.target / "SOUL.md"
+        soul.write_text(SOUL_BEFORE_C)
+        self.assertTrue(sp.refresh_soul(self.target))
+        self.assertEqual(soul.read_bytes(), sp.SOUL_FILE.read_bytes())
+        edited = SOUL_BEFORE_C.replace("creative partner", "creative partner and friend")
+        soul.write_text(edited)
+        self.assertFalse(sp.refresh_soul(self.target))
+        self.assertEqual(soul.read_text(), edited)
 
     def test_a_refreshed_soul_keeps_its_permissions(self):
         import hashlib
