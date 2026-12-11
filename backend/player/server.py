@@ -383,7 +383,7 @@ class _Handler(GuestRoutes):
         return bytes(body)
 
     def _keep_save(self, identifier: str, length: int):
-        asked = pauses()
+        asked = library.save_epoch()
         revision = parse_qs(urlsplit(self.path).query).get("revision", [""])[0]
         body = self._body(length)
         if not body:

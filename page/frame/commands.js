@@ -1,7 +1,6 @@
 import { CMD, FROM_FRAME, TO_FRAME } from '#shared/player/protocol.js'
 import { frameImage } from './crop.js'
 import { chooseFinish, gameCanvas, press } from './engine.js'
-import { installPlaybackHold } from './playback.js'
 import { post } from './post.js'
 import { setView } from './view.js'
 
@@ -17,16 +16,17 @@ const setTheme = css => {
   style.textContent = typeof css === 'string' ? css : ''
 }
 
-export function listenForCommands(annotate, saves) {
-  const holdGame = installPlaybackHold()
+const PAGE = 'page'
+
+export function listenForCommands(annotate, saves, hold) {
   const handlers = {
     // Dispatched on the body: the player's handlers call target.closest and ignore keys aimed at its
     // own buttons, and the event still bubbles up to window where the game reads it.
     [CMD.KEY]: ({ key, code, down }) =>
       (document.body || document.documentElement).dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { key, code, bubbles: true, cancelable: true })),
     [CMD.SNAP]: ({ id }) => post({ cs: FROM_FRAME.SNAP, id, url: frameImage(gameCanvas()) }),
-    [CMD.HOLD]: () => holdGame(true),
-    [CMD.RELEASE]: () => holdGame(false),
+    [CMD.HOLD]: () => hold(PAGE, true),
+    [CMD.RELEASE]: () => hold(PAGE, false),
     [CMD.THEME]: ({ css }) => setTheme(css),
     [CMD.VIEW]: ({ view }) => setView(view),
     [CMD.PRESS]: ({ action }) => press(action),
@@ -36,7 +36,8 @@ export function listenForCommands(annotate, saves) {
     [CMD.MARK_COLOR]: ({ id, index, value }) => annotate?.setColor(id, index, value),
     [CMD.MARK_REMOVE]: ({ id }) => annotate?.removeMark(id),
     [CMD.MARKS_TAKE]: ({ id }) => annotate?.takeMarks(id),
-    [CMD.FLUSH]: ({ id }) => void saves?.flush().then(() => post({ cs: FROM_FRAME.FLUSHED, id }))
+    [CMD.FLUSH]: ({ id }) => void saves?.flush().then(kept => post({ cs: FROM_FRAME.FLUSHED, id, kept })),
+    [CMD.RESUME]: () => saves?.resume()
   }
 
   addEventListener('message', event => {

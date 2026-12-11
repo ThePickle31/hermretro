@@ -14,8 +14,7 @@ import stat
 from contextlib import contextmanager
 from pathlib import Path
 
-from ..system import capture_staging as staging
-from ..system.capture_lock import capture_changes
+from ..system import capture_lock, capture_staging as staging
 from .project import valid_id
 
 # The most cartridge RAM a header names: 16 banks of 8 KiB.
@@ -100,12 +99,17 @@ def battery_save(registry, identifier: str) -> tuple[bytes, str] | None:
     return None if owner is None else (data, _revision(owner, data))
 
 
+def save_epoch() -> bytes:
+    """The Games reset's epoch, taken before an upload is read."""
+    return capture_lock.epoch(capture_lock.SAVES)
+
+
 def keep_battery_save(registry, identifier: str, data: bytes, revision: str, epoch: bytes) -> str:
-    """Keep ``data`` in place of the save at ``revision`` and answer its new revision. ``epoch``: the captures' reset
-    epoch taken before the upload was read. Raises ``SaveChanged`` when the game, its save or the library changed."""
+    """Keep ``data`` in place of the save at ``revision`` and answer its new revision. ``epoch``: ``save_epoch()`` taken
+    before the upload was read. Raises ``SaveChanged`` when the game, its save or the library changed."""
     if not valid_id(identifier) or not 0 < len(data) <= MAX_SAVE_BYTES:
         raise ValueError("Not a battery save.")
-    with capture_changes() as current, registry._locked():
+    with capture_lock.capture_changes(part=capture_lock.SAVES) as current, registry._locked():
         owner = _owner(registry, identifier) if current == epoch else None
         held = _held(registry.directory, identifier) if owner else b""
         if owner is None or _revision(owner, held) != revision:

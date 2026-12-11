@@ -26,7 +26,7 @@ from .games import (
     web_dir,
 )
 from .freshness import plays_game_rom, source_digest
-from .saves import MAX_SAVE_BYTES, SaveChanged, battery_save, keep_battery_save
+from .saves import MAX_SAVE_BYTES, SaveChanged, battery_save, keep_battery_save, save_epoch
 from .ownership import chat_allowed, engine_path
 from .layout import GAME_ROMS, game_identity, game_version
 from .direct_play import RECEIPT as DIRECT_PLAYER_RECEIPT
@@ -97,6 +97,7 @@ __all__ = [
     "has_web_export",
     "install_record",
     "keep_battery_save",
+    "save_epoch",
     "keep_project",
     "kept_from",
     "new_game_kind",

@@ -346,7 +346,7 @@ def clear(part: str, data: Path, homes: list[Path]) -> dict:
         # No install, update, go back, publish or update check runs while the games go, and none starts.
         try:
             with changes_paused():
-                with captures_paused():
+                with captures_paused(saves=True):
                     result = _clear_stages(part, data)
                 if not result["ok"]:
                     return result

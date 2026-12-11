@@ -1,4 +1,5 @@
 import { Button, Codicon, host, jsx, jsxs } from '#sdk'
+import { leaveLive } from '#shared/player/live.js'
 import { openSideEmulator } from './tab.js'
 
 export function SideEmulatorRow({ ctx, game, canMovePlayer }) {
@@ -12,9 +13,9 @@ export function SideEmulatorRow({ ctx, game, canMovePlayer }) {
       canOpen && game
         ? jsxs(Button, {
             onClick: () => {
-              // Hermes's new layout shows the tab only beside a chat.
+              // Hermes's new layout shows the tab only beside a chat; leaving the page takes its player away.
               if (canMovePlayer() && openSideEmulator(ctx, game) && document.documentElement.dataset.shell === 'portal') {
-                host.navigate('/')
+                leaveLive('page', () => host.navigate('/'))
               }
             },
             size: 'sm',

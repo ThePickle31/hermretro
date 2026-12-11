@@ -6,7 +6,6 @@ import { DEMO_ID } from '#app/ids.js'
 import { AsyncButton } from '#shared/ui/page.js'
 import { Lede } from '#shared/ui/text.js'
 import { Working } from '#shared/ui/working.js'
-import { afterSaves } from '#shared/player/bridge.js'
 
 /** The last build's ROM for a backend that predates `web`. */
 export function playableSha(game) {
@@ -51,7 +50,7 @@ export function PlayerNotice({ game, gameError, player, onRefresh, refreshing })
     role: 'alert',
     children: [
       jsxs('div', { children: [jsx('b', { children: 'The player could not start' }), jsx('span', { children: reason })] }),
-      jsxs(Button, { disabled: refreshing, onClick: () => afterSaves(onRefresh), size: 'sm', variant: 'outline', children: [jsx(Codicon, { name: 'refresh', size: 14 }), 'Refresh'] })
+      jsxs(Button, { disabled: refreshing, onClick: onRefresh, size: 'sm', variant: 'outline', children: [jsx(Codicon, { name: 'refresh', size: 14 }), 'Refresh'] })
     ]
   })
 }
@@ -125,7 +124,7 @@ export function PlayerAway({ where, onBring }) {
       children: [
         jsx('p', { className: 'cs-eyebrow', children: where }),
         jsx(Lede, { children: 'The game runs in one place at a time. Bringing it here starts it again from the title screen.' }),
-        jsxs(Button, { onClick: () => afterSaves(onBring), size: 'sm', variant: 'default', children: [jsx(Codicon, { name: 'arrow-swap', size: 14 }), 'Bring it here'] })
+        jsxs(Button, { onClick: onBring, size: 'sm', variant: 'default', children: [jsx(Codicon, { name: 'arrow-swap', size: 14 }), 'Bring it here'] })
       ]
     })
   })

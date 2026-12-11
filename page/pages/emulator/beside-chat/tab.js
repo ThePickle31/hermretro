@@ -7,7 +7,7 @@ import { readGameBuildStatus } from '#app/player/build-status.js'
 import { usePlayerQuery } from '#app/player/query.js'
 import { EmulatorBar } from '#pages/emulator/emulator-bar.js'
 import { OverPlayer } from '#pages/emulator/over-player.js'
-import { afterSaves, usePlayerBridge } from '#shared/player/bridge.js'
+import { usePlayerBridge } from '#shared/player/bridge.js'
 import { annotateGame, askAboutGame } from '#app/player/capture.js'
 import { claimLive, LIVE_PLAYER, releaseLive } from '#shared/player/live.js'
 import { playableUpdate, PlayerAway, PlayerNotice, PlayerStage } from '#app/player/stage.js'
@@ -154,12 +154,12 @@ function SideEmulator({ ctx, initialGame, paneId }) {
     if (seq !== seenSeq.current) {
       seenSeq.current = seq
       setDismissed(null)
-      afterSaves(() => setReload(value => value + 1))
+      setReload(value => value + 1)
     }
   }, [presentation?.seq])
 
   const note = presentation?.note && noteHidden !== presentation.seq ? presentation.note : null
-  const player = usePlayerQuery({
+  const { player, opened } = usePlayerQuery({
     scope: 'side',
     id: gameId,
     reload,
@@ -171,7 +171,7 @@ function SideEmulator({ ctx, initialGame, paneId }) {
   const stageRef = useRef(null)
   const currentBuild = buildStatus.isError ? null : playableUpdate(buildStatus.data?.game, player.data)
   const rebuilt = Boolean(live && currentBuild && dismissed !== currentBuild)
-  const frameKey = live && player.data?.url ? `${gameId}:${reload}:${player.data.url}` : null
+  const frameKey = live && player.data?.url ? `${opened}:${player.data.url}` : null
   const bridge = usePlayerBridge({ ctx, frameKey, frameRef, onAnnotate: data => annotateGame(ctx, game, data), scopeRef, visible: live && shown })
   const hardwareOn = Boolean(buildStatus.data?.device?.hardwareEnabled)
 

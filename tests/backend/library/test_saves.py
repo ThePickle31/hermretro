@@ -7,7 +7,7 @@ from unittest import mock
 from backend import library
 from backend.library import games
 from backend.player import captures_paused
-from backend.system import capture_lock, paths
+from backend.system import paths
 from tests.support import isolated_home
 
 SAVE = b"\7" * 8192
@@ -30,7 +30,7 @@ class Saves(unittest.TestCase):
     def keep(self, data=SAVE, identifier=None):
         identifier = identifier or self.gid
         revision = library.battery_save(self.registry, identifier)[1]
-        return library.keep_battery_save(self.registry, identifier, data, revision, capture_lock.epoch())
+        return library.keep_battery_save(self.registry, identifier, data, revision, library.save_epoch())
 
     def test_the_save_moves_with_its_game_and_back(self):
         self.keep()
@@ -51,18 +51,25 @@ class Saves(unittest.TestCase):
                 self.registry.move(str(self.root), str(moved))
         self.assertEqual((self.saves / f"{self.gid}.sav").read_bytes(), SAVE)
 
-    def test_an_upload_read_before_a_delete_or_a_reset_publishes_nothing_after_it(self):
-        revision, epoch = library.battery_save(self.registry, self.gid)[1], capture_lock.epoch()
+    def test_an_upload_read_before_a_delete_or_the_games_reset_publishes_nothing_after_it(self):
+        revision, epoch = library.battery_save(self.registry, self.gid)[1], library.save_epoch()
         self.registry.remove(self.gid)
         with self.assertRaises(library.SaveChanged):
             library.keep_battery_save(self.registry, self.gid, SAVE, revision, epoch)
         self.registry.upsert(str(self.root))
-        revision, epoch = library.battery_save(self.registry, self.gid)[1], capture_lock.epoch()
-        with captures_paused():
+        revision, epoch = library.battery_save(self.registry, self.gid)[1], library.save_epoch()
+        with captures_paused(saves=True):
             pass
         with self.assertRaises(library.SaveChanged):
             library.keep_battery_save(self.registry, self.gid, SAVE, revision, epoch)
         self.assertFalse(self.saves.exists())
+
+    def test_clearing_logs_and_captures_leaves_an_open_players_save_alone(self):
+        revision, epoch = library.battery_save(self.registry, self.gid)[1], library.save_epoch()
+        with captures_paused():
+            pass
+        library.keep_battery_save(self.registry, self.gid, SAVE, revision, epoch)
+        self.assertEqual(library.battery_save(self.registry, self.gid)[0], SAVE)
 
     def test_no_save_is_read_written_or_removed_through_a_link(self):
         outside = self.base / "outside"
@@ -71,7 +78,7 @@ class Saves(unittest.TestCase):
         self.saves.symlink_to(outside)
         self.assertIsNone(library.battery_save(self.registry, self.gid))
         with self.assertRaises(OSError):
-            library.keep_battery_save(self.registry, self.gid, SAVE, "0" * 64, capture_lock.epoch())
+            library.keep_battery_save(self.registry, self.gid, SAVE, "0" * 64, library.save_epoch())
         with self.assertRaises(OSError):
             self.registry.remove(self.gid)
         self.assertEqual((outside / f"{self.gid}.sav").read_bytes(), b"secret")

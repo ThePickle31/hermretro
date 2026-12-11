@@ -33,7 +33,7 @@ import {
   useSetupMemory
 } from './setup/index.js'
 import { createBuildPlayerVisit } from '#pages/index.js'
-import { afterSaves, usePlayerBridge } from '#shared/player/bridge.js'
+import { usePlayerBridge } from '#shared/player/bridge.js'
 import { annotateGame, askAboutGame } from './player/capture.js'
 import { readGameBuildStatus } from './player/build-status.js'
 import { useTitleScreen } from './player/title-screen.js'
@@ -298,7 +298,7 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
 
   useEffect(() => () => releaseLive('page'), [])
 
-  const player = usePlayerQuery({
+  const { player, opened } = usePlayerQuery({
     id: game?.id ?? null,
     reload: emu.reload,
     game: current,
@@ -313,7 +313,7 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
 
   const showPlayerStage = running && !gated && (emuOpened || onEmulator)
   const frameKey = (showPlayerStage || retainingEmulator) && pageLive && game && player.data?.url && !player.isError && !player.data.error
-    ? `${playerTarget}:${game.id}:${emu.reload}:${player.data.url}`
+    ? `${opened}:${player.data.url}`
     : null
   const playerVisible = Boolean(showPlayerStage || frameKey) && pageLive && onEmulator
   const retainingPage = retainingBuild || (!running && playerVisible)
@@ -326,12 +326,12 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
   const playing = playerVisible && bridge.frame.ready && !bridge.frame.paused
   const onFrameLoad = useTitleScreen({ ctx, frameKey, frameRef, gameId: thumbnailGame, playing, snap: bridge.snap, canUseBackend })
 
-  const play = id => afterSaves(() => {
+  const play = id => {
     seedPlay(id)
     setEmu(current => ({ id, reload: current.reload + 1 }))
     remember(ctx, EMULATOR_GAME, id)
     go('emulator')
-  })
+  }
 
   const shell = {
     ctx,

@@ -23,27 +23,31 @@ def _lock_file():
         os.close(fd)
 
 
-def epoch() -> bytes:
+# Where each epoch is kept in the lock file, 16 bytes each: the captures', then the battery saves'.
+CAPTURES = 0
+SAVES = 16
+
+
+def epoch(part: int = CAPTURES) -> bytes:
     """Without waiting for a reset in progress."""
     with _lock_file() as fd:
-        return os.pread(fd, 16, 0)
+        return os.pread(fd, 16, part)
 
 
-def _advance(fd: int) -> None:
-    if os.pwrite(fd, secrets.token_bytes(16), 0) != 16:
-        raise OSError("Could not update the capture reset marker.")
+def _advance(fd: int, parts: tuple[int, ...]) -> None:
+    for part in parts:
+        if os.pwrite(fd, secrets.token_bytes(16), part) != 16:
+            raise OSError("Could not update the capture reset marker.")
 
 
 @contextmanager
-def capture_changes(*, reset: bool = False):
-    """A reset changes the epoch on both sides of its work, so an upload that started before or during it, in any
-    gateway process, cannot publish afterwards."""
+def capture_changes(*, reset: tuple[int, ...] = (), part: int = CAPTURES):
+    """A reset changes the epochs of what it removes on both sides of its work, so an upload that started before or
+    during it, in any gateway process, cannot publish afterwards. Yields ``part``'s epoch."""
     with _lock_file() as fd:
         fcntl.flock(fd, fcntl.LOCK_EX)
-        if reset:
-            _advance(fd)
+        _advance(fd, reset)
         try:
-            yield os.pread(fd, 16, 0)
+            yield os.pread(fd, 16, part)
         finally:
-            if reset:
-                _advance(fd)
+            _advance(fd, reset)

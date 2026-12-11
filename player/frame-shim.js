@@ -3,8 +3,8 @@
  * Source: page/frame/. Rebuild: node tools/bundle/bundle.mjs
  * Inlined first in the player frame page by the player backend (backend/player/); imports nothing.
  * build: esbuild 0.28.2
- * sources: sha256 1f922f1148955b57d02f982ceb48be1eba6e924fe4783696636dc165eff169a8
- * body: sha256 d6fcae76c8dfb905a5df4455b4baf97b9262e863f48ffc4def45c2113185dc42
+ * sources: sha256 af9bad2c97621f75b5eb6e27fd85de14915ada76caf9cecceefd204e8dcf4df4
+ * body: sha256 2b15c9013633d7ac1109b8828c23b2498a05c274faea85e9a3a830bdef010a2a
  */
 (() => {
   // page/shared/player/protocol.js
@@ -22,7 +22,8 @@
     MARK_COLOR: "mark-color",
     MARK_REMOVE: "mark-remove",
     MARKS_TAKE: "marks-take",
-    FLUSH: "flush"
+    FLUSH: "flush",
+    RESUME: "resume"
   });
   var FROM_FRAME = Object.freeze({
     LISTENING: "listening",
@@ -522,6 +523,48 @@ html[data-hr-ui=inline] .codex-game-view[data-annotating=true] .cgv-status{displ
     waiting.observe(document.documentElement, { childList: true, subtree: true });
   }
 
+  // page/frame/commands.js
+  var setTheme = (css) => {
+    let style = document.getElementById("hermes-theme");
+    if (!style) {
+      style = document.createElement("style");
+      style.id = "hermes-theme";
+      document.head.append(style);
+    }
+    style.textContent = typeof css === "string" ? css : "";
+  };
+  var PAGE = "page";
+  function listenForCommands(annotate, saves2, hold3) {
+    const handlers = {
+      // Dispatched on the body: the player's handlers call target.closest and ignore keys aimed at its
+      // own buttons, and the event still bubbles up to window where the game reads it.
+      [CMD.KEY]: ({ key, code, down }) => (document.body || document.documentElement).dispatchEvent(new KeyboardEvent(down ? "keydown" : "keyup", { key, code, bubbles: true, cancelable: true })),
+      [CMD.SNAP]: ({ id }) => post({ cs: FROM_FRAME.SNAP, id, url: frameImage(gameCanvas()) }),
+      [CMD.HOLD]: () => hold3(PAGE, true),
+      [CMD.RELEASE]: () => hold3(PAGE, false),
+      [CMD.THEME]: ({ css }) => setTheme(css),
+      [CMD.VIEW]: ({ view }) => setView(view),
+      [CMD.PRESS]: ({ action }) => press(action),
+      [CMD.FINISH]: ({ id }) => chooseFinish(id),
+      // Entering goes through the player's own button, so the engine freezes the frame and tracks it.
+      [CMD.ANNOTATE]: ({ on }) => annotate && (on ? !annotate.isActive() && press("annotate") : annotate.setActive(false)),
+      [CMD.MARK_COLOR]: ({ id, index, value }) => annotate?.setColor(id, index, value),
+      [CMD.MARK_REMOVE]: ({ id }) => annotate?.removeMark(id),
+      [CMD.MARKS_TAKE]: ({ id }) => annotate?.takeMarks(id),
+      [CMD.FLUSH]: ({ id }) => void saves2?.flush().then((kept) => post({ cs: FROM_FRAME.FLUSHED, id, kept })),
+      [CMD.RESUME]: () => saves2?.resume()
+    };
+    addEventListener("message", (event) => {
+      const data2 = event.data;
+      if (event.source === parent && data2 && data2.cs === TO_FRAME) {
+        handlers[data2.type]?.(data2);
+      }
+    });
+    addEventListener("focus", () => post({ cs: FROM_FRAME.FOCUS, value: true }));
+    addEventListener("blur", () => post({ cs: FROM_FRAME.FOCUS, value: false }));
+    post({ cs: FROM_FRAME.LISTENING, saves: Boolean(saves2) });
+  }
+
   // page/frame/playback.js
   var RUNTIME_READY = "hermretro-player-runtime";
   function hold(player) {
@@ -546,13 +589,13 @@ html[data-hr-ui=inline] .codex-game-view[data-annotating=true] .cgv-status{displ
     };
   }
   function installPlaybackHold() {
-    let hostHeld = false;
+    const reasons = /* @__PURE__ */ new Set();
     let player = null;
     let audioContext = null;
     let release = null;
     let suspendedBeforeInput = false;
     const sync = () => {
-      if (!hostHeld && !document.hidden) {
+      if (!reasons.size && !document.hidden) {
         const resumed = release?.();
         release = null;
         if (resumed && suspendedBeforeInput && !player.audio.started) {
@@ -582,51 +625,14 @@ html[data-hr-ui=inline] .codex-game-view[data-annotating=true] .cgv-status{displ
       };
     }, { once: true });
     document.addEventListener("visibilitychange", sync);
-    return (held) => {
-      hostHeld = held;
+    return (reason, held) => {
+      if (held) {
+        reasons.add(reason);
+      } else {
+        reasons.delete(reason);
+      }
       sync();
     };
-  }
-
-  // page/frame/commands.js
-  var setTheme = (css) => {
-    let style = document.getElementById("hermes-theme");
-    if (!style) {
-      style = document.createElement("style");
-      style.id = "hermes-theme";
-      document.head.append(style);
-    }
-    style.textContent = typeof css === "string" ? css : "";
-  };
-  function listenForCommands(annotate, saves2) {
-    const holdGame = installPlaybackHold();
-    const handlers = {
-      // Dispatched on the body: the player's handlers call target.closest and ignore keys aimed at its
-      // own buttons, and the event still bubbles up to window where the game reads it.
-      [CMD.KEY]: ({ key, code, down }) => (document.body || document.documentElement).dispatchEvent(new KeyboardEvent(down ? "keydown" : "keyup", { key, code, bubbles: true, cancelable: true })),
-      [CMD.SNAP]: ({ id }) => post({ cs: FROM_FRAME.SNAP, id, url: frameImage(gameCanvas()) }),
-      [CMD.HOLD]: () => holdGame(true),
-      [CMD.RELEASE]: () => holdGame(false),
-      [CMD.THEME]: ({ css }) => setTheme(css),
-      [CMD.VIEW]: ({ view }) => setView(view),
-      [CMD.PRESS]: ({ action }) => press(action),
-      [CMD.FINISH]: ({ id }) => chooseFinish(id),
-      // Entering goes through the player's own button, so the engine freezes the frame and tracks it.
-      [CMD.ANNOTATE]: ({ on }) => annotate && (on ? !annotate.isActive() && press("annotate") : annotate.setActive(false)),
-      [CMD.MARK_COLOR]: ({ id, index, value }) => annotate?.setColor(id, index, value),
-      [CMD.MARK_REMOVE]: ({ id }) => annotate?.removeMark(id),
-      [CMD.MARKS_TAKE]: ({ id }) => annotate?.takeMarks(id),
-      [CMD.FLUSH]: ({ id }) => void saves2?.flush().then(() => post({ cs: FROM_FRAME.FLUSHED, id }))
-    };
-    addEventListener("message", (event) => {
-      const data2 = event.data;
-      if (event.source === parent && data2 && data2.cs === TO_FRAME) {
-        handlers[data2.type]?.(data2);
-      }
-    });
-    addEventListener("focus", () => post({ cs: FROM_FRAME.FOCUS, value: true }));
-    addEventListener("blur", () => post({ cs: FROM_FRAME.FOCUS, value: false }));
-    post({ cs: FROM_FRAME.LISTENING, saves: Boolean(saves2) });
   }
 
   // page/frame/saves.js
@@ -634,7 +640,8 @@ html[data-hr-ui=inline] .codex-game-view[data-annotating=true] .cgv-status{displ
   var KEEPALIVE_BYTES = 64 * 1024;
   var RUNTIME_READY2 = "hermretro-player-runtime";
   var RESTART = '.codex-game-view [data-action="restart"]';
-  function batterySave({ save, saveRevision }) {
+  var SAVING = "battery-save";
+  function batterySave({ save, saveRevision }, hold3) {
     if (save === void 0) {
       return null;
     }
@@ -663,9 +670,10 @@ html[data-hr-ui=inline] .codex-game-view[data-annotating=true] .cgv-status{displ
     const run = async () => {
       while (!refused && wanted !== held) {
         if (!await send(wanted)) {
-          return;
+          break;
         }
       }
+      return refused || wanted === held;
     };
     const drain = () => {
       running ??= run().finally(() => {
@@ -674,12 +682,14 @@ html[data-hr-ui=inline] .codex-game-view[data-annotating=true] .cgv-status{displ
       return running;
     };
     const flush = () => {
+      hold3(SAVING, true);
       if (vm?.extRamUpdated) {
         vm.extRamUpdated = false;
         vm.updateExtRam();
       }
       return drain();
     };
+    const resume = () => hold3(SAVING, false);
     addEventListener(RUNTIME_READY2, ({ detail }) => {
       vm = detail.vm;
     }, { once: true });
@@ -690,10 +700,13 @@ html[data-hr-ui=inline] .codex-game-view[data-annotating=true] .cgv-status{displ
       if (restart && !restarting) {
         event.stopImmediatePropagation();
         event.preventDefault();
-        void flush().then(() => {
-          restarting = true;
-          restart.click();
-          restarting = false;
+        void flush().then((kept) => {
+          if (kept) {
+            restarting = true;
+            restart.click();
+            restarting = false;
+          }
+          setTimeout(resume);
         });
       }
     }, true);
@@ -705,7 +718,8 @@ html[data-hr-ui=inline] .codex-game-view[data-annotating=true] .cgv-status{displ
           void drain();
         }
       },
-      flush
+      flush,
+      resume
     };
   }
 
@@ -781,12 +795,13 @@ html[data-hr-ui=inline] .codex-game-view[data-annotating=true] .cgv-status{displ
   // page/frame/index.js
   var params = new URLSearchParams(location.search);
   var data = document.currentScript.dataset;
-  var saves = batterySave(data);
+  var hold2 = installPlaybackHold();
+  var saves = batterySave(data, hold2);
   forwardLogs();
   installStorage(params, "__DEFAULT_COLOR__", "__COLOR_KEY__", saves);
   installFetch();
   setView(params.get("view") || "full");
   installStyles();
-  listenForCommands("guest" in data ? null : installAnnotateHost(), saves);
+  listenForCommands("guest" in data ? null : installAnnotateHost(), saves, hold2);
   watchState();
 })();

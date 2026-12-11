@@ -201,8 +201,7 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
       const created = { storedId: id, name: name.trim() || null, createdAt: Date.now() / 1000 }
 
       changePending(current => [...current, created])
-      playerVisit.accept(firstTurn)
-      onSelect(`pending:${id}`)
+      playerVisit.accept(firstTurn, () => onSelect(`pending:${id}`))
       onLibraryChanged()
 
       return true

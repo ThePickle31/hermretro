@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from backend import benchmark
+from backend import benchmark, library
 from backend.benchmark import batches as benchmark_batches
 from backend.benchmark import reset as benchmark_reset
 from backend.benchmark import store as benchmark_store
@@ -215,6 +215,13 @@ class Reset(unittest.TestCase):
         write(library / "saves" / "aaaaaaaaaaaa.sav", 8)
         self.assertTrue(reset.clear("games", self.data, [])["ok"])
         self.assertEqual(list(library.iterdir()), [])
+
+    def test_only_the_games_part_refuses_a_save_its_player_read_before(self):
+        read = library.save_epoch()
+        reset.clear("logs", self.data, [])
+        self.assertEqual(library.save_epoch(), read)
+        self.assertTrue(reset.clear("games", self.data, [])["ok"])
+        self.assertNotEqual(library.save_epoch(), read)
 
     def test_games_also_drop_the_update_cache(self):
         library = self.places.home / "library"

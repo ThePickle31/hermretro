@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from '#sdk'
 import { backgroundOf } from '#shared/ui/background.js'
 import { cleanImage, cleanMarks, cleanNote } from './frame-values.js'
+import { savers } from './live.js'
 import { CMD, FROM_FRAME, TO_FRAME } from './protocol.js'
 
 // Keys typed on the page (not inside the frame) still reach the game.
@@ -13,19 +14,6 @@ const ARROW_GROUP = '[role=tab], [role=radio], [role=menuitem], [role=menuitemra
 
 const IDLE = Object.freeze({ ready: false, paused: false, muted: false, annotating: false, recording: false })
 const REPLY_MS = 2500
-// Each open player whose frame keeps a battery save: its flush, null while it keeps none.
-const keepers = new Set()
-
-/** Close, replace or reload a player with `action` once every open player's battery save has its answer. */
-export function afterSaves(action) {
-  const flushing = [...keepers].map(flush => flush()).filter(Boolean)
-
-  if (flushing.length) {
-    void Promise.all(flushing).then(() => action())
-  } else {
-    action()
-  }
-}
 
 /** The app's colours where the frame sits: the background behind it (so the player's page looks part of the
  *  app, whatever finish the handheld is in), the text colour and the accent. */
@@ -182,7 +170,7 @@ export function usePlayerBridge({ ctx, frameRef, visible, onAnnotate = null, sco
       },
       [FROM_FRAME.MARKS]: data => setMarks(cleanMarks(data.marks)),
       [FROM_FRAME.TAKEN]: data => answer(data.id, { image: cleanImage(data.image), marks: cleanMarks(data.marks) }),
-      [FROM_FRAME.FLUSHED]: data => answer(data.id, true),
+      [FROM_FRAME.FLUSHED]: data => answer(data.id, data.kept === true),
       [FROM_FRAME.NOTE]: data => void latest.current.onAnnotate?.(cleanNote(data)),
       [FROM_FRAME.LOG]: data => data.level === 'error' && console.warn('[Chromatic player]', String(data.text ?? '').slice(0, 500))
     }
@@ -261,11 +249,11 @@ export function usePlayerBridge({ ctx, frameRef, visible, onAnnotate = null, sco
   useEffect(syncVisibility, [visible, frameKey])
 
   useEffect(() => {
-    const flush = () => (keeps.current ? ask(CMD.FLUSH, false) : null)
+    const save = () => (keeps.current ? { kept: ask(CMD.FLUSH, false), resume: () => send(CMD.RESUME) } : null)
 
-    keepers.add(flush)
+    savers.add(save)
 
-    return () => keepers.delete(flush)
+    return () => savers.delete(save)
   }, [])
 
   const press = useCallback(action => send(CMD.PRESS, { action }), [])

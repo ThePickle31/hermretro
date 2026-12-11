@@ -29,9 +29,14 @@ export function PlayView({ ctx, target, store, batch, run, back, onBack }) {
 
   useEffect(() => () => releaseLive(SURFACE), [])
 
-  // The game runs in one place at a time: when another surface takes it, this view closes.
+  // The game runs in one place at a time: when another surface takes it, this view closes. It gets it once the player
+  // it takes the game from kept its save.
+  const had = useRef(live)
+
   useEffect(() => {
-    if (!live) {
+    if (live) {
+      had.current = true
+    } else if (had.current) {
       onBack()
     }
   }, [live])

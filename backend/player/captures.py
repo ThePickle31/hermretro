@@ -31,9 +31,11 @@ def pauses() -> bytes:
 
 
 @contextmanager
-def captures_paused():
-    """Hold off publication until the reset ends and invalidate uploads that overlap it."""
-    with capture_lock.capture_changes(reset=True), staging.runtime_directory() as runtime:
+def captures_paused(*, saves: bool = False):
+    """Hold off publication until the reset ends and invalidate uploads that overlap it. ``saves``: the reset removes
+    the battery saves too, so a save read before it is refused."""
+    parts = (capture_lock.CAPTURES, capture_lock.SAVES) if saves else (capture_lock.CAPTURES,)
+    with capture_lock.capture_changes(reset=parts), staging.runtime_directory() as runtime:
         staging.reclaim(runtime, staging.RUNTIME_STAGE_PREFIX)
         yield
 

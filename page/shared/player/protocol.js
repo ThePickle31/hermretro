@@ -13,7 +13,8 @@ export const CMD = Object.freeze({
   MARK_COLOR: 'mark-color',
   MARK_REMOVE: 'mark-remove',
   MARKS_TAKE: 'marks-take',
-  FLUSH: 'flush'
+  FLUSH: 'flush',
+  RESUME: 'resume'
 })
 
 export const FROM_FRAME = Object.freeze({
