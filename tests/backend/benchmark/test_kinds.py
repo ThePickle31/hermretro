@@ -100,6 +100,7 @@ class EitherKind(unittest.TestCase):
 
     def test_compare_and_export_carry_each_runs_kind(self):
         compared = report.compare([self.ids["gbdk"], self.ids["gbstudio"]])["batches"]
+        self.assertEqual([batch["kind"] for batch in compared], ["gbdk", "gbstudio"])
         self.assertEqual(
             [[run["result"]["kind"] for run in batch["runs"]] for batch in compared], [["gbdk"], ["gbstudio"]]
         )
@@ -185,6 +186,7 @@ class OldBatch(unittest.TestCase):
             [self.id, batches.create("b" * 16, {"name": None, "text": "Make a game."}, [OPUS], "high", 300)["id"]]
         )
         self.assertEqual([run["result"]["kind"] for run in compared["batches"][0]["runs"]], ["gbstudio", None])
+        self.assertEqual([batch["kind"] for batch in compared["batches"]], ["gbstudio", "gbstudio"])
         exported = json.loads(Path(report.export(self.id)["path"]).read_text())
         self.assertEqual([run["result"]["kind"] for run in exported["runs"]], ["gbstudio", None])
         self.assertEqual(self.stored(), before)
