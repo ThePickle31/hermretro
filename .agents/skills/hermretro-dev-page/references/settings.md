@@ -38,8 +38,9 @@ items (or the first item's `verb`), and Esc Back always. Running or opening a ro
 cursor on it first. Moving the mouse over a row points the cursor at it; a row the keys scroll under a still mouse is not pointed.
 The cursor is remembered apart from whether it shows: it shows while the mouse is over its row or after a key the menu takes,
 goes the moment the mouse leaves that row, and the menu, a tab clicked and a screen a click opens start with nothing shown. While
-nothing shows, ↑ or ↓ shows the remembered row without moving, ← and → are left alone, and Enter and Space on a row's focused
-button do nothing; a touch leaving a row keeps it. A button the mouse focused gives its focus back to the box when the mouse
+nothing shows, ↑ or ↓ shows the remembered row without moving, and ← and → are left alone. A row's button clicked by a key
+(`detail === 0`: Enter, or Space released) acts only while its own row is highlighted; a mouse click acts and highlights it.
+A touch leaving a row keeps it. A button the mouse focused gives its focus back to the box when the mouse
 leaves its row, whatever key was pressed since; a button the keys focused keeps it.
 A screen opened by a mouse click (`detail > 0`) starts hidden, one opened by a key shown.
 

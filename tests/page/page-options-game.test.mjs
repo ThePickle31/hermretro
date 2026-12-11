@@ -61,7 +61,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
     assert.equal(current(), 'Model')
   })
   await press('ArrowUp')
-  await act(async () => { [...doc.querySelectorAll('.cs-opt-row')].find(row => row.querySelector('b').textContent === 'Model').querySelector('button').click() })
+  await act(async () => { [...doc.querySelectorAll('.cs-opt-row')].find(row => row.querySelector('b').textContent === 'Model').querySelector('button').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, detail: 1 })) })
   await settle()
   await press('Escape')
   check('a click on the Model row\'s ▶ also leaves the cursor on Model', () => {

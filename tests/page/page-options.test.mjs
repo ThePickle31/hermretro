@@ -71,7 +71,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
     assert.match(doc.querySelector('.cs-opt-shell').src, /chromatic-hermes-blue\.webp$/)
   })
 
-  await act(async () => { menu().querySelector('[aria-label="Previous Playtest panel"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
+  await act(async () => { menu().querySelector('[aria-label="Previous Playtest panel"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, detail: 1 })) })
   check('a click on an arrow changes its row', () => {
     assert.equal(scenario.storage.inlinePlayer.panel, false)
     assert.ok(rows().includes('Playtest panel: Closed'))

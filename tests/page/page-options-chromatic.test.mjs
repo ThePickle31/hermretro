@@ -67,7 +67,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
   host.composer.insertText = (...args) => new Promise(resolve => held.push(() => resolve(insert(...args))))
   const install = doc.querySelector('[aria-label="Install"]')
   install.focus()
-  await act(async () => { install.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
+  await act(async () => { install.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, detail: 1 })) })
   await settle()
   check('while its prompt is being sent, Device software has no ▶ and the focus is back on Options', () => {
     assert.equal(held.length, 1)

@@ -120,11 +120,6 @@ export function OptionsMenu({ ctx, studio, onClose, tabs = OPTION_TABS }) {
     clicked.current = false
     pointing.current = false
 
-    if (!lit && (event.key === 'Enter' || event.key === ' ') && event.target.closest('.cs-opt-row')) {
-      event.preventDefault()
-      return
-    }
-
     if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) {
       return
     }

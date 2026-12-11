@@ -75,7 +75,7 @@ test('Enter after a click on a row\'s arrow and a move of the mouse runs the hov
   const arrow = node.querySelector('button[aria-label="Next Size"]')
 
   arrow.focus()
-  await act(async () => arrow.click())
+  await act(async () => arrow.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, detail: 1 })))
   await hover(node.querySelectorAll('.cs-opt-row')[1])
   await act(async () => { document.activeElement.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })) })
 
@@ -283,11 +283,46 @@ test('Enter and Space on a button the keys focused do nothing while its row is h
 
   await key(node, 'Tab')
   button.focus()
-  assert.deepEqual([await activate(button, 'Enter'), await activate(button, ' ')], [true, true])
+  await activate(button, 'Enter')
+  await activate(button, ' ')
   assert.deepEqual([ran, document.activeElement === button], [[], true])
   await activate(button, 'ArrowDown')
-  await activate(document.activeElement, 'Enter')
-  assert.deepEqual(ran, ['go'])
+  button.focus()
+  await activate(button, 'Enter')
+  button.focus()
+  await activate(button, ' ')
+  assert.deepEqual(ran, ['go', 'go'])
+  await unmount()
+})
+
+const startRows = chosen => ({ id: 'form', label: 'Form', useRows: () => ({ rows: [choiceRow({ id: 'start', label: 'Start with', choices: SIZES, current: 1, choose: id => chosen.push(id) }), actionRow({ id: 'model', label: 'Model', value: 'Model', run: () => {} })] }) })
+
+test('Space released after the mouse took the highlight off its row changes nothing', async () => {
+  const chosen = []
+  const { node, unmount } = await mount(jsx(OptionsMenu, { ctx: {}, studio: {}, onClose: () => {}, tabs: [startRows(chosen)] }))
+  const arrow = node.querySelector('button[aria-label="Next Start with"]')
+  const row = node.querySelectorAll('.cs-opt-row')[0]
+
+  await key(node, 'Tab')
+  arrow.focus()
+  await hover(row)
+  await act(async () => { arrow.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true })) })
+  await leave(row, null)
+  await act(async () => arrow.click())
+  assert.deepEqual(chosen, [])
+  await unmount()
+})
+
+test('Enter on a button the keys focused in a row other than the hovered one changes nothing', async () => {
+  const chosen = []
+  const { node, unmount } = await mount(jsx(OptionsMenu, { ctx: {}, studio: {}, onClose: () => {}, tabs: [startRows(chosen)] }))
+  const arrow = node.querySelector('button[aria-label="Next Start with"]')
+
+  await hover(node.querySelectorAll('.cs-opt-row')[1])
+  await key(node, 'Tab')
+  arrow.focus()
+  await activate(arrow, 'Enter')
+  assert.deepEqual([chosen, lit(node)], [[], ['Model']])
   await unmount()
 })
 
@@ -315,6 +350,7 @@ test('a screen opener\'s ▶ opens its screen highlighted when Enter clicks it, 
     return shown
   }
 
+  await key(node, 'ArrowDown')
   assert.deepEqual([await opened(0), await opened(1)], [['X'], []])
   await unmount()
 })

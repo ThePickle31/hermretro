@@ -169,7 +169,7 @@ test('changing a row with its arrows points the cursor at that row first', async
   }
   const { node, unmount } = await mount(jsx(OptionsMenu, { ctx: {}, studio: {}, onClose: () => {}, tabs: [tab] }))
 
-  await act(async () => node.querySelector('button[aria-label="Next Size"]').click())
+  await act(async () => node.querySelector('button[aria-label="Next Size"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, detail: 1 })))
 
   assert.deepEqual([chosen, node.querySelector('.cs-opt-row.on b').textContent], [[2], 'Size'])
   await unmount()

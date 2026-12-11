@@ -12,20 +12,19 @@ export function footHints(rows, tabs = false, hidden = false) {
   return HINTS.filter(([, , shows]) => shows(rows, tabs, hidden)).map(([key, label]) => [key, typeof label === 'function' ? label(rows) : label])
 }
 
-function Value({ row }) {
+function Value({ row, on }) {
   const tone = row.tone ? `cs-opt-${row.tone}` : undefined
+  const press = run => event => {
+    event.stopPropagation()
+    if (event.detail > 0 || on) run()
+  }
 
   if (row.pick && typeof row.picked === 'boolean') {
     return jsx('span', { className: row.picked ? 'cs-opt-picked' : 'cs-opt-dim', children: row.picked ? `✓ ${row.value}` : row.value })
   }
 
   if (row.open) {
-    const open = event => {
-      event.stopPropagation()
-      row.open()
-    }
-
-    return jsxs('span', { className: tone, children: [row.value, jsx('button', { 'aria-label': row.value || row.label, onClick: open, type: 'button', children: '▶︎' })] })
+    return jsxs('span', { className: tone, children: [row.value, jsx('button', { 'aria-label': row.value || row.label, onClick: press(row.open), type: 'button', children: '▶︎' })] })
   }
 
   if (!row.change) {
@@ -34,10 +33,7 @@ function Value({ row }) {
 
   const step = (dir, mark, label) => jsx('button', {
     'aria-label': `${label} ${row.label}`,
-    onClick: event => {
-      event.stopPropagation()
-      row.change(dir)
-    },
+    onClick: press(() => row.change(dir)),
     type: 'button',
     children: mark
   })
@@ -77,7 +73,7 @@ export function OptionRows({ rows, at, onPoint, onHover, onLeave }) {
         onPointerLeave: event => event.pointerType === 'mouse' && index === at && onLeave(event.currentTarget),
         role: 'listitem',
         title: row.title,
-        children: [jsx('i', { children: '▶︎' }), jsxs('b', { children: [row.label, row.note && jsx('small', { children: row.note })] }), jsx(Value, { row })]
+        children: [jsx('i', { children: '▶︎' }), jsxs('b', { children: [row.label, row.note && jsx('small', { children: row.note })] }), jsx(Value, { on: index === at, row })]
       }, row.id)
     ])
   })
