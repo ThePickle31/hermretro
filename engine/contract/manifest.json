@@ -4,7 +4,7 @@
  "distribution_directory_name": "engine",
  "file_count": 428,
  "symlink_count": 0,
- "total_bytes": 32939825,
+ "total_bytes": 32939742,
  "suffix_counts": {
   ".js": 246,
   ".md": 60,
@@ -24,7 +24,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "3afc22401185f66a49d324dfdad367474aa70c680e1dec5058c24c24800f8e3a",
+ "aggregate_sha256": "e0ea63cd6bbea387eeac596de1554844ea289eb80a3ff9a3a208d997f8e41660",
  "entries": [
   {
    "path": "LICENSE",
@@ -2549,9 +2549,9 @@
   {
    "path": "src/tool-domains/chromatic.js",
    "type": "file",
-   "size": 11514,
+   "size": 11431,
    "mode": "0o644",
-   "sha256": "34511fad788cd13e4f5fb44ab47f47c2d04e72edd78edd6e020b25e275970b63"
+   "sha256": "37f50dce302d4182ce6cbbead911c78920e2bb7929b7929ce7009ce28b71ad33"
   },
   {
    "path": "src/tool-domains/editing.js",
