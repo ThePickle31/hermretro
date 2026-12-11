@@ -96,7 +96,7 @@ The page's copy of these names, `RPC_<NAME>` from `page/app/rpc.js`, is generate
 fails when it is stale); the agent tool names it reacts to are in
 `page/app/tools.js`.
 
-### `first_run` — params `{ action?, snapshot?, session?, operation?, adoptable? }`
+### `first_run` — params `{ action?, snapshot?, session?, operation?, adoptable?, visit? }`
 
 `status` (default) reads local setup evidence and the download manifest. Its result includes
 `state`, `snapshot`, `installation`, `studio_route`, `session`, `operation`, `provider_decision` and `image_decision`.
@@ -104,7 +104,7 @@ The projection also includes `completed`, `admitted`, `profile_state`, `repair_p
 `maintain` accepts the session, snapshot and available revision on the verified studio route. It runs the Hermes unattended updater only when maintenance is enabled and the studio is idle.
 `welcome` requires an explicit `begin` with the displayed snapshot and session. `profile` publishes
 the session's studio. `install` and `retry_install` name both the session and operation. Inspect progress
-and cancel a known run through `install`. `skip_providers` records the decision for the owned studio.
+and cancel a known run through `install`.
 `verify` on the bound studio route probes project build and play before returning `ready`. A completed
 studio on another route reports `connect`. A failed probe persists `repair` across reloads, including
 for an incomplete studio. The caller can run `retry_install` after a finished install fails verification.
@@ -118,8 +118,18 @@ the toolchain throughout the probe. It returns `INSTALL_IN_PROGRESS` if a Deskto
 active, or `VERIFY_UNAVAILABLE` if the broker cannot supply a result. Both preserve the last known health. Replay `profile` for a session whose publication reports `recover`. A stale snapshot
 or operation requires another read.
 
-A completed studio can open provider settings with `manage_providers` on its bound studio route,
-passing its current session and snapshot. This explicitly switches a legacy studio to selective import.
+Every provider picker starts a visit with `manage_providers`, passing the session and snapshot: a first run's own
+pending step from the profile running setup, a completed studio on its bound studio route. It answers the status
+with `visit`, a new token that replaces any earlier one; `discover_providers`, `import_providers`,
+`provider_sign_in` and `skip_providers` take it as `visit` and answer `PROVIDERS_REOPENED` once it is no longer the
+current one, as does a browser sign-in whose visit was replaced or ended while the browser was open. A visit on a
+completed studio remembers the decision it replaced: status keeps reporting that decision, and maintenance and
+`verify` are not held by the visit. `skip_providers` ends the visit and restores that decision (`skipped` when there
+was none, as in a first run); a successful import ends it too. Opening a legacy studio's providers switches it to
+selective import. A completed studio whose step reads `pending` with no visit (one left open by an earlier release)
+reads as `skipped`. After a visit imports, an `import_providers` or `provider_sign_in` sent with that visit's token, the same sorted
+`sources` and the same `default_model` answers the same success, until the next `manage_providers` ends that
+acknowledgement; any other request with an ended token answers `PROVIDERS_REOPENED`.
 With a published studio and pending decision, `discover_providers` takes the session and returns
 `model_revision` and one row per provider. Each source exposes its opaque `id`, profile, authentication
 `kind` and locally known `models`. An unavailable private login or missing studio plugin has a reason.
@@ -271,9 +281,9 @@ answer (`shared: true`) or its error. `status` reports `profile: { name, is_stud
 installed, ours, conflict, claude_login } }`; `conflict` is a `hermretro` profile someone else made (finishing it is
 refused with `NAME_TAKEN`), so the page names it before any download. `claude_login` is null unless the finished
 studio profile uses the Claude Subscription DirectSDK provider, then `{ provider, signed_in, via }` with `via` one of
-`token` (`CLAUDE_CODE_OAUTH_TOKEN` in its .env), `folder` (its `claude_config_dir`) or null (none: v0.0.13's Setup
-page offers `studio_claude_sign_in`). `signed_in` is Claude Code's own answer (`claude auth status`, asked at most
-once a minute per login). While it is false v0.0.13's Setup wizard keeps the profile step open.
+`token` (`CLAUDE_CODE_OAUTH_TOKEN` in its .env), `folder` (its `claude_config_dir`) or null (none). `signed_in` is
+Claude Code's own answer (`claude auth status`, asked at most once a minute per login). While it is false the page's
+repair banner offers `studio_claude_sign_in` (`page/app/setup/repair-banner.js`).
 
 ### `studio_claude_sign_in` — no params
 

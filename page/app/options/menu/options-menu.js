@@ -14,8 +14,9 @@ function OptionsBody({ view, ctx, studio, bar, at, setAt, keys, onTab, onBack, o
   const { rows: listed, beside, below, dialog, start = 0 } = view.useRows({ ctx, studio, back: onBack })
   const rows = listed.filter(Boolean).map((row, index) => {
     const run = row.screen ? () => onOpen(row.screen) : row.open
+    const change = row.change && (dir => { point(index); row.change(dir) })
 
-    return run ? { ...row, open: () => { point(index); run(); onRun() } } : row
+    return { ...row, change, open: run && (() => { point(index); run(); onRun() }) }
   })
   const here = onTab ? at : at == null ? start : Math.max(0, rows.findIndex(item => item.id === at))
   const row = rows[here]
@@ -91,7 +92,7 @@ export function OptionsMenu({ ctx, studio, onClose, tabs = OPTION_TABS }) {
   }
 
   const body = screen
-    ? { at: screen.at, onBack: () => setScreens(list => list.slice(0, -1)), setAt: next => setScreens(list => [...list.slice(0, -1), { ...list.at(-1), at: next }]), view: screen }
+    ? { at: screen.at, onBack: () => setScreens(list => (list.at(-1)?.key === screen.key ? list.slice(0, -1) : list)), setAt: next => setScreens(list => [...list.slice(0, -1), { ...list.at(-1), at: next }]), view: screen }
     : { at, onBack: onClose, onTab: dir => switchTab(nextTab(tabs, tab, dir)), setAt, view: shown }
 
   const press = event => {
@@ -132,7 +133,7 @@ export function OptionsMenu({ ctx, studio, onClose, tabs = OPTION_TABS }) {
           ctx,
           keys,
           onRun: () => box.current?.focus?.({ preventScroll: true }),
-          onOpen: next => setScreens(list => [...list, { ...next, at: null }]),
+          onOpen: next => setScreens(list => [...list, { ...next, at: null, key: Symbol(next.title) }]),
           studio
         }, screen ? screens.map(item => item.title).join('/') : tab)
       ]

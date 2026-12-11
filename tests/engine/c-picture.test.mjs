@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, watch } from "node:fs";
 import { mkdir, mkdtemp, readdir, readFile, readlink, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 
+import { pictureToC } from "../../engine/src/graphics/c-picture.js";
 import { MAIN, cGame, engineServer, pngOf } from "./c-game-fixture.mjs";
 import { copyStarter } from "./support.mjs";
 
@@ -48,6 +49,14 @@ async function srcEntries(root) {
     else if (entry.isFile()) entries[relative] = await readFile(file, "utf8");
   }
   return entries;
+}
+/** Calls `stop` as soon as the stand-in png2asset has started. */
+function whenConverting(t, game, stop) {
+  const watcher = watch(path.join(game.toolchainRoot, "conversions.jsonl"), () => {
+    watcher.close();
+    stop();
+  });
+  t.after(() => watcher.close());
 }
 async function assertNothingWritten(game) {
   assert.deepEqual(await srcEntries(game.root), { "src/main.c": MAIN }, "src/ is as it was");
@@ -286,4 +295,26 @@ test("graphics_to_c reads and writes only in the game: a link out of it or out o
   assert.deepEqual(await readdir(outside), ["linked.c", "picture.png"], "nothing is written outside the game");
   assert.equal(await readFile(path.join(outside, "linked.c"), "utf8"), ownLooking);
   assert.deepEqual(await game.conversions(), [], "png2asset never ran");
+});
+
+test("a cancel or the time limit while png2asset runs stops it, says so and writes nothing", { timeout: 30_000 }, async (t) => {
+  const game = await studio(t);
+  const slow = (signal) =>
+    pictureToC(game.root, { ...TITLE, outputPath: "src/art/slow_title.c" }, { toolchainRoot: game.toolchainRoot, signal });
+  const controller = new AbortController();
+  whenConverting(t, game, () => controller.abort());
+  await assert.rejects(slow(controller.signal), { code: "CONVERSION_CANCELLED", message: /cancelled.*Nothing was written/ });
+  await assertNothingWritten(game);
+
+  let expire;
+  const setTimer = globalThis.setTimeout;
+  t.mock.method(globalThis, "setTimeout", (callback, delay, ...rest) => {
+    if (delay !== 60_000) return setTimer(callback, delay, ...rest);
+    expire = callback;
+    return { unref: () => {} };
+  });
+  whenConverting(t, game, () => expire());
+  await assert.rejects(slow(), { code: "CONVERSION_TIMEOUT", message: /60 seconds.*Nothing was written/ });
+  await assertNothingWritten(game);
+  assert.equal((await game.conversions()).length, 2);
 });

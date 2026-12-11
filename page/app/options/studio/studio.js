@@ -8,6 +8,7 @@ import { useStudioSetup } from '#app/setup/first-run/use-studio-setup.js'
 import { REMOVE_TOOLS_QUESTION, useRemoveTools } from '#app/setup/remove-tools.js'
 import { IMAGES_SCREEN } from './images-screen.js'
 import { useNotifyError } from './notify-error.js'
+import { PROVIDERS_SCREEN } from './providers-screen.js'
 import { RESET_SCREEN } from './reset-screen.js'
 
 function RemoveDialog({ removal }) {
@@ -39,7 +40,8 @@ function useStudioRows({ studio }) {
     rows: [
       useHermesSetting({ studio, setting: 'auto_update', label: 'Auto update' }),
       infoRow({ id: 'version', label: 'Version', value: studio.status?.plugin?.version ?? '' }),
-      images && screenRow({ id: 'images', label: 'Image generation', value: imageProvider, gap: true, screen: IMAGES_SCREEN }),
+      live && screenRow({ id: 'providers', label: 'Model providers', gap: true, screen: PROVIDERS_SCREEN }),
+      images && screenRow({ id: 'images', label: 'Image generation', value: imageProvider, screen: IMAGES_SCREEN }),
       actionRow({
         id: 'tools',
         label: 'Game tools',

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 const { registerEmulatorTools } = await import("../../engine/src/tool-domains/emulator.js");
-const { createToolResults } = await import("../../engine/src/tool-domains/results.js");
+const { toolResults } = await import("../../engine/src/tool-domains/results.js");
 const { MAX_EMULATOR_OUTCOME_REASON_LENGTH } = await import("../../engine/src/emulator/emulator-limits.js");
 
 /** The replay tool, its replay ending in the scene `scene`, and the recording stops it asked for. */
@@ -32,7 +32,7 @@ function replayTool(scene) {
   };
   registerEmulatorTools(
     { registerTool: (name, _config, handler) => handlers.set(name, handler) },
-    { emulator, ...createToolResults((value) => value) },
+    { emulator, ...toolResults },
   );
   const replay = (input) => handlers.get("emulator_replay")(input, { signal: new AbortController().signal });
   return { replay, stops };

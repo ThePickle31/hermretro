@@ -1,4 +1,5 @@
 import { jsx, useCallback, useLayoutEffect, useRef, useState } from '#sdk'
+import { remember, stored } from '#shared/storage.js'
 
 const KEY = 'buildHelperWidth'
 export const MIN = 320
@@ -11,13 +12,7 @@ export const fitWidth = (wanted, room) => Math.round(Math.max(MIN, Math.min(want
 
 /** `keep: false` while a drag moves, kept when it ends. */
 export function useHelperWidth(ctx) {
-  const [width, setWidth] = useState(() => {
-    try {
-      return saved(ctx?.storage?.get?.(KEY, null))
-    } catch {
-      return null
-    }
-  })
+  const [width, setWidth] = useState(() => saved(stored(ctx, KEY)))
 
   const set = useCallback((next, keep = true) => {
     const value = saved(next)
@@ -28,11 +23,7 @@ export function useHelperWidth(ctx) {
       return
     }
 
-    try {
-      ctx?.storage?.set?.(KEY, value)
-    } catch {
-      // this visit only
-    }
+    remember(ctx, KEY, value)
   }, [])
 
   return [width, set]

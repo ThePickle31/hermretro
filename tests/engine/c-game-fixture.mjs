@@ -1,6 +1,7 @@
 // A C game in a temporary folder, and a toolchain whose lcc and png2asset are stand-ins (lcc-stand-in.mjs,
 // png2asset-stand-in.mjs): no GBDK is needed.
 import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync, watch } from "node:fs";
 import fsPromises, { chmod, mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
@@ -8,6 +9,7 @@ import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
@@ -37,6 +39,13 @@ export async function outsideFile(t, name = "secret.h") {
   await mkdir(path.dirname(file), { recursive: true });
   await writeFile(file, "OUTSIDE\n");
   return file;
+}
+
+/** A named pipe outside any game, at `name` in a temporary folder. */
+export async function outsidePipe(t, name = "pipe") {
+  const pipe = path.join(await temporaryFolder(t, "hermretro-outside-"), name);
+  await promisify(execFile)("mkfifo", [pipe]);
+  return pipe;
 }
 
 /** `bin/<name>` running `script`, which records each call in the toolchain's `<record>`; the reader of those calls. */
@@ -173,19 +182,34 @@ export function replaceFsPromise(t, name, make) {
 
 const recorded = (game) => readFileSync(path.join(game.toolchainRoot, "calls.jsonl"), "utf8");
 
-/** Until the test ends, performance.now counts each command the stand-in starts from now on as taking `ms`, however
- * long it really took: a build's time limit is spent by its commands, never by how fast this machine is. */
+/** Until the test ends, performance.now counts each command the stand-in starts from now on as taking `ms`, and time
+ * passes only then. A timer set meanwhile runs from that clock as of the last call the test saw recorded, never its own
+ * command's, and fires once a later call brings the clock to its time: a build's time limit is spent by its commands,
+ * never by how fast this machine is. */
 export function commandsTake(t, game, ms) {
-  const real = performance.now.bind(performance);
   const before = recorded(game).split("\n").length;
-  const start = real();
-  let [commands, since] = [0, start];
-  t.mock.method(performance, "now", () => {
-    const now = real();
-    const started = recorded(game).split("\n").length - before;
-    if (started !== commands) [commands, since] = [started, now];
-    return start + commands * ms + (now - since);
+  const start = performance.now();
+  const clock = () => start + (recorded(game).split("\n").length - before) * ms;
+  t.mock.method(performance, "now", clock);
+  let seen = start;
+  const timers = new Set();
+  const clear = globalThis.clearTimeout;
+  t.mock.method(globalThis, "setTimeout", (callback, delay) => {
+    const timer = { at: seen + delay, callback, unref: () => timer, ref: () => timer };
+    timers.add(timer);
+    return timer;
   });
+  t.mock.method(globalThis, "clearTimeout", (timer) => timers.delete(timer) || clear(timer));
+  const watcher = watch(path.join(game.toolchainRoot, "calls.jsonl"), (event) => {
+    if (event !== "change" || timers.size === 0) return;
+    seen = clock();
+    for (const timer of timers) {
+      if (timer.at > seen) continue;
+      timers.delete(timer);
+      timer.callback();
+    }
+  });
+  t.after(() => watcher.close());
 }
 
 /** A signal that aborts as soon as the stand-in starts compiling `source`. */

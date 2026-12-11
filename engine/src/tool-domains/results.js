@@ -141,15 +141,12 @@ export function formatErrorResult(error) {
   };
 }
 
-export function createToolResults(redactPaths) {
-  const toolResult = (value) => redactPaths(formatToolResult(value));
-  const errorResult = (error) => redactPaths(formatErrorResult(error));
-  async function safely(action) {
-    try {
-      return toolResult(await action());
-    } catch (error) {
-      return errorResult(error);
-    }
+async function safely(action) {
+  try {
+    return formatToolResult(await action());
+  } catch (error) {
+    return formatErrorResult(error);
   }
-  return { toolResult, errorResult, safely };
 }
+
+export const toolResults = { toolResult: formatToolResult, errorResult: formatErrorResult, safely };

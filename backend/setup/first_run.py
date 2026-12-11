@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import secrets
 import stat
 from pathlib import Path
 
@@ -139,7 +140,7 @@ def _view(route, target, profile, record):
         "repair_paused": bool(record and record.get("repair_paused")),
         "session": record["session"] if record else None,
         "operation": record["operation"] if record else None,
-        "provider_decision": record["provider_decision"] if record else None,
+        "provider_decision": store.provider_decision(record) if record else None,
         "image_decision": record.get("image_decision") if record else None,
         "adoptable": first_run_adopt.proof(record, profile) if state == "conflict" else None,
         "manifest": progress.manifest(),
@@ -314,9 +315,10 @@ def _handle(route, params, doctor, ensure_broker):
             with store.locked():
                 current = store.required(params.get("session"))
                 profile = _profile(target)
+                if not current["completed"] and current["provider_decision"] != "pending":
+                    raise store.FirstRunError("SETUP_CHANGED", "Setup changed. Read its current status.")
                 if (
-                    not current["completed"]
-                    or not _studio_route(route, target, profile)
+                    (current["completed"] and not _studio_route(route, target, profile))
                     or params.get("snapshot") != profile["snapshot"]
                     or not _names(current, profile)
                 ):
@@ -329,29 +331,32 @@ def _handle(route, params, doctor, ensure_broker):
                         setup_session=current["session"], incarnation=profile["profile"], from_profile=STUDIO_PROFILE
                     )
                     paths.write_json_atomic(target / studio_profile.MARKER, marker)
-                current["provider_decision"] = "pending"
+                if store.provider_decision(current) != "pending":
+                    current["provider_before"] = store.provider_decision(current)
+                current.update(provider_decision="pending", provider_visit=secrets.token_hex(16))
                 current.pop("provider_request", None)
+                current.pop("provider_request_visit", None)
                 store.save(current)
-        return _view(route, target, _profile(target), current)
+        return {**_view(route, target, _profile(target), current), "visit": current["provider_visit"]}
     if action in ("discover_providers", "import_providers", "provider_sign_in"):
         return provider_import.handle(target, params)
     if action in ("image_options", "image_models", "image_key", "image_select", "skip_image"):
         return image_setup.handle(target, params, profile, _studio_route(route, target, profile))
-    if action not in ("verify", "skip_providers"):
+    if action == "skip_providers":
+        if params.get("snapshot") != profile["snapshot"] or profile["state"] != "owned":
+            raise store.FirstRunError("SETUP_CHANGED", "The studio changed. Read its current status.")
+        provider_import.skip(target, params)
+        return _view(route, target, _profile(target), store.read())
+    if action != "verify":
         raise store.FirstRunError("UNKNOWN_ACTION", "Unknown first-run action.")
     if params.get("snapshot") != profile["snapshot"]:
         raise store.FirstRunError("SETUP_CHANGED", "The studio changed. Read its current status.")
-    if action == "skip_providers" and record and record.get("provider_import"):
-        provider_import.abandon(target, params)
-    tools = None
-    verified = False
-    if action == "verify":
-        if not _studio_route(route, target, profile):
-            raise store.FirstRunError("STUDIO_REQUIRED", "Reconnect to the HermRetro studio to verify setup.")
-        tools = store.tool_identity()
-        if paths.engine_identity() != paths.ENGINE_IDENTITY:
-            raise store.FirstRunError("RESTART_REQUIRED", "Reconnect to the updated HermRetro plugin.")
-        verified = _verified(doctor({"probe": True}))
+    if not _studio_route(route, target, profile):
+        raise store.FirstRunError("STUDIO_REQUIRED", "Reconnect to the HermRetro studio to verify setup.")
+    tools = store.tool_identity()
+    if paths.engine_identity() != paths.ENGINE_IDENTITY:
+        raise store.FirstRunError("RESTART_REQUIRED", "Reconnect to the updated HermRetro plugin.")
+    verified = _verified(doctor({"probe": True}))
     with store.locked():
         profile = _profile(target)
         if params.get("snapshot") != profile["snapshot"]:
@@ -359,40 +364,30 @@ def _handle(route, params, doctor, ensure_broker):
         current = store.read()
         if current and current["profile_path"] != str(target):
             raise store.FirstRunError("SETUP_CHANGED", "This setup belongs to another Hermes installation.")
-        if action == "skip_providers":
-            current = store.required(params.get("session"))
-            if profile["state"] != "owned" or not _names(current, profile):
-                raise store.FirstRunError("SETUP_CHANGED", "The studio changed. Read its current status.")
-            if current["provider_decision"] not in ("pending", "skipped"):
-                raise store.FirstRunError("SETUP_CHANGED", "Provider setup already finished.")
-            if current.get("provider_import"):
-                raise store.FirstRunError("IMPORT_PENDING", "Finish the provider import already in progress.")
-            current["provider_decision"] = "skipped"
-        else:
-            if tools != store.tool_identity() or profile["state"] != "owned":
-                raise store.FirstRunError("SETUP_CHANGED", "The installation changed during verification.")
-            if (
-                record
-                and current
-                and (record["operation"], record["admitted"]) != (current["operation"], current["admitted"])
-            ):
-                raise store.FirstRunError("SETUP_CHANGED", "The install changed during verification.")
-            if params.get("session") != (current or {}).get("session"):
-                raise store.FirstRunError("SETUP_CHANGED", "Setup changed during verification.")
-            if current is None or _state(current, profile) == "verify":
-                current = _new_record(target, profile, legacy=True)
-            if not _names(current, profile):
-                raise store.FirstRunError("SETUP_CHANGED", "The studio profile changed.")
-            if not verified:
-                current.update(verified=None, repair_needed=True)
-                store.save(current)
-                return _view(route, target, profile, current)
-            if tools["directory"] is None:
-                raise store.FirstRunError("VERIFY_UNAVAILABLE", "The verified tool directory could not be found.")
-            if current["provider_decision"] == "pending":
-                raise store.FirstRunError("PROVIDERS_PENDING", "Finish the provider step before continuing.")
-            if current.get("image_decision") == "pending":
-                raise store.FirstRunError("IMAGE_PENDING", "Finish the image generation step before continuing.")
-            current.update(verified=tools, completed=True, repair_needed=False, repair_paused=False)
+        if tools != store.tool_identity() or profile["state"] != "owned":
+            raise store.FirstRunError("SETUP_CHANGED", "The installation changed during verification.")
+        if (
+            record
+            and current
+            and (record["operation"], record["admitted"]) != (current["operation"], current["admitted"])
+        ):
+            raise store.FirstRunError("SETUP_CHANGED", "The install changed during verification.")
+        if params.get("session") != (current or {}).get("session"):
+            raise store.FirstRunError("SETUP_CHANGED", "Setup changed during verification.")
+        if current is None or _state(current, profile) == "verify":
+            current = _new_record(target, profile, legacy=True)
+        if not _names(current, profile):
+            raise store.FirstRunError("SETUP_CHANGED", "The studio profile changed.")
+        if not verified:
+            current.update(verified=None, repair_needed=True)
+            store.save(current)
+            return _view(route, target, profile, current)
+        if tools["directory"] is None:
+            raise store.FirstRunError("VERIFY_UNAVAILABLE", "The verified tool directory could not be found.")
+        if store.provider_decision(current) == "pending":
+            raise store.FirstRunError("PROVIDERS_PENDING", "Finish the provider step before continuing.")
+        if current.get("image_decision") == "pending":
+            raise store.FirstRunError("IMAGE_PENDING", "Finish the image generation step before continuing.")
+        current.update(verified=tools, completed=True, repair_needed=False, repair_paused=False)
         store.save(current)
         return _view(route, target, profile, current)

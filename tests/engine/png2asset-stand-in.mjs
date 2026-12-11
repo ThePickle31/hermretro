@@ -3,6 +3,7 @@
 //   crash_*    stops on a segmentation fault, as the real one does on a tile it cannot hold
 //   silent_*   ends well and writes nothing, as the real one does when it cannot write its files
 //   wide_*     says its picture made 300 tiles
+//   slow_*     never ends until it is stopped
 // Usage: png2asset-stand-in.mjs <calls file> <png2asset arguments>
 import { appendFile, readFile, writeFile } from "node:fs/promises";
 
@@ -13,7 +14,8 @@ const name = output.slice(0, -2);
 const option = (flag) => Number(args[args.indexOf(flag) + 1]);
 
 if (name.startsWith("crash_")) process.kill(process.pid, "SIGSEGV");
-if (!name.startsWith("silent_")) {
+if (name.startsWith("slow_")) setInterval(() => {}, 60_000);
+else if (!name.startsWith("silent_")) {
   const png = await readFile(args[0]);
   const [width, height] = [png.readUInt32BE(16), png.readUInt32BE(20)];
   const map = args.includes("-map");
