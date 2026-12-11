@@ -281,9 +281,9 @@ answer (`shared: true`) or its error. `status` reports `profile: { name, is_stud
 installed, ours, conflict, claude_login } }`; `conflict` is a `hermretro` profile someone else made (finishing it is
 refused with `NAME_TAKEN`), so the page names it before any download. `claude_login` is null unless the finished
 studio profile uses the Claude Subscription DirectSDK provider, then `{ provider, signed_in, via }` with `via` one of
-`token` (`CLAUDE_CODE_OAUTH_TOKEN` in its .env), `folder` (its `claude_config_dir`) or null (none: v0.0.13's Setup
-page offers `studio_claude_sign_in`). `signed_in` is Claude Code's own answer (`claude auth status`, asked at most
-once a minute per login). While it is false v0.0.13's Setup wizard keeps the profile step open.
+`token` (`CLAUDE_CODE_OAUTH_TOKEN` in its .env), `folder` (its `claude_config_dir`) or null (none). `signed_in` is
+Claude Code's own answer (`claude auth status`, asked at most once a minute per login). While it is false the page's
+repair banner offers `studio_claude_sign_in` (`page/app/setup/repair-banner.js`).
 
 ### `studio_claude_sign_in` — no params
 

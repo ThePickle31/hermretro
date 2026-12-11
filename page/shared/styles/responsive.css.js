@@ -7,7 +7,6 @@ export const RESPONSIVE_CSS = `
 /* Below 560px the player bar's buttons keep only their icons: each has a tooltip and an aria-label. */
 @container (max-width: 900px) {
   .cs-top { gap: 16px; }
-  .cs-seg { min-width: 0; overflow-x: auto; scrollbar-width: none; }
   .cs-seg button { padding: 7px 11px; }
   .cs-top-end { width: auto; }
   .cs-top-end .cs-lbl { display: none; }
@@ -18,7 +17,6 @@ export const RESPONSIVE_CSS = `
 @container (max-width: 600px) {
   .cs-brand { display: none; }
   .cs-top { gap: 8px; grid-template-columns: auto minmax(0, 1fr) auto; padding-left: 12px; padding-right: 8px; }
-  .cs-seg { flex: 1 1 auto; margin: 0; }
   .cs-seg button { flex: 1 0 auto; gap: 5px; justify-content: center; letter-spacing: .06em; padding: 7px 8px; }
 }
 @container (max-width: 560px) {
