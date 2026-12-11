@@ -36,6 +36,9 @@ def themes(value: str) -> list[str]:
     return names
 
 
+LITERAL = "\0"  # no command-line word holds it
+
+
 def arguments(ui: argparse.ArgumentParser, verbs: tuple[str, ...]) -> None:
     ui.add_argument("verb", choices=verbs)
     ui.add_argument("args", nargs="*", help="what the verb takes: a name, a target, text, a size; run: its steps")
@@ -49,6 +52,23 @@ def arguments(ui: argparse.ArgumentParser, verbs: tuple[str, ...]) -> None:
     ui.add_argument("--no-wait", action="store_true", help="say: return once sent, not when the turn ends")
     ui.add_argument("--ms", type=int, help="wait: this many milliseconds; key: hold each key this long")
     ui.add_argument("--timeout", type=int, help="say, wait, idle: give up after this many seconds")
+
+
+def parsed(words: list[str]) -> argparse.Namespace:
+    """Words and options in any order: Python 3.11's parse_args ends the words at the first option."""
+    ui = argparse.ArgumentParser(prog="python tools/dev ui")
+    arguments(ui, (*VERBS, "run"))
+    return intermixed(ui, words, argparse.Namespace(command="ui", run=run))
+
+
+def intermixed(parser: argparse.ArgumentParser, words: list[str], namespace=None) -> argparse.Namespace:
+    """Words and options in any order, and every word after the first ``--`` a word as written: Python 3.11's
+    intermixed parse reads options again after ``--``, so a word there that looks like one is marked until parsed."""
+    cut = words.index("--") if "--" in words else len(words)
+    literal = (LITERAL + word if word.startswith("-") else word for word in words[cut + 1 :])
+    args = parser.parse_intermixed_args([*words[: cut + 1], *literal], namespace)
+    args.args = [word.removeprefix(LITERAL) for word in args.args]
+    return args
 
 
 def request(args) -> tuple[str, dict]:
@@ -124,7 +144,7 @@ def requests(lines: list[str]) -> list[tuple[str, dict]]:
     calls = []
     for line in lines:
         try:
-            calls.append(request(step.parse_args(shlex.split(line))))
+            calls.append(request(intermixed(step, shlex.split(line))))
         except (ValueError, studio.StudioError) as error:
             raise studio.StudioError(f"step {line!r}: {error}") from error
     return calls

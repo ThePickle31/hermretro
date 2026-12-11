@@ -402,9 +402,7 @@ def parser() -> argparse.ArgumentParser:
     sandbox.add_argument("name", nargs="?", help="the snapshot or scenario (save, load, scenario)")
     sandbox.add_argument("--desktop", help="Hermes Desktop's source folder (default $HERMES_SOURCE/apps/desktop)")
     sandbox.set_defaults(run=cmd_studio)
-    ui = commands.add_parser("ui")
-    studio_ui.arguments(ui, (*studio_ui.VERBS, "run"))
-    ui.set_defaults(run=studio_ui.run)
+    commands.add_parser("ui")
     round_ = commands.add_parser("mockup")
     round_.add_argument("folder", help="a round: round.json and mockups/*.jsx")
     round_.add_argument("--states", help="scenarios, comma-separated (default: round.json's, else builds)")
@@ -444,7 +442,8 @@ def parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = parser().parse_args(argv)
+    argv = sys.argv[1:] if argv is None else argv
+    args = studio_ui.parsed(argv[1:]) if argv[:1] == ["ui"] else parser().parse_args(argv)
     if shutil.which("node") is None and args.command in {"rpc", "watch", "setup", "studio", "ui", "mockup"}:
         print("needs Node.js 22 or newer on PATH", file=sys.stderr)
         return 1
