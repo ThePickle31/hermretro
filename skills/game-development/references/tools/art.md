@@ -95,6 +95,7 @@ every sheet on screen with the same `spriteMode`.
   the picture. `CONVERSION_CANCELLED`, `CONVERSION_TIMEOUT`: png2asset was stopped and nothing was written; run it
   again.
 - **Example:** `chromatic_graphics_to_c {"sourcePath": "assets/hero.png", "outputPath": "src/art/hero.c", "kind": "sprite", "frameWidth": 16, "frameHeight": 16}`
+- **More:** [art in a game written in C](../../../c-game-development/references/art.md).
 
 ## `chromatic_asset_import`
 

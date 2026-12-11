@@ -45,6 +45,7 @@ class CGameContext(unittest.TestCase):
             "never open another game's project",
             "Never write under build/",
             "other programs",
+            "hermretro:c-game-development",
             workflow.GAME_RULES_END,
         ):
             self.assertIn(rule, workflow.C_GAME_RULES)

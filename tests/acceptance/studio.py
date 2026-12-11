@@ -9,6 +9,7 @@ import functools
 import importlib
 import json
 import os
+import re
 import time
 from contextlib import ExitStack, contextmanager
 from unittest import mock
@@ -213,6 +214,8 @@ def schema_problem(schema: dict, value, where: str) -> str | None:
     number = isinstance(value, (int, float)) and not isinstance(value, bool)
     if number and not schema.get("minimum", value) <= value <= schema.get("maximum", value):
         return f"{where} is out of range"
+    if isinstance(value, str) and "pattern" in schema and not re.search(schema["pattern"], value):
+        return f"{where} does not match {schema['pattern']}"
     if isinstance(value, dict):
         properties = schema.get("properties", {})
         missing = [key for key in schema.get("required", []) if key not in value]

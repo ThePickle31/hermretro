@@ -10,8 +10,9 @@ the reading tools (`observe`, `debug`, `inspect`, `audio`, `status`) work from o
 Boots a ROM in this chat's emulator session, or reuses the running one when the ROM is unchanged.
 
 - **Use it:** after a build. Boot with `recording:{}` for checkpoints, replays, test-plan bindings and the finishable
-  run; leave it out for quick looks. It starts in source mode when the last build in this session made this ROM, so
-  `chromatic_emulator_debug` and a step's `debug` work at once. Then `chromatic_emulator_observe` or
+  run; leave it out for quick looks. It starts in source mode when a GB Studio build in this session captured debug
+  artifacts for this ROM, so `chromatic_emulator_debug` and a step's `debug` work at once; a C game's ROM boots in ROM
+  mode. Then `chromatic_emulator_observe` or
   `chromatic_emulator_step`. The user's player may play a different file: which one is in
   [ROM debugging](../../../rom-debugging/SKILL.md#in-hermretro).
 - **Refusals:** `EMULATOR_BUSY`: the session is still closing; wait and call again. `GB_STUDIO_TOOL_ERROR` with
@@ -35,9 +36,10 @@ Holds exact button sets for exact native frames and returns real sampled frames.
   `chromatic_emulator_run` (`restart:true`) or continue with `chromatic_emulator_replay`. An error that confirms the
   inputs ran but lost the image: do not repeat the input; call `chromatic_emulator_observe`. `SOURCE_DEBUG_DISABLED`
   with `until` or `watch`: the session runs a ROM without its build's debug artifacts; boot the ROM the last
-  `chromatic_rom_build` returned. In a game written in C, `until`, `watch` and `debug` never apply: step frames and
-  read variables with `chromatic_emulator_inspect`. `SOURCE_DEBUG_INVALID_QUERY`: a scene no build scene is named; use one the error
-  lists. Nothing ran in either case.
+  `chromatic_rom_build` returned. `SOURCE_DEBUG_INVALID_QUERY`: a scene no build scene is named; use one the error
+  lists. Nothing ran in either case. In a game written in C, `until` and `watch` are refused before anything runs,
+  and `debug` after the step's inputs have run, so the game has moved on: step frames and read variables with
+  `chromatic_emulator_inspect`.
 - **Example:** `chromatic_emulator_step {"inputs": [{"buttons": ["right"], "frames": 20, "sample": true}, {"buttons": [], "frames": 1}], "debug": {"variableNames": ["Keys"]}}`
 - **Example:** `chromatic_emulator_step {"inputs": [{"buttons": ["right"], "frames": 600}], "until": [{"scene": "changes"}, {"variable": "Lives", "below": 3}], "watch": {"variableNames": ["Score"]}}`
 - **More:** [make each input explicit](../../../rom-debugging/references/stepped-playtesting.md#make-each-input-explicit),
@@ -92,7 +94,8 @@ advancing.
   RAM bank other than 1 selected (`SVBK`, `0xFF70`): GBDK places it in bank 1, so read it on a frame where the game
   has bank 1 selected.
 - **Example:** `chromatic_emulator_inspect {"view": "oam", "visibleOnly": true, "includeScanlineSummary": true}`
-- **More:** [memory and live state](../emulator-playtesting.md#memory-and-live-state).
+- **More:** [memory and live state](../emulator-playtesting.md#memory-and-live-state),
+  [playing a game written in C](../../../c-game-development/references/playing-and-faults.md).
 
 ## `chromatic_emulator_audio`
 

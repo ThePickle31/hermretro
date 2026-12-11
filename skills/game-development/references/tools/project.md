@@ -33,7 +33,8 @@ the game type and colour mode you choose. Needs no compiler or emulator.
 Creates a new project as a copy of the bundled `starter` template, which itself is never changed: a colour game
 with one top-down `Start` scene, its background, a player sprite and a font. It keeps the starter's own settings; `chromatic_project_create_blank` sets the game type and colour mode.
 
-- **Use it:** to start a new game from the starter. Then `chromatic_project_inspect`.
+- **Use it:** to start a new game from the starter. Then `chromatic_project_inspect`. `"template": "c"` makes a
+  game written in C instead, which [making a game in C](../../../c-game-development/SKILL.md) takes from there.
 - **Refusals:** the same as `chromatic_project_create_blank`.
 - **Example:** `chromatic_project_create {"name": "Tabby Meadow", "template": "starter", "select": true}`
 - **More:** [create a project](../project-selection.md#create-a-project).
