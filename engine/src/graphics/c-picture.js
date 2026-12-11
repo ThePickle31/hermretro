@@ -25,6 +25,7 @@ import { compilerEnvironment } from "../build/c-commands.js";
 const TIMEOUT_MS = 60_000;
 const MAP_SIDE = 32;
 const SUBMAP_SIDE = 255;
+const HARDWARE_OBJECTS = 40;
 const ADVICE = {
   BACKGROUND_TILE_COLOR_LIMIT:
     "Redraw those tiles in at most four colours, or for a painting or photo make the picture with graphics_reduce and convert its output.",
@@ -152,11 +153,37 @@ function mapCalls(name, width, height) {
   return `/* ${name} is ${width} by ${height} tiles and the hardware's map 32 by 32: this draws its first ${shownWidth} by ${shownHeight}, the first screen; draw the rest in strips with set_bkg_submap as the camera moves. */ set_bkg_submap_attributes(0, 0, ${shownWidth}, ${shownHeight}, ${name}_map_attributes, ${width}); set_bkg_submap(0, 0, ${shownWidth}, ${shownHeight}, ${name}_map, ${width});`;
 }
 
-/** The calls as they are for a picture in the fixed bank; for a banked one, a function in the fixed bank that
- * switches to the picture's bank for them and back to the caller's. */
-function useOf(name, input, parameters, calls) {
-  if (!input.banked) return calls;
-  return `void show_${name}(${parameters}) NONBANKED { uint8_t saved = CURRENT_BANK; SWITCH_ROM(BANK(${name})); ${calls} SWITCH_ROM(saved); }`;
+/** A function making the calls; for a banked picture it sits in the fixed bank and switches to the picture's bank for
+ * them and back to the caller's. */
+function functionOf(name, input, signature, calls) {
+  if (!input.banked) return `void ${signature} { ${calls} }`;
+  return `void ${signature} NONBANKED { uint8_t saved = CURRENT_BANK; SWITCH_ROM(BANK(${name})); ${calls} SWITCH_ROM(saved); }`;
+}
+
+/** The calls as they are for a background in the fixed bank; for a banked one, its show function. */
+function useOf(name, input, calls) {
+  return input.banked ? functionOf(name, input, `show_${name}(void)`, calls) : calls;
+}
+
+/** A sheet's load function, which puts its tiles and palettes at the first tile and palette the caller chooses, and
+ * its show function, which draws a frame from those and a first object slot and does nothing past the hardware's 40. */
+function spriteUse(name, input, spriteMode, objects) {
+  const [tile, palette] = [`${name}_first_tile`, `${name}_first_palette`];
+  return [
+    `static uint8_t ${tile}, ${palette};`,
+    functionOf(
+      name,
+      input,
+      `load_${name}(uint8_t first_tile, uint8_t first_palette)`,
+      `${tile} = first_tile; ${palette} = first_palette; set_sprite_palette(first_palette, ${name}_PALETTE_COUNT, ${name}_palettes); set_sprite_data(first_tile, ${name}_TILE_COUNT, ${name}_tiles); SPRITES_${spriteMode};`,
+    ),
+    functionOf(
+      name,
+      input,
+      `show_${name}(uint16_t frame, uint8_t first, uint8_t x, uint8_t y)`,
+      `if (first <= ${HARDWARE_OBJECTS - objects}) hide_sprites_range(first + move_metasprite_ex(${name}_metasprites[frame], ${tile}, ${palette}, first, x, y), first + ${objects});`,
+    ),
+  ].join("\n");
 }
 
 function described(name, input, numbers) {
@@ -174,7 +201,6 @@ function described(name, input, numbers) {
       use: useOf(
         name,
         input,
-        "void",
         `set_bkg_palette(0, ${name}_PALETTE_COUNT, ${name}_palettes); set_bkg_data(0, ${name}_TILE_COUNT, ${name}_tiles); ${mapCalls(name, width, height)}`,
       ),
     };
@@ -187,12 +213,7 @@ function described(name, input, numbers) {
     spriteMode,
     objects: numbers.objects,
     symbols: { tiles: `${name}_tiles`, metasprites: `${name}_metasprites`, palettes: `${name}_palettes` },
-    use: useOf(
-      name,
-      input,
-      "uint16_t frame, uint8_t first, uint8_t x, uint8_t y",
-      `set_sprite_palette(0, ${name}_PALETTE_COUNT, ${name}_palettes); set_sprite_data(0, ${name}_TILE_COUNT, ${name}_tiles); SPRITES_${spriteMode}; hide_sprites_range(first + move_metasprite_ex(${name}_metasprites[frame], 0, 0, first, x, y), first + ${numbers.objects});`,
-    ),
+    use: spriteUse(name, input, spriteMode, numbers.objects),
   };
 }
 
@@ -261,6 +282,13 @@ export async function pictureToC(projectRoot, input, { toolchainRoot, signal } =
       throw pictureError(
         "PICTURE_EMPTY",
         `${sourcePath} has nothing drawn: every pixel is transparent, so png2asset made no tiles. Draw the sheet, then convert it.`,
+        sourcePath,
+      );
+    }
+    if (numbers.objects > HARDWARE_OBJECTS) {
+      throw pictureError(
+        "PICTURE_DOES_NOT_FIT",
+        `${sourcePath}'s largest frame takes ${numbers.objects} objects, more than the ${HARDWARE_OBJECTS} the hardware has: each ${input.spriteMode ?? "8x8"} piece of a frame with anything drawn takes one. Draw smaller frames, or leave more of their pieces empty.`,
         sourcePath,
       );
     }

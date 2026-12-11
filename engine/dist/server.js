@@ -63324,6 +63324,7 @@ function combined(outcomes) {
 var TIMEOUT_MS = 6e4;
 var MAP_SIDE = 32;
 var SUBMAP_SIDE = 255;
+var HARDWARE_OBJECTS = 40;
 var ADVICE = {
   BACKGROUND_TILE_COLOR_LIMIT: "Redraw those tiles in at most four colours, or for a painting or photo make the picture with graphics_reduce and convert its output.",
   SPRITE_TILE_COLOR_LIMIT: "Redraw those tiles in at most three colours and transparency.",
@@ -63434,9 +63435,30 @@ function mapCalls(name3, width, height) {
   const [shownWidth, shownHeight] = [Math.min(width, MAP_SIDE), Math.min(height, MAP_SIDE)];
   return `/* ${name3} is ${width} by ${height} tiles and the hardware's map 32 by 32: this draws its first ${shownWidth} by ${shownHeight}, the first screen; draw the rest in strips with set_bkg_submap as the camera moves. */ set_bkg_submap_attributes(0, 0, ${shownWidth}, ${shownHeight}, ${name3}_map_attributes, ${width}); set_bkg_submap(0, 0, ${shownWidth}, ${shownHeight}, ${name3}_map, ${width});`;
 }
-function useOf(name3, input2, parameters, calls) {
-  if (!input2.banked) return calls;
-  return `void show_${name3}(${parameters}) NONBANKED { uint8_t saved = CURRENT_BANK; SWITCH_ROM(BANK(${name3})); ${calls} SWITCH_ROM(saved); }`;
+function functionOf(name3, input2, signature, calls) {
+  if (!input2.banked) return `void ${signature} { ${calls} }`;
+  return `void ${signature} NONBANKED { uint8_t saved = CURRENT_BANK; SWITCH_ROM(BANK(${name3})); ${calls} SWITCH_ROM(saved); }`;
+}
+function useOf(name3, input2, calls) {
+  return input2.banked ? functionOf(name3, input2, `show_${name3}(void)`, calls) : calls;
+}
+function spriteUse(name3, input2, spriteMode, objects) {
+  const [tile2, palette] = [`${name3}_first_tile`, `${name3}_first_palette`];
+  return [
+    `static uint8_t ${tile2}, ${palette};`,
+    functionOf(
+      name3,
+      input2,
+      `load_${name3}(uint8_t first_tile, uint8_t first_palette)`,
+      `${tile2} = first_tile; ${palette} = first_palette; set_sprite_palette(first_palette, ${name3}_PALETTE_COUNT, ${name3}_palettes); set_sprite_data(first_tile, ${name3}_TILE_COUNT, ${name3}_tiles); SPRITES_${spriteMode};`
+    ),
+    functionOf(
+      name3,
+      input2,
+      `show_${name3}(uint16_t frame, uint8_t first, uint8_t x, uint8_t y)`,
+      `if (first <= ${HARDWARE_OBJECTS - objects}) hide_sprites_range(first + move_metasprite_ex(${name3}_metasprites[frame], ${tile2}, ${palette}, first, x, y), first + ${objects});`
+    )
+  ].join("\n");
 }
 function described(name3, input2, numbers) {
   if (input2.kind === "background") {
@@ -63453,7 +63475,6 @@ function described(name3, input2, numbers) {
       use: useOf(
         name3,
         input2,
-        "void",
         `set_bkg_palette(0, ${name3}_PALETTE_COUNT, ${name3}_palettes); set_bkg_data(0, ${name3}_TILE_COUNT, ${name3}_tiles); ${mapCalls(name3, width, height)}`
       )
     };
@@ -63466,12 +63487,7 @@ function described(name3, input2, numbers) {
     spriteMode,
     objects: numbers.objects,
     symbols: { tiles: `${name3}_tiles`, metasprites: `${name3}_metasprites`, palettes: `${name3}_palettes` },
-    use: useOf(
-      name3,
-      input2,
-      "uint16_t frame, uint8_t first, uint8_t x, uint8_t y",
-      `set_sprite_palette(0, ${name3}_PALETTE_COUNT, ${name3}_palettes); set_sprite_data(0, ${name3}_TILE_COUNT, ${name3}_tiles); SPRITES_${spriteMode}; hide_sprites_range(first + move_metasprite_ex(${name3}_metasprites[frame], 0, 0, first, x, y), first + ${numbers.objects});`
-    )
+    use: spriteUse(name3, input2, spriteMode, numbers.objects)
   };
 }
 async function stagingFolder(root) {
@@ -63533,6 +63549,13 @@ async function pictureToC(projectRoot, input2, { toolchainRoot, signal } = {}) {
       throw pictureError(
         "PICTURE_EMPTY",
         `${sourcePath} has nothing drawn: every pixel is transparent, so png2asset made no tiles. Draw the sheet, then convert it.`,
+        sourcePath
+      );
+    }
+    if (numbers.objects > HARDWARE_OBJECTS) {
+      throw pictureError(
+        "PICTURE_DOES_NOT_FIT",
+        `${sourcePath}'s largest frame takes ${numbers.objects} objects, more than the ${HARDWARE_OBJECTS} the hardware has: each ${input2.spriteMode ?? "8x8"} piece of a frame with anything drawn takes one. Draw smaller frames, or leave more of their pieces empty.`,
         sourcePath
       );
     }
@@ -64131,7 +64154,7 @@ function registerGraphicsTools(server, context) {
     "graphics_to_c",
     {
       title: "Make a picture into C for a game written in C",
-      description: "Convert a PNG in a game written in C into C source under its src/ with GBDK's png2asset: a background becomes tiles, a tile map, its CGB color attributes and palettes; a sprite sheet becomes tiles, metasprites (one a frame) and palettes. Writes <name>.c and <name>.h, whose symbols are named after the file; it replaces only its own earlier output of that name and refuses any other file. Every tile in at most four colors (a sprite's three and transparency), at most eight palettes and 256 tiles, a background at most 255 tiles a side: a picture past them is refused with the tiles that are, and graphics_reduce redraws a painting to fit; a sheet with nothing drawn is refused. A sprite's transparent pixels are fully transparent ones or GB Studio's transparent green, #65ff00. Returns the files, the counts, the map's size in tiles or the frames and the most objects (OAM slots) a frame takes, the symbols and use, how to load them; a sprite's use draws a frame from a first OAM slot and hides the rest of the sheet's slots; a map wider or taller than the hardware's 32 by 32 has its first 32 by 32 drawn by use. Not for a GB Studio project.",
+      description: "Convert a PNG in a game written in C into C source under its src/ with GBDK's png2asset: a background becomes tiles, a tile map, its CGB color attributes and palettes; a sprite sheet becomes tiles, metasprites (one a frame) and palettes. Writes <name>.c and <name>.h, whose symbols are named after the file; it replaces only its own earlier output of that name and refuses any other file. Every tile in at most four colors (a sprite's three and transparency), at most eight palettes and 256 tiles, a background at most 255 tiles a side, a sprite frame at most the hardware's 40 objects: a picture past them is refused with the tiles that are, and graphics_reduce redraws a painting to fit; a sheet with nothing drawn is refused. A sprite's transparent pixels are fully transparent ones or GB Studio's transparent green, #65ff00. Returns the files, the tiles and palettes, the map's size in tiles or the frames and the most objects (OAM slots) a frame takes, the symbols and use, how to load them; a sprite sheet's use is two functions, load_<name>, which loads its tiles and palettes from a first tile and palette the caller chooses, and show_<name>, which draws a frame with them from a first OAM slot, hides the rest of the sheet's slots and draws nothing when they would pass the 40th, so several sheets share the screen at their own tiles, palettes and slots; a map wider or taller than the hardware's 32 by 32 has its first 32 by 32 drawn by use. Not for a GB Studio project.",
       inputSchema: graphicsSchemas.graphicsToC,
       annotations: updateExisting
     },
