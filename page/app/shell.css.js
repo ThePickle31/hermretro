@@ -18,6 +18,7 @@ export const SHELL_CSS = `
 .cs-seg button:hover { background: var(--ui-bg-quaternary); color: var(--ui-text-primary); }
 .cs-seg button:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: -2px; }
 .cs-seg button[aria-current] { background: var(--ui-accent); box-shadow: none; color: var(--ui-bg-editor); }
+.cs-seg button[aria-current]:focus-visible { outline-color: var(--ui-bg-editor); }
 .cs-seg .live { background: var(--ui-green); border-radius: 50%; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-green) 25%, transparent); height: 6px; width: 6px; }
 .cs-seg button[aria-current] .live { background: var(--ui-bg-editor); box-shadow: none; }
 .cs-top-start { align-items: center; display: flex; min-width: 0; }

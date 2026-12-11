@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 e41fc87610b02e8eb0b98b3bf74239c0a816a30d862d689f72735e48514e6f37
- * body: sha256 80ccabc92a1a9035edba59b29d78c21a9ce78af64af47aba860daaf8e44ecb4a
+ * sources: sha256 c44db5cf2467537da48473cd0e2cd7dc8b2e2d7758df226405894680d0caa428
+ * body: sha256 7792c6540dacfe3398b1b0d17a5b9b7a57512dc7cb0f6b1a1fb0c93c150448b6
  */
 var Wv=Object.defineProperty;var o=(e,t)=>Wv(e,"name",{value:t,configurable:!0});import{atom as he,Button as q,Codicon as z,CopyButton as ea,Dialog as Pt,DialogContent as Ot,DialogFooter as It,DialogHeader as bt,DialogTitle as xt,host as I,Input as ta,ListRow as im,MessageTextContent as zs,
 PALETTE_AREA as am,randomUuid as eo,ROUTES_AREA as lm,SandboxedFrame as cm,ScrollArea as dm,SegmentedControl as pm,SIDEBAR_NAV_AREA as um,Tip as yt,useQuery as ye,useQueryClient as Te,useTheme as mm,useValue as $}from"@hermes/plugin-sdk";
@@ -3717,6 +3717,7 @@ tter-spacing: .12em; padding: 7px 16px; text-transform: uppercase; white-space: 
 .cs-seg button:hover { background: var(--ui-bg-quaternary); color: var(--ui-text-primary); }
 .cs-seg button:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: -2px; }
 .cs-seg button[aria-current] { background: var(--ui-accent); box-shadow: none; color: var(--ui-bg-editor); }
+.cs-seg button[aria-current]:focus-visible { outline-color: var(--ui-bg-editor); }
 .cs-seg .live { background: var(--ui-green); border-radius: 50%; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-green) 25%, transparent); height: 6px; width: 6px; }
 .cs-seg button[aria-current] .live { background: var(--ui-bg-editor); box-shadow: none; }
 .cs-top-start { align-items: center; display: flex; min-width: 0; }
@@ -4916,12 +4917,14 @@ ull",gamesProfile:S?.viaProfile??null,metadataScope:S?.key??null}}o(Zw,"usePlaye
 cs-opt-gear-label",children:"Settings"})]})}o(Jw,"SettingsButton");var _w={idle:["accent","Update ready"],updating:["accent","Updating"],review:["warn","Needs a look"],failed:["bad","Update failed"],restart:["warn","Restart to finish"],partial:["bad","Finish update"],
 done:["good","Updated"]};function $w({update:e}){if(!e.visible)return null;let{open:t,phase:n,setOpen:r}=e,[s,i]=_w[n]??_w.idle;return a("span",{className:"cs-upd",children:f("button",{"aria-expanded":t,
 "aria-haspopup":"dialog","aria-label":`hermretro: ${i}`,className:`cs-chip cs-upd-chip ${s}`,"data-phase":n,onClick:o(()=>r(!0),"onClick"),title:i,type:"button",children:[n==="updating"?a(z,{name:"loa\
-ding",size:11,spinning:!0}):a("i",{}),a("span",{className:"cs-lbl",children:i})]})})}o($w,"UpdateChip");function ev({pages:e,nav:t,onGo:n,onRefresh:r,options:s,viaProfile:i=null,update:l=null}){let c=s.open?null:t.page;return f("header",{className:"cs-top",children:[f("div",{className:"cs-top-start",children:[
-f("button",{"aria-label":"hermretro: Build",className:"cs-brand",onClick:o(()=>n("build"),"onClick"),type:"button",children:["herm",a("span",{children:"retro"})]}),i?a(yt,{label:`Showing the "${i}" pr\
-ofile, where hermretro is switched on.`,children:f("span",{"aria-label":`Showing the "${i}" profile, where hermretro is switched on.`,className:"cs-top-profile",children:[a(z,{name:"account",size:12}),
-i]})}):null]}),a("nav",{"aria-label":"Studio pages",className:"cs-seg",children:e.map(({id:d,label:p,Badge:u})=>f("button",{"aria-current":c===d?"page":void 0,onClick:o(()=>n(d),"onClick"),type:"butto\
-n",children:[p,u?a(u,{nav:t}):null]},d))}),f("div",{className:"cs-top-end",children:[a("button",{type:"button",className:"cs-refresh",title:"Check studio connection",onClick:r,children:f("span",{children:[
-a(z,{name:"refresh",size:14}),a("span",{className:"cs-sr",children:"Check studio connection"})]})}),l?a($w,{update:l}):null,a(Jw,{onToggle:s.toggle,open:s.open})]})]})}o(ev,"StudioNav");function tv({backend:e,status:t,gateway:n,onRefresh:r,refreshing:s}){let i=a("div",{className:"cs-actions",children:f(q,{disabled:s,onClick:r,size:"sm",variant:"default",children:[a(z,{name:"refresh",
+ding",size:11,spinning:!0}):a("i",{}),a("span",{className:"cs-lbl",children:i})]})})}o($w,"UpdateChip");function ev({pages:e,nav:t,onGo:n,onRefresh:r,options:s,viaProfile:i=null,update:l=null}){let c=s.open?null:t.page,d=G(null);return D(()=>{let p=d.current?.querySelector("[aria-current]")?.getBoundingClientRect(),
+u=d.current?.getBoundingClientRect();p&&p.left<u.left?d.current.scrollLeft-=u.left-p.left:p&&p.right>u.right&&(d.current.scrollLeft+=p.right-u.right)},[c]),f("header",{className:"cs-top",children:[f("\
+div",{className:"cs-top-start",children:[f("button",{"aria-label":"hermretro: Build",className:"cs-brand",onClick:o(()=>n("build"),"onClick"),type:"button",children:["herm",a("span",{children:"retro"})]}),
+i?a(yt,{label:`Showing the "${i}" profile, where hermretro is switched on.`,children:f("span",{"aria-label":`Showing the "${i}" profile, where hermretro is switched on.`,className:"cs-top-profile",children:[
+a(z,{name:"account",size:12}),i]})}):null]}),a("nav",{"aria-label":"Studio pages",className:"cs-seg",ref:d,children:e.map(({id:p,label:u,Badge:h})=>f("button",{"aria-current":c===p?"page":void 0,onClick:o(
+()=>n(p),"onClick"),type:"button",children:[u,h?a(h,{nav:t}):null]},p))}),f("div",{className:"cs-top-end",children:[a("button",{type:"button",className:"cs-refresh",title:"Check studio connection",onClick:r,
+children:f("span",{children:[a(z,{name:"refresh",size:14}),a("span",{className:"cs-sr",children:"Check studio connection"})]})}),l?a($w,{update:l}):null,a(Jw,{onToggle:s.toggle,open:s.open})]})]})}o(ev,
+"StudioNav");function tv({backend:e,status:t,gateway:n,onRefresh:r,refreshing:s}){let i=a("div",{className:"cs-actions",children:f(q,{disabled:s,onClick:r,size:"sm",variant:"default",children:[a(z,{name:"refresh",
 size:14,spinning:s}),"Refresh"]})}),l="Checking hermretro…",c=a(Ge,{children:"Asking the plugin for its status."});if(e==="offline")l="Waiting for Hermes",c=a(Ge,{children:`The connection to Hermes \
 is ${n||"idle"}. This page continues by itself.`});else if(e==="error")l="hermretro reported a problem",c=f("div",{className:"cs-content",children:[a("pre",{className:"cs-error",children:t.data?.error||
 "Unknown error"}),i]});else if(e==="failed")l="Could not read hermretro's status",c=f("div",{className:"cs-content",children:[a(ft,{children:"The plugin is on, but its status request failed. Press Ref\
