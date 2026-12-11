@@ -50,8 +50,8 @@ digest of `gbdk.json`, `src/` and `assets/`: after any change there, build again
 4. Play the exact ROM: `chromatic_emulator_run {"romPath": "build/game.gbc", "restart": true}`, then
    `chromatic_emulator_step` with buttons and frames, and look at the frames it returns.
 5. Read the game's own variables by name: `chromatic_emulator_inspect {"view": "memory", "symbol": "score", "length": 2}`.
-6. Record the runs that prove something, bind them to the test plan's checks and `chromatic_playtest {}` after
-   each rebuild ([playing and finding faults](references/playing-and-faults.md)).
+6. When the game has a test plan, record the runs that prove its checks, bind each to its recording's frames and run
+   `chromatic_playtest {}` after each rebuild ([playing and finding faults](references/playing-and-faults.md)).
 7. Fill the game card (`chromatic_game_info`, its cover drawn in `art/cover/`), write its `README.md`,
    `chromatic_present_game`, and end the turn with `chromatic_build_report`, as for every game
    ([in hermretro](../game-development/SKILL.md#in-hermretro)).
