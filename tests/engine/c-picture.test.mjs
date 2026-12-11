@@ -96,7 +96,7 @@ test("a background becomes tiles, a map, its attributes and palettes: png2asset'
   assert.deepEqual(await readdir(path.join(game.root, "build")), [], "the staging folder is removed");
 });
 
-test("a sprite sheet's frame size, sprite size and bank reach png2asset, and nothing else does; use loads a sheet at a first tile and palette and draws a frame from a first slot, hiding the rest of the sheet's", async (t) => {
+test("a sprite sheet's frame size, sprite size and bank reach png2asset, and nothing else does; use loads a sheet at a first tile and palette where it fits and draws a frame from a first slot, hiding the rest of the sheet's", async (t) => {
   const game = await studio(t, { "assets/hero.png.meta": "-keep_palette_order" });
   const whole = converted(await game.toC(HERO));
   const framed = converted(
@@ -119,7 +119,7 @@ test("a sprite sheet's frame size, sprite size and bank reach png2asset, and not
     whole.use,
     [
       "static uint8_t hero_first_tile, hero_first_palette;",
-      "void load_hero(uint8_t first_tile, uint8_t first_palette) { hero_first_tile = first_tile; hero_first_palette = first_palette; set_sprite_palette(first_palette, hero_PALETTE_COUNT, hero_palettes); set_sprite_data(first_tile, hero_TILE_COUNT, hero_tiles); SPRITES_8x8; }",
+      "void load_hero(uint16_t first_tile, uint16_t first_palette) { if (first_tile <= 249 && first_palette <= 6) { hero_first_tile = first_tile; hero_first_palette = first_palette; set_sprite_palette(first_palette, hero_PALETTE_COUNT, hero_palettes); set_sprite_data(first_tile, hero_TILE_COUNT, hero_tiles); SPRITES_8x8; } }",
       "void show_hero(uint16_t frame, uint8_t first, uint8_t x, uint8_t y) { if (first <= 39) hide_sprites_range(first + move_metasprite_ex(hero_metasprites[frame], hero_first_tile, hero_first_palette, first, x, y), first + 1); }",
     ].join("\n"),
   );
@@ -132,7 +132,7 @@ test("a sprite sheet's frame size, sprite size and bank reach png2asset, and not
     framed.use,
     [
       "static uint8_t hero2_first_tile, hero2_first_palette;",
-      "void load_hero2(uint8_t first_tile, uint8_t first_palette) NONBANKED { uint8_t saved = CURRENT_BANK; SWITCH_ROM(BANK(hero2)); hero2_first_tile = first_tile; hero2_first_palette = first_palette; set_sprite_palette(first_palette, hero2_PALETTE_COUNT, hero2_palettes); set_sprite_data(first_tile, hero2_TILE_COUNT, hero2_tiles); SPRITES_8x16; SWITCH_ROM(saved); }",
+      "void load_hero2(uint16_t first_tile, uint16_t first_palette) NONBANKED { uint8_t saved = CURRENT_BANK; SWITCH_ROM(BANK(hero2)); if (first_tile <= 249 && first_palette <= 6) { hero2_first_tile = first_tile; hero2_first_palette = first_palette; set_sprite_palette(first_palette, hero2_PALETTE_COUNT, hero2_palettes); set_sprite_data(first_tile, hero2_TILE_COUNT, hero2_tiles); SPRITES_8x16; } SWITCH_ROM(saved); }",
       "void show_hero2(uint16_t frame, uint8_t first, uint8_t x, uint8_t y) NONBANKED { uint8_t saved = CURRENT_BANK; SWITCH_ROM(BANK(hero2)); if (first <= 38) hide_sprites_range(first + move_metasprite_ex(hero2_metasprites[frame], hero2_first_tile, hero2_first_palette, first, x, y), first + 2); SWITCH_ROM(saved); }",
     ].join("\n"),
   );
