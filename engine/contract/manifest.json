@@ -4,7 +4,7 @@
  "distribution_directory_name": "engine",
  "file_count": 443,
  "symlink_count": 0,
- "total_bytes": 33092000,
+ "total_bytes": 33094372,
  "suffix_counts": {
   ".js": 259,
   ".md": 60,
@@ -24,7 +24,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "9d096a8703de8068cdc24b027b9aa548211b88741fa91e4aace8d87643d63a31",
+ "aggregate_sha256": "309390b489ec6eb4d278b27dae1ed7a64c2f3c9224c14f5cc9784b6c8fff74d3",
  "entries": [
   {
    "path": "LICENSE",
@@ -113,9 +113,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3396976,
+   "size": 3397913,
    "mode": "0o644",
-   "sha256": "a1729ae847f8fa2b07ff7757c5fd0e079957ab35459c92f3a18a1b641dfa834f"
+   "sha256": "871a3c3e0a976d481f447d0d0cd2c37a54bee03e212e2a74cc34514d4d74bcce"
   },
   {
    "path": "docs/agent-guide.md",
@@ -1072,9 +1072,9 @@
   {
    "path": "scripts/emulator_worker.py",
    "type": "file",
-   "size": 170603,
+   "size": 170942,
    "mode": "0o755",
-   "sha256": "d295de4b237713196d9af4b4f54a24053abb151b42aad69c1d1dbb43334686ce"
+   "sha256": "2532d4a64eb66006812abe3cfe5b41af41f7cd268df3ab168f319030bd222350"
   },
   {
    "path": "scripts/node-releases.tsv",
@@ -1639,9 +1639,9 @@
   {
    "path": "src/debug/c-symbols.js",
    "type": "file",
-   "size": 6962,
+   "size": 7862,
    "mode": "0o644",
-   "sha256": "140eed2b125526efbed85be23f954cabf112d9152ef22cd844bccd5e617b838e"
+   "sha256": "27a1eaf2e9bee683aaab17e84d5b9f7da835d3780b2a649669904a076bcd32a7"
   },
   {
    "path": "src/debug/debug-symbols.js",
@@ -2094,9 +2094,9 @@
   {
    "path": "src/emulator/emulator-validation.js",
    "type": "file",
-   "size": 15490,
+   "size": 15686,
    "mode": "0o644",
-   "sha256": "f35e0f8571b0c8e1756a4ee0182ed3b07b8f2a19f96bdb389ca51dd6e9ae5434"
+   "sha256": "2ec0c07596081ff6cc97d7e5feb5d85e5ad94f63a71db174173580e5a52bea93"
   },
   {
    "path": "src/emulator/emulator-worker.js",

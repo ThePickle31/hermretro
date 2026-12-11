@@ -67226,6 +67226,7 @@ var REGIONS = [
 ];
 var SUGGESTIONS = 3;
 var CARTRIDGE_RAM_BANK_KIB = 8;
+var WORK_RAM_BANK_OFFSET = 4096;
 function refused(code, message2, resourcePath) {
   return new GameStudioProjectError(code, message2, resourcePath);
 }
@@ -67331,7 +67332,7 @@ function checkCartridgeRam(symbol2, { kib, enabled }) {
   if (kib > CARTRIDGE_RAM_BANK_KIB) {
     throw refused(
       "SYMBOL_NOT_READABLE",
-      `${symbol2} is in cartridge RAM, and this cartridge has ${kib} KiB of it in ${kib / CARTRIDGE_RAM_BANK_KIB} banks: its window at 0xa000 shows whichever bank the game has selected, and the symbol does not say which bank holds ${symbol2}, so it is not read by name. A variable in work RAM is, and so is one in cartridge RAM with saveKiB 8, one bank.`
+      `${symbol2} is in cartridge RAM, and this cartridge has ${kib} KiB of it in ${kib / CARTRIDGE_RAM_BANK_KIB} banks: its window at 0xa000 shows whichever bank the game has selected, and the symbol does not say which bank holds ${symbol2}, so it is not read by name. A variable in work RAM is (from 0xd000 on, on a frame where the game has work RAM bank 1 selected), and so is one in cartridge RAM with saveKiB 8, one bank.`
     );
   }
   if (!enabled) {
@@ -67341,17 +67342,27 @@ function checkCartridgeRam(symbol2, { kib, enabled }) {
     );
   }
 }
+function checkWorkRamBank(symbol2, address, bank) {
+  if (bank === 1) return;
+  throw refused(
+    "SYMBOL_NOT_READABLE",
+    `${symbol2} (${address}) reaches work RAM's window at 0xd000, which shows bank ${bank} on this frame: GBDK places a variable there in bank 1, the bank selected at start, so it is not read. It is read on a frame where the game has bank 1 selected (SVBK, 0xff70, at 0 or 1).`
+  );
+}
 async function readCSymbol(emulator, project, symbol2, length) {
   const location = await cSymbolLocation(project, emulator.romDigest, symbol2, length);
   const cartridge = location.region === "sram";
-  const { cartridgeRam, ...read } = await emulator.inspect({
+  const switched = location.region === "wram" && location.offset + length > WORK_RAM_BANK_OFFSET;
+  const { cartridgeRam, workRamBank, ...read } = await emulator.inspect({
     view: "memory",
     region: location.region,
     offset: location.offset,
     length,
-    ...cartridge ? { cartridgeRam: true } : {}
+    ...cartridge ? { cartridgeRam: true } : {},
+    ...switched ? { workRamBank: true } : {}
   });
   if (cartridge) checkCartridgeRam(symbol2, cartridgeRam);
+  if (switched) checkWorkRamBank(symbol2, location.address, workRamBank);
   return { ...read, symbol: symbol2, ...length <= 2 ? { value: Buffer.from(read.hex, "hex").readUIntLE(0, length) } : {} };
 }
 
@@ -79435,6 +79446,9 @@ function checkInspection(options) {
       }
       if (options.cartridgeRam !== void 0 && (options.cartridgeRam !== true || options.region !== "sram")) {
         throw new EmulatorError("cartridgeRam is true, with the sram region");
+      }
+      if (options.workRamBank !== void 0 && (options.workRamBank !== true || options.region !== "wram")) {
+        throw new EmulatorError("workRamBank is true, with the wram region");
       }
       const regionSize = { vram: 8192, wram: 8192, oam: 160, hram: 127, sram: 8192 }[options.region];
       if (options.offset + options.length > regionSize) {

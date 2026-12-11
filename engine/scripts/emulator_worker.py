@@ -2680,6 +2680,9 @@ class EmulatorWorker:
         cartridge_ram = params.get("cartridgeRam")
         if cartridge_ram is not None and (cartridge_ram is not True or region != "sram"):
             raise ValueError("cartridgeRam is true, with the sram region")
+        work_ram_bank = params.get("workRamBank")
+        if work_ram_bank is not None and (work_ram_bank is not True or region != "wram"):
+            raise ValueError("workRamBank is true, with the wram region")
 
         offset = params.get("offset")
         length = params.get("length")
@@ -2733,6 +2736,8 @@ class EmulatorWorker:
             result["bank"] = bank
         if cartridge_ram:
             result["cartridgeRam"] = self.cartridge_ram(emulator)
+        if work_ram_bank:
+            result["workRamBank"] = (int(emulator.memory[0xFF70]) & 0b111 or 1) if self.cgb else 1
         return result
 
     def cartridge_ram(self, emulator: Any) -> dict[str, Any]:

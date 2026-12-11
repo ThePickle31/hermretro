@@ -11,6 +11,7 @@ const REGIONS = [
 ];
 const SUGGESTIONS = 3;
 const CARTRIDGE_RAM_BANK_KIB = 8;
+const WORK_RAM_BANK_OFFSET = 0x1000;
 
 function refused(code, message, resourcePath) {
   return new GameStudioProjectError(code, message, resourcePath);
@@ -134,7 +135,7 @@ function checkCartridgeRam(symbol, { kib, enabled }) {
   if (kib > CARTRIDGE_RAM_BANK_KIB) {
     throw refused(
       "SYMBOL_NOT_READABLE",
-      `${symbol} is in cartridge RAM, and this cartridge has ${kib} KiB of it in ${kib / CARTRIDGE_RAM_BANK_KIB} banks: its window at 0xa000 shows whichever bank the game has selected, and the symbol does not say which bank holds ${symbol}, so it is not read by name. A variable in work RAM is, and so is one in cartridge RAM with saveKiB 8, one bank.`,
+      `${symbol} is in cartridge RAM, and this cartridge has ${kib} KiB of it in ${kib / CARTRIDGE_RAM_BANK_KIB} banks: its window at 0xa000 shows whichever bank the game has selected, and the symbol does not say which bank holds ${symbol}, so it is not read by name. A variable in work RAM is (from 0xd000 on, on a frame where the game has work RAM bank 1 selected), and so is one in cartridge RAM with saveKiB 8, one bank.`,
     );
   }
   if (!enabled) {
@@ -145,18 +146,31 @@ function checkCartridgeRam(symbol, { kib, enabled }) {
   }
 }
 
+/** Refuses a read reaching work RAM's switchable window at 0xd000 while it shows a bank other than 1, the bank GBDK
+ * places a variable there in. */
+function checkWorkRamBank(symbol, address, bank) {
+  if (bank === 1) return;
+  throw refused(
+    "SYMBOL_NOT_READABLE",
+    `${symbol} (${address}) reaches work RAM's window at 0xd000, which shows bank ${bank} on this frame: GBDK places a variable there in bank 1, the bank selected at start, so it is not read. It is read on a frame where the game has bank 1 selected (SVBK, 0xff70, at 0 or 1).`,
+  );
+}
+
 /** A C variable of the selected game, `length` bytes read by name from the build the emulator runs, and its value
  * when it is 1 or 2 bytes. */
 export async function readCSymbol(emulator, project, symbol, length) {
   const location = await cSymbolLocation(project, emulator.romDigest, symbol, length);
   const cartridge = location.region === "sram";
-  const { cartridgeRam, ...read } = await emulator.inspect({
+  const switched = location.region === "wram" && location.offset + length > WORK_RAM_BANK_OFFSET;
+  const { cartridgeRam, workRamBank, ...read } = await emulator.inspect({
     view: "memory",
     region: location.region,
     offset: location.offset,
     length,
     ...(cartridge ? { cartridgeRam: true } : {}),
+    ...(switched ? { workRamBank: true } : {}),
   });
   if (cartridge) checkCartridgeRam(symbol, cartridgeRam);
+  if (switched) checkWorkRamBank(symbol, location.address, workRamBank);
   return { ...read, symbol, ...(length <= 2 ? { value: Buffer.from(read.hex, "hex").readUIntLE(0, length) } : {}) };
 }

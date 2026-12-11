@@ -181,6 +181,9 @@ export function checkInspection(options) {
       if (options.cartridgeRam !== undefined && (options.cartridgeRam !== true || options.region !== "sram")) {
         throw new EmulatorError("cartridgeRam is true, with the sram region");
       }
+      if (options.workRamBank !== undefined && (options.workRamBank !== true || options.region !== "wram")) {
+        throw new EmulatorError("workRamBank is true, with the wram region");
+      }
       const regionSize = { vram: 0x2000, wram: 0x2000, oam: 0xa0, hram: 0x7f, sram: 0x2000 }[options.region];
       if (options.offset + options.length > regionSize) {
         throw new EmulatorError(`The requested byte range exceeds the ${options.region} region`);
