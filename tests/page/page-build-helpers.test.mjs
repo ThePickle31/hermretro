@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 
+import { pageArt } from './art-fixture.mjs'
 import { runScenario } from './harness.mjs'
 import { frogPost, resumeConversation, toolCall } from './frog-post-fixture.mjs'
 
@@ -26,6 +27,7 @@ const notice = {
 await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit, holdTimers, mount, page, scenario, settle }) => {
   const frog = frogPost()
   buildScenario({ selected: frog.id })
+  scenario['page-art'] = answered(pageArt())
   const showConversation = storedId => {
     scenario.games = answered({ games: [{ ...frog, session: { storedId } }], device: { hardwareEnabled: false, skipped: true } })
   }

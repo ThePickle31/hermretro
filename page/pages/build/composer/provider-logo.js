@@ -1,8 +1,8 @@
 import { jsx, useTheme } from '#sdk'
-import { providerLogo } from '#shared/art/providers/index.js'
+import { useProviderLogo } from '#app/art.js'
 
 export function ProviderMark({ slug, letters, className }) {
-  const logo = providerLogo(slug)
+  const logo = useProviderLogo(slug)
   const dark = useTheme().renderedMode === 'dark'
 
   if (!logo) {

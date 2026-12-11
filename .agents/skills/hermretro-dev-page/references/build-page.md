@@ -347,11 +347,14 @@ a tool runs it reads the session's `open_requests` and renders them as cards. A 
   with none, Continue sends "Continue where you left off" (shown as "Continue"). A message sent while
   paused waits ("Waiting · sent when you continue").
 - **Provider marks** (the owner: "it needs to be their official icons"): the button, the rail and each model row
-  show the provider's official logo from `page/shared/art/providers/` (taken only from the company's own site, brand
-  kit or GitHub organisation; the source of each is beside it in `index.js`), in the brand's version for the theme
-  on screen (the SDK's `useTheme`). A provider without one (custom endpoints, Mixture of Agents, ones Hermes adds
-  later) shows its first letter, two when another provider starts the same. A new Hermes provider gets its brand
-  added to that index. `tests/page/page-build-logos.test.mjs` checks representative aliases, theme variants and the letter fallback.
+  show the provider's official logo from `art/providers/` (taken only from the company's own site, brand kit or
+  GitHub organisation; the source of each is beside its brand in `page/shared/art/providers/index.js`), in the
+  brand's version for the theme on screen (the SDK's `useTheme`). The logos are not in the bundle: `useProviderLogo`
+  (`page/app/art.js`) reads them from the `page_art` answer, asked once per session. A provider without one (custom
+  endpoints, Mixture of Agents, ones Hermes adds later), and every provider until that answer arrives or when it
+  fails, shows its first letter, two when another provider starts the same. A new Hermes provider gets its brand
+  added to that index and its files to `art/providers/`. `tests/page/page-build-logos.test.mjs` checks
+  representative aliases, theme variants and the letter fallback.
 - **Model and effort** (user picked mockup C, "one button, one panel"; its panel redrawn after the user's
   reference, round 2 direction F1): one button under the message box, "<mark> Claude Opus 5.5 · High". Its
   560 px panel (narrower, with shorter words, where the window or the box that scrolls the composer is narrower)

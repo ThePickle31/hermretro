@@ -11,6 +11,7 @@ from . import (
     claude_login,
     downloads,
     first_run,
+    page_art,
     plugin_settings,
     prepared_copies,
     progress as onboarding,
@@ -368,6 +369,17 @@ def rpc_remove_tools(ctx):
 def rpc_releases(ctx):
     def answer(params, **_kwargs):
         return releases.latest()
+
+    return answer
+
+
+@rpc("page_art")
+def rpc_page_art(ctx):
+    def answer(params, **_kwargs):
+        try:
+            return page_art.page_art()
+        except OSError as error:
+            return {"ok": False, "code": "UNAVAILABLE", "error": str(error)}
 
     return answer
 

@@ -446,6 +446,18 @@ is kept for 10 minutes; a failure is not kept. Never raises.
 { ok: false, error }
 ```
 
+### `page_art` — no params
+
+The pictures the page asks for instead of carrying them in its bundle, read from `art/` in the plugin folder: the
+cartridge (`--cs-cart`) and every provider logo in `art/providers/`, keyed by file name as the brand table
+(`page/shared/art/providers/index.js`) names them. The page asks with `callBackend` once per session
+(`page/app/art.js`). Never raises.
+
+```
+{ ok: true, cart: "data:image/png;base64,…", logos: { "openai.png": "data:image/png;base64,…", "xai.svg": "data:image/svg+xml;base64,…" } }
+{ ok: false, code: "UNAVAILABLE", error }
+```
+
 ## Studio pages (desktop) and their RPCs
 
 The page at `/hermretro` has one segmented control over its pages (`PAGES` in `page/pages/index.js`): **Build** (one game,

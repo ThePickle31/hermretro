@@ -2,20 +2,18 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 import { registerAliases } from './aliases.mjs'
+import { artFile, artUrl, pageArt } from './art-fixture.mjs'
 import { runScenario } from './harness.mjs'
 
 registerAliases()
 
-const ART = new URL('../../page/shared/art/providers/', import.meta.url)
-const png = name => `data:image/png;base64,${readFileSync(new URL(name, ART)).toString('base64')}`
-
 await runScenario(async ({ buildScenario, act, dom, emit, scenario, page, settle, mount, check, answered }) => {
-  const { LOGOS, providerLogo } = await import('../../page/shared/art/providers/index.js')
+  const { LOGOS, providerBrand } = await import('../../page/shared/art/providers/index.js')
 
-  check('every logo has a light and a dark file that is in the folder, and the official page it came from', () => {
+  check('every logo has a light and a dark file that is in art/providers/, and the official page it came from', () => {
     for (const [brand, logo] of Object.entries(LOGOS)) {
-      assert.match(logo.light, /^data:image\/(png;base64|svg\+xml(;base64)?),.+$/, brand)
-      assert.match(logo.dark, /^data:image\/(png;base64|svg\+xml(;base64)?),.+$/, brand)
+      assert.ok(artFile(`providers/${logo.light}`).length, brand)
+      assert.ok(artFile(`providers/${logo.dark}`).length, brand)
       assert.match(logo.source, /^https:\/\//, brand)
       assert.ok(logo.name, brand)
     }
@@ -23,13 +21,18 @@ await runScenario(async ({ buildScenario, act, dom, emit, scenario, page, settle
   check('the shipped page carries the provider artwork notice', () => {
     assert.match(readFileSync(new URL('../../desktop/plugin.js', import.meta.url), 'utf8').slice(0, 800), /not covered by the MIT licence/)
   })
+  check('the shipped page carries no logo', () => {
+    const bundle = readFileSync(new URL('../../desktop/plugin.js', import.meta.url), 'utf8')
+    assert.ok(!bundle.includes(artFile('providers/openai.png').toString('base64').slice(0, 200)))
+    assert.ok(!bundle.includes('data:image/svg+xml'))
+  })
   check('provider aliases and unknown providers', () => {
-    assert.equal(providerLogo('openai-codex').name, 'OpenAI')
-    assert.equal(providerLogo('claude-subscription-directsdk-experimental').name, 'Claude')
-    assert.equal(providerLogo('NOUS').name, 'Nous Research', 'slugs match whatever their case')
-    assert.equal(providerLogo('custom'), null)
-    assert.equal(providerLogo(undefined), null)
-    assert.equal(providerLogo('unknown-provider'), null)
+    assert.equal(providerBrand('openai-codex').name, 'OpenAI')
+    assert.equal(providerBrand('claude-subscription-directsdk-experimental').name, 'Claude')
+    assert.equal(providerBrand('NOUS').name, 'Nous Research', 'slugs match whatever their case')
+    assert.equal(providerBrand('custom'), null)
+    assert.equal(providerBrand(undefined), null)
+    assert.equal(providerBrand('unknown-provider'), null)
   })
 
   buildScenario({ selected: 'fff666fff666' })
@@ -52,6 +55,20 @@ await runScenario(async ({ buildScenario, act, dom, emit, scenario, page, settle
   const pop = () => view.node.querySelector('.cs-b-mp-pop')
   const tiles = () => [...pop().querySelectorAll('.cs-b-mp-prov')].map(node => node.firstChild)
   await act(async () => { chip().dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
+  const letters = () => tiles().map(node => node.dataset.brand ?? node.textContent)
+
+  check('letter marks until the pictures arrive', () => {
+    assert.ok(!chip().querySelector('.cs-b-mp-mark img'), 'no logo on the button')
+    assert.deepEqual(letters(), ['Ch', 'N', 'S', 'Cu'])
+  })
+  scenario['page-art'] = { isError: true, error: new Error('gateway closed'), isFetching: false, data: undefined }
+  await view.rerender()
+  check('letter marks when the backend cannot send them', () => assert.deepEqual(letters(), ['Ch', 'N', 'S', 'Cu']))
+  scenario['page-art'] = answered({ ok: false, code: 'UNAVAILABLE', error: 'gone' })
+  await view.rerender()
+  check('letter marks when the backend has none', () => assert.deepEqual(letters(), ['Ch', 'N', 'S', 'Cu']))
+  scenario['page-art'] = answered(pageArt())
+  await view.rerender()
 
   check('the button, the rail and the model rows show the provider\u2019s logo, hidden from screen readers', () => {
     const mark = chip().querySelector('.cs-b-mp-mark')
@@ -62,18 +79,11 @@ await runScenario(async ({ buildScenario, act, dom, emit, scenario, page, settle
     assert.equal(pop().querySelector('.cs-b-mp-row .cs-b-mp-glyph').dataset.brand, 'OpenAI')
     assert.equal(pop().querySelector('.cs-b-mp-prov[aria-label="ChatGPT or Codex Subscription"]').title, 'ChatGPT or Codex Subscription', 'the name stays on the tile')
   })
-  check('the bundle embeds an SVG logo byte for byte (StepFun: non-ASCII text and a # colour)', () => {
-    const src = tiles()[2].querySelector('img').getAttribute('src')
-    const prefix = 'data:image/svg+xml,'
-
-    assert.ok(src.startsWith(prefix), src.slice(0, 40))
-    // A bare # would end the image at a URL fragment in a browser; anything outside printable ASCII is escaped.
-    assert.equal(new URL(src).hash, '', 'no # left unescaped')
-    assert.match(src, /^[\x20-\x7e]*$/, 'only printable ASCII')
-    assert.deepEqual(Buffer.from(decodeURIComponent(src.slice(prefix.length)), 'utf8'), readFileSync(new URL('stepfun.svg', ART)))
+  check('an SVG logo is shown as the backend sent it', () => {
+    assert.equal(tiles()[2].querySelector('img').getAttribute('src'), artUrl('providers/stepfun.svg'))
   })
   check('dark theme: the brand\u2019s version for dark backgrounds, and a plate under a mark that has none', () => {
-    assert.equal(chip().querySelector('.cs-b-mp-mark img').getAttribute('src'), png('openai-dark.png'))
+    assert.equal(chip().querySelector('.cs-b-mp-mark img').getAttribute('src'), artUrl('providers/openai-dark.png'))
     assert.ok(tiles()[1].classList.contains('plate'), 'Novita has no version for dark backgrounds')
     assert.ok(!tiles()[2].classList.contains('plate'), 'StepFun\u2019s white disc shows on dark')
   })
@@ -82,7 +92,7 @@ await runScenario(async ({ buildScenario, act, dom, emit, scenario, page, settle
   scenario.theme = 'light'
   await view.rerender()
   check('light theme: the light version, and no plate', () => {
-    assert.equal(chip().querySelector('.cs-b-mp-mark img').getAttribute('src'), png('openai.png'))
+    assert.equal(chip().querySelector('.cs-b-mp-mark img').getAttribute('src'), artUrl('providers/openai.png'))
     assert.notEqual(chip().querySelector('.cs-b-mp-mark img').getAttribute('src'), darkLogo)
     assert.ok(!tiles()[1].classList.contains('plate'))
     assert.ok(tiles()[2].classList.contains('plate'), 'StepFun\u2019s white disc gets a dark plate on light')
