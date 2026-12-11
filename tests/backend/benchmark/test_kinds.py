@@ -7,12 +7,12 @@ from pathlib import Path
 
 from backend import library
 from backend.benchmark import batches, driver, removal, report, results, store
-from backend.library import game_card
+from backend.library import game_card, pipeline
 from backend.system import paths
 from tests.backend.benchmark.driving import DONE, OPUS, SOL
 from tests.backend.benchmark.test_removal import Hermes
 from tests.backend.benchmark.test_results import cover_png
-from tests.support import isolated_home, make_c_game, make_project, make_rom
+from tests.support import isolated_home, make_c_game, make_project, make_rom, recorded_build
 
 ROM = make_rom()
 
@@ -109,11 +109,15 @@ class EitherKind(unittest.TestCase):
                 self.assertEqual([run["result"]["kind"] for run in exported["runs"]], [kind])
 
     def test_each_kind_is_kept_as_a_game_of_its_kind(self):
+        registry = library.Registry(paths.library_dir())
         for kind, folder in self.folders.items():
             with self.subTest(kind=kind):
-                kept = results.keep(self.ids[kind], folder)["game"]
-                root = Path(library.Registry(paths.library_dir()).get(kept)["projectRoot"])
+                game = batches.game_path(self.ids[kind], folder)
+                registry.upsert(str(game), build=recorded_build(game))
+                kept = registry.get(results.keep(self.ids[kind], folder)["game"])
+                root = Path(kept["projectRoot"])
                 card = game_card.load(root)
+                self.assertIsNone(pipeline.rom_state(root, kept.get("lastBuild"))["problem"], "its ROM is its source's build")
                 self.assertEqual((card["kind"], card["format"]), (kind, {"gbdk": 2, "gbstudio": 1}[kind]))
                 self.assertEqual(library.game_project_file(root).name.lower().endswith(".gbsproj"), kind == "gbstudio")
                 self.assertEqual((root / "build" / "game.gbc").read_bytes(), ROM)
