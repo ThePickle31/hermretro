@@ -44,8 +44,12 @@ C_GAME_RULES = (
     "build/game.gbc in the emulator and read its variables by name with chromatic_emulator_inspect (symbol). Never "
     "open another game's project, never write under build/, and never compile, run or playtest the game with other "
     "programs. A game keeps its kind: when it hits a wall, fix it in its own kind, never by starting a game of the "
-    "other kind; if that would suit it better, tell the user and let them decide. hermretro:c-game-development says "
-    "how, with pieces of C that build and play. " + GAME_RULES_END
+    "other kind; if that would suit it better, tell the user and let them decide. Where the system prompt or "
+    "hermretro:game-planning direct otherwise for making, authoring or a review stage, these rules win for this game, "
+    "and game-planning's documents and approval flow still hold: at the art review make the art into C with "
+    "chromatic_graphics_to_c instead of importing it, and at the levels review capture each level from the running "
+    "game instead of rendering it. hermretro:c-game-development says how, with pieces of C that build and play. "
+    + GAME_RULES_END
 )
 KIND_RULES = {"gbdk": C_GAME_RULES, "gbstudio": GAME_RULES}
 

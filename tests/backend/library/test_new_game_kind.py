@@ -270,6 +270,24 @@ class ExistingGame(Context):
         self.assertIn("A game keeps its kind: when it hits a wall, fix it in its own kind", workflow.C_GAME_RULES)
         self.assertNotIn("A game keeps its kind", workflow.GAME_RULES)
 
+    def test_the_c_rules_win_over_the_shared_guides_gb_studio_directions(self):
+        planning = (ROOT / "skills" / "game-planning" / "SKILL.md").read_text(encoding="utf-8")
+        for shared, tool in (
+            (workflow.SYSTEM_PROMPT_SECTION, "chromatic_asset_import"),
+            (planning, "chromatic_asset_import"),
+            (planning, "chromatic_graphics_preview_scene"),
+        ):
+            self.assertIn(tool, shared)
+        for words in (
+            "Where the system prompt or hermretro:game-planning direct otherwise for making, authoring or a review "
+            "stage, these rules win for this game",
+            "game-planning's documents and approval flow still hold",
+            "at the art review make the art into C with chromatic_graphics_to_c",
+            "at the levels review capture each level from the running game",
+        ):
+            self.assertIn(words, workflow.C_GAME_RULES)
+            self.assertNotIn(words, workflow.SYSTEM_PROMPT_SECTION)
+
 
 class TrueNames(unittest.TestCase):
     """What a game written in C is told names only what is there: tools, their arguments and templates, the skill, and
