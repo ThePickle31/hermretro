@@ -20,7 +20,6 @@ import codecs
 import importlib.util
 import json
 import re
-import tempfile
 import unittest
 from pathlib import Path
 
@@ -28,6 +27,7 @@ from backend.features import FEATURES
 from backend.hermes import declare, tools as hermes_tools
 from backend.system import flags, paths
 from tests.backend.hermes.test_registration import Recorder, load_plugin, plugin_storage
+from tests.support import home_isolation
 
 ROOT = Path(__file__).resolve().parents[2]
 # The ModRetro release the engine started from (the tag engine-upstream-1.0.34).
@@ -114,7 +114,7 @@ class LockStep(unittest.TestCase):
     def setUpClass(cls):
         ctx = Recorder("hermretro")
         plugin = load_plugin()
-        with tempfile.TemporaryDirectory() as base, plugin_storage(plugin, Path(base)):
+        with home_isolation() as isolated, plugin_storage(plugin, isolated.base / "profile"):
             plugin.register(ctx)
         cls.calls = ctx.calls
         cls.tools = set(ctx.calls["tool"])
