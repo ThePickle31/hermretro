@@ -532,8 +532,10 @@ something, `warning`. Each failure is `{ ok: false, code, error }`, and the page
   ended); with others it is `REQUEST_REUSED`. Each step and end is the gateway event `plugin.hermretro.job` (the
   record as its payload). Jobs live in memory: after a gateway restart `game_jobs` knows none.
 - **Codes a job ends with**: `SOURCE_MOVED` (the branch moved since it was read), `NOT_INSTALLABLE` (`problems`),
-  `NO_SOURCE`, `MODE_DIFFERS`, `KIND_DIFFERS` (an update or a Go back to a version of the other kind, by each
-  version's `install.json` `kind`: a game keeps its kind; refused before any folder is swapped), `ALREADY_HAVE`,
+  `NO_SOURCE`, `MODE_DIFFERS`, `KIND_DIFFERS` (an update or a Go back to a version of the other kind, by the
+  installed version's `install.json` `kind` against the incoming version's: its project file and card for an update,
+  its `install.json` for a Go back; a game keeps its kind; refused before its source is required, a choice is asked
+  or any folder is swapped), `ALREADY_HAVE`,
   `ANOTHER_GAME`, `CHANGED` (the game changed since the change was read or
   asked; nothing changed), `GAME_BUSY` (another change has it, a conversation has it open, or a reset runs),
   `NO_GAME` (the game was removed before Go back started), `RESTARTING`, `NO_PREVIOUS`, `MOVED` (Reinstall of a branch that moved: update it instead), `SWAP_FAILED` (nothing
@@ -1056,8 +1058,8 @@ built game as changed. Unknown keys are kept (later fields need no migration).
   `TOO_LARGE` (over 50 MB in all), `TOO_MANY` (over 5000 files); the warnings `NOT_TEXT` (a file it could not read as
   text) and `PLUGIN_CODE` (the code under `plugins/`, `files`). Readiness adds two warnings of its own:
   `README_LINK` (a relative link in `README.md` to a file or folder the publish does not hold, such as `docs/`) and,
-  with the source, `UNUSED_ASSET` (an asset whose `.gbsres` ID no file under `project/`, `plugins/` or the `.gbsproj`
-  names).
+  for a GB Studio game with the source, `UNUSED_ASSET` (an asset whose `.gbsres` ID no file under `project/`,
+  `plugins/` or the `.gbsproj` names).
 
 - **Required to present:** title (1–60), tagline (8–90), description (40–400), 1–3 genres from `Action, Adventure,
   Arcade, Beat 'em up, Board game, Card game, Educational, Endless runner, Exploration, Farming, Fighting, Fishing,

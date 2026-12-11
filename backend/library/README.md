@@ -356,13 +356,15 @@ again here: Hermes's helpers are not plugin API). The Games page reaches it thro
 1. **The baseline**, read under a shared library path lock: the root, library id, game id, canonical source, branch,
    mode, commit and the edit check with its digest. The read leaves the installed game alone. Git runs after the
    path lock is released.
-2. **A choice**: a game edited since it was installed answers `needsChoice` at once, with `expect: {baseline,
-   source, commit}`: for the shelf's Update the tip `ls-remote` resolves, for a reviewed update (the link pasted
-   again) the source and commit the user read, never a fresh lookup. The choice's run installs exactly those
-   (`SOURCE_MOVED` otherwise); `keep_mine` changes nothing.
-3. **Staging**: the reviewed or fresh fetch and checks, in the recorded mode (a `game+source` install whose
-   repository dropped its source is `NO_SOURCE`, and stays as it is), into a `.install-*` folder. A same-source
-   install carries its prepared payload into the update and checks the tip again after taking the game id lock.
+2. **The fetch and the kind**: the reviewed or fresh fetch into a `.install-*` folder (a same-source install carries
+   its prepared payload into the update and checks the tip again after taking the game id lock). A source that now
+   holds another game is `ANOTHER_GAME`; an incoming version of the other kind is `KIND_DIFFERS`, before its source is
+   required or a choice is asked.
+3. **A choice**: a game edited since it was installed answers `needsChoice`, with `expect: {baseline, source,
+   commit}`: for the shelf's Update the tip it fetched, for a reviewed update (the link pasted again) the source and
+   commit the user read. The choice's run installs exactly those (`SOURCE_MOVED` otherwise); `keep_mine` changes
+   nothing and fetches nothing. Then the checks, in the recorded mode (a `game+source` install whose repository
+   dropped its source is `NO_SOURCE`, and stays as it is).
 4. **Reserving** (below): use the baseline's game id before reading the folder again. `GAME_BUSY` changes nothing.
 5. **Comparing**: the baseline read again under the reservation, and `expect`: any difference is `CHANGED` (a staged
    update cannot land on a copy whose mode, commit or source changed meanwhile, and of two updates staged together
@@ -374,8 +376,9 @@ again here: Hermes's helpers are not plugin API). The Games page reaches it thro
 It keeps the user's local files (`docs/`, `captures/`, `save-states/`, `scratch/`, `build/`'s other files but the ROM,
 its symbols and `web/`, `.hermretro/`'s own files), merging folders, and keeps a file whose name the new version now uses beside
 it as `<name> (yours)` (`install_carry`). It drops the game's recorded build. A source that now holds another game is
-refused (`ANOTHER_GAME`), and so is a version of the other kind (`KIND_DIFFERS`, by each version's recorded `kind`,
-whatever the user changed since: a game keeps its kind), before any folder is swapped. **Reinstall** (`repair=True`) puts a deleted ROM back: when the branch is still at the
+refused (`ANOTHER_GAME`), and so is a version of the other kind (`KIND_DIFFERS`: the installed version's recorded
+`kind`, whatever the user changed since, against the incoming version's, by its project file and its card: a game
+keeps its kind), before any folder is swapped. **Reinstall** (`repair=True`) puts a deleted ROM back: when the branch is still at the
 recorded commit it installs it again in the recorded mode (skipping the "unchanged" answer) and keeps no previous
 version. When the branch moved, Reinstall rechecks the selected installation under the game and path locks.
 If the installation still matches, it returns `MOVED` and records the tip so Update shows at once. If another
