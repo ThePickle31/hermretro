@@ -204,12 +204,15 @@ class SwitchOn(Context):
                 self.assertEqual(next(iter(before.values())).count("chromatic_project_create, template"), int(on))
 
     def test_a_second_start_of_the_conversation_keeps_its_kind_and_plan(self):
-        build = library_rpcs.rpc_build(mock.Mock(get_config=lambda key, default=None: self.settings.get(key, default)))
+        read = mock.Mock(side_effect=lambda key, default=None: self.settings.get(key, default))
+        build = library_rpcs.rpc_build(mock.Mock(get_config=read))
         self.settings["flag_custom_games"] = True
         first = build({"action": "start", "stored": "again", "name": "Lily Run", "plan": True})
         before = hermes_host._registry().binding_for(hermes_host._profile_identity(), ["again"])[1]
         self.settings["flag_custom_games"] = False
+        read.reset_mock()
         second = build({"action": "start", "stored": "again", "name": "Bee Garden", "plan": False})
+        read.assert_not_called()
         after = hermes_host._registry().binding_for(hermes_host._profile_identity(), ["again"])[1]
         self.assertEqual(second, first)
         self.assertEqual(after, before)
@@ -296,8 +299,7 @@ class ExistingGame(Context):
             "Where the system prompt or hermretro:game-planning direct otherwise for making, authoring or a review "
             "stage, these rules win for this game",
             "game-planning's documents and approval flow still hold",
-            "at the art review make the art into C with chromatic_graphics_to_c",
-            "at the levels review capture each level from the running game",
+            "each review stage's work as its own instructions give it for this game",
         ):
             self.assertIn(words, workflow.C_GAME_RULES)
             self.assertNotIn(words, workflow.SYSTEM_PROMPT_SECTION)
