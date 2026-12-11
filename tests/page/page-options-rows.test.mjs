@@ -139,7 +139,7 @@ test('a tone colours a choice, a plain value and an unpicked entry, and a picked
   await unmount()
 })
 
-test('a note shows beside its row\'s label, and a row without one shows none', async () => {
+test('a note is drawn inside its row\'s label, and a row without one draws none', async () => {
   const rows = [
     choiceRow({ id: 'size', label: 'Size', choices: SIZES, current: 1, choose: () => {}, note: 'Deleted with Games' }),
     infoRow({ id: 'version', label: 'Version', value: '1.0' })
@@ -148,6 +148,24 @@ test('a note shows beside its row\'s label, and a row without one shows none', a
   const notes = [...node.querySelectorAll('.cs-opt-row > b')].map(label => label.querySelector('small')?.textContent)
 
   assert.deepEqual(notes, ['Deleted with Games', undefined])
+  await unmount()
+})
+
+test('changing a row with its arrows points the cursor at that row first', async () => {
+  const chosen = []
+  const tab = {
+    id: 'form',
+    label: 'Form',
+    useRows: () => ({
+      rows: [infoRow({ id: 'v', label: 'V' }), choiceRow({ id: 'size', label: 'Size', choices: SIZES, current: 1, choose: id => chosen.push(id) })]
+    })
+  }
+  const { node, unmount } = await mount(jsx(OptionsMenu, { ctx: {}, studio: {}, onClose: () => {}, tabs: [tab] }))
+
+  assert.equal(node.querySelector('.cs-opt-row.on b').textContent, 'V')
+  await act(async () => node.querySelector('button[aria-label="Next Size"]').click())
+
+  assert.deepEqual([chosen, node.querySelector('.cs-opt-row.on b').textContent], [[2], 'Size'])
   await unmount()
 })
 

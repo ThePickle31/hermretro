@@ -57,7 +57,7 @@ export function OptionRows({ rows, at, onPoint }) {
     } else if (row && row.offsetTop + row.offsetHeight > shown.scrollTop + shown.clientHeight) {
       shown.scrollTop = row.offsetTop + row.offsetHeight - shown.clientHeight
     }
-  }, [at])
+  }, [at, rows[at]?.note])
 
   return jsx('div', {
     className: 'cs-opt-list',

@@ -14,8 +14,9 @@ function OptionsBody({ view, ctx, studio, bar, at, setAt, keys, onTab, onBack, o
   const { rows: listed, beside, below, dialog, start = 0 } = view.useRows({ ctx, studio, back: onBack })
   const rows = listed.filter(Boolean).map((row, index) => {
     const run = row.screen ? () => onOpen(row.screen) : row.open
+    const change = row.change && (dir => { point(index); row.change(dir) })
 
-    return run ? { ...row, open: () => { point(index); run(); onRun() } } : row
+    return { ...row, change, open: run && (() => { point(index); run(); onRun() }) }
   })
   const here = onTab ? at : at == null ? start : Math.max(0, rows.findIndex(item => item.id === at))
   const row = rows[here]
