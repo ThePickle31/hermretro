@@ -1,5 +1,6 @@
 // Prompts go into a chat's message box, never sent for the user.
 import { host } from '#sdk'
+import { remember } from '#shared/storage.js'
 import { emit } from './events.js'
 import { DEMO_ID, ROUTE, STUDIO_PROFILE } from './ids.js'
 import { studioTarget } from './routing.js'
@@ -131,11 +132,8 @@ export function openGameChat(ctx, game, prompt = null, canUseBackend = () => tru
   }
 
   // The page is not on screen (the emulator tab beside a chat): it opens on Build with this game selected.
-  try {
-    ctx.storage.set('page', 'build')
-    ctx.storage.set('buildSelected', game.id)
-  } catch {
-    // Build opens on what it remembers.
+  if (remember(ctx, 'page', 'build')) {
+    remember(ctx, 'buildSelected', game.id)
   }
 
   host.navigate(ROUTE)

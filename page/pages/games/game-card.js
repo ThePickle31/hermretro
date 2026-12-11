@@ -1,9 +1,10 @@
-import { Codicon, host, jsx, jsxs, Tip, useEffect, useRef, useState } from '#sdk'
+import { Codicon, jsx, jsxs, Tip, useEffect, useRef, useState } from '#sdk'
 import { chatless, openGameChat } from '#app/chat-insert.js'
 import { useVisibleGameImage } from '#app/game-image.js'
 import { buildPrompt } from '#app/game-prompts.js'
 import { AGENT } from '#app/ids.js'
 import { Slot } from '#app/slots.js'
+import { revealOrCopy } from '#shared/ui/links.js'
 import { CartridgeButton } from './cartridge.js'
 import { installBlocked } from './device/flash.js'
 import { flashLabel, writing } from './device/use-device-ops.js'
@@ -44,17 +45,6 @@ function primaryAction(ctx, game, onPlay) {
   }
 
   return { icon: 'play', label: 'Play', title: `Play ${game.displayTitle || game.title} on the Emulator page`, run: () => onPlay(game.id) }
-}
-
-async function revealGame(ctx, game) {
-  const path = game.projectRoot
-  const shown = await ctx.os?.revealPath?.(path).catch(() => false)
-
-  if (!shown) {
-    const copied = await ctx.os?.writeClipboard?.(path).catch(() => false)
-
-    host.notify({ kind: 'info', message: copied ? 'The game is on the computer running Hermes. Its folder path is copied.' : path })
-  }
 }
 
 function changeRows(game, changes, item) {
@@ -151,7 +141,7 @@ function GameActions({ ctx, game, image, busy, changes, deviceOp, hardwareOn, on
     deviceOp?.outcome === 'unknown' && onCheck ? item('question', 'Check', () => onCheck(game)) : null,
     chat ? item('comment-discussion', 'Open its chat', () => openGameChat(ctx, game)) : null,
     chat && !complete && onMakeCover ? item('sparkle', cover ? 'Finish card' : 'Make cover art', () => onMakeCover(game)) : null,
-    game.projectRoot ? item('folder-opened', 'Show in folder', () => revealGame(ctx, game)) : null,
+    game.projectRoot ? item('folder-opened', 'Show in folder', () => revealOrCopy(ctx, game.projectRoot, 'The game is on the computer running Hermes. Its folder path is copied.')) : null,
     onDelete ? item('trash', 'Delete', () => onDelete(game), { disabled: busy, why: busy ? 'Busy' : undefined }) : null,
     jsx(Slot, { name: 'games.cardMenu', props: { ctx, game, hardwareOn, item } }, 'more')
   ].filter(Boolean)

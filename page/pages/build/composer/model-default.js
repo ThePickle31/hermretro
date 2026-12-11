@@ -1,4 +1,5 @@
 import { atom, useMemo, useValue } from '#sdk'
+import { remember, stored } from '#shared/storage.js'
 import { hasFastMode, modelChoice } from '#pages/build/chat/model-pick.js'
 import { effortLevels, fixedEffort } from './model-names.js'
 import { useModelOptions } from './model-options.js'
@@ -7,25 +8,13 @@ const KEY = 'buildModel'
 const PICKED = atom({ saves: 0, unsaved: null })
 
 function saved(ctx) {
-  try {
-    const value = ctx.storage.get(KEY, null)
+  const value = stored(ctx, KEY)
 
-    return value && typeof value === 'object' ? value : {}
-  } catch {
-    return {}
-  }
+  return value && typeof value === 'object' ? value : {}
 }
 
 function save(ctx, next) {
-  let unsaved = null
-
-  try {
-    ctx.storage.set(KEY, next)
-  } catch {
-    unsaved = next
-  }
-
-  PICKED.set({ saves: PICKED.get().saves + 1, unsaved })
+  PICKED.set({ saves: PICKED.get().saves + 1, unsaved: remember(ctx, KEY, next) ? null : next })
 }
 
 const effortAllowed = (caps, effort) => !caps || (!fixedEffort(caps) && effortLevels(caps).some(([key]) => key === effort))
