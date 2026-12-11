@@ -77,9 +77,9 @@ def check(suite, client):
     recorded = ((registry.get(library.game_id(root)) or {}).get("lastBuild") or {}).get("sources")
     suite.check(
         "CB1",
-        "A game written in C is made from the C template, selected and built through the broker (the engine's source "
-        "digest kept by the broker in the build record, not handed to the agent, and still that digest after a source "
-        "file is edited), and the D-pad moves its marker on the emulator's screen",
+        "A game written in C is made from the C template, selected and built through the broker (its build record "
+        "holds the digest of its sources as built, which the agent's result does not carry, and keeps it after a "
+        "source file is edited), and the D-pad moves its marker on the emulator's screen",
         not created["failed"]
         and (root / "gbdk.json").is_file()
         and built.get("success") is True
