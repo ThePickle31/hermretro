@@ -117,8 +117,38 @@ test("a sprite sheet's frame size, sprite size and bank reach png2asset, and not
   );
   assert.deepEqual(whole.symbols, { tiles: "hero_tiles", metasprites: "hero_metasprites", palettes: "hero_palettes" });
   assert.deepEqual([framed.frames, framed.frameWidth, framed.spriteMode, framed.include], [2, 16, "8x16", '#include "hero2.h"']);
-  assert.match(framed.use, /^SWITCH_ROM\(BANK\(hero2\)\); set_sprite_palette\(.*SPRITES_8x16; move_metasprite_ex\(hero2_metasprites\[frame\]/);
-  assert.match(banked.use, /^SWITCH_ROM\(BANK\(title\)\); set_bkg_palette/);
+  assert.equal(
+    framed.use,
+    "void show_hero2(uint8_t frame, uint8_t x, uint8_t y) NONBANKED { uint8_t saved = CURRENT_BANK; SWITCH_ROM(BANK(hero2)); set_sprite_palette(0, hero2_PALETTE_COUNT, hero2_palettes); set_sprite_data(0, hero2_TILE_COUNT, hero2_tiles); SPRITES_8x16; move_metasprite_ex(hero2_metasprites[frame], 0, 0, 0, x, y); SWITCH_ROM(saved); }",
+  );
+  assert.equal(
+    banked.use,
+    "void show_title(void) NONBANKED { uint8_t saved = CURRENT_BANK; SWITCH_ROM(BANK(title)); set_bkg_palette(0, title_PALETTE_COUNT, title_palettes); set_bkg_data(0, title_TILE_COUNT, title_tiles); set_bkg_attributes(0, 0, 20, 18, title_map_attributes); set_bkg_tiles(0, 0, 20, 18, title_map); SWITCH_ROM(saved); }",
+  );
+});
+
+test("a map the hardware's 32 by 32 holds is drawn whole; a wider or taller one as far as it holds, saying so", async (t) => {
+  const game = await studio(t);
+  const map = async (width, height) => {
+    await writeFile(path.join(game.root, "assets/map.png"), pngOf(width * 8, height * 8, (x) => QUAD[(x >> 3) % 4]));
+    const result = converted(await game.toC({ ...TITLE, sourcePath: "assets/map.png", outputPath: "src/map.c" }));
+    return [result.mapWidth, result.mapHeight, result.use.replace(/^.*map_tiles\); /, "")];
+  };
+  assert.deepEqual(await map(32, 32), [
+    32,
+    32,
+    "set_bkg_attributes(0, 0, 32, 32, map_map_attributes); set_bkg_tiles(0, 0, 32, 32, map_map);",
+  ]);
+  assert.deepEqual(await map(48, 18), [
+    48,
+    18,
+    "/* map is 48 by 18 tiles and the hardware's map 32 by 32: this draws its first 32 by 18, the first screen; draw the rest in strips with set_bkg_submap as the camera moves. */ set_bkg_submap_attributes(0, 0, 32, 18, map_map_attributes, 48); set_bkg_submap(0, 0, 32, 18, map_map, 48);",
+  ]);
+  assert.deepEqual(await map(20, 40), [
+    20,
+    40,
+    "/* map is 20 by 40 tiles and the hardware's map 32 by 32: this draws its first 20 by 32, the first screen; draw the rest in strips with set_bkg_submap as the camera moves. */ set_bkg_submap_attributes(0, 0, 20, 32, map_map_attributes, 20); set_bkg_submap(0, 0, 20, 32, map_map, 20);",
+  ]);
 });
 
 test("a regenerate replaces its own output, and nothing it did not make is written over", async (t) => {
