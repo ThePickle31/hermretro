@@ -41,7 +41,7 @@ The tabs: Game (the defaults for new games: Start with, the Model screen listing
 Fast, Playable copy), Player (the inline player's choices beside the skin's device art around the newest game's
 picture), Look (the background, previewed below), Chromatic (the hardware tools switch and Set up my Chromatic, whose
 Set up screen lists the hardware steps from `#app/setup/steps.js` with their states, each running the action the
-set-up steps run), Studio (Auto update, the version, the Images screen over the first-run image picker's hook in `#app/setup/first-run/`, the game tools' check and repair, the studio profile's repair when it needs one, Remove downloaded tools, and the Reset screen over `studio.reset`, the studio page's own `#app/reset/use-reset.js`, with a typed confirmation; the page draws the reset's progress and result, so they stay up when the menu closes) and Labs (the Benchmark page's switch).
+set-up steps run), Studio (Auto update, the version, the Images screen over the first-run image picker's hook in `#app/setup/first-run/`, the game tools' check and repair, the studio profile's repair when it needs one, Remove downloaded tools, and the Reset screen over `studio.reset`, the studio page's own `#app/reset/use-reset.js`, with a typed confirmation; the page draws the reset's progress and result, so they stay up when the menu closes) and Labs (the Benchmark page's switch and Custom games, which the backend alone reads when a New Game starts).
 
 ## Add a setting
 

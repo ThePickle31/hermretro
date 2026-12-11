@@ -4,7 +4,7 @@
  "distribution_directory_name": "engine",
  "file_count": 442,
  "symlink_count": 0,
- "total_bytes": 33075343,
+ "total_bytes": 33074769,
  "suffix_counts": {
   ".js": 258,
   ".md": 60,
@@ -24,7 +24,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "77e1b79e06f181c1f4b0478a02776fd766f32fa8c99ead56f5055ff207967281",
+ "aggregate_sha256": "c7bf6f6b0f048baae59a6434046bd2c16b4694556e4e9d5e70349511f9cae41f",
  "entries": [
   {
    "path": "LICENSE",
@@ -113,9 +113,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3391851,
+   "size": 3391564,
    "mode": "0o644",
-   "sha256": "972f3a8f4304263a77a3b977b879b05a4b1fa9001470efd1414f571aac848ea6"
+   "sha256": "2e954868be6932ad14a616743458c3ac44727aece4b9a743aab866c21db6f6ed"
   },
   {
    "path": "docs/agent-guide.md",
@@ -2129,9 +2129,9 @@
   {
    "path": "src/entry.js",
    "type": "file",
-   "size": 11502,
+   "size": 11395,
    "mode": "0o644",
-   "sha256": "dcad52d442ddae7d2b7eb1c041a17bf067b0f596c3cb125e13a0bbf2dec760f2"
+   "sha256": "7805e08cc8f08de3db990c859718d69dd256a7afbe2521a0c29fe50b9d4cfe44"
   },
   {
    "path": "src/events/event-catalog.js",
@@ -2724,9 +2724,9 @@
   {
    "path": "src/tool-domains/session.js",
    "type": "file",
-   "size": 9420,
+   "size": 9240,
    "mode": "0o644",
-   "sha256": "f2509da052a96984c37e80d59ea0c7cbb332d9f9892c301a96b8beb00db7b891"
+   "sha256": "1f0a709175a2c6e6921bc21ac6cf394cc6fecdbd5b726c522817fb80b41b4f51"
   },
   {
    "path": "src/tool-domains/tilemap.js",

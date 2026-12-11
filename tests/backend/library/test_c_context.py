@@ -41,17 +41,16 @@ class CGameContext(unittest.TestCase):
         for rule in (
             "src/",
             "gbdk.json",
-            "build it with chromatic_rom_build",
-            "Never open another game's project",
-            "never write under build/",
+            "build it only with chromatic_rom_build",
+            "never open another game's project",
+            "Never write under build/",
             "other programs",
             "hermretro:c-game-development",
             workflow.GAME_RULES_END,
         ):
             self.assertIn(rule, workflow.C_GAME_RULES)
-        for rules in (workflow.C_FILES, workflow.GB_STUDIO_FILES):
-            self.assertNotIn(rules, workflow.SYSTEM_PROMPT_SECTION)
-        self.assertIn(workflow.GAME_RULES_END, workflow.SYSTEM_PROMPT_SECTION)
+        self.assertNotIn(workflow.C_GAME_RULES, workflow.SYSTEM_PROMPT_SECTION)
+        self.assertIn(workflow.GAME_RULES, workflow.SYSTEM_PROMPT_SECTION)
 
 
 if __name__ == "__main__":

@@ -40,7 +40,6 @@ SHIPPED_SOULS = (
     "0d723cea8a6bb62e7819d0a371a802a4481895b1c9de751f8e32ff859ce01218",
     "fc761b6efa1d664e24b9e444be7732b7a42a4b6e985f9b43a48984e25d494749",
     "6d377ff6cab65ce8e963c86054fba870633afc4bf6f3e8464559741c6438adea",
-    "64659857b41056b431a3a2ba9466b6237fb0853c21c5c5a9b1755dca65fa94d0",
 )
 # Every one before the current. A profile whose SOUL is still exactly one of these was never edited by the user, so it
 # is updated (refresh_soul).

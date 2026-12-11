@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import re
 import stat
 from pathlib import Path
 
@@ -8,9 +7,6 @@ from ..hermes import host, workflow
 from ..hermes.declare import hook
 from . import bindings, file_guard, plan_stages
 from .project import recorded_kind
-
-# The user's words name GB Studio: whether they ask for it is the agent's to read (workflow.NAMED_GB_STUDIO).
-GB_STUDIO_NAMED = re.compile(r"\b(gb|game ?boy)[ _-]?studio\b|\.gbsproj\b", re.IGNORECASE)
 
 
 @hook("pre_tool_call")
@@ -34,7 +30,7 @@ def guard_plan_stage(tool_name=None, conversation_id=None, session_id=None, **_k
 
 
 @hook("pre_llm_call")
-def build_context(session_id=None, is_first_turn=False, user_message=None, **_kwargs):
+def build_context(session_id=None, is_first_turn=False, **_kwargs):
     if not isinstance(session_id, str) or not session_id:
         return None
     try:
@@ -51,7 +47,7 @@ def build_context(session_id=None, is_first_turn=False, user_message=None, **_kw
         guidance = _game_guidance(bound, root, is_first_turn, plan_stages.own(bound, profile), made_in)
         return {
             "context": (
-                f'[hermretro] This is the Build conversation of the game "{title}" '
+                f"[hermretro] This is the Build conversation of the game \"{title}\" "
                 f"({bound.get('projectRoot')}). The game is selected for you on the first chromatic "
                 "call. This conversation works on this one game: do not create or open other "
                 "projects here; for another game the user uses New Game or picks it on the "
@@ -67,11 +63,10 @@ def build_context(session_id=None, is_first_turn=False, user_message=None, **_kw
         }
     if kind == "pending":
         name = bound.get("name")
-        called = f' called "{name}"' if name else ""
-        planned = plan_stages.planned_kind(bound)
-        named = isinstance(user_message, str) and GB_STUDIO_NAMED.search(user_message) is not None
+        called = f" called \"{name}\"" if name else ""
+        made_in = bindings.new_game_kind(bound)
         if bound.get("plan") and plan_stages.state(bound):
-            start = ("; their message is the idea. " if is_first_turn else ". ") + _plan_guidance(bound, planned)
+            start = ("; their message is the idea. " if is_first_turn else ". ") + _plan_guidance(bound, made_in)
         elif is_first_turn:
             start = "; their message is the idea. " + workflow.BUILD_START
         else:
@@ -79,19 +74,20 @@ def build_context(session_id=None, is_first_turn=False, user_message=None, **_kw
         return {
             "context": (
                 f"[hermretro] The user started a new Game Boy Color game{called} with New Game on the "
-                "hermretro Build page" + start + " Create exactly one new project: it becomes this conversation's "
-                "game. " + workflow.new_game(planned, named, is_first_turn)
+                "hermretro Build page" + start + " Create exactly one new "
+                f"project ({bindings.NEW_PROJECT[made_in]}): it becomes this "
+                "conversation's game. " + workflow.KIND_RULES[made_in]
             )
         }
     return None
 
 
-def _plan_guidance(pending: dict, planned: str | None) -> str:
+def _plan_guidance(pending: dict, made_in: str) -> str:
     stages = plan_stages.state(pending)
     current = plan_stages.open_stage(stages)
     if current in (None, "brief"):
         return workflow.PLAN_START if current else workflow.PLAN_PROJECT + workflow.PLAN_BUILD
-    return workflow.PLAN_PROJECT + workflow.stage_guidance(stages["approved"], current, planned or "gbstudio")
+    return workflow.PLAN_PROJECT + workflow.stage_guidance(stages["approved"], current, made_in)
 
 
 def _game_guidance(game: dict, root: str | None, first: bool, stages: dict | None, made_in: str) -> str:
@@ -123,10 +119,7 @@ def _game_guidance(game: dict, root: str | None, first: bool, stages: dict | Non
         for record in activity
     ):
         docs = Path(root, "docs", "game")
-        for name, guidance in (
-            ("GAME-BRIEF.md", workflow.PLAN_BOUND),
-            ("FIRST-BUILD.md", workflow.BUILD_BOUND),
-        ):
+        for name, guidance in (("GAME-BRIEF.md", workflow.PLAN_BOUND), ("FIRST-BUILD.md", workflow.BUILD_BOUND)):
             try:
                 info = (docs / name).stat(follow_symlinks=False)
             except OSError:
