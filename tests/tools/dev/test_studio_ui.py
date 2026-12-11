@@ -1,5 +1,5 @@
-import argparse
 import contextlib
+import importlib.util
 import io
 import sys
 import tempfile
@@ -13,10 +13,13 @@ import studio
 import studio_ui
 
 
+_spec = importlib.util.spec_from_file_location("dev_cli", TOP / "tools" / "dev" / "__main__.py")
+cli = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(cli)
+
+
 def parsed(*words):
-    parser = argparse.ArgumentParser()
-    studio_ui.arguments(parser, (*studio_ui.VERBS, "run"))
-    return parser.parse_args(list(words))
+    return studio_ui.parsed(list(words))
 
 
 class UiTest(unittest.TestCase):
@@ -155,6 +158,45 @@ class UiTest(unittest.TestCase):
         for words in (("url",), ("run", "go games", "shot card")):
             with self.assertRaises(studio.StudioError):
                 studio_ui.run(parsed(*words))
+        self.assertEqual(self.calls, [])
+
+    def test_words_and_options_come_in_any_order(self):
+        with mock.patch.object(cli.shutil, "which", return_value="/bin/node"):
+            self.assertEqual(cli.main(["ui", "say", "--no-wait", "Make", "it", "--timeout", "90", "brighter."]), 0)
+        studio_ui.run(parsed("run", "shot --of .cs-card card", "type hello --into .box world --submit"))
+        self.assertEqual(
+            self.calls,
+            [
+                ("say", {"text": "Make it brighter.", "wait": False, "timeout": 90}),
+                ("shot", {"name": "card", "full": False, "target": ".cs-card", "widths": None, "themes": None}),
+                ("type", {"text": "hello world", "target": ".box", "submit": True}),
+            ],
+        )
+
+    def test_words_after_a_double_dash_are_taken_as_written(self):
+        with mock.patch.object(cli.shutil, "which", return_value="/bin/node"):
+            self.assertEqual(cli.main(["ui", "--no-wait", "--", "say", "Explain", "--timeout", "90"]), 0)
+            self.assertEqual(cli.main(["ui", "say", "--no-wait", "hi", "--", "--timeout", "90"]), 0)
+        studio_ui.run(parsed("run", "--into .box -- type hello --submit", "type hello --into .box world -- --submit"))
+        self.assertEqual(
+            self.calls,
+            [
+                ("say", {"text": "Explain --timeout 90", "wait": False}),
+                ("say", {"text": "hi --timeout 90", "wait": False}),
+                ("type", {"text": "hello --submit", "target": ".box", "submit": False}),
+                ("type", {"text": "hello world --submit", "target": ".box", "submit": False}),
+            ],
+        )
+
+    def test_an_option_missing_its_value_before_a_double_dash_is_refused(self):
+        with (
+            mock.patch.object(cli.shutil, "which", return_value="/bin/node"),
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
+            with self.assertRaises(SystemExit):
+                cli.main(["ui", "type", "hello", "--into", "--", ".box"])
+        with self.assertRaises(studio.StudioError):
+            studio_ui.run(parsed("run", "type hello --into -- .box"))
         self.assertEqual(self.calls, [])
 
     def test_a_single_verb_still_makes_one_call(self):
