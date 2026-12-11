@@ -36,6 +36,7 @@ async function refused(t, files) {
 }
 
 const located = ({ resourcePath, line, file }) => ({ resourcePath, line, file });
+const climb = (file) => `../../../../${path.basename(path.dirname(file))}/${path.basename(file)}`;
 
 test("a dependency list is read as GCC writes it: continued lines, escaped spaces, # and $", () => {
   assert.deepEqual(
@@ -44,11 +45,27 @@ test("a dependency list is read as GCC writes it: continued lines, escaped space
   );
 });
 
-test("an assembler line's .incbin or .include is found in any case, after a label, and never in a comment", () => {
+test("an assembler statement's .incbin or .include is found in any case, after the labels sdas takes", () => {
   assert.deepEqual(assemblerDirective('\t.INCBIN "a.bin"'), { include: false, operand: '"a.bin"' });
   assert.deepEqual(assemblerDirective('_tiles:: .IncLude "b.inc" ; why'), { include: true, operand: '"b.inc" ; why' });
   assert.deepEqual(assemblerDirective("\t.incbin\t/a.bin/"), { include: false, operand: "/a.bin/" });
-  for (const line of ['; .incbin "/etc/x"', ';src/main.c:2: INCBIN(tiles, ".incbin")', "\t.includes x", "\tld a, #1"]) {
+  for (const line of ['a: b:: 1$: .include "c.inc"', 'a:.include"c.inc"', ' a.b$c : .include "c.inc"', '_9::\t.include "c.inc"']) {
+    assert.deepEqual(assemblerDirective(line), { include: true, operand: line.slice(line.indexOf('"')) }, line);
+  }
+});
+
+test("data, comments and lines sdas does not take as a statement are never an .incbin or .include", () => {
+  for (const line of [
+    '; .incbin "/etc/x"',
+    ';src/main.c:2: INCBIN(tiles, ".incbin")',
+    "\t.includes x",
+    "\tld a, #1",
+    '\t.ascii "Use .include for data"',
+    '_text:: .asciz ".incbin \\"/etc/x\\""',
+    '\t.db 1 ; see .incbin "/etc/x"',
+    'a .include "c.inc"',
+    '9a: .include "c.inc"',
+  ]) {
     assert.equal(assemblerDirective(line), undefined, line);
   }
 });
@@ -61,6 +78,9 @@ test("what a compile reads inside the game and GBDK builds: src/ by any path, as
     "assets/tiles.bin": "\n",
     "src/answer.s": '\t.include "global.s"\n\t.incbin "assets/tiles.bin"\n\t.include "inc/b.inc"\n; .incbin "/etc/x"\n',
     "src/inc/b.inc": '\t.incbin "assets/tiles.bin"\n',
+    "src/audio/song.s": '\t.include "../common.inc"\n\t.incbin "wave.bin"\n\t.incbin "../audio/wave.bin"\n\t.ascii ".incbin /x/"\n',
+    "src/common.inc": '\t.incbin "assets/tiles.bin"\n',
+    "src/audio/wave.bin": "\n",
   });
   const header = path.join(game.toolchainRoot, ".local/gbdk/include/gb/gb.h");
   await mkdir(path.dirname(header), { recursive: true });
@@ -93,13 +113,26 @@ test("an .incbin outside the game in the assembly a C source generates is refuse
 for (const [name, text, line, named] of [
   ["an absolute .incbin", (file) => `\t.module a\n\t.incbin "${file}"\n`, 2, (file) => file],
   ["an absolute .include", (file) => `_a:: .Include "${file}"\n`, 1, (file) => file],
-  ["a relative .incbin that climbs out", () => '\t.incbin "../../../secret.h"\n', 1, () => "../../../secret.h"],
-  ["a relative .incbin that climbs out of the staged root only", () => '\t.incbin "../src/a.s"\n', 1, () => "../src/a.s"],
+  ["a relative .incbin that climbs out of its folder", (file) => `\t.incbin "${climb(file)}"\n`, 1, climb],
 ]) {
   test(`${name} in an assembly source is refused with its line`, async (t) => {
     const file = await outsideFile(t);
     const { refusal } = await refused(t, { "src/a.s": text(file) });
     assert.deepEqual(located(refusal), { resourcePath: "src/a.s", line, file: named(file) });
+  });
+}
+
+for (const [name, outside] of [
+  ["a file", "OUTSIDE\n"],
+  ["a folder", undefined],
+]) {
+  test(`a relative operand is refused when ${name} the assembler would open first is outside the copy`, async (t) => {
+    const { refusal } = await refused(t, {
+      "src/audio/song.s": '\t.module song\n\t.include "../common.inc"\n',
+      "src/common.inc": "\n",
+      ...(outside === undefined ? { "build/common.inc/x": "\n" } : { "build/common.inc": outside }),
+    });
+    assert.deepEqual(located(refusal), { resourcePath: "src/audio/song.s", line: 2, file: "../common.inc" });
   });
 }
 
