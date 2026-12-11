@@ -174,13 +174,6 @@ The existing server and URL are reused until explicitly closed, project
 selection changes, or the MCP server exits. Never substitute custom generated
 HTML or describe Binjgb browser gameplay as deterministic PyBoy evidence.
 
-`GB_STUDIO_MCP_PATH_VISIBILITY=workspace-only` optionally removes paths outside
-the authorized workspace from MCP responses, including trusted runtime,
-toolchain, Python-interpreter, and home-directory locations. Workspace paths
-needed to open project resources, ROMs, captures, and same-build artifacts
-remain available. This response-only privacy mode does not expand authorization
-or change direct in-process build and diagnostics APIs.
-
 `project_inspect` returns a compact revision, identity, selected settings, exact
 resource/health totals, and bounded diagnostic samples. `project_inventory`
 defaults to normalized separate scene, actor, trigger, palette, asset,

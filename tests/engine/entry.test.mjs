@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { readFile, realpath } from "node:fs/promises";
+import { mkdtemp, readFile, realpath, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 
@@ -12,8 +13,8 @@ import { copyStarter } from "./support.mjs";
 const CONTRACT = JSON.parse(await readFile(new URL("../../engine/contract/tools.json", import.meta.url), "utf8"));
 const FIELDS = ["title", "description", "inputSchema", "outputSchema", "annotations", "execution"];
 
-async function connected(t) {
-  const { server, close } = createGbStudioServer();
+async function connected(t, options) {
+  const { server, close } = createGbStudioServer(options);
   const [serverSide, clientSide] = InMemoryTransport.createLinkedPair();
   await server.connect(serverSide);
   const client = new Client({ name: "hermretro-engine-test", version: "1" });
@@ -41,6 +42,20 @@ test("the server names itself and lists exactly the pinned tools, field by field
       assert.deepEqual(tool[field], pinned.get(tool.name)[field], `${tool.name}'s ${field} is the pinned one`);
     }
   }
+});
+
+test("a project outside the server's workspace is refused, naming the refused path", async (t) => {
+  const project = await realpath(await copyStarter(t));
+  const outside = await realpath(await mkdtemp(path.join(tmpdir(), "hermretro-engine-outside-")));
+  t.after(() => rm(outside, { recursive: true, force: true }));
+  const client = await connected(t, { projectRoot: project });
+  const refused = await client.callTool({
+    name: "project_select",
+    arguments: { projectPath: path.join(outside, "project.gbsproj") },
+  });
+  assert.equal(refused.isError, true);
+  assert.equal(refused.structuredContent.code, "PATH_OUTSIDE_PROJECT");
+  assert.ok(refused.content[0].text.includes(outside), "the refusal names the path it refused");
 });
 
 test("arguments a tool does not take are a tool error, and the server goes on answering", async (t) => {
