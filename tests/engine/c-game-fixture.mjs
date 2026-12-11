@@ -1,0 +1,92 @@
+// A C game in a temporary folder, and a toolchain whose lcc is the stand-in (lcc-stand-in.mjs): no GBDK is needed.
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import fsPromises, { chmod, mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { syncBuiltinESMExports } from "node:module";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { buildCGame } from "../../engine/src/build/c-build.js";
+import { discoverProject } from "../../engine/src/project/project.js";
+
+const STAND_IN = fileURLToPath(new URL("./lcc-stand-in.mjs", import.meta.url));
+export const DESCRIPTOR = { name: "Test Game", author: "", colorMode: "gbc-only", saveKiB: 0 };
+export const MAIN = "void main(void) {}\n";
+
+const shellWord = (value) => `'${value.replaceAll("'", "'\\''")}'`;
+export const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
+
+async function temporaryFolder(t, prefix) {
+  const folder = await realpath(await mkdtemp(path.join(tmpdir(), prefix)));
+  t.after(() => rm(folder, { recursive: true, force: true }));
+  return folder;
+}
+
+/** A toolchain at `<parent>/<folder>` whose `.local/gbdk/bin/lcc` runs the stand-in; `calls()` reads what it was run with. */
+export async function standInToolchain(t, folder = "toolchain") {
+  const toolchainRoot = path.join(await temporaryFolder(t, "hermretro-lcc-"), folder);
+  const bin = path.join(toolchainRoot, ".local", "gbdk", "bin");
+  await mkdir(bin, { recursive: true });
+  const record = path.join(toolchainRoot, "calls.jsonl");
+  await writeFile(record, "");
+  const lcc = path.join(bin, "lcc");
+  await writeFile(lcc, `#!/bin/sh\nexec ${shellWord(process.execPath)} ${shellWord(STAND_IN)} ${shellWord(record)} "$@"\n`);
+  await chmod(lcc, 0o700);
+  const calls = async () =>
+    (await readFile(record, "utf8"))
+      .split("\n")
+      .filter(Boolean)
+      .map((line) => JSON.parse(line));
+  return { toolchainRoot, lcc, calls };
+}
+
+/** A C game holding `files` (path to text; gbdk.json and src/main.c unless given), selected as it was made, with a
+ * stand-in toolchain. */
+export async function cGame(t, files = {}) {
+  const root = await temporaryFolder(t, "hermretro-c-build-");
+  const all = { "gbdk.json": JSON.stringify(DESCRIPTOR), "src/main.c": MAIN, ...files };
+  for (const [file, text] of Object.entries(all)) {
+    if (text === undefined) continue;
+    await mkdir(path.dirname(path.join(root, file)), { recursive: true });
+    await writeFile(path.join(root, file), text);
+  }
+  const toolchain = await standInToolchain(t);
+  const project = await discoverProject(root);
+  const build = (options = {}) => buildCGame(project, { toolchainRoot: toolchain.toolchainRoot, ...options });
+  return { root, ...toolchain, build };
+}
+
+/** The compile calls' sources and the link call, in the order the build made them. */
+export function compiledAndLinked(calls) {
+  return {
+    compiled: calls.filter((call) => call.args.includes("-c")).map((call) => call.args.at(-1)),
+    linked: calls.find((call) => !call.args.includes("-c")),
+  };
+}
+
+/** Every file of the game's ROM and debug folder, by path, to its SHA-256. */
+export async function builtFiles(root, rom = "build/game.gbc") {
+  const files = {};
+  for (const file of [rom, ...(await readdir(path.join(root, `${rom}.debug`)).catch(() => [])).map((name) => `${rom}.debug/${name}`)]) {
+    files[file] = await readFile(path.join(root, file)).then(sha256, () => null);
+  }
+  return files;
+}
+
+/** The build left no staging folder behind. */
+export async function assertNoStaging(root) {
+  const left = (await readdir(path.join(root, "build")).catch(() => [])).filter((name) => name.startsWith(".c-build-"));
+  assert.deepEqual(left, [], "the staging folder is removed");
+}
+
+/** Replaces `node:fs/promises`'s `name`, in every module that imports it, with `make(original)` until the test ends. */
+export function replaceFsPromise(t, name, make) {
+  const original = fsPromises[name];
+  fsPromises[name] = make(original);
+  syncBuiltinESMExports();
+  t.after(() => {
+    fsPromises[name] = original;
+    syncBuiltinESMExports();
+  });
+}
