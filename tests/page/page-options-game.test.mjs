@@ -138,7 +138,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
     assert.equal(scenario.storage.buildModel.fast, true)
   })
 
-  await act(async () => { menu().querySelector('button[aria-label="GPT-6.2 Sol"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
+  await act(async () => { menu().querySelector('button[aria-label="GPT-6.2 Sol"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, detail: 1 })) })
   await settle()
   check('a click on the model\'s arrow opens the screen too, with the picked model marked', () => {
     assert.equal(title(), 'Options › Model')

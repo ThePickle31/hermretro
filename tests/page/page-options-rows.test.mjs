@@ -113,6 +113,13 @@ test('↑↓ Move shows only where there is somewhere to move: a second row, or 
   assert.deepEqual(labels([item], true), ['↑↓ Move', '↵ Choose', 'Esc Back'])
 })
 
+test('↑↓ shows on a single row while the cursor is hidden, since a key brings it back', () => {
+  const item = itemRow({ id: 'm', label: 'M', value: 'A', picked: false, choose: () => {} })
+
+  assert.deepEqual(footHints([item], false, true).map(([key]) => key), ['↑↓', '↵', 'Esc'])
+  assert.deepEqual(footHints([], false, true).map(([key]) => key), ['Esc'])
+})
+
 const mount = async element => {
   const node = document.createElement('div')
   const root = createRoot(node)
@@ -295,7 +302,7 @@ test('nothing is highlighted when the menu opens, nor on a screen a click opens'
 
   assert.deepEqual(lit(node), [])
   await hover(node.querySelectorAll('.cs-opt-row')[1])
-  await act(async () => node.querySelectorAll('.cs-opt-row')[1].click())
+  await act(async () => node.querySelectorAll('.cs-opt-row')[1].dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, detail: 1 })))
   assert.deepEqual([node.querySelector('h2').textContent, lit(node)], ['Options › Inner', []])
   await unmount()
 })
@@ -382,5 +389,62 @@ test('a tap highlights its row and a touch leaving it does not take the highligh
   await act(async () => rows[2].click())
   await leave(rows[2], null, 'touch')
   assert.deepEqual(lit(node), ['C'])
+  await unmount()
+})
+
+test('a one-row screen a click opens offers ↑↓ until the key shows its row', async () => {
+  const screen = { title: 'Inner', useRows: () => ({ rows: [actionRow({ id: 'r', label: 'Refresh', run: () => {} })] }) }
+  const tab = { id: 'form', label: 'Form', useRows: () => ({ rows: [screenRow({ id: 'in', label: 'In', screen })] }) }
+  const { node, unmount } = await mount(jsx(OptionsMenu, { ctx: {}, studio: {}, onClose: () => {}, tabs: [tab] }))
+  const hints = () => [...node.querySelectorAll('.cs-opt-foot kbd')].map(item => item.textContent)
+
+  await act(async () => node.querySelector('.cs-opt-row').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, detail: 1 })))
+  assert.deepEqual(hints(), ['↑↓', '↵', 'Esc'])
+  await key(node, 'ArrowDown')
+  assert.deepEqual([lit(node), hints()], [['Refresh'], ['↵', 'Esc']])
+  await unmount()
+})
+
+const sizeRows = { id: 'form', label: 'Form', useRows: () => ({ rows: [infoRow({ id: 'a', label: 'A' }), choiceRow({ id: 'size', label: 'Size', choices: SIZES, current: 1, choose: () => {} })] }) }
+
+test('a button the mouse clicked gives its focus back to the menu when the mouse leaves its row, so Enter acts on nothing hidden', async () => {
+  const { node, unmount } = await mount(jsx(OptionsMenu, { ctx: {}, studio: {}, onClose: () => {}, tabs: [sizeRows] }))
+  const arrow = node.querySelector('button[aria-label="Next Size"]')
+  const row = node.querySelectorAll('.cs-opt-row')[1]
+
+  await hover(row)
+  arrow.focus()
+  await act(async () => arrow.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, detail: 1 })))
+  await leave(row, null)
+  assert.deepEqual(lit(node), [])
+  assert.ok(document.activeElement === node.querySelector('.cs-opt-box'), 'focus back on the menu')
+  await unmount()
+})
+
+test('a button the keys focused keeps its focus when the mouse leaves its row', async () => {
+  const { node, unmount } = await mount(jsx(OptionsMenu, { ctx: {}, studio: {}, onClose: () => {}, tabs: [sizeRows] }))
+  const arrow = node.querySelector('button[aria-label="Next Size"]')
+  const row = node.querySelectorAll('.cs-opt-row')[1]
+
+  await key(node, 'Tab')
+  arrow.focus()
+  await hover(row)
+  await leave(row, null)
+  assert.ok(document.activeElement === arrow, 'the keys\' focus stays')
+  await unmount()
+})
+
+test('a screen opener\'s ▶ opens its screen highlighted when Enter clicks it, and unhighlighted when the mouse does', async () => {
+  const screen = { title: 'Inner', useRows: () => ({ rows: [infoRow({ id: 'x', label: 'X' })] }) }
+  const tab = { id: 'form', label: 'Form', useRows: () => ({ rows: [screenRow({ id: 'in', label: 'In', value: 'Go', screen })] }) }
+  const { node, unmount } = await mount(jsx(OptionsMenu, { ctx: {}, studio: {}, onClose: () => {}, tabs: [tab] }))
+  const opened = async detail => {
+    await act(async () => node.querySelector('button[aria-label="Go"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, detail })))
+    const shown = lit(node)
+    await key(node, 'Escape')
+    return shown
+  }
+
+  assert.deepEqual([await opened(0), await opened(1)], [['X'], []])
   await unmount()
 })

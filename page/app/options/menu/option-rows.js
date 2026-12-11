@@ -1,15 +1,15 @@
 import { jsx, jsxs, useLayoutEffect, useRef } from '#sdk'
 
 const HINTS = [
-  ['↑↓', 'Move', (rows, tabs) => rows.length + (tabs ? 1 : 0) > 1],
+  ['↑↓', 'Move', (rows, tabs, hidden) => rows.length + (tabs ? 1 : 0) > (hidden ? 0 : 1)],
   ['←→', 'Change', rows => rows.some(row => row.change)],
   ['↵', 'Open', rows => rows.some(row => row.open ?? row.screen)],
   ['↵', rows => rows.find(row => row.pick).verb, rows => rows.some(row => row.pick)],
   ['Esc', 'Back', () => true]
 ]
 
-export function footHints(rows, tabs = false) {
-  return HINTS.filter(([, , shows]) => shows(rows, tabs)).map(([key, label]) => [key, typeof label === 'function' ? label(rows) : label])
+export function footHints(rows, tabs = false, hidden = false) {
+  return HINTS.filter(([, , shows]) => shows(rows, tabs, hidden)).map(([key, label]) => [key, typeof label === 'function' ? label(rows) : label])
 }
 
 function Value({ row }) {
@@ -74,7 +74,7 @@ export function OptionRows({ rows, at, onPoint, onHover, onLeave }) {
           else if (row.screen) row.open()
         },
         onPointerMove: event => event.pointerType === 'mouse' && index !== at && onHover(index, event.currentTarget),
-        onPointerLeave: event => event.pointerType === 'mouse' && index === at && onLeave(),
+        onPointerLeave: event => event.pointerType === 'mouse' && index === at && onLeave(event.currentTarget),
         role: 'listitem',
         title: row.title,
         children: [jsx('i', { children: '▶︎' }), jsxs('b', { children: [row.label, row.note && jsx('small', { children: row.note })] }), jsx(Value, { row })]

@@ -175,12 +175,16 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
   await enter('Import 1 provider')
   await press('Escape')
   await open('Image generation')
+  await press('ArrowDown')
+  const lit = box().querySelector('.cs-opt-row.on b')?.textContent
   held.import.done()
   await settle(60)
-  check('an import whose reply comes after leaving stays imported and leaves the next screen open', () => {
+  check('an import whose reply comes after leaving stays imported and leaves the next screen open, its row still highlighted', () => {
     assert.deepEqual(backend.imports, ['v1', 'v4', 'v10'])
     assert.equal(calls('skip_providers').at(-1).visit, 'v10')
     assert.equal(title(), 'Options › Images')
+    assert.ok(lit)
+    assert.equal(box().querySelector('.cs-opt-row.on b')?.textContent, lit)
   })
   await press('Escape')
 

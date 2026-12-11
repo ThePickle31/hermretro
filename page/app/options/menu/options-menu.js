@@ -10,7 +10,7 @@ function nextTab(tabs, id, dir) {
   return tabs[(index + dir + tabs.length) % tabs.length].id
 }
 
-function OptionsBody({ view, ctx, studio, bar, at, setAt, lit, setLit, keys, onTab, onBack, onOpen, onRun, onHover }) {
+function OptionsBody({ view, ctx, studio, bar, at, setAt, lit, setLit, keys, onTab, onBack, onOpen, onRun, onHover, onLeave }) {
   const { rows: listed, beside, below, dialog, start = 0 } = view.useRows({ ctx, studio, back: onBack })
   const rows = listed.filter(Boolean).map((row, index) => {
     const run = row.screen ? () => onOpen(row.screen) : row.open
@@ -52,11 +52,11 @@ function OptionsBody({ view, ctx, studio, bar, at, setAt, lit, setLit, keys, onT
         jsxs('div', {
           className: beside ? 'cs-opt-body aside' : 'cs-opt-body',
           role: onTab ? 'tabpanel' : undefined,
-          children: [jsx(OptionRows, { at: lit ? here : null, onHover: (index, row) => { point(index); onHover(row) }, onLeave: () => setLit(false), onPoint: point, rows }), beside && jsx('div', { className: 'cs-opt-aside', children: beside }), below]
+          children: [jsx(OptionRows, { at: lit ? here : null, onHover: (index, row) => { point(index); onHover(row) }, onLeave: row => { setLit(false); onLeave(row) }, onPoint: point, rows }), beside && jsx('div', { className: 'cs-opt-aside', children: beside }), below]
         }),
         jsx('div', {
           className: 'cs-opt-foot',
-          children: footHints(rows, Boolean(onTab)).map(([key, label]) => jsxs('span', { children: [jsx('kbd', { children: key }), label] }, label))
+          children: footHints(rows, Boolean(onTab), !lit).map(([key, label]) => jsxs('span', { children: [jsx('kbd', { children: key }), label] }, label))
         })
       ]
     }, 'main'),
@@ -77,10 +77,10 @@ function Title({ screens }) {
 export function OptionsMenu({ ctx, studio, onClose, tabs = OPTION_TABS }) {
   const [tab, setTab] = useState(tabs[0].id)
   const [at, setAt] = useState(0)
-  const [lit, setLit] = useState(false)
-  const [screens, setScreens] = useState([])
+  const [{ screens, lit }, setStack] = useState({ screens: [], lit: false })
   const box = useRef(null)
   const keys = useRef(null)
+  const byMouse = useRef(false)
   const shown = tabs.find(item => item.id === tab)
   const screen = screens.at(-1)
 
@@ -92,9 +92,17 @@ export function OptionsMenu({ ctx, studio, onClose, tabs = OPTION_TABS }) {
     setLit(false)
   }
 
+  const setLit = shown => setStack(stack => ({ ...stack, lit: shown }))
+  const setScreens = change => setStack(stack => ({ ...stack, screens: change(stack.screens) }))
+
   const turn = change => {
-    setScreens(change)
-    setLit(false)
+    const shown = !byMouse.current
+
+    setStack(stack => {
+      const next = change(stack.screens)
+
+      return next === stack.screens ? stack : { screens: next, lit: shown }
+    })
   }
 
   const switchTab = id => {
@@ -107,6 +115,8 @@ export function OptionsMenu({ ctx, studio, onClose, tabs = OPTION_TABS }) {
     : { at, onBack: onClose, onTab: dir => switchTab(nextTab(tabs, tab, dir)), setAt, view: shown }
 
   const press = event => {
+    byMouse.current = false
+
     if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) {
       return
     }
@@ -127,6 +137,7 @@ export function OptionsMenu({ ctx, studio, onClose, tabs = OPTION_TABS }) {
     children: jsxs('section', {
       'aria-label': 'Options',
       className: 'cs-opt-box',
+      onClickCapture: event => { byMouse.current = event.detail > 0 },
       onKeyDown: press,
       ref: box,
       tabIndex: -1,
@@ -149,6 +160,9 @@ export function OptionsMenu({ ctx, studio, onClose, tabs = OPTION_TABS }) {
             const focused = box.current?.querySelector('button:focus')
 
             if (focused && !row.contains(focused)) box.current.focus({ preventScroll: true })
+          },
+          onLeave: row => {
+            if (byMouse.current && row.contains(row.ownerDocument.activeElement)) box.current.focus({ preventScroll: true })
           },
           onRun: () => box.current?.focus?.({ preventScroll: true }),
           onOpen: next => turn(list => [...list, { ...next, at: null, key: Symbol(next.title) }]),

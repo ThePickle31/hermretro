@@ -39,6 +39,8 @@ cursor on it first. Moving the mouse over a row points the cursor at it; a row t
 The cursor is remembered apart from whether it shows: it shows while the mouse is over its row or after a key the menu takes,
 goes the moment the mouse leaves that row, and the menu, a tab clicked and a screen a click opens start with nothing shown. While
 nothing shows, ↑ or ↓ shows the remembered row without moving, and Enter, ← and → are left alone; a touch leaving a row keeps it.
+A button the mouse clicked gives its focus back to the box when the mouse leaves its row; a button the keys focused keeps it.
+A screen opened by a mouse click (`detail > 0`) starts hidden, one opened by a key shown.
 
 The tabs: Game (the defaults for new games: Start with, the Model screen listing every signed-in model, effort,
 Fast, Playable copy), Player (the inline player's choices beside the skin's device art around the newest game's
