@@ -126,7 +126,9 @@ every `.incbin` and `.include` in the assembly lcc assembled (the authored `.s`
 files, the `.asm` it generated, where `INCBIN` and inline `__asm` land, and the
 files of the copy they include), whose operand must be a path in quotes. Each is
 resolved as the assembler resolves it (from its working directory, the copy's
-root, then the assembled file's folder and its `-I` folder), and the file it
+root, then the assembled file's folder and its `-I` folder; a directive in an
+included file from the copy's root and the `-I` folder only, so it names another
+of the game's files by its path from the game's folder), and the file it
 would open must be in the copy or GBDK; a directive is a statement's own, after
 its labels, never text in a string or a comment. A build that read anything
 else fails with `C_SOURCE_OUTSIDE_GAME` and replaces nothing. The compiler is

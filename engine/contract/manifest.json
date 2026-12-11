@@ -4,7 +4,7 @@
  "distribution_directory_name": "engine",
  "file_count": 438,
  "symlink_count": 0,
- "total_bytes": 33025742,
+ "total_bytes": 33027226,
  "suffix_counts": {
   ".js": 254,
   ".md": 60,
@@ -24,7 +24,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "062e53d4f087bbfe02f950b503320d764376fc4555867f6b78072649a4f4a65e",
+ "aggregate_sha256": "233ef25a1b66d57ed6f4cc750b1f246686d1cf5d70b37f96977b67c90cd05cc1",
  "entries": [
   {
    "path": "LICENSE",
@@ -113,23 +113,23 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3369388,
+   "size": 3369899,
    "mode": "0o644",
-   "sha256": "926cf10ba373e8650b7c9de246016b9095dd2894612ed9ede86c950ebeb5dcff"
+   "sha256": "87e6ac86706b341185de6ee2dd804e75be66a4cfa35f4a5bd364e61dbb372986"
   },
   {
    "path": "docs/agent-guide.md",
    "type": "file",
-   "size": 48328,
+   "size": 48554,
    "mode": "0o644",
-   "sha256": "6ae94c11ea73adea8484b49a1c745dc51ca60cfd08a877a41b8e63b688c3b9cb"
+   "sha256": "60c8c38984d8a6768d4ffe2f595138a2191a8fcfd08b578a64d986d899791422"
   },
   {
    "path": "docs/architecture.md",
    "type": "file",
-   "size": 25298,
+   "size": 25453,
    "mode": "0o644",
-   "sha256": "5e2721dfd2b347e95b7a91ca45a37ab787c510af74bee52bd509259ab53feca4"
+   "sha256": "45651dd89160c87323f53e2ea1f9af271c7ee00224642b2799b49b0704bd8769"
   },
   {
    "path": "docs/chromatic-device-testing.md",
@@ -1534,16 +1534,16 @@
   {
    "path": "src/build/c-commands.js",
    "type": "file",
-   "size": 3630,
+   "size": 3916,
    "mode": "0o644",
-   "sha256": "b8c8889229e20deae460bf0bc53be9bc8699a105c5fe6b4748f34ed78ebd2e77"
+   "sha256": "5d699124d1b118473d0b0e337bf9d60b80999f026e9b718dcc045ba101bff58a"
   },
   {
    "path": "src/build/c-dependencies.js",
    "type": "file",
-   "size": 6190,
+   "size": 6496,
    "mode": "0o644",
-   "sha256": "d6e7c3e14050a6b1fc62f0f4973915ade1edd1b0810ff31c2cd6a3ded5b6cf53"
+   "sha256": "8dad1a32ddd2ea4282aed90c1b4ab7db948d0f62b540efdfeafc2bcd2aa61f26"
   },
   {
    "path": "src/build/c-game-settings.js",
