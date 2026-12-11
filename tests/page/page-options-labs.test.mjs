@@ -62,7 +62,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
   scenario.byMethod[SETTING] = { ok: true, settings: { ...SETTINGS, flag_benchmark: true } }
   const next = doc.querySelector('[aria-label="Next Benchmark page"]')
   next.focus()
-  await act(async () => { next.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
+  await act(async () => { next.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, detail: 1 })) })
   await settle()
   check('a click on its value writes the setting, shows the answer and asks for the status again', () => {
     assert.deepEqual(scenario.paramsByMethod[SETTING], { key: 'flag_benchmark', value: true })

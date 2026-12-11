@@ -113,6 +113,13 @@ test('↑↓ Move shows only where there is somewhere to move: a second row, or 
   assert.deepEqual(labels([item], true), ['↑↓ Move', '↵ Choose', 'Esc Back'])
 })
 
+test('↑↓ shows on a single row while the cursor is hidden, since a key brings it back', () => {
+  const item = itemRow({ id: 'm', label: 'M', value: 'A', picked: false, choose: () => {} })
+
+  assert.deepEqual(footHints([item], false, true).map(([key]) => key), ['↑↓', '↵', 'Esc'])
+  assert.deepEqual(footHints([], false, true).map(([key]) => key), ['Esc'])
+})
+
 const mount = async element => {
   const node = document.createElement('div')
   const root = createRoot(node)
@@ -162,8 +169,7 @@ test('changing a row with its arrows points the cursor at that row first', async
   }
   const { node, unmount } = await mount(jsx(OptionsMenu, { ctx: {}, studio: {}, onClose: () => {}, tabs: [tab] }))
 
-  assert.equal(node.querySelector('.cs-opt-row.on b').textContent, 'V')
-  await act(async () => node.querySelector('button[aria-label="Next Size"]').click())
+  await act(async () => node.querySelector('button[aria-label="Next Size"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, detail: 1 })))
 
   assert.deepEqual([chosen, node.querySelector('.cs-opt-row.on b').textContent], [[2], 'Size'])
   await unmount()
@@ -192,90 +198,7 @@ test('keys pressed inside a dialog stay the dialog\'s: the menu neither moves, c
   const taken = [await press('ArrowRight'), await press('ArrowLeft'), await press('ArrowDown'), await press('Escape')]
 
   assert.deepEqual(taken, [false, false, false, false])
-  assert.deepEqual([chosen, closed, node.querySelector('.cs-opt-row.on b')?.textContent], [[], 0, 'Size'])
+  assert.deepEqual([chosen, closed, node.querySelector('.cs-opt-row.on b')?.textContent], [[], 0, undefined])
   assert.equal(node.querySelector('.cs-opt-tabs [aria-selected="true"]').textContent, 'Form')
-  await unmount()
-})
-
-const hover = (row, type = 'pointermove', pointerType = 'mouse') => act(async () => { row.dispatchEvent(new dom.window.PointerEvent(type, { bubbles: true, pointerType })) })
-
-test('moving the mouse over a row points the cursor at it, the keys carry on from there, and a row merely entered or touched is not pointed', async () => {
-  const tab = { id: 'form', label: 'Form', useRows: () => ({ rows: [infoRow({ id: 'a', label: 'A' }), infoRow({ id: 'b', label: 'B' }), infoRow({ id: 'c', label: 'C' })] }) }
-  const { node, unmount } = await mount(jsx(OptionsMenu, { ctx: {}, studio: {}, onClose: () => {}, tabs: [tab] }))
-  const rows = node.querySelectorAll('.cs-opt-row')
-  const on = () => node.querySelector('.cs-opt-row.on b').textContent
-
-  await hover(rows[2], 'pointerover')
-  await hover(rows[2], 'pointerenter')
-  await hover(rows[2], 'pointermove', 'touch')
-  assert.equal(on(), 'A')
-  await hover(rows[1])
-  assert.equal(on(), 'B')
-  await act(async () => { node.querySelector('.cs-opt-box').dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })) })
-  assert.equal(on(), 'C')
-  await unmount()
-})
-
-test('moving the mouse over the row already pointed does not point it again', async () => {
-  const hovered = []
-  const rows = [infoRow({ id: 'a', label: 'A' }), infoRow({ id: 'b', label: 'B' })]
-  const { node, unmount } = await mount(jsx(OptionRows, { at: 1, onHover: index => hovered.push(index), onPoint: () => {}, rows }))
-  const [first, second] = node.querySelectorAll('.cs-opt-row')
-
-  await hover(second)
-  await hover(first)
-  assert.deepEqual(hovered, [0])
-  await unmount()
-})
-
-test('Enter after a click on a row\'s arrow and a move of the mouse runs the hovered row, not the clicked one', async () => {
-  const chosen = []
-  let ran = 0
-  const tab = {
-    id: 'form',
-    label: 'Form',
-    useRows: () => ({
-      rows: [choiceRow({ id: 'size', label: 'Size', choices: SIZES, current: 1, choose: id => chosen.push(id) }), actionRow({ id: 'go', label: 'Go', run: () => { ran += 1 } })]
-    })
-  }
-  const { node, unmount } = await mount(jsx(OptionsMenu, { ctx: {}, studio: {}, onClose: () => {}, tabs: [tab] }))
-  const arrow = node.querySelector('button[aria-label="Next Size"]')
-
-  arrow.focus()
-  await act(async () => arrow.click())
-  await hover(node.querySelectorAll('.cs-opt-row')[1])
-  await act(async () => { document.activeElement.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })) })
-
-  assert.deepEqual([chosen, ran], [[2], 1])
-  await unmount()
-})
-
-test('a button keeps its focus when the mouse moves over its own row', async () => {
-  const tab = {
-    id: 'form',
-    label: 'Form',
-    useRows: () => ({ rows: [infoRow({ id: 'a', label: 'A' }), choiceRow({ id: 'size', label: 'Size', choices: SIZES, current: 1, choose: () => {} })] })
-  }
-  const { node, unmount } = await mount(jsx(OptionsMenu, { ctx: {}, studio: {}, onClose: () => {}, tabs: [tab] }))
-  const arrow = node.querySelector('button[aria-label="Next Size"]')
-
-  arrow.focus()
-  await hover(node.querySelectorAll('.cs-opt-row')[1])
-
-  assert.equal(node.querySelector('.cs-opt-row.on b').textContent, 'Size')
-  assert.ok(document.activeElement === arrow, 'the hovered row\'s own button keeps its focus')
-  await unmount()
-})
-
-test('a text field in the menu keeps its focus when the mouse moves over a row', async () => {
-  const tab = { id: 'form', label: 'Form', useRows: () => ({ rows: [infoRow({ id: 'a', label: 'A' }), infoRow({ id: 'b', label: 'B' })], below: jsx('input', { 'aria-label': 'Key' }) }) }
-  const { node, unmount } = await mount(jsx(OptionsMenu, { ctx: {}, studio: {}, onClose: () => {}, tabs: [tab] }))
-  const input = node.querySelector('input')
-
-  input.focus()
-  await hover(node.querySelectorAll('.cs-opt-row')[1])
-
-  assert.equal(node.querySelector('.cs-opt-row.on b').textContent, 'B')
-  assert.ok(document.activeElement === input, 'the text field keeps its focus')
   await unmount()
 })

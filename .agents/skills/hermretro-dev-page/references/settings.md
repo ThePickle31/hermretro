@@ -33,9 +33,16 @@ studio, back })` is a hook and returns `{ rows, start?, beside?, below?, dialog?
 | `dialog` | an element shown over the box: a confirm or a form; the keys pressed inside it never reach the menu, so it handles its own Esc; the tabs, rows and foot behind it are inert; `OptionsDialog({ title, onCancel, onSubmit?, actions, children })` from `menu/options-dialog.js` draws one, keeps Tab and Shift+Tab inside it, and its Esc cancels |
 
 The foot's hints come from the rows: ↑↓ Move when there is somewhere to move (two places among the rows and a tab's
-tab bar), ←→ Change when a row changes, ↵ Open when a row runs or opens a screen, ↵ Choose when the rows are list
+tab bar) or, while the cursor is hidden, a row to show, ←→ Change when a row changes, ↵ Open when a row runs or opens a screen, ↵ Choose when the rows are list
 items (or the first item's `verb`), and Esc Back always. Running or opening a row, by key, by a click on the row or by a click on its ▶, puts the
 cursor on it first. Moving the mouse over a row points the cursor at it; a row the keys scroll under a still mouse is not pointed.
+The cursor is remembered apart from whether it shows: it shows while the mouse is over its row or after a key the menu takes,
+goes the moment the mouse leaves that row, and the menu, a tab clicked and a screen a click opens start with nothing shown. While
+nothing shows, ↑ or ↓ shows the remembered row without moving, and ← and → are left alone. On a row that is not the highlighted
+one, a focused button's Enter keydown and Space keyup are cancelled, so the keys never act on it; a click of any kind acts.
+A touch leaving a row keeps it. A button the mouse focused gives its focus back to the box when the mouse
+leaves its row, whatever key was pressed since; a button the keys focused keeps it.
+A screen opened by a mouse click (`detail > 0`) starts hidden, one opened by a key shown.
 
 The tabs: Game (the defaults for new games: Start with, the Model screen listing every signed-in model, effort,
 Fast, Playable copy), Player (the inline player's choices beside the skin's device art around the newest game's
@@ -81,7 +88,9 @@ by itself (as the Model screen does after a choice); `back` closes only that scr
 
 ## Tests
 
-`tests/page/page-options-rows.test.mjs` reads the sources: the row kinds, the hints, the tones drawn, the mouse pointing a row and a dialog's keys. The others drive the built
+`tests/page/page-options-rows.test.mjs` reads the sources: the row kinds, the hints, the tones drawn and a dialog's keys;
+`page-options-hover.test.mjs` too: the mouse pointing a row, the hidden cursor, the keys that show it and the focus a row's
+button keeps or gives back. The others drive the built
 bundle (`node tools/bundle/bundle.mjs` first): `page-options.test.mjs` (the menu: keys, tabs, values, saving, the
 Player and Look tabs), `page-options-labs.test.mjs` (a Hermes setting's row: its value, the write, a refusal),
 `page-options-game.test.mjs` (the Game tab, the Model screen, New Game following them),
