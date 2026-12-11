@@ -6,18 +6,14 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { PNG } from "pngjs";
 
-import { createGbStudioServer } from "../../engine/src/entry.js";
 import { runtimeExecutablePaths } from "../../engine/src/platform.js";
-import { pngOf } from "./c-game-fixture.mjs";
+import { cStudio, pngOf } from "./c-game-fixture.mjs";
 
 const TOOLCHAIN = process.env.GB_STUDIO_TOOLCHAIN_ROOT;
 const tools = TOOLCHAIN ? runtimeExecutablePaths(TOOLCHAIN) : undefined;
@@ -26,35 +22,6 @@ const MISSING =
     ? false
     : `no GBDK and PyBoy in GB_STUDIO_TOOLCHAIN_ROOT (${TOOLCHAIN ?? "unset"})`;
 if (MISSING) test(`C art and symbols with the real toolchain: skipped, ${MISSING}`, { skip: MISSING }, () => {});
-
-/** A new C game made with project_create and selected: its folder, `call` (which fails the test on an error) and
- * `attempt` (which gives the result as it is). */
-async function cStudio(t, name = "Art") {
-  const parent = await realpath(await mkdtemp(path.join(tmpdir(), "hermretro-real-c-art-")));
-  t.after(() => rm(parent, { recursive: true, force: true }));
-  const { server, close } = createGbStudioServer();
-  const [serverSide, clientSide] = InMemoryTransport.createLinkedPair();
-  await server.connect(serverSide);
-  const client = new Client({ name: "hermretro-engine-test", version: "1" });
-  await client.connect(clientSide);
-  t.after(async () => {
-    await client.close();
-    await close();
-  });
-  const attempt = (tool, input = {}) => client.callTool({ name: tool, arguments: input });
-  const call = async (tool, input = {}) => {
-    const result = await attempt(tool, input);
-    assert.notEqual(result.isError, true, `${tool}: ${result.content[0]?.text}`);
-    return result.structuredContent;
-  };
-  const root = path.join(parent, name);
-  await call("project_create", { name, template: "c", destinationPath: root, select: true });
-  const write = async (file, content) => {
-    await mkdir(path.dirname(path.join(root, file)), { recursive: true });
-    await writeFile(path.join(root, file), content);
-  };
-  return { root, call, attempt, write };
-}
 
 /** The game's src/main.c: GBDK's headers, `includes`, then `body` once with the display off, then a frame loop. */
 function main(includes, body, loop = "") {
