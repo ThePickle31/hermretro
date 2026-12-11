@@ -26,8 +26,9 @@ the game copy what matters, when the update completes, into the one of two copie
 one-byte variable naming that copy, and read the copy it names without stepping in between.
 
 `chromatic_emulator_debug`, `debugMode: "source"` and a step's `until`, `watch` or `debug` work only on GB Studio
-games: on a game written in C their refusal says so, and rebuilding does not change that. Read variables with
-`symbol` between steps instead.
+games: on a game written in C their refusal says so, and rebuilding does not change that. A step's `until` and
+`watch` are refused before anything runs, its `debug` after the step's inputs have run, so the game has moved on.
+Read variables with `symbol` between steps instead.
 
 When the game has a test plan, record the runs that prove its checks (`"recording": {}` on
 `chromatic_emulator_run`), bind each check to its recording and run `chromatic_playtest {}` after each rebuild
