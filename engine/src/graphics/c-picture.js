@@ -165,17 +165,24 @@ function useOf(name, input, calls) {
   return input.banked ? functionOf(name, input, `show_${name}(void)`, calls) : calls;
 }
 
-/** A sheet's load function, which puts its tiles and palettes at the first tile and palette the caller chooses, and
- * its show function, which draws a frame from those and a first object slot and does nothing past the hardware's 40. */
-function spriteUse(name, input, spriteMode, objects) {
+/** The test that a sheet's tiles and palettes fit from the first tile and palette given. */
+function loadFits({ tiles, palettes }) {
+  return `first_tile <= ${C_TILE_LIMIT - tiles} && first_palette <= ${MAX_PALETTES - palettes}`;
+}
+
+/** A sheet's load function, which puts its tiles and palettes at the first tile and palette the caller chooses and
+ * does nothing when they would pass the hardware's 256 tiles or 8 palettes, and its show function, which draws a frame
+ * from those and a first object slot and does nothing past the hardware's 40. */
+function spriteUse(name, input, spriteMode, numbers) {
   const [tile, palette] = [`${name}_first_tile`, `${name}_first_palette`];
+  const { objects } = numbers;
   return [
     `static uint8_t ${tile}, ${palette};`,
     functionOf(
       name,
       input,
-      `load_${name}(uint8_t first_tile, uint8_t first_palette)`,
-      `${tile} = first_tile; ${palette} = first_palette; set_sprite_palette(first_palette, ${name}_PALETTE_COUNT, ${name}_palettes); set_sprite_data(first_tile, ${name}_TILE_COUNT, ${name}_tiles); SPRITES_${spriteMode};`,
+      `load_${name}(uint16_t first_tile, uint16_t first_palette)`,
+      `if (${loadFits(numbers)}) { ${tile} = first_tile; ${palette} = first_palette; set_sprite_palette(first_palette, ${name}_PALETTE_COUNT, ${name}_palettes); set_sprite_data(first_tile, ${name}_TILE_COUNT, ${name}_tiles); SPRITES_${spriteMode}; }`,
     ),
     functionOf(
       name,
@@ -213,7 +220,7 @@ function described(name, input, numbers) {
     spriteMode,
     objects: numbers.objects,
     symbols: { tiles: `${name}_tiles`, metasprites: `${name}_metasprites`, palettes: `${name}_palettes` },
-    use: spriteUse(name, input, spriteMode, numbers.objects),
+    use: spriteUse(name, input, spriteMode, numbers),
   };
 }
 

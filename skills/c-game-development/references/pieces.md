@@ -34,8 +34,10 @@ palette its `load_<name>` was given (a banked sheet with `sprites_draw_banked()`
 most 16 pixels from their pivot (`chromatic_graphics_to_c`'s up to 32 × 32), skipping one off the screen or past the
 40. A larger frame, or an actor that is always there, is drawn by the sheet's own `show_<name>` in slots below
 `first` ([art](art.md#from-a-picture-to-the-screen)). It takes the hardware position in a byte, which wraps at 256: for
-one that can leave the screen, pass it `x + 8, y + 16` from the signed screen position, then `sprites_clip(first,
-objects, x, y)` the same frame, which hides each of its sprites that is not truly on the screen.
+one that can leave the screen, pass it `x + 8, y + 16` from the signed screen position, then `sprites_clip(sheet_first,
+objects, x, y)` the same frame, which hides each of its sprites that is not truly on the screen (`sheet_first` is the
+slot given to its `show_<name>`). `sprites_end()` leaves those slots alone: an actor not shown this frame is hidden with
+`hide_sprites_range(sheet_first, sheet_first + objects)`.
 
 ## Text and numbers
 
