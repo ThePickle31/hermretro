@@ -51,6 +51,24 @@ await runScenario(async ({ act, answered, buildScenario, check, dom, mount, page
     assert.equal(ip().querySelector('kbd.held')?.textContent, 'Z')
   })
   await press('Playtest')
+  const resize = async width => {
+    Object.defineProperty(ip(), 'clientWidth', { configurable: true, value: width })
+    await act(async () => { dom.window.dispatchEvent(new dom.window.Event('resize')) })
+  }
+  await resize(880)
+  await act(async () => { post({ cs: 'state', controls: { start: [' '] } }) })
+  await act(async () => { post({ cs: 'keys', keys: ['Space'] }) })
+  check('Playtest pairs buttons with their keys above the game actions in the sidebar', () => {
+    const rows = [...ip().querySelectorAll('.cs-pc-row')]
+    assert.deepEqual(rows.map(row => row.querySelector('.cs-pc-name').textContent), ['D-pad', 'A button', 'B button', 'Start', 'Select'])
+    assert.deepEqual(rows.map(row => row.querySelector('.cs-pc-action')?.textContent), ['Fly', 'Flap', undefined, 'Pause', undefined])
+    assert.equal(rows[3].textContent, 'StartSpacePause')
+    assert.equal(ip().querySelector('kbd.held')?.textContent, 'Space')
+  })
+  await resize(480)
+  check('narrow Playtest keeps the action-first reference below the game', () => {
+    assert.match(ip().querySelector('.cs-pc').textContent, /FlyD-pad.*FlapA buttonZB buttonXPauseStartSpace/)
+  })
   await press('Skip')
   await press('Skip')
   await press('Skip')

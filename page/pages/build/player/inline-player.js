@@ -226,7 +226,10 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onSend, o
     }
   }
 
-  const keys = jsx(PcControls, { controls: game.card?.controls, bindings: bridge.frame.buttons, frameRef, active: ready && !pin && !bridge.frame.paused }, frameKey)
+  const keys = jsx(PcControls, {
+    controls: game.card?.controls, bindings: bridge.frame.buttons, frameRef,
+    active: ready && !pin && !bridge.frame.paused, stacked: testing && !narrow
+  }, frameKey)
   const panel = annotate.active
     ? jsx(AnnotatePanel, { annotate, layout: narrow ? 'tabs' : 'side' })
     : beside ? jsxs('div', { className: 'cs-ip-aside', children: [keys, aside] }) : keys
