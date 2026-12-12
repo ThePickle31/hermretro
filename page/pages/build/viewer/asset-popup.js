@@ -18,6 +18,7 @@ import { usePopupKeys } from './popup-keys.js'
 import { SpriteFrameCanvas } from './sprite-canvas.js'
 import { fitScale, ImageStage, useBoxSize, zoomIn, zoomOut } from './stage.js'
 import { StageViewport } from './stage-viewport.js'
+import { isCurrent } from './current-version.js'
 
 const ON_BACKGROUND = 'On a background'
 
@@ -83,7 +84,7 @@ export function AssetPopup({ assets, index, opener, chat, game, notes, onNotes, 
   const scene = scenes[sceneIndex] ?? scenes[0] ?? null
   const working = chat?.assetChange?.path === path
   const planning = Boolean(onNotes)
-  const current = Boolean(loaded && info?.versions?.some(entry => entry.id === loaded.versionId && entry.current))
+  const current = isCurrent(loaded, info)
   const canWrite = current && (planning || Boolean(onSend && canSendAssetChange(chat)))
   const name = piece?.name ?? loaded?.name ?? baseName(path)
   const spriteName = sprite?.name || name
