@@ -948,7 +948,7 @@ its `romSha256` is the game's ROM, its `revision` its check's binding's and its 
 digest of the check's words. A run of some checks leaves the others' results. `chromatic_build_report` holds each
 reported check to the result that stands: `passed` is refused for `failed`, and for `error` unless the check gives
 `evidence` (a recording in the project of this ROM, a path or session id; the check's `playtest` then has
-`verifiedBy`); `not run` is refused for `passed`, `sampled` or `failed`; `passed` for `sampled` adds a warning, as
+`verifiedBy`, its folder relative to the game); `not run` is refused for `passed`, `sampled` or `failed`; `passed` for `sampled` adds a warning, as
 does `passed` for a bound check with no result on this ROM. Each reported check with a result gets
 `playtest: { result, ranAt, verifiedBy? }`.
 
@@ -964,9 +964,10 @@ games already idle that long. A call on a game being pruned waits for it before 
 The prune (`library.prune_recordings`) takes the game's id lock (no wait) and library path lock, checks the game's
 identity against its library entry, holds the engine's lease (`leases.exclusive`) and `.hermretro/recordings.lock`
 (no wait), then removes each attempt in the two folders that is not kept. Kept: what `bindings.*.recording`,
-`results.*.recordingPath`, `verified.*.evidence`, `reported.finishRun.recordingPath` (the last accepted report's) and
-each archive mapping's `originalPath` name (by `find_recording`'s naming rules, an absolute path outside the game read
-from its last `artifacts/` on, as after Keep both; compared by folder identity), an attempt still `recording`, and
+`results.*.recordingPath`, `verified.*.evidence`, `reported.finishRun.recordingPath` (the last accepted report's; gone when it named none) and
+each archive mapping's `originalPath` name (a report keeps each relative to the game; a path, normalized, that ends in
+`artifacts/<folder>/<attempt>` or its `recording.json` is read from there in the game, as after Keep both, and one
+outside the game that does not skips the prune; compared by folder identity), an attempt still `recording`, and
 anything that is not an attempt the engine made holding only its own entries. A removed attempt is renamed into
 `.recording-access/removing/` under a generated name, then deleted there; the next prune deletes what a stop left
 there under such a name. A game with no `artifacts/` is done. Not a library game, a game without its source (its chat

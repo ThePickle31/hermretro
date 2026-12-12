@@ -350,7 +350,7 @@ class Tools(unittest.TestCase):
         ]
         taken = self.report(checks=checks, finishRun=str(run))
         self.assertTrue(taken["ok"], taken)
-        self.assertEqual(playtest.read(self.root)["verified"]["F1"]["evidence"], str(run.resolve()))
+        self.assertEqual(playtest.read(self.root)["verified"]["F1"]["evidence"], "artifacts/playtests/f1")
         shown = self.present()
         self.assertTrue(shown["ok"], shown)
         self.assertNotIn("unfinished", shown)

@@ -129,14 +129,14 @@ def verified(plan: plan_checks.Plan, state: dict, rom_sha256: str | None) -> set
 
 def verify(root: Path, plan: plan_checks.Plan, rom_sha256: str, shown: dict[str, str]) -> None:
     """Keep the checks a build report showed passed on the ROM ``rom_sha256`` with its own evidence, ``{check ID:
-    the recording}``, over their earlier verifications."""
+    the recording}`` (kept relative to the game), over their earlier verifications."""
     at = int(time.time() * 1000)
     entries = {
         plan_checks.check_key(identifier): {
             "id": identifier,
             "romSha256": rom_sha256,
             "check": definition(plan, plan_checks.check_key(identifier)),
-            "evidence": evidence,
+            "evidence": finish_run.reference(root, evidence),
             "at": at,
         }
         for identifier, evidence in shown.items()
@@ -144,10 +144,13 @@ def verify(root: Path, plan: plan_checks.Plan, rom_sha256: str, shown: dict[str,
     _change(root, lambda state: state["verified"].update(entries))
 
 
-def report_run(root: Path, run: dict) -> None:
-    """Keep an accepted build report's ``finishRun`` (``finish_run.read_run``), over the one before: the game's
-    recordings keep it (``recordings.kept``)."""
-    _change(root, lambda state: state["reported"].update(finishRun=run))
+def report_run(root: Path, run: dict | None) -> None:
+    """Keep the last accepted build report's ``finishRun`` (``finish_run.read_run``), its recording relative to the
+    game, or none when it named none: the game's recordings keep it (``recordings.kept``)."""
+    if run is None and "finishRun" not in read(root)["reported"]:
+        return
+    reported = {"finishRun": {**run, "recordingPath": finish_run.reference(root, run["recordingPath"])}} if run else {}
+    _change(root, lambda state: state.update(reported=reported))
 
 
 def _expectation(expect, problems: list[str], in_c: bool) -> dict:
@@ -269,7 +272,7 @@ def bind_many(
     if problems:
         return [], problems
     shared = {
-        "recording": folder.relative_to(Path(root).resolve()).as_posix(),
+        "recording": finish_run.reference(Path(root), folder),
         "sessionId": manifest.get("sessionId"),
         "romSha256": finish_run.played_rom(manifest),
         "boundAt": int(time.time() * 1000),

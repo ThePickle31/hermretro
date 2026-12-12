@@ -44,7 +44,7 @@ user after a build: this is how the game reaches them.
 ## `chromatic_build_report`
 
 Reports what this turn did to the game; the Build page draws it as the build card. Stores nothing beyond the checks
-it took on their own evidence.
+it took on their own evidence and its `finishRun`, whose recording is kept.
 
 - **Use it:** phrase `suggestions` as the user's own request. When the report has checks, its `tally` lists them by
   result: claim no more than it counts. With a finish run that reached the ending it also gives `finishRunSeconds`:

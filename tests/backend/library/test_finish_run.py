@@ -94,6 +94,12 @@ class FinishRun(unittest.TestCase):
                 },
             )
             self.assertNotIn("warnings", answer)
+            state = playtest.read(self.root)
+            self.assertEqual(
+                (state["verified"]["F1"]["evidence"], state["reported"]["finishRun"]["recordingPath"]),
+                ("artifacts/playtests/session-1",) * 2,
+                "kept as the recording's folder in the game, however it was named",
+            )
 
     def test_a_played_finish_check_needs_its_recording(self):
         for result in ("passed", "failed"):
@@ -203,14 +209,19 @@ class FinishRun(unittest.TestCase):
         self.assertTrue(self.planned("passed", finishRun=str(archive))["ok"])
 
     def test_an_accepted_reports_run_is_kept_as_its_evidence(self):
+        def reported():
+            return playtest.read(self.root)["reported"].get("finishRun", {}).get("recordingPath")
+
         standalone = self.recording()
         self.assertTrue(self.report(finishRun=str(standalone))["ok"])
-        self.assertEqual(playtest.read(self.root)["reported"]["finishRun"]["recordingPath"], str(standalone.resolve()))
+        self.assertEqual(reported(), "artifacts/playtests/session-1")
         failed = self.recording("failed", status="failed", outcome="failed")
         self.assertTrue(self.planned("failed", finishRun=str(failed), unfinished=UNFINISHED)["ok"])
-        self.assertEqual(playtest.read(self.root)["reported"]["finishRun"]["recordingPath"], str(failed.resolve()))
+        self.assertEqual(reported(), "artifacts/playtests/failed")
         self.assertEqual(self.planned("passed", finishRun=str(standalone))["code"], "INVALID_REPORT")
-        self.assertEqual(playtest.read(self.root)["reported"]["finishRun"]["recordingPath"], str(failed.resolve()))
+        self.assertEqual(reported(), "artifacts/playtests/failed", "a refused report keeps the one before")
+        self.assertTrue(self.planned("not run", unfinished=UNFINISHED)["ok"])
+        self.assertIsNone(reported(), "an accepted report without finishRun keeps none")
 
     def test_without_a_plan_the_run_is_optional_but_still_checked(self):
         answer = self.report()

@@ -201,19 +201,33 @@ def state(record_folder: int) -> dict:
 
 
 def _resolved(root: Path, value: str) -> Path | None:
-    """The folder ``value`` names in the game where it is now (``find_recording``'s naming rules). An absolute path
-    outside the game was named before the game moved (Keep both, a move): it is read from its last ``artifacts/`` on.
-    ValueError when it cannot be resolved."""
+    """The folder ``value`` names in the game where it is now: a recording's folder (relative to the game or
+    absolute) or, as older evidence may be, its ``recording.json`` or session id. A path is normalized first; one
+    ending in a recording's place (``artifacts/<FOLDERS>/<attempt>``) is read from there in the game, so a path named
+    before the game moved (Keep both, a move) follows it. ValueError for a path outside the game that names no
+    recording's place."""
+    if finish_run.SESSION_ID.match(value):
+        return finish_run._folder(root, value)
     try:
-        folder = finish_run._folder(root, value)
+        path = Path(os.path.normpath(root / Path(value).expanduser()))
     except RuntimeError as error:
         raise ValueError(f"{value}: {error}") from error
-    if folder is None or folder.is_relative_to(root):
-        return folder
-    parts = folder.parts[::-1]
-    if ARTIFACTS not in parts:
+    place = _place(path.parts)
+    if place is not None:
+        return root.joinpath(ARTIFACTS, *place)
+    if not path.is_relative_to(root):
         raise ValueError(f"{value} is outside the game")
-    return root.joinpath(*parts[: parts.index(ARTIFACTS) + 1][::-1])
+    return path
+
+
+def _place(parts: tuple[str, ...]) -> tuple[str, str] | None:
+    """The folder and attempt a path ending in a recording's place names: the attempt's own folder, whatever it is
+    called, or its ``recording.json``."""
+    if len(parts) >= 3 and parts[-3] == ARTIFACTS and parts[-2] in FOLDERS:
+        return parts[-2], parts[-1]
+    if len(parts) >= 4 and parts[-4] == ARTIFACTS and parts[-3] in FOLDERS and parts[-1] == finish_run.MANIFEST:
+        return parts[-3], parts[-2]
+    return None
 
 
 def kept(root: Path, state: dict, mappings: list[dict]) -> set[tuple[int, int]]:

@@ -90,6 +90,12 @@ def _folder(root: Path, value: str) -> Path | None:
     return candidate.parent if candidate.name == MANIFEST else candidate
 
 
+def reference(root: Path, folder: Path | str) -> str:
+    """The recording folder ``folder`` (real, or relative to the game) as the game keeps it: relative to the game."""
+    real = root.resolve()
+    return (real / folder).relative_to(real).as_posix()
+
+
 def find_recording(root: Path, value: str, field: str = "finishRun") -> tuple[Path | None, dict | None, str | None]:
     """The recording ``value`` names (see ``_folder``): ``(its real folder, its recording.json, None)``, or
     ``(None, None, why it is none)``, ``field`` naming the argument in that answer: it must be a recording inside the

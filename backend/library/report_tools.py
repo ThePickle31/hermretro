@@ -72,9 +72,10 @@ BUILD_REPORT_TOOL = {
         "chromatic_playtest's results on this ROM; one it could not judge is passed only with evidence), and "
         "finishRun when its F1 (the one run from power-on the plan describes) passed or failed. It waits until the "
         "game's ROM is its latest build and that plan's bound checks and F1 passed on it (unfinished says why a turn "
-        "ends before that; the card then shows it unfinished). Reads the test plan and the recordings, keeps the "
-        "checks it took on their own evidence for chromatic_present_game, and writes nothing else; never touches a "
-        "device."
+        "ends before that; the card then shows it unfinished). Reads the test plan and the recordings, keeps in the "
+        "game's playtest state the checks it took on their own evidence (for chromatic_present_game) and an accepted "
+        "report's finishRun (its recording is kept), and writes nothing else; the page reads the card from its "
+        "answer. Never touches a device."
     ),
     "parameters": {
         "type": "object",
@@ -422,7 +423,7 @@ def _checked_report(args: dict, root: Path | None, problems: list[str]) -> str:
                 "nextStep": "Fix every listed problem and call chromatic_build_report again with the whole report.",
             }
         )
-    if root is not None and report["finishRun"]:
+    if root is not None:
         playtest.report_run(root, report["finishRun"])
     if root is not None and shown and (plan := plan_checks.read_plan(root)) is not None:
         rom_sha256 = finish_run.current_rom(root)[1]
@@ -450,8 +451,8 @@ def _checked_report(args: dict, root: Path | None, problems: list[str]) -> str:
 
 
 def build_report_handler(args: dict, **kwargs) -> str:
-    """``chromatic_build_report``: check the turn's build card and hand it back for the Build page.
-    Stores nothing; the page reads it from the tool call."""
+    """``chromatic_build_report``: check the turn's build card and hand it back for the Build page, which reads it
+    from the tool call. Keeps only the checks it took on their own evidence and an accepted report's finishRun."""
     try:
         args = args if isinstance(args, dict) else {}
         if host._is_child(str(kwargs.get("session_id") or "")):

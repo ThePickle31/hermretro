@@ -112,6 +112,38 @@ class Prune(unittest.TestCase):
         self.assertEqual(self.prune(), {"outcome": "done", "removed": 2})
         self.assertEqual(self.left(), kept)
 
+    def odd_references(self) -> set[str]:
+        """Attempts named like a manifest or the artifacts folder, each named as its folder, and one named through
+        the game's own folder name; what must be left after a prune."""
+        reported = attempt(self.playtests / "recording.json", session=SESSIONS["reported"])
+        result = attempt(self.runs / "artifacts", session=SESSIONS["result"])
+        attempt(self.playtests / "artifacts", session=SESSIONS["bound"])
+        attempt(self.playtests / "spelled", session=SESSIONS["verified"])
+        archived(self.root, attempt(self.runs / "recording.json"))
+        attempt(self.playtests / "loose", session=SESSIONS["loose"])
+        write_state(
+            self.root,
+            bindings={"T1": {"recording": "artifacts/playtests/artifacts"}},
+            results={"F1": {"recordingPath": str(result)}},
+            verified={"T2": {"evidence": f"../{self.root.name}/artifacts/playtests/spelled"}},
+            reported={"finishRun": {"recordingPath": str(reported)}},
+        )
+        return self.left() - {"playtests/loose"}
+
+    def test_a_reference_names_its_folder_whatever_it_is_called_or_however_it_is_spelled(self):
+        kept = self.odd_references()
+        self.assertEqual(self.prune(), {"outcome": "done", "removed": 1})
+        self.assertEqual(self.left(), kept)
+
+    def test_odd_references_follow_the_game_when_it_moves(self):
+        kept = self.odd_references()
+        moved = self.root.with_name("Lantern remix")
+        os.rename(self.root, moved)
+        hermes_host._registry().move(str(self.root), str(moved))
+        self.root, self.playtests, self.runs = (moved, *(moved / "artifacts" / name for name in recordings.FOLDERS))
+        self.assertEqual(self.prune(), {"outcome": "done", "removed": 1})
+        self.assertEqual(self.left(), kept)
+
     def test_each_state_it_cannot_be_sure_of_deletes_nothing(self):
         kept = self.kept_and_loose() | {"playtests/loose", "playtest-runs/f1-20260102-000000-000000"}
         identity = layout.game_identity(self.root)

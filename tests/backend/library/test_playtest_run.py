@@ -293,7 +293,7 @@ class Report(PlaytestCase):
         refused = self.report(T1="passed", T2="not run", F1="not run")
         self.assertIn("could not judge it on this ROM (emulator_replay: source debug missing)", refused["error"])
         self.recording("by-hand")
-        accepted = self.report(T1=("passed", "artifacts/playtests/by-hand"), T2="not run", F1="not run")
+        accepted = self.report(T1=("passed", "artifacts/playtests/by-hand/recording.json"), T2="not run", F1="not run")
         self.assertTrue(accepted["ok"], accepted)
         verified = accepted["report"]["checks"][0]["playtest"]
         self.assertEqual(
