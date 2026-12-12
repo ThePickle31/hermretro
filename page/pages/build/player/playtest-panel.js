@@ -1,6 +1,6 @@
 import { Codicon, jsx, jsxs, useId, useState } from '#sdk'
 import { AGENT } from '#app/ids.js'
-import { moveFocus } from './arrow-keys.js'
+import { moveFocus } from '#shared/ui/arrow-keys.js'
 import { BarButton } from './control-bar.js'
 
 const KEYS = [

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from '#sdk'
-import { moveFocus } from '#pages/build/index.js'
+import { moveFocus } from '#shared/ui/arrow-keys.js'
 
 export const MENU_ITEM = '[role^=menuitem]'
 
