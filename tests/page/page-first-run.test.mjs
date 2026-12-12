@@ -9,7 +9,7 @@ await runScenario(async ({ scenario, answered, complete, doctor, render, click, 
   scenario.status = answered(complete)
   scenario.doctor = answered(doctor([]))
   const project = () => ({ ok: true, state, studio_route: profile === 'owned', profile_state: profile, installation: 'installation',
-    manifest: { bytes: 708000000, disk_bytes: 2300000000 }, completed: state === 'ready', admitted,
+    manifest: { bytes: 135145617, disk_bytes: 470000000 }, completed: state === 'ready', admitted,
     provider_decision: lag-- > 0 ? 'pending' : decision, session: state === 'welcome' ? null : 'session', snapshot: 'snapshot', operation: 'run' })
   const sources = ['One', 'Two', 'Three'].map(label => ({ label, provider: label, sources: [
     { id: label, profile: 'default', kind: 'api_key', models: [] }] }))
@@ -38,7 +38,7 @@ await runScenario(async ({ scenario, answered, complete, doctor, render, click, 
   check('fresh install is opt-in and a cached Build cannot appear', () => {
     assert.deepEqual(methods, ['status'])
     assert.equal(nav(), null)
-    shows('Game tools'); shows('708 MB'); shows('2.3 GB')
+    shows('Game tools'); shows('135 MB'); shows('470 MB')
     assert.ok(!scenario.calls.some(call => ['plugin.hermretro.doctor', 'plugin.hermretro.install'].includes(call[1])))
   })
   let release

@@ -6,10 +6,16 @@ import {
   DEPENDENCY_CATALOG,
   DESKTOP_RELEASES,
   GBDK_RELEASES,
+  bundledCompiler,
   SOURCE_RELEASES,
   UV_RELEASES,
 } from "./dependency-catalog.mjs";
-import { CLI_SAVE_SIGNATURE_PATCH, patchWindowsCliConstants, patchedSaveSignatureSource } from "./setup-compiler.mjs";
+import {
+  cliWorkerCurrent,
+  CLI_SAVE_SIGNATURE_PATCH,
+  patchWindowsCliConstants,
+  patchedSaveSignatureSource,
+} from "./setup-compiler.mjs";
 import {
   SetupIoError,
   assertOwnedPath,
@@ -259,7 +265,60 @@ export function saveSignaturePatch(source) {
   };
 }
 
-async function cli(context) {
+async function attachGbdk(context, preparedPath) {
+  const compilerRoot = path.join(context.toolchainRoot, ".local", "gbdk");
+  await assertOwnedPath(context.setupRoot, compilerRoot);
+  if (
+    !/^\s*#\s*define\s+__GBDK_VERSION\s+450(?:\s|$)/mu.test(
+      await ownedText(context, path.join(compilerRoot, "include", "gbdk", "version.h")),
+    )
+  )
+    throw new SetupIoError(
+      "MISSING_PREREQUISITE",
+      "Install the selected GBDK 4.5.0 component before building the official CLI.",
+    );
+  const copiedCompiler = path.join(preparedPath, "buildTools", context.nativePlatform, "gbdk");
+  await emptyPlaceholder(context, copiedCompiler);
+  await context.io.copySetupTree(compilerRoot, copiedCompiler, context);
+}
+
+async function bundledCli(context, release) {
+  const archive = path.join(context.packageRoot, "third-party", "gb-studio", release.archive);
+  await assertOwnedPath(context.packageRoot, archive);
+  const entry = await lstat(archive);
+  if (!entry.isFile() || entry.size !== release.bytes)
+    throw new SetupIoError("CHECKSUM_MISMATCH", "Unexpected bundled compiler size. Reinstall the plugin.");
+  const bytes = await readFile(archive);
+  if (hash(bytes) !== release.sha256)
+    throw new SetupIoError("CHECKSUM_MISMATCH", "Bundled compiler checksum mismatch. Reinstall the plugin.");
+  const staged = path.join(context.stageRoot, release.archive);
+  await writeFile(staged, bytes, { flag: "wx", mode: 0o600 });
+  const preparedPath = path.join(context.stageRoot, "gb-studio");
+  await context.io.extractArchive(staged, preparedPath, context);
+  const build = JSON.parse(await ownedText(context, path.join(preparedPath, "BUILD.json")));
+  const lock = JSON.parse(await ownedText(context, path.join(preparedPath, "buildTools", "dependencies.lock")));
+  if (
+    build.sourceCommit !== DEPENDENCY_CATALOG.cli.commit ||
+    build.gbvmCommit !== DEPENDENCY_CATALOG.cli.gbvmCommit ||
+    build.gbdkVersion !== DEPENDENCY_CATALOG.gbdk.installVersion ||
+    lock.gbdk[context.nativePlatform] !== GBDK_RELEASES[context.nativePlatform].sha256
+  )
+    throw new SetupIoError("SOURCE_PIN_MISMATCH", "Bundled compiler inputs differ from the setup catalog.");
+  await regular(context, path.join(preparedPath, "appData", "engine", "gbvm", "include", "vm.h"));
+  await attachGbdk(context, preparedPath);
+  return {
+    preparedPath,
+    provenance: {
+      type: "bundled-compiler",
+      ...release,
+      sourceCommit: build.sourceCommit,
+      gbvmCommit: build.gbvmCommit,
+      gbdkVersion: build.gbdkVersion,
+    },
+  };
+}
+
+async function sourceCli(context) {
   const source = await fetched(context, SOURCE_RELEASES.cli, "cli-source");
   const preparedPath = await soleDirectory(context, source.root, "gb-studio-" + DEPENDENCY_CATALOG.cli.commit);
   const sourcePackage = JSON.parse(await ownedText(context, path.join(preparedPath, "package.json")));
@@ -278,20 +337,7 @@ async function cli(context) {
   await emptyPlaceholder(context, engineDestination);
   await context.io.copySetupTree(gbvmRoot, engineDestination, context);
 
-  const compilerRoot = path.join(context.toolchainRoot, ".local", "gbdk");
-  await assertOwnedPath(context.setupRoot, compilerRoot);
-  if (
-    !/^\s*#\s*define\s+__GBDK_VERSION\s+450(?:\s|$)/mu.test(
-      await ownedText(context, path.join(compilerRoot, "include", "gbdk", "version.h")),
-    )
-  )
-    throw new SetupIoError(
-      "MISSING_PREREQUISITE",
-      "Install the selected GBDK 4.5.0 component before building the official CLI.",
-    );
-  const copiedCompiler = path.join(preparedPath, "buildTools", context.nativePlatform, "gbdk");
-  await emptyPlaceholder(context, copiedCompiler);
-  await context.io.copySetupTree(compilerRoot, copiedCompiler, context);
+  await attachGbdk(context, preparedPath);
 
   const patches = [
     await replaceSource(context, preparedPath, BUILD_METADATA_PATH, patchArchiveBuildMetadata),
@@ -334,16 +380,6 @@ async function cli(context) {
     [webpack, "--config", "src/apps/gb-studio-cli/webpack.cli.config.js"],
     { cwd: preparedPath, env: { ...context.env, NO_TYPE_CHECKING: "1" }, label: "Compile the official GB Studio CLI" },
   );
-  const executable = await regular(context, path.join(preparedPath, "out", "cli", "gb-studio-cli.js"));
-  const versionOutput = output(
-    await command(context, context.nodeExecutable, [executable, "--version"], {
-      label: "Verify the compiled official CLI",
-    }),
-  );
-  if (![DEPENDENCY_CATALOG.cli.installVersion, "v" + DEPENDENCY_CATALOG.cli.installVersion].includes(versionOutput))
-    throw new SetupIoError("INCOMPATIBLE_COMPONENT", "The compiled official CLI did not report the pinned version.", {
-      detected: versionOutput,
-    });
   const provenance = {
     type: "official-source-archives",
     sourceCommit: DEPENDENCY_CATALOG.cli.commit,
@@ -356,6 +392,24 @@ async function cli(context) {
     verification: ["Pinned archive SHA-256 values", "Yarn --immutable", "Compiled CLI --version"],
     desktopRequired: false,
   };
+  return { preparedPath, provenance };
+}
+
+async function cli(context) {
+  const release = bundledCompiler(context.nativePlatform, context.buildFromSource);
+  const { preparedPath, provenance } = release ? await bundledCli(context, release) : await sourceCli(context);
+  const executable = await regular(context, path.join(preparedPath, "out", "cli", "gb-studio-cli.js"));
+  if (!(await cliWorkerCurrent(executable)))
+    throw new SetupIoError("INCOMPATIBLE_COMPONENT", "The CLI worker lacks the repeatable save signature.");
+  const versionOutput = output(
+    await command(context, context.nodeExecutable, [executable, "--version"], {
+      label: "Verify the compiled official CLI",
+    }),
+  );
+  if (![DEPENDENCY_CATALOG.cli.installVersion, "v" + DEPENDENCY_CATALOG.cli.installVersion].includes(versionOutput))
+    throw new SetupIoError("INCOMPATIBLE_COMPONENT", "The compiled official CLI did not report the pinned version.", {
+      detected: versionOutput,
+    });
   await writeSetupJson(context.setupRoot, path.join(preparedPath, ".codex-setup-source.json"), provenance);
   return {
     preparedPath,

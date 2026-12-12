@@ -9,7 +9,7 @@ from pathlib import Path
 
 from backend.system import node_discovery, paths
 from backend.toolchain import provision, seed
-from tests.support import registered_hook
+from tests.support import isolated_home, registered_hook
 from tests.support import throwaway_deps
 
 
@@ -90,6 +90,32 @@ class ProvisionTests(unittest.TestCase):
             self.assertFalse(answer["seeded"])
             self.assertEqual(sorted(p.name for p in foreign.iterdir()), ["downloads"])
             self.assertEqual(list(paths.DEPS_ROOT.glob("toolchain.seeding-*")), [])
+
+
+class SeedTests(unittest.TestCase):
+    def setUp(self):
+        self.base = isolated_home(self).base
+        self.enterContext(throwaway_deps(self.base))
+
+    def test_seed_only_native_downloads_and_emulator_cache(self):
+        source = self.base / "other"
+        kept = ["downloads/hash-gbdk-linux64.tar.gz", "downloads/hash-uv-platform.tar.gz", "cache/uv/cache/a"]
+        skipped = [
+            "downloads/hash-gb-studio-source.tar.gz",
+            "downloads/hash-gbvm-source.tar.gz",
+            "downloads/hash-yarn-cli-dist-4.4.1.tgz",
+            "cache/yarn-global/archive",
+        ]
+        for name in kept + skipped:
+            (source / name).parent.mkdir(parents=True, exist_ok=True)
+            (source / name).write_text(name)
+        (source / ".gb-studio-setup.json").write_text('{"owner":"codex-gb-studio-setup"}')
+        self.assertTrue(seed.seed_toolchain_cache(source)["seeded"])
+        for name in kept:
+            self.assertEqual((paths.setup_root() / name).read_text(), name)
+        for name in skipped:
+            self.assertFalse((paths.setup_root() / name).exists())
+            self.assertEqual((source / name).read_text(), name)
 
 
 class ApprovalTests(unittest.TestCase):

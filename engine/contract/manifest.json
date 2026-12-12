@@ -2,9 +2,9 @@
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
  "distribution_directory_name": "engine",
- "file_count": 356,
+ "file_count": 357,
  "symlink_count": 0,
- "total_bytes": 32647410,
+ "total_bytes": 35481934,
  "suffix_counts": {
   ".js": 264,
   ".md": 17,
@@ -20,9 +20,10 @@
   ".RUNTIME": 1,
   ".gbc": 1,
   ".gbsproj": 1,
+  ".gz": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "496a6d90eecdd4464175b687333c6b423c57bbbeced424fa68013864a4cf7cfd",
+ "aggregate_sha256": "4aa000a48fb45cfb929ac4801079375b1c606e92fe4ae98c919cc022d6420bc9",
  "entries": [
   {
    "path": "LICENSE",
@@ -510,9 +511,9 @@
   {
    "path": "scripts/dependency-catalog.mjs",
    "type": "file",
-   "size": 6404,
+   "size": 6838,
    "mode": "0o644",
-   "sha256": "c24aa6d37e78f929759db7fbe101bacab39a2894b74b64808ad32dd6a1781d50"
+   "sha256": "134bed122d7ae3aaf6b36639121438c17f8a000a3d7bd90c412e064d61d0535d"
   },
   {
    "path": "scripts/dependency-doctor.mjs",
@@ -608,9 +609,9 @@
   {
    "path": "scripts/setup-components.mjs",
    "type": "file",
-   "size": 31703,
+   "size": 34090,
    "mode": "0o644",
-   "sha256": "27db35928a0990e3b1a99e632348a47021e5bccd02b33b3ade315807fc2b4b51"
+   "sha256": "e7dab5ea28f24e18f0a154119caee569cb496eaa816ef118cb271d13a08c497a"
   },
   {
    "path": "scripts/setup-io.mjs",
@@ -622,9 +623,9 @@
   {
    "path": "scripts/setup.mjs",
    "type": "file",
-   "size": 40612,
+   "size": 41342,
    "mode": "0o644",
-   "sha256": "f4882bd763f19ea3b1060cb1e731884ddfff14bf9a3951e018e7f1cf40a7bb6d"
+   "sha256": "f44ef0254a7c4052d6516eceb9041dc3d2b4b768d2bda27eb035d4ff86a9d928"
   },
   {
    "path": "scripts/start-mcp.mjs",
@@ -2515,6 +2516,13 @@
    "size": 24102,
    "mode": "0o644",
    "sha256": "92e4592cfc2d53ea03aec32b358d1d5d290f2b7702bc6abf4f82d17936c7bb4f"
+  },
+  {
+   "path": "third-party/gb-studio/gb-studio-4.3.2.tar.gz",
+   "type": "file",
+   "size": 2830973,
+   "mode": "0o644",
+   "sha256": "aaefd79934c2ca4e2292b6ebb7444e891e371a3a86622f3d8b06ba62d9f1580c"
   }
  ]
 }

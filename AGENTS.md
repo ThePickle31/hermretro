@@ -68,6 +68,7 @@ node --import ./tests/engine/register.mjs --test tests/engine/<name>.test.mjs   
 node tools/bundle/bundle.mjs     # rebuild the page and the generated files after editing page/ or an RPC
 node tools/engine/bundle.mjs     # rebuild the engine's dist/server.js after editing its modules
 python tools/engine/reconcile_schemas.py --write  # refresh engine/contract/tools.json after engine tool schema edits
+python tools/engine/package_compiler.py SETUP_ROOT OUTPUT.tar.gz  # package a fresh source build (hermretro-dev-testing)
 python tools/engine/manifest.py write   # record the engine's files after any change under engine/
 python tools/dev remote <host>   # the unit tests of this commit on another machine over ssh (macOS from Linux)
 ```
