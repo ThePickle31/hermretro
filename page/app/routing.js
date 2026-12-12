@@ -6,6 +6,7 @@ let visit
 let visits = 0
 let cancelStatus
 export const routeRevisions = atom(0)
+export const ambientStudioRevision = atom(0)
 const knownRoutes = new Map()
 const routeReads = new Map()
 
@@ -143,6 +144,17 @@ export class StudioProfileMissing extends Error {
     super('The hermretro profile is not set up. Open HermRetro to repair it.')
     this.code = 'STUDIO_PROFILE_MISSING'
   }
+}
+
+export function setAmbientStudio(routing, value) {
+  const next = Boolean(value)
+
+  if (routing.ambientStudio === next) {
+    return
+  }
+
+  routing.ambientStudio = next
+  ambientStudioRevision.set(ambientStudioRevision.get() + 1)
 }
 
 export function studioTarget() {

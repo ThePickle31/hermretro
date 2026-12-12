@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
 from pathlib import Path
 
 from .. import benchmark
@@ -26,11 +25,7 @@ NEXT_STEPS = {
 }
 
 
-def _same_folder(one, other) -> bool:
-    try:
-        return os.path.samefile(one, other)
-    except (OSError, ValueError):
-        return False
+from ..system.safe_io import same_folder as _same_folder
 
 
 def other_game_refusal(tool: str, folder: Path, conversation_id: str, session_id: str) -> str | None:

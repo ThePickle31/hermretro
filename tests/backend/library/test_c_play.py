@@ -10,8 +10,8 @@ from unittest import mock
 
 from backend import library
 from backend.hermes import host as hermes_host
-from backend.library import pipeline, play, rpcs as library_rpcs, tools as library_tools
-from backend.player import server as player_server
+from backend.library import pipeline, play, tools as library_tools
+from backend.player import rpcs as player_rpcs, server as player_server
 from tests.backend.player.http_client import fetch
 from tests.support import complete_card, isolated_home, make_library_game, make_rom, record_build
 
@@ -62,7 +62,7 @@ class CGamePlay(unittest.TestCase):
 
     def play(self):
         self.addCleanup(self.close_player)
-        return library_rpcs.rpc_player(self.ctx)({"id": self.id})
+        return player_rpcs.rpc_player(self.ctx)({"id": self.id})
 
     def test_a_built_c_game_plays_its_rom_in_the_shell(self):
         self.game()
@@ -73,7 +73,7 @@ class CGamePlay(unittest.TestCase):
         self.assertEqual((listed["kind"], listed["state"], listed["shell"]), ("gbdk", "ready", True))
         self.assertEqual((listed["rom"]["sha256"], listed["web"]["sha256"]), (sha, sha))
         self.addCleanup(self.close_player)
-        played = library_rpcs.rpc_player(self.ctx)({"id": self.id})
+        played = player_rpcs.rpc_player(self.ctx)({"id": self.id})
         self.assertTrue(played["ok"], played)
         self.assertEqual(played["romSha256"], sha)
         self.assertNotIn("buildId", played, "no direct-player receipt")
@@ -97,7 +97,7 @@ class CGamePlay(unittest.TestCase):
 
     def test_an_unbuilt_c_game_is_neither_played_nor_presented(self):
         self.game(built=False)
-        played = library_rpcs.rpc_player(self.ctx)({"id": self.id})
+        played = player_rpcs.rpc_player(self.ctx)({"id": self.id})
         self.assertFalse(played["ok"])
         self.assertIn("no ROM yet", played["error"])
         refused = self.present()

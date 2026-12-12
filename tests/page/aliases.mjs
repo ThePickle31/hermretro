@@ -48,8 +48,19 @@ export function resolve(specifier, context, next) {
   return next(specifier, context)
 }
 
-// The bundle inlines images and the pixel font's `.glyphs` file as data URLs; so does this.
+// The bundle inlines images and the pixel font's `.glyphs` file as data URLs, and compiles `.jsx`; so does this.
+let esbuildInstance = null
+
 export function load(url, context, next) {
+  if (url.startsWith('file:') && url.endsWith('.jsx')) {
+    const modules = findModules(['esbuild'])
+    if (modules) {
+      esbuildInstance ??= createRequire(path.join(modules, 'package.json'))('esbuild')
+      const { code } = esbuildInstance.transformSync(readFileSync(fileURLToPath(url), 'utf8'), { loader: 'jsx', jsx: 'automatic' })
+      return { format: 'module', source: code, shortCircuit: true }
+    }
+  }
+
   if (url.startsWith('file:') && url.endsWith('.glyphs')) {
     const font = pixelFontDataUrl(readFileSync(fileURLToPath(url), 'utf8'))
 

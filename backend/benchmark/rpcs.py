@@ -3,7 +3,7 @@ from __future__ import annotations
 from .. import library
 from ..hermes import api as hermes_api
 from ..hermes import finite_chat, host
-from ..hermes.declare import rpc
+from ..hermes.declare import on_studio_start, rpc
 from ..system import flags, profiles
 from . import batches, driver, removal, report, results, store, transcript
 
@@ -135,6 +135,7 @@ def _announce(payload: dict) -> None:
     hermes_api.broadcast("benchmark", payload)
 
 
+@on_studio_start
 def resume_deletions() -> None:
     """At the studio gateway's start, flag or not."""
     removal.resume(_Gateway(), _announce)

@@ -35,17 +35,22 @@ NOT_ALLOWED = (
 )
 
 
-class InstalledMixin:
+class InstalledGameGuard:
+    """Guards conversations targeting installed games and runs isolated ``test_build`` checks."""
+
+    def __init__(self, broker):
+        self.broker = broker
+
     def rom_only_root(self, lane: Lane) -> str | None:
         """None unless this conversation's own game is one without its source."""
-        kind, bound = self.games.binding_for(lane.owner[0], [lane.owner[1], *lane.sessions_seen])
+        kind, bound = self.broker.games.binding_for(lane.owner[0], [lane.owner[1], *lane.sessions_seen])
         root = bound.get("projectRoot") if kind == "game" else None
         if not isinstance(root, str) or not os.path.isdir(root) or library.rom_only_record(Path(root)) is None:
             return None
         return os.path.realpath(root)
 
     def rom_only_allows(self, tool: str) -> bool:
-        return tool in self.read_only or tool in ROM_ONLY_TOOLS or self.classify(tool) == "hardware"
+        return tool in self.broker.read_only or tool in ROM_ONLY_TOOLS or self.broker.classify(tool) == "hardware"
 
     def guard_installed(self, lane: Lane, tool: str, kind: str, arguments: dict) -> None:
         """Before the engine is reached, and again once its game is selected for it."""
@@ -96,14 +101,15 @@ class InstalledMixin:
             )
 
     def test_build(self, request: dict) -> dict:
+        broker = self.broker
         root = request.get("root")
         if not isinstance(root, str) or not os.path.isabs(root):
             raise Denied("INVALID_ARGUMENTS", "test_build takes the game's absolute folder.")
         root = os.path.realpath(root)
         project = library.game_project_file(Path(root))
-        if self.games.game_for_root(root) is None or library.install_record(Path(root)) is None or project is None:
+        if broker.games.game_for_root(root) is None or library.install_record(Path(root)) is None or project is None:
             raise Denied("NOT_INSTALLED_WITH_SOURCE", "test_build builds a library game installed with its source.")
-        self._take_hold(root, seconds=BUILD_HOLD_SECONDS)  # GAME_BUSY while anything else has it
+        broker._take_hold(root, seconds=BUILD_HOLD_SECONDS)  # GAME_BUSY while anything else has it
         try:
             with library.folder_lock(Path(root)):
                 if not library.build_allowed(Path(root)):
@@ -111,15 +117,16 @@ class InstalledMixin:
                 commit = (library.install_record(Path(root)) or {}).get("commit")
                 return self._build_once(root, project, commit)
         finally:
-            self._release_hold(root)
+            broker._release_hold(root)
 
     def _build_once(self, root: str, project: Path, commit: str) -> dict:
+        broker = self.broker
         sources = library.source_digest(Path(root))
         rom = Path(root, library.canonical_rom(Path(root)))
-        engine = self.new_engine("chromatic-install-test")
+        engine = broker.new_engine("chromatic-install-test")
         try:
             live, _pages = engine.list_tools()
-            if canonical_hash(live) != self.pinned_hash:
+            if canonical_hash(live) != broker.pinned_hash:
                 raise Denied("ENGINE_PIN_MISMATCH", "Live engine contracts differ from the pinned baseline.")
             selected = engine.call_tool("project_select", {"projectPath": str(project)}, timeout=120)
             result = (
@@ -135,7 +142,7 @@ class InstalledMixin:
         sha256 = None if failed else library.file_sha256(rom) if rom.is_file() else None
         if sources != library.source_digest(Path(root)):  # nothing may change its sources while it is held
             sha256, failed = None, True
-        self.games.observe(
+        broker.games.observe(
             "rom_build",
             {"outputPath": str(rom)},
             {"outputPath": str(rom), **({"sha256": sha256} if sha256 else {}), **structured},
@@ -146,7 +153,7 @@ class InstalledMixin:
             build_sources=build_sources,
         )
         receipt = library.record_test_build(Path(root), sha256, commit)
-        self.trace(event="install_test_build", root_name=os.path.basename(root), built=sha256 is not None)
+        broker.trace(event="install_test_build", root_name=os.path.basename(root), built=sha256 is not None)
         return {"ok": True, "built": sha256 is not None, **receipt, "error": None if sha256 else _error_text(result)}
 
 

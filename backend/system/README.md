@@ -1,6 +1,6 @@
 # backend/system
 
-The machine, shared by every feature and the broker: locations (`paths.py`), finding Node and other commands
+The machine, shared by every feature and the broker: locations (`paths.py`), cross-process file locking (`locks.py`), safe filesystem helpers (`safe_io.py`: `same_folder`, `file_sha256`, `atomic_write_bytes`, `atomic_write_text`, `read_nofollow`, `remove_tree`, `folder_bytes`), finding Node and other commands
 (`node_discovery.py`), an engine folder against its manifest (`engine_tree.py`), the bundled engine and its prepared
 copy checked against the engine's manifest (`engine_check.py`), the code fingerprint that retires a broker of other
 code (`fingerprint.py`), every Linux/macOS difference and

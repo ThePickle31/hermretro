@@ -1,5 +1,5 @@
 import { jsx, jsxs, memo, useMemo, useState } from '#sdk'
-import { toolResultObject } from '#pages/build/index.js'
+import { toolResultObject } from '#app/tool-results.js'
 import { Elapsed } from '#shared/ui/elapsed.js'
 import { compact, duration } from './numbers.js'
 

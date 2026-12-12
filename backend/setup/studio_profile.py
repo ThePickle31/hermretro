@@ -20,9 +20,9 @@ from pathlib import Path
 from ..hermes import api as hermes_api
 from ..system import file_identity, paths
 from ..system.profiles import STUDIO_PROFILE, is_studio, profile_name  # noqa: F401 - is_studio: callers read it here
+from ..toolchain import first_run_store
 from . import (
     claude_login,
-    first_run_store,
     profile_publication,
     provider_sync,
     studio_settings,

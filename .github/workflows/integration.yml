@@ -85,11 +85,11 @@ jobs:
           path: ~/.hermes/hermretro/.cache/toolchain
           key: ${{ steps.key.outputs.key }}
       # The engine's tests that CG1 runs (tests/acceptance/c_games.py) load zod, pngjs and the MCP SDK from
-      # tools/engine/npm's pinned packages (tests/engine/resolve.mjs).
-      - name: Install the engine build tools
+      # tools/npm's pinned packages (tests/engine/resolve.mjs).
+      - name: Install the Node dev tools
         shell: bash
         run: |
-          npm ci --prefix tools/engine/npm --ignore-scripts --no-audit --no-fund || { echo "FIX: install the pinned engine build tools from tools/engine/npm/package-lock.json"; exit 1; }
+          npm ci --prefix tools/npm --ignore-scripts --no-audit --no-fund || { echo "FIX: install the pinned repository tools from tools/npm/package-lock.json"; exit 1; }
       - name: python tools/check.py acceptance
         env:
           PART: ${{ matrix.part }}

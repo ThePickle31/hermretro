@@ -7,21 +7,22 @@ from ..hermes import host
 from ..hermes.declare import rpc
 from ..system import engine_check, fingerprint, flags, host as host_os, node_discovery, paths
 from ..system.profiles import STUDIO_PROFILE
+from ..toolchain import (
+    prepared_copies,
+    progress as onboarding,
+    provision,
+    recovery,
+)
 from . import (
     claude_login,
     downloads,
     first_run,
     page_art,
     plugin_settings,
-    prepared_copies,
-    progress as onboarding,
-    provision,
-    recovery,
     releases,
     studio_profile,
     studio_providers,
 )
-from . import reset_rpcs as _reset_rpcs_mod
 from .broker_stop import broker_stopped
 
 logger = host.logger
@@ -99,7 +100,7 @@ def rpc_status(ctx):
                 # The feature flags that are on (page/app/flags.js): the page shows what they hide.
                 "flags": flags.enabled(ctx.get_config),
                 "env_flags": sorted(flags.from_environment()),
-                "profile": studio_profile.describe(host._data_dir().parents[1]),
+                "profile": studio_profile.describe(host.profile_home()),
                 # The files changed since it loaded them, or it loaded them across a change to the engine.
                 "restart_needed": fingerprint.code_fingerprint() != LOADED_FINGERPRINT
                 or paths.engine_identity() != paths.ENGINE_IDENTITY,
@@ -107,7 +108,7 @@ def rpc_status(ctx):
             # Each look at Setup brings the studio profile up to date with the installing profile's providers; a
             # caller that only reads (`sync: false`, the benchmark's check) writes nothing.
             if (params or {}).get("sync", True) is not False:
-                studio_providers.sync_soon(host._data_dir().parents[1])
+                studio_providers.sync_soon(host.profile_home())
             return answer
         except Exception as error:
             logger.exception("hermretro status failed")
@@ -192,7 +193,7 @@ def rpc_doctor(ctx, *, first_run=False):
 def rpc_studio_profile(ctx):
     def finish(params, **_kwargs):
         try:
-            return studio_profile.finish(host._data_dir().parents[1], create=(params or {}).get("create") is True)
+            return studio_profile.finish(host.profile_home(), create=(params or {}).get("create") is True)
         except studio_profile.StudioProfileError as error:
             return {"ok": False, "code": error.code, "error": str(error)}
         except Exception as error:
@@ -206,7 +207,7 @@ def rpc_studio_profile(ctx):
 def rpc_studio_claude_sign_in(ctx):
     def sign_in(params, **_kwargs):
         try:
-            return studio_providers.sign_in_to_claude(host._data_dir().parents[1])
+            return studio_providers.sign_in_to_claude(host.profile_home())
         except (studio_profile.StudioProfileError, claude_login.SignInError) as error:
             return {"ok": False, "code": error.code, "error": str(error)}
         except Exception as error:
@@ -382,13 +383,3 @@ def rpc_page_art(ctx):
             return {"ok": False, "code": "UNAVAILABLE", "error": str(error)}
 
     return answer
-
-
-@rpc("reset_plan")
-def rpc_reset_plan(ctx):
-    return _reset_rpcs_mod.rpc_reset_plan(ctx)
-
-
-@rpc("reset")
-def rpc_reset(ctx):
-    return _reset_rpcs_mod.rpc_reset(ctx)

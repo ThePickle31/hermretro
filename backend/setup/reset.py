@@ -8,25 +8,24 @@ frames), ``homes`` the profile folders whose hermretro settings go back to their
 from __future__ import annotations
 
 import os
-import sqlite3
-from contextlib import closing, suppress
+from contextlib import suppress
 from pathlib import Path
 
-from .. import benchmark
-from ..hermes import api as hermes_api
+from .. import assets, benchmark, broker, history
+from ..hermes import api as hermes_api, host
 from ..library import UPDATE_FILES, Registry, SwapError, changes_paused, clear_install_reviews, install_review_bytes
-from ..player import DEMO_ID, captures_paused
-from ..system import paths
+from ..player import CAPTURES_DIR, DEMO_ID, captures_paused
+from ..system import paths, safe_io
 from ..system.capture_staging import cancel_copies, directory_identity
-from . import downloads, studio_profile, trees
+from . import downloads, studio_profile
 
 # `links` is no choice of its own: after the studio profile (and its chats) is deleted, the games let go of them.
 PARTS = ("games", "benchmark", "history", "chats", "settings", "toolchain", "logs", "links")
 
 # What a game's folder keeps besides its source: everything an emulator or device capture wrote.
-CAPTURES = "captures"
+CAPTURES = CAPTURES_DIR
 # The broker's own logs in its run folder (its socket, token and lock stay).
-LOGS = ("broker.stderr.log", "broker.stderr.log.1", "trace.jsonl", "trace.jsonl.1")
+LOGS = broker.LOG_FILES
 # What the library folder holds of the games (a folder the user configured may hold more): the thumbnails, the
 # battery saves and the update cache, and the registry, which keeps the kinds of the studio's chats (`_forget_games`;
 # its lock stays, since a chat's turn may hold it). Its captures/ (the demo cartridge's) belong to Logs & captures.
@@ -36,7 +35,7 @@ SETTINGS_KEYS = ("settings", "config")
 
 
 def _bytes(*places: Path) -> int:
-    return sum(trees.folder_bytes(place) for place in places if place.exists() or place.is_symlink())
+    return sum(safe_io.folder_bytes(place) for place in places if place.exists() or place.is_symlink())
 
 
 def _remove(place: Path) -> None:
@@ -46,7 +45,7 @@ def _remove(place: Path) -> None:
         if place.is_symlink() or place.is_file():
             place.unlink(missing_ok=True)
         elif place.is_dir():
-            trees.remove_tree(place)
+            safe_io.remove_tree(place)
     except OSError:
         pass
 
@@ -110,7 +109,7 @@ def _log_files() -> list[Path]:
 def _capture_folders(data: Path) -> list[Path]:
     # The library's captures/ holds the demo cartridge's (player.demo_captures_root), and only that folder is ours.
     demo = [folder / DEMO_ID for folder in _in_library(CAPTURES) if _real_folder(folder)]
-    return [data / "frames", *demo, *(root / CAPTURES for root in _own_games())]
+    return [data / host.FRAMES_DIR, *demo, *(root / CAPTURES for root in _own_games())]
 
 
 def _cancel_log_copies(place: Path) -> None:
@@ -126,29 +125,11 @@ def _cancel_log_copies(place: Path) -> None:
 
 
 def _chat_ids() -> list[str]:
-    """The studio profile's chats (a chat's delegates go with it), read-only from its session database; none when
-    there is no studio profile. Raises sqlite3.Error when the database cannot be read, or is a link (another
-    profile's store: never its chats)."""
-    database = studio_profile.studio_dir() / "state.db"
-    if database.is_symlink():
-        raise sqlite3.DatabaseError("its session database is a link to another")
-    if not database.is_file():
-        return []
-    with closing(sqlite3.connect(database.as_uri() + "?mode=ro", uri=True, timeout=1.0)) as db:
-        return [row[0] for row in db.execute("SELECT id FROM sessions WHERE parent_session_id IS NULL")]
+    return hermes_api.root_chat_ids(studio_profile.studio_dir())
 
 
 def _chat_count() -> int:
-    """The studio chats as Hermes lists them: each conversation and each fork of one (marked `_branched_from`), never
-    a delegate or a compacted conversation's next part. Raises sqlite3.Error as _chat_ids does."""
-    database = studio_profile.studio_dir() / "state.db"
-    if database.is_symlink():
-        raise sqlite3.DatabaseError("its session database is a link to another")
-    if not database.is_file():
-        return 0
-    with closing(sqlite3.connect(database.as_uri() + "?mode=ro", uri=True, timeout=1.0)) as db:
-        query = "SELECT COUNT(*) FROM sessions WHERE parent_session_id IS NULL OR model_config LIKE '%_branched_from%'"
-        return db.execute(query).fetchone()[0]
+    return hermes_api.listed_chat_count(studio_profile.studio_dir())
 
 
 def _forget_chats(kept: set[str] | None = None) -> None:
@@ -182,12 +163,7 @@ def _forget_games() -> int:
 
 
 def _session_ids() -> set[str]:
-    """Every session still in the studio's database (a chat, its delegates and its forks)."""
-    database = studio_profile.studio_dir() / "state.db"
-    if database.is_symlink() or not database.is_file():
-        return set()
-    with closing(sqlite3.connect(database.as_uri() + "?mode=ro", uri=True, timeout=1.0)) as db:
-        return {row[0] for row in db.execute("SELECT id FROM sessions")}
+    return hermes_api.all_session_ids(studio_profile.studio_dir())
 
 
 def _delete_chats() -> dict:
@@ -224,7 +200,7 @@ def _delete_chats() -> dict:
         left = _chat_count()
         # The games let go of the chats that went, whether or not every one could.
         _forget_chats(_session_ids())
-    except sqlite3.Error as error:
+    except hermes_api.ChatStoreError as error:
         return {
             "ok": False,
             "code": "CHATS_UNREADABLE",
@@ -259,7 +235,7 @@ def plan(data: Path) -> dict:
     """``custom`` when the toolchain is in a folder the user configured, which the reset leaves alone."""
     try:
         chats = _chat_count() if studio_profile.studio_is_ours() else 0
-    except sqlite3.Error:
+    except hermes_api.ChatStoreError:
         chats = None
     custom = bool(os.environ.get("HERMRETRO_DEPS_ROOT") or os.environ.get("GB_STUDIO_SETUP_ROOT"))
     return {
@@ -302,7 +278,7 @@ def _stages(part: str, data: Path) -> list[list[Path]] | None:
     if part == "history":
         # Every kept version: of builds (snapshots) and of the games' images. Both live in this profile's plugin data,
         # so deleting the studio profile takes them too.
-        return [[data / "snapshots", data / "asset-versions", data / "asset-version-locks"]]
+        return [[*history.reset_places(data), *assets.reset_places(data)]]
     if part == "logs":
         return [[*_log_files(), *_capture_folders(data)]]
     if part == "benchmark":

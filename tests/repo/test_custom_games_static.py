@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest import mock
 
 from backend.hermes import workflow
-from tests.backend.hermes.test_registration import Recorder, load_plugin, plugin_storage
+from tests.backend.hermes.test_registration import Recorder, load_plugin, plugin_module, plugin_storage
 from tests.support import isolated_home
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -49,7 +49,9 @@ class StaticInstructions(unittest.TestCase):
             with (
                 tempfile.TemporaryDirectory() as home,
                 plugin_storage(plugin, Path(home)),
-                mock.patch.object(plugin.studio_profile.hermes_api, "write_profile_config_key"),
+                mock.patch.object(
+                    plugin_module(plugin, "backend.setup.studio_profile").hermes_api, "write_profile_config_key"
+                ),
                 mock.patch.dict(os.environ, {"HERMRETRO_FLAGS": flags}),
             ):
                 plugin.register(ctx)

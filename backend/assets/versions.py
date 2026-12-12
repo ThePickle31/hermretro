@@ -96,12 +96,7 @@ def _folder_id(folder: Path) -> tuple[int, int] | None:
         return None
 
 
-def _same_folder(one: Path, other: Path) -> bool:
-    """By identity, so a differently cased spelling on a case-insensitive disk is the same folder."""
-    try:
-        return os.path.samefile(one, other)
-    except (OSError, TypeError, ValueError):
-        return False
+from ..system.safe_io import same_folder as _same_folder
 
 
 def _is_frames(root: Path) -> bool:

@@ -1,5 +1,7 @@
 import { jsx, useMemo, useRef } from '#sdk'
-import { connectProvider, ModelBrowser, providerMarks, starKey, useModelBrowse, useModelStars } from '#pages/build/index.js'
+import { providerMarks } from '#app/models/names.js'
+import { connectProvider, starKey } from '#app/models/list.js'
+import { ModelBrowser, useModelBrowse, useModelStars } from '#app/models/browser.js'
 
 export function ModelPanel({ ctx, catalog, models, full, settingsHere, onToggle }) {
   const [stars, toggleStar] = useModelStars(ctx)

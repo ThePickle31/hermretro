@@ -1,6 +1,6 @@
 import { jsx } from '#sdk'
-import { modelName } from '#pages/build/index.js'
-import { CartridgeButton } from '#pages/games/index.js'
+import { modelName } from '#app/models/names.js'
+import { CartridgeButton } from '#app/games/cartridge.js'
 import { useCover } from './run-cart.js'
 
 export function StripCart({ target, store, batch, run, onScreen }) {

@@ -3,6 +3,9 @@ that owns engine workers, project writer coordination and hardware admission.
 
 Each trusted owner (Hermes profile + durable conversation) gets a private, lazily started engine worker. The engine
 binds a worker to one project root, so a lane is "conversation -> its project worker".
+
+``Broker`` composes focused collaborator objects (lanes, selection, dispatch, control, installer, lifecycle, holds,
+installed-game guards, and page-flash coordination) rather than inheriting a stack of mixins.
 """
 
 from __future__ import annotations
@@ -10,46 +13,48 @@ from __future__ import annotations
 import json
 import os
 import secrets
-import sys
 import threading
 import time
+from functools import cached_property
 from pathlib import Path
 
-from .. import library, setup
+from .. import library, toolchain  # noqa: F401 - toolchain exposed for broker tests that patch broker_module.toolchain
 from ..system import engine_check, fingerprint, paths
-from . import leases
-from .control import PREVIEW_IDLE_SECONDS, PRESSURE_IDLE_SECONDS, ControlMixin
-from .engine import EngineError
-from .holds import HoldsMixin
-from .installed import InstalledMixin
-from .lane import (
-    DEFAULT_CALL_TIMEOUT,
-    Denied,
-    Lane,
-    LaneMixin,
-    canonical_hash,
-    confirmed_selection,
-    take_build_meta,
+from .control import PREVIEW_IDLE_SECONDS, PRESSURE_IDLE_SECONDS, BrokerControl
+from .dispatch import (
+    HARDWARE,
+    PARENT_ONLY,
+    PREPARE,
+    PROJECT_DIAGNOSTICS,
+    RUNTIME_PREFIXES,
+    SELECTORS,
+    CallDispatcher,
+    game_rom_arguments,
+    selects_project,
+    standalone_rom_arguments,
 )
-from .lifecycle import LifecycleMixin, Notices
-from .operations_file import scene_apply_arguments
-from .page_flash import PageFlashMixin
-from .selection import SelectionMixin
+from .holds import GameHolds
+from .install import ToolchainInstaller
+from .installed import InstalledGameGuard
+from .lane import Denied, Lane, LaneManager, canonical_hash
+from .lifecycle import BrokerLifecycle, Notices
+from .page_flash import PageFlashCoordinator
+from .selection import SelectionGuard
 
-HARDWARE = frozenset({"device", "setup", "flash", "play", "device_capture"})
-PREPARE = frozenset({"toolchain_prepare"})
-PROJECT_DIAGNOSTICS = frozenset({"session_status", "toolchain_doctor", "toolchain_prepare"})
-SELECTORS = frozenset({"project_select", "project_create", "project_create_blank"})
-PARENT_ONLY = frozenset({"emulator_close", "web_preview_close"}) | SELECTORS | PREPARE | HARDWARE
-
-
-def selects_project(tool: str, arguments: dict) -> bool:
-    """Whether a successful call changed which project the worker has selected. The create tools
-    return the new project's root either way, but only select it when asked to."""
-    return tool == "project_select" or (tool in SELECTORS and arguments.get("select") is True)
-
-
-RUNTIME_PREFIXES = ("emulator_", "web_preview")
+__all__ = [
+    "HARDWARE",
+    "PARENT_ONLY",
+    "PREPARE",
+    "PROJECT_DIAGNOSTICS",
+    "RUNTIME_PREFIXES",
+    "SELECTORS",
+    "Broker",
+    "Denied",
+    "Lane",
+    "game_rom_arguments",
+    "selects_project",
+    "standalone_rom_arguments",
+]
 
 
 def _env_seconds(name: str, default: float) -> float:
@@ -59,49 +64,7 @@ def _env_seconds(name: str, default: float) -> float:
         return default
 
 
-def game_rom_arguments(root: str, arguments: dict) -> dict:
-    """A project build writes the game's one ROM (``library.canonical_rom``) from the game's own project file (its
-    ``.gbsproj`` or ``gbdk.json``): its ``outputPath`` is set here, and a build naming another ROM or another project
-    file is refused, so ``build/`` never collects ROMs nobody knows to be the game."""
-    rom = library.canonical_rom(Path(root))
-    if "sourcePath" in arguments:
-        return standalone_rom_arguments(root, arguments)
-    descriptor = library.game_project_file(Path(root))
-    for key, wanted, retry in (
-        ("outputPath", Path(root, rom), f"Every build of a hermretro game writes its one ROM, {rom}."),
-        ("projectPath", descriptor, "A hermretro game builds only from its own project file."),
-    ):
-        asked = arguments.get(key)
-        if asked is not None and (wanted is None or not _same_path(Path(root), asked, wanted)):
-            raise Denied("ROM_PATH", f"{retry} Call chromatic_rom_build again without {key}.")
-    return {**arguments, "outputPath": rom}
-
-
-def standalone_rom_arguments(root: str, arguments: dict) -> dict:
-    """A standalone C build (``sourcePath``) may write any ROM but the game's own: its output, as given or the
-    engine's default (``build/<source name>.gb``, ``.gbc`` for a colour build), must not be ``build/game.gb[c]``."""
-    stem = Path(str(arguments["sourcePath"])).stem
-    default = f"build/{stem}.{'gbc' if arguments.get('colorMode') in ('gbc', 'gbc-only') else 'gb'}"
-    output = arguments.get("outputPath", default)
-    if any(_same_path(Path(root), output, Path(root, library.ROM_STEM + suffix)) for suffix in (".gb", ".gbc")):
-        raise Denied(
-            "ROM_PATH",
-            f"{library.ROM_STEM}.gb and .gbc are the game's ROM. Give the standalone C build another outputPath.",
-        )
-    return arguments
-
-
-def _same_path(root: Path, asked, wanted: Path) -> bool:
-    """Whether ``asked`` (relative to ``root``, or absolute) names ``wanted``; letter case aside on macOS, whose
-    volumes ignore it."""
-    try:
-        first, second = str(Path(root, asked).resolve()), str(wanted.resolve())
-    except (TypeError, ValueError, OSError):
-        return False
-    return first == second or (sys.platform == "darwin" and first.lower() == second.lower())
-
-
-class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin, InstalledMixin, PageFlashMixin):
+class Broker:
     def __init__(self, state_dir: Path, node: str):
         self.state_dir = state_dir
         self.node = node
@@ -123,11 +86,11 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
         if paths.engine_identity() != paths.ENGINE_IDENTITY:
             self.code_fingerprint = self.release_fingerprint = None
         self.engine_check = engine_check.verify_engine()
-        # Set once a client of newer code asks this broker to make way (LifecycleMixin.retire): from then on it admits
+        # Set once a client of newer code asks this broker to make way (BrokerLifecycle.retire): from then on it admits
         # no work, and it stops once the work it must finish has ended.
         self.retiring = False
         self.retire_started = 0.0
-        self.running = 0  # admitted requests whose answer is not written yet (LifecycleMixin.admit)
+        self.running = 0  # admitted requests whose answer is not written yet (BrokerLifecycle.admit)
         self.notices = Notices(state_dir)  # for conversations whose worker a stopped broker closed
         self.games = library.Registry(paths.library_dir_for(state_dir))
         self.lanes: dict[tuple[str, str], Lane] = {}
@@ -135,7 +98,7 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
         self.table_lock = threading.RLock()
         # A game's last call from any chat (monotonic), None once a client that takes no recordings lock touched it.
         self.idle_games: dict[str, float | None] = {}
-        self.pruning: set[str] = set()  # games whose recordings are being pruned (ControlMixin.prune_idle_games)
+        self.pruning: set[str] = set()  # games whose recordings are being pruned (BrokerControl.prune_idle_games)
         self.pruned = threading.Condition(self.table_lock)
         self.settled = threading.Condition(self.table_lock)  # notified as each admitted request is answered
         self.hardware_lock = threading.Lock()
@@ -155,6 +118,46 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
         self.preview_idle = _env_seconds("HERMRETRO_PREVIEW_IDLE_SECONDS", PREVIEW_IDLE_SECONDS)
         self.broker_idle = _env_seconds("HERMRETRO_BROKER_IDLE_SECONDS", 10 * 60)
         self.page_flash_init(paths.device_dir_for(state_dir))
+
+    # --- Composed collaborators (lazy so tests using Broker.__new__ work without running __init__) ---
+
+    @cached_property
+    def lane_manager(self) -> LaneManager:
+        return LaneManager(self)
+
+    @cached_property
+    def selection(self) -> SelectionGuard:
+        return SelectionGuard(self)
+
+    @cached_property
+    def dispatcher(self) -> CallDispatcher:
+        return CallDispatcher(self)
+
+    @cached_property
+    def controller(self) -> BrokerControl:
+        return BrokerControl(self)
+
+    @cached_property
+    def installer(self) -> ToolchainInstaller:
+        return ToolchainInstaller(self)
+
+    @cached_property
+    def lifecycle(self) -> BrokerLifecycle:
+        return BrokerLifecycle(self)
+
+    @cached_property
+    def holds(self) -> GameHolds:
+        return GameHolds(self)
+
+    @cached_property
+    def installed(self) -> InstalledGameGuard:
+        return InstalledGameGuard(self)
+
+    @cached_property
+    def device_flash(self) -> PageFlashCoordinator:
+        return PageFlashCoordinator(self)
+
+    # --- Core broker methods ---
 
     # Names and outcomes only; never tool arguments or results.
     def trace(self, **record) -> None:
@@ -242,277 +245,6 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
             return "runtime"
         return "project-write"
 
-    def call(self, request: dict) -> dict:
-        """Run one admitted call (LifecycleMixin.admit)."""
-        owner = self.owner_of(request)
-        tool = request.get("tool")
-        arguments = request.get("arguments") or {}
-        origin = request.get("origin") or {}
-        policy = request.get("policy") or {}
-        if not isinstance(tool, str) or tool not in self.tools:
-            raise Denied("UNKNOWN_TOOL", f"'{tool}' is not in the pinned contract inventory.")
-        if not isinstance(arguments, dict):
-            raise Denied("INVALID_ARGUMENTS", "Tool arguments must be an object.")
-        kind = self.classify(tool)
-        delegated = bool(origin.get("delegated"))
-        if kind == "prepare" and self.install_worker_left():
-            raise Denied(
-                "WORKER_STILL_RUNNING",
-                "The page's last toolchain installer did not confirm it stopped. Quit and reopen Hermes, then "
-                "check the tools again; do not start another setup until then.",
-            )
-        if kind == "hardware" and not policy.get("hardware_enabled"):
-            raise Denied(
-                "HARDWARE_DISABLED",
-                "Chromatic hardware tools are turned off. The user can turn them on in "
-                "Settings > Plugins > hermretro (hardware_enabled). Do not retry until they do.",
-            )
-        with self.table_lock:
-            lane = self.lane_for(owner, create=not delegated)
-            if lane is None:
-                raise Denied("NO_PARENT_LANE", "A delegated subagent cannot start Chromatic work for a conversation.")
-            if delegated:
-                task_id = origin.get("task_id") or origin.get("session_id")
-                if tool in PARENT_ONLY:
-                    raise Denied(
-                        "PARENT_ONLY", f"A delegated subagent may not call {tool}. Do this from the main conversation."
-                    )
-                if kind != "read" and lane.child_leases.get(str(task_id)) != "write":
-                    raise Denied(
-                        "LEASE_REQUIRED",
-                        "Delegated subagents can inspect a Chromatic project but not "
-                        "change it or drive its emulator. Do this from the main conversation.",
-                    )
-            lane.inflight += 1
-            lane.diagnostics_inflight += int(tool in PROJECT_DIAGNOSTICS)
-            lane.last_used = time.monotonic()
-        try:
-            if tool == "session_status":
-                with lane.start_lock:
-                    return self._call_reserved(lane, tool, arguments, kind, delegated, origin, policy, request)
-            if tool != "project_select":
-                return self._call_reserved(lane, tool, arguments, kind, delegated, origin, policy, request)
-            with lane.start_lock:
-                previous_engine, confirmed = lane.engine, False
-                try:
-                    answer = self._call_reserved(lane, tool, arguments, kind, delegated, origin, policy, request)
-                    result = answer.get("result") or {}
-                    confirmed = (
-                        answer["ok"]
-                        and not result.get("isError")
-                        and (result.get("structuredContent") or {}).get("success") is not False
-                    )
-                    return answer
-                finally:
-                    if (
-                        not confirmed
-                        and lane.engine is not None
-                        and lane.engine is not previous_engine
-                        and lane.engine.alive()
-                    ):
-                        self.close_lane_engine(lane, "explicit_selection_unconfirmed")
-        finally:
-            with self.table_lock:
-                lane.inflight -= 1
-                lane.diagnostics_inflight -= int(tool in PROJECT_DIAGNOSTICS)
-                lane.last_used = time.monotonic()
-                self.game_used(lane, request.get("recordingsLock") is True)
-                if lane.inflight == 0:
-                    lane.current_tool = None
-
-    def _call_reserved(
-        self,
-        lane: Lane,
-        tool: str,
-        arguments: dict,
-        kind: str,
-        delegated: bool,
-        origin: dict,
-        policy: dict,
-        request: dict,
-    ) -> dict:
-        """Keep the worker reserved through selection, the call, and any automatic player refresh."""
-        session_id = origin.get("session_id")
-        if isinstance(session_id, str) and session_id and not delegated and session_id not in lane.sessions_seen:
-            lane.sessions_seen.append(session_id)
-            del lane.sessions_seen[:-16]
-        # A game without its source: its folder, checked on every call (delegated ones too) against the chat's binding.
-        lane.rom_workspace = self.rom_only_root(lane)
-        expected_descriptor = None
-        if tool == "project_select" and lane.selected_root:
-            requested = arguments.get("projectPath")
-            relative = isinstance(requested, str) and not os.path.isabs(requested.strip())
-            if relative or lane.selection_pending or lane.engine is None or not lane.engine.alive():
-                expected_descriptor = self.resolve_explicit_descriptor(lane, arguments)
-                arguments = {**arguments, "projectPath": expected_descriptor}
-        self.refuse_held(lane, self._selection_target(lane, tool, arguments) if tool in SELECTORS else None)
-        if tool in SELECTORS:
-            self.guard_selection(lane.owner, lane, tool, arguments)
-
-        self.guard_installed(lane, tool, kind, arguments)
-        select_bound = not delegated and kind in ("read", "project-write", "runtime")
-        engine = self.ensure_engine(
-            lane,
-            select_bound=select_bound,
-            explicit_selection=tool == "project_select",
-            allow_unselected=tool in PROJECT_DIAGNOSTICS,
-        )
-        self.wait_for_prune(lane)
-        if select_bound:
-            self.refuse_held(lane, None)  # the game it selects for this conversation may be held
-        self.guard_installed(lane, tool, kind, arguments)  # again: the game may only now be selected (or reselected)
-        if kind in ("project-write", "runtime"):
-            self.guard_ownership(lane, arguments)  # only a game's own conversation changes it or runs it
-        if tool == "rom_build" and lane.selected_root:
-            arguments = game_rom_arguments(lane.selected_root, arguments)
-        if tool == "scene_apply":
-            scratch = policy.get("scratch_dir")
-            arguments = scene_apply_arguments(
-                lane.selected_root, arguments, scratch if isinstance(scratch, str) else None
-            )
-        writes = kind == "project-write"
-        if writes:
-            self.acquire_writer(lane)
-        guard = self.hardware_lock if kind == "hardware" else self.prepare_lock if kind == "prepare" else None
-        if guard is not None and not guard.acquire(blocking=False):
-            raise Denied(
-                "OPERATION_IN_PROGRESS",
-                "Another hardware or setup operation is already running on this machine. Wait for it "
-                "to finish and check its original status; do not start a replacement.",
-            )
-        base = dict(
-            owner_key=lane.key,
-            tool=tool,
-            kind=kind,
-            engine_pid=engine.pid,
-            engine_generation=lane.generation,
-            delegated=delegated,
-            client_pid=request.get("_client_pid"),
-        )
-        if kind == "prepare":
-            # First install: start from another install's verified download cache when there is one.
-            try:
-                seeded = setup.seed_toolchain_cache()
-            except Exception as error:  # reuse is an optimisation; never let it block setup
-                seeded = {"seeded": False, "reason": f"{type(error).__name__}: {error}"}
-            self.trace(event="toolchain_cache_seed", **seeded)
-        started = time.time()
-        with self.table_lock:
-            lane.inflight_writes += int(writes)
-            if writes:
-                lane.last_write = time.monotonic()
-        self.trace(event="dispatch", **base)
-        lane.current_tool = tool
-        # What a build reads, before it starts: the library pairs the ROM with these sources only if they still
-        # are when it ends.
-        sources_before = (
-            library.source_digest(Path(lane.selected_root)) if tool == "rom_build" and lane.selected_root else None
-        )
-        try:
-            try:
-                result = engine.call_tool(
-                    tool, arguments, timeout=float(request.get("timeout") or DEFAULT_CALL_TIMEOUT)
-                )
-                if tool in ("flash", "device"):  # the flash receipts the Games page's Install dialog reads
-                    self.note_device_call(lane, tool, arguments, result, started)
-                game = lane.selected_root or lane.engine_workspace
-                if leases.is_lease_conflict(result) and game:
-                    # The engine refused before starting anything. If the lease's owner is provably
-                    # gone (killed without releasing it), clear it and run the call once more.
-                    reclaimed = leases.reclaim_stale(game, self.own_process_groups())
-                    self.trace(event="stale_lease_check", **reclaimed, **base)
-                    if reclaimed.get("cleared"):
-                        result = engine.call_tool(
-                            tool, arguments, timeout=float(request.get("timeout") or DEFAULT_CALL_TIMEOUT)
-                        )
-                        written = time.strftime("%Y-%m-%d %H:%M", time.localtime(reclaimed["written"]))
-                        cleared = (
-                            f"An emulator lease left on this game by process {reclaimed['pid']} "
-                            f"(written {written}), which no longer exists, was cleared automatically."
-                        )
-                        lane.pending_notice = f"{lane.pending_notice} {cleared}" if lane.pending_notice else cleared
-            except EngineError as error:
-                self.trace(event="outcome_unknown", error=str(error)[:300], **base)
-                return {
-                    "ok": False,
-                    "dispatched": True,
-                    "outcome": "unknown",
-                    "error": str(error),
-                    "engine_alive": engine.alive(),
-                }
-            selection_succeeded = (
-                kind == "select"
-                and not result.get("isError")
-                and (result.get("structuredContent") or {}).get("success") is not False
-            )
-            if selection_succeeded and expected_descriptor:
-                selected = confirmed_selection(result, os.path.dirname(expected_descriptor), expected_descriptor)
-                if selected is None:
-                    self.close_lane_engine(lane, "explicit_selection_unconfirmed")
-                    raise Denied("PROJECT_RESELECT_FAILED", "The worker could not verify the selected project.")
-                self._apply_selection(lane, selected)
-                self.confirm_selection(lane)
-            elif selection_succeeded:
-                try:
-                    self._sync_selection(lane)
-                except Exception as error:
-                    # The selection itself succeeded. Do not report it as failed, and do not leave
-                    # this conversation writing without a lease: take the root from the result.
-                    self.trace(event="selection_sync_failed", error=str(error)[:200], **base)
-                    selected = result.get("structuredContent")
-                    if selects_project(tool, arguments) and isinstance(selected, dict) and selected.get("projectRoot"):
-                        self._apply_selection(lane, selected)
-            if not result.get("isError") and (result.get("structuredContent") or {}).get("closed") is not False:
-                lane.note_surface(tool, arguments)
-        finally:
-            if guard is not None:
-                guard.release()
-            with self.table_lock:
-                lane.inflight_writes -= int(writes)
-                if writes:
-                    lane.last_write = time.monotonic()
-        live_player = (
-            tool == "rom_build"
-            and policy.get("live_player")
-            and not delegated
-            and "sourcePath" not in arguments
-            and not (lane.selected_root and library.plays_in_shell(Path(lane.selected_root)))
-            and not result.get("isError")
-            and (result.get("structuredContent") or {}).get("success") is not False
-        )
-        direct_receipt, build_sources = take_build_meta(result) if tool == "rom_build" else (None, None)
-        try:
-            lane.remember(
-                tool,
-                kind,
-                result,
-                time.time() - started,
-                arguments,
-                sources_before,
-                direct_receipt if live_player else None,
-                build_sources,
-            )
-        except Exception as error:  # display bookkeeping must never fail a call
-            self.trace(event="activity_record_failed", error=str(error)[:200])
-        if selection_succeeded:
-            self.confirm_selection(lane)  # the root really opened is this chat's own game (or the library's none)
-        player = None
-        if live_player:
-            player = self.refresh_build_player(lane, engine, direct_receipt)
-        images = sum(1 for block in result.get("content", []) if block.get("type") == "image")
-        self.trace(
-            event="completed",
-            seconds=round(time.time() - started, 3),
-            is_error=bool(result.get("isError")),
-            image_blocks=images,
-            **base,
-        )
-        notice, lane.pending_notice = lane.pending_notice, None
-        answer = {"ok": True, "dispatched": True, "result": result, "notice": notice, "lane": self.lane_info(lane)}
-        if player is not None:
-            answer["player"] = player
-        return answer
-
     def lane_info(self, lane: Lane) -> dict:
         return {
             "owner_key": lane.key,
@@ -522,3 +254,194 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
             "writer": self.holds_writer(lane),
             "sessions_seen": list(lane.sessions_seen),
         }
+
+    # --- Delegated collaborator surface ---
+
+    def call(self, request: dict) -> dict:
+        return self.dispatcher.call(request)
+
+    def _call_reserved(self, lane, tool, arguments, kind, delegated, origin, policy, request) -> dict:
+        return self.dispatcher.call_reserved(lane, tool, arguments, kind, delegated, origin, policy, request)
+
+    def control(self, request: dict) -> dict:
+        return self.controller.control(request)
+
+    def _worker_status(self, engine, *, timeout: float) -> dict:
+        return self.controller.worker_status(engine, timeout=timeout)
+
+    def close_lane_if_idle(self, lane: Lane, *, pressure: bool = False) -> bool:
+        return self.controller.close_lane_if_idle(lane, pressure=pressure)
+
+    def housekeeping(self) -> None:
+        return self.controller.housekeeping()
+
+    def game_used(self, lane: Lane, takes_lock: bool) -> None:
+        return self.controller.game_used(lane, takes_lock)
+
+    def prune_idle_games(self) -> None:
+        return self.controller.prune_idle_games()
+
+    def wait_for_prune(self, lane: Lane) -> None:
+        return self.controller.wait_for_prune(lane)
+
+    def own_process_groups(self) -> set[int]:
+        return self.controller.own_process_groups()
+
+    def close_all(self) -> None:
+        return self.controller.close_all()
+
+    def new_engine(self, client_name: str, workspace: str | None = None):
+        return self.lane_manager.new_engine(client_name, workspace)
+
+    def view_lane(self, profile, ids):
+        return self.lane_manager.view_lane(profile, ids)
+
+    def refresh_build_player(self, lane: Lane, engine, receipt) -> dict:
+        return self.lane_manager.refresh_build_player(lane, engine, receipt)
+
+    def refresh_player(self, lane: Lane, engine) -> dict:
+        return self.lane_manager.refresh_player(lane, engine)
+
+    def ensure_engine(self, lane: Lane, **kwargs):
+        return self.lane_manager.ensure_engine(lane, **kwargs)
+
+    def close_lane_engine(self, lane: Lane, reason: str) -> None:
+        return self.lane_manager.close_lane_engine(lane, reason)
+
+    def _release_root(self, lane: Lane) -> None:
+        return self.lane_manager.release_root(lane)
+
+    def _forget_selection(self, lane: Lane) -> None:
+        return self.lane_manager.forget_selection(lane)
+
+    def _sync_selection(self, lane: Lane) -> None:
+        return self.lane_manager.sync_selection(lane)
+
+    def _apply_selection(self, lane: Lane, data: dict) -> None:
+        return self.lane_manager.apply_selection(lane, data)
+
+    def holds_writer(self, lane: Lane) -> bool:
+        return self.lane_manager.holds_writer(lane)
+
+    def acquire_writer(self, lane: Lane) -> None:
+        return self.lane_manager.acquire_writer(lane)
+
+    def _selection_target(self, lane: Lane, tool: str, arguments: dict) -> str | None:
+        return self.selection.selection_target(lane, tool, arguments)
+
+    def resolve_explicit_descriptor(self, lane: Lane, arguments: dict) -> str:
+        return self.selection.resolve_explicit_descriptor(lane, arguments)
+
+    def guard_selection(self, owner: tuple[str, str], lane: Lane, tool: str, arguments: dict) -> None:
+        return self.selection.guard_selection(owner, lane, tool, arguments)
+
+    def ownership_refusal(self, lane: Lane, snapshot: dict | None = None):
+        return self.selection.ownership_refusal(lane, snapshot)
+
+    def guard_ownership(self, lane: Lane, arguments: dict) -> None:
+        return self.selection.guard_ownership(lane, arguments)
+
+    def confirm_selection(self, lane: Lane) -> None:
+        return self.selection.confirm_selection(lane)
+
+    def select_bound_game(self, lane: Lane, engine) -> None:
+        return self.selection.select_bound_game(lane, engine)
+
+    def install_running(self) -> bool:
+        return self.installer.install_running()
+
+    def install_worker_left(self) -> bool:
+        return self.installer.install_worker_left()
+
+    def install_busy(self) -> bool:
+        return self.installer.install_busy()
+
+    def close_install_worker(self) -> None:
+        return self.installer.close_install_worker()
+
+    def verification_guard(self):
+        return self.installer.verification_guard()
+
+    def first_run_install(self, request: dict) -> dict:
+        return self.installer.first_run_install(request)
+
+    def start_install(self, *, admit_until: float | None = None, first_run: dict | None = None) -> dict:
+        return self.installer.start_install(admit_until=admit_until, first_run=first_run)
+
+    def cancel_install(self, run_id: str | None) -> dict:
+        return self.installer.cancel_install(run_id)
+
+    def install_status(self) -> dict:
+        return self.installer.install_status()
+
+    def admit(self, request: dict) -> bool:
+        return self.lifecycle.admit(request)
+
+    def answered(self, response: dict, delivered: bool) -> None:
+        return self.lifecycle.answered(response, delivered)
+
+    def shutdown(self, force: bool) -> dict:
+        return self.lifecycle.shutdown(force)
+
+    def retire(self) -> dict:
+        return self.lifecycle.retire()
+
+    def _retirement_waits(self):
+        return self.lifecycle.retirement_waits()
+
+    def restart_message(self) -> str:
+        return self.lifecycle.restart_message()
+
+    def game_hold(self, request: dict) -> dict:
+        return self.holds.game_hold(request)
+
+    def _take_hold(self, root: str, *, seconds: float = 600) -> None:
+        return self.holds.take_hold(root, seconds=seconds)
+
+    def _release_hold(self, root: str) -> None:
+        return self.holds.release_hold(root)
+
+    def refuse_held(self, lane: Lane, target: str | None) -> None:
+        return self.holds.refuse_held(lane, target)
+
+    def _live_holds(self) -> dict:
+        return self.holds.live_holds()
+
+    def rom_only_root(self, lane: Lane) -> str | None:
+        return self.installed.rom_only_root(lane)
+
+    def rom_only_allows(self, tool: str) -> bool:
+        return self.installed.rom_only_allows(tool)
+
+    def guard_installed(self, lane: Lane, tool: str, kind: str, arguments: dict) -> None:
+        return self.installed.guard_installed(lane, tool, kind, arguments)
+
+    def test_build(self, request: dict) -> dict:
+        return self.installed.test_build(request)
+
+    def page_flash_init(self, device_dir: Path) -> None:
+        return self.device_flash.init(device_dir)
+
+    def page_flash_busy(self) -> bool:
+        return self.device_flash.busy()
+
+    def flashing(self, root: str) -> bool:
+        return self.device_flash.flashing(root)
+
+    def page_housekeeping(self) -> None:
+        return self.device_flash.housekeeping()
+
+    def close_page_worker(self) -> None:
+        return self.device_flash.close_worker()
+
+    def page_flash(self, request: dict) -> dict:
+        return self.device_flash.handle(request)
+
+    def _flash(self, request: dict) -> dict:
+        return self.device_flash.flash(request)
+
+    def _end_session(self, session: dict) -> None:
+        return self.device_flash.end_session(session)
+
+    def note_device_call(self, lane: Lane, tool: str, arguments: dict, result: dict, dispatched: float) -> None:
+        return self.device_flash.receipts.note_device_call(lane, tool, arguments, result, dispatched)

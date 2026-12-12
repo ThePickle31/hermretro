@@ -13,7 +13,7 @@ from backend.broker import lane
 from backend.hermes import host as hermes_host
 from backend.system import host as host_os
 from backend.system import engine_check, fingerprint, node_discovery, paths
-from backend.setup import provision
+from backend.toolchain import provision
 from backend.setup import studio_profile
 from backend.setup import studio_providers
 from backend.library import rpcs as library_rpcs
@@ -143,7 +143,7 @@ class ProxySettingsReachDownloads(unittest.TestCase):
                 popen.return_value.stdin = io.StringIO()
                 popen.return_value.stdout = io.StringIO("")
                 popen.return_value.stderr = io.StringIO("")
-                lane.LaneMixin.new_engine(broker, "test-client")
+                lane.LaneManager(broker).new_engine("test-client")
         env = popen.call_args.kwargs["env"]
         self.assertEqual({k: env.get(k) for k in PROXY}, PROXY)
         self.assertNotIn("HERMES_GATEWAY_TOKEN", env)

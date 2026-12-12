@@ -35,9 +35,8 @@ def publish(suite, name: str, rom: bytes, *, source: bool) -> str:
 def check_installed_games(suite, client, rom_b: str):
     from backend.library import game_workers, play
     from backend.library.install import installs
-    from backend.library import rpcs as library_rpcs
     from backend.hermes import host
-    from backend.player import server as player_server
+    from backend.player import rpcs as player_rpcs, server as player_server
     from backend.system import paths
 
     rom = Path(rom_b).read_bytes()
@@ -100,7 +99,7 @@ def check_installed_games(suite, client, rom_b: str):
 
         ctx = mock.Mock()
         ctx.get_config.return_value = False
-        played = library_rpcs.rpc_player(ctx)({"id": game_id})
+        played = player_rpcs.rpc_player(ctx)({"id": game_id})
         base = (played.get("url") or "")[: -len("index.html")]
         try:
             with urllib.request.urlopen(base + "gbstudio.json", timeout=10) as config:

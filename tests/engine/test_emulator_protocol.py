@@ -30,7 +30,7 @@ LIMITS = ENGINE_ROOT / "src" / "emulator" / "emulator-limits.js"
 PROTOCOL = ENGINE_ROOT / "src" / "emulator" / "emulator-protocol.js"
 SERVICE = ENGINE_ROOT / "src" / "emulator" / "emulator.js"
 VALUES = ENGINE_ROOT / "src" / "shared" / "values.js"
-ACORN = ROOT / "tools" / "engine" / "npm" / "node_modules" / "acorn" / "dist" / "acorn.mjs"
+ACORN = ROOT / "tools" / "npm" / "node_modules" / "acorn" / "dist" / "acorn.mjs"
 
 # Each JavaScript limit and the worker's name for the same limit.
 SHARED = {
@@ -135,18 +135,20 @@ class EmulatorProtocolTests(unittest.TestCase):
         cls.limits = _node_json("-e", f"console.log(JSON.stringify(await import({json.dumps(LIMITS.as_uri())})))")
         cls.protocol = _node_json("-e", f"console.log(JSON.stringify(await import({json.dumps(PROTOCOL.as_uri())})))")
         cls.requested = set(_node_json("-e", REQUESTS, ACORN.as_uri(), str(SERVICE)))
-        cls.tree = ast.parse(WORKER.read_text(encoding="utf-8"))
+        cls.worker_files = [WORKER, *sorted((WORKER.parent / "emulator_worker").glob("*.py"))]
+        cls.trees = [ast.parse(path.read_text(encoding="utf-8")) for path in cls.worker_files]
         cls.worker = {}
-        for statement in cls.tree.body:
-            if (
-                isinstance(statement, ast.Assign)
-                and len(statement.targets) == 1
-                and isinstance(statement.targets[0], ast.Name)
-            ):
-                try:
-                    cls.worker[statement.targets[0].id] = _value(statement.value, cls.worker)
-                except (KeyError, ValueError):
-                    continue
+        for tree in cls.trees:
+            for statement in tree.body:
+                if (
+                    isinstance(statement, ast.Assign)
+                    and len(statement.targets) == 1
+                    and isinstance(statement.targets[0], ast.Name)
+                ):
+                    try:
+                        cls.worker[statement.targets[0].id] = _value(statement.value, cls.worker)
+                    except (KeyError, ValueError):
+                        continue
 
     def test_every_javascript_limit_is_shared_or_the_services_own(self) -> None:
         self.assertEqual(set(self.limits), set(SHARED) | set(INLINE) | set(SERVICE_ONLY))
@@ -161,9 +163,9 @@ class EmulatorProtocolTests(unittest.TestCase):
     def test_each_inline_limit_is_the_one_the_worker_compares_with(self) -> None:
         for javascript, (function, bounded) in INLINE.items():
             with self.subTest(javascript):
-                definition = self._function(function)
                 bounds = [
                     node.comparators[1].value
+                    for definition in self._functions(function)
                     for node in ast.walk(definition)
                     if isinstance(node, ast.Compare)
                     and isinstance(node.left, ast.Constant)
@@ -208,14 +210,15 @@ class EmulatorProtocolTests(unittest.TestCase):
 
     def test_the_worker_bounds_text_by_its_javascript_length(self) -> None:
         compared = set()
-        for node in ast.walk(self.tree):
-            if isinstance(node, ast.Compare):
-                bounds = {side.id for side in node.comparators if isinstance(side, ast.Name)} & TEXT_BOUNDS
-                if bounds:
-                    self.assertRegex(ast.unparse(node.left), r"^utf16_length\(", ast.unparse(node))
-                    compared |= bounds
-            if isinstance(node, ast.Slice) and isinstance(node.upper, ast.Name) and node.upper.id in TEXT_BOUNDS:
-                self.fail(f"a slice cuts text by code points, not by its JavaScript length: [:{node.upper.id}]")
+        for tree in self.trees:
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Compare):
+                    bounds = {side.id for side in node.comparators if isinstance(side, ast.Name)} & TEXT_BOUNDS
+                    if bounds:
+                        self.assertRegex(ast.unparse(node.left), r"^utf16_length\(", ast.unparse(node))
+                        compared |= bounds
+                if isinstance(node, ast.Slice) and isinstance(node.upper, ast.Name) and node.upper.id in TEXT_BOUNDS:
+                    self.fail(f"a slice cuts text by code points, not by its JavaScript length: [:{node.upper.id}]")
         self.assertEqual(compared, TEXT_BOUNDS)
 
     def test_every_reason_a_recording_keeps_is_within_its_bound(self) -> None:
@@ -224,7 +227,8 @@ class EmulatorProtocolTests(unittest.TestCase):
         limit = self.worker["MAX_OUTCOME_REASON_LENGTH"]
         reasons = [
             keyword.value
-            for node in ast.walk(self.tree)
+            for tree in self.trees
+            for node in ast.walk(tree)
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "finish"
             for keyword in node.keywords
             if keyword.arg == "reason"
@@ -239,8 +243,16 @@ class EmulatorProtocolTests(unittest.TestCase):
                 )
                 self.assertTrue(literal or checked or cut)
 
+    def _functions(self, name: str) -> list[ast.FunctionDef]:
+        return [
+            node
+            for tree in self.trees
+            for node in ast.walk(tree)
+            if isinstance(node, ast.FunctionDef) and node.name == name
+        ]
+
     def _function(self, name: str) -> ast.FunctionDef:
-        return next(node for node in ast.walk(self.tree) if isinstance(node, ast.FunctionDef) and node.name == name)
+        return self._functions(name)[0]
 
     def _answered(self) -> set[str]:
         """The methods `dispatch` routes: each `if method == "x"` branch that returns, and each `if method in {...}`

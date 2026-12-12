@@ -9,7 +9,8 @@ from unittest import mock
 
 from backend.hermes import host
 from backend.library import games
-from backend.setup import reset, studio_profile, trees
+from backend.setup import reset, studio_profile
+from backend.system import safe_io as trees
 from backend.system import paths
 from tests.support import isolated_home, make_library_game
 

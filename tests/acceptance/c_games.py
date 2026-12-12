@@ -28,7 +28,7 @@ TESTS = [
     "tests/engine/c-pieces-data-real.test.mjs",
     "tests/engine/c-sample-game-real.test.mjs",
 ]
-ENGINE_PACKAGES = ROOT / "tools" / "engine" / "npm" / "node_modules"
+ENGINE_PACKAGES = ROOT / "tools" / "npm" / "node_modules"
 
 
 def first_error(output: str) -> list[str]:
@@ -71,7 +71,7 @@ def check_c_build(suite):
         failed=[line.strip() for line in output.splitlines() if line.lstrip().startswith("✖")][:20],
         error=first_error(output),
         skipped=[line.strip() for line in output.splitlines() if "# SKIP" in line or "﹣" in line][:5],
-        fix="python tools/dev setup (the engine's packages in tools/engine/npm are not installed)"
+        fix="python tools/dev setup (the packages in tools/npm are not installed)"
         if not ENGINE_PACKAGES.is_dir()
         else f"GB_STUDIO_TOOLCHAIN_ROOT={toolchain} node --import ./tests/engine/register.mjs --test {' '.join(TESTS)}",
     )

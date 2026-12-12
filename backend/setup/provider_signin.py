@@ -8,7 +8,8 @@ import tempfile
 from pathlib import Path
 
 from ..hermes import api
-from . import first_run_store as store, provider_files
+from ..toolchain import first_run_store as store
+from . import provider_files
 
 BROWSER = {"openrouter": ()}
 

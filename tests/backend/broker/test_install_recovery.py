@@ -9,7 +9,7 @@ from unittest import mock
 from backend.broker import broker as broker_module, install as control
 from backend.broker.broker import Denied
 from backend.broker.engine import EngineCancelled, EngineProcess
-from backend.setup import recovery
+from backend.toolchain import recovery
 from tests.backend.broker.bare import bare_broker as make_broker
 
 
@@ -84,8 +84,8 @@ class Recovery(unittest.TestCase):
         for item in (
             mock.patch.object(broker_module.paths, "setup_root", return_value=self.root),
             mock.patch.object(broker_module.paths, "DEPS_ROOT", self.base / ".cache"),
-            mock.patch.object(broker_module.setup, "seed_toolchain_cache", return_value={"seeded": False}),
-            mock.patch.object(broker_module.setup, "free_space", return_value={"enough": True}),
+            mock.patch.object(broker_module.toolchain, "seed_toolchain_cache", return_value={"seeded": False}),
+            mock.patch.object(broker_module.toolchain, "free_space", return_value={"enough": True}),
             mock.patch.object(control, "CANCEL_SETTLE", 5.0),
             mock.patch.object(control, "WATCH_EVERY", 0.05),
             mock.patch.object(control, "SETTLE_QUIET", 0.1),
@@ -140,7 +140,7 @@ class Recovery(unittest.TestCase):
         broker = bare_broker(engine)
         with (
             mock.patch.object(broker, "install_status", side_effect=AssertionError("Status called during Start")),
-            mock.patch.object(control.setup, "download_bytes", return_value=10) as scan,
+            mock.patch.object(control.toolchain, "download_bytes", return_value=10) as scan,
             mock.patch.object(control.time, "time", return_value=9_999_999_999),
         ):
             answer = broker.control({"op": "install_start", "admit_until": time.monotonic() + 3})
@@ -211,7 +211,10 @@ class Recovery(unittest.TestCase):
                 outlasted.set()
             return recovery.activity_mark(root)
 
-        with mock.patch.object(control, "STALL_AFTER", 0.4), mock.patch.object(control.setup, "activity_mark", busy):
+        with (
+            mock.patch.object(control, "STALL_AFTER", 0.4),
+            mock.patch.object(control.toolchain, "activity_mark", busy),
+        ):
             broker.start_install()
             self.assertTrue(outlasted.wait(60), "the install was not watched for longer than a stall takes")
             self.assertTrue(broker.install_running(), "a folder that keeps changing is not a stall")
@@ -274,7 +277,7 @@ class Recovery(unittest.TestCase):
     def test_too_little_disk_space_refuses_before_any_download(self):
         broker = bare_broker(None)
         short = {"enough": False, "free_bytes": 100_000_000, "needed_bytes": 2_300_000_000}
-        with mock.patch.object(broker_module.setup, "free_space", return_value=short):
+        with mock.patch.object(broker_module.toolchain, "free_space", return_value=short):
             with self.assertRaises(Denied) as refused:
                 broker.start_install()
         self.assertEqual(refused.exception.code, "NO_SPACE")

@@ -21,7 +21,8 @@ def rebind_studio(profile: Path) -> None:
     """The plugin owns its studio by the profile folder's device and inode, and trusts its last tool check by the tools'
     stamps; unpacking a snapshot makes new ones, so without this the page refuses the studio or repairs a toolchain it
     already checked."""
-    from backend.setup import first_run_store as store, studio_settings
+    from backend.setup import studio_settings
+    from backend.toolchain import first_run_store as store
     from backend.system import paths
 
     if not profile.is_dir():

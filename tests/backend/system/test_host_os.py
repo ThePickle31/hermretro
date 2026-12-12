@@ -163,7 +163,7 @@ class HostOs(unittest.TestCase):
             self.assertIn("Windows is not supported", host_os.unsupported_reason() or "")
 
     def test_the_cli_download_matches_the_nodejs_that_runs_it(self):
-        from backend.setup import provision
+        from backend.toolchain import provision
 
         with (
             mock.patch.object(provision, "_node_platform", return_value=("darwin", "x64")),

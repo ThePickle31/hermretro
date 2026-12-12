@@ -8,8 +8,9 @@ from pathlib import Path
 
 from .. import benchmark, library
 from ..system import paths
+from ..system.safe_io import same_folder as _same_folder
 from .engine import EngineError, EngineProcess
-from .lane import WRITE_PATH_KEYS, Denied, Lane, _same_folder, canonical_descriptor, confirmed_selection
+from .lane import WRITE_PATH_KEYS, Denied, Lane, canonical_descriptor, confirmed_selection
 
 
 # A chat with no game of its own creates a game of the kind ``_made_in`` names, and is refused the other kind.
@@ -31,8 +32,13 @@ def _created_kind(tool: str, arguments: dict) -> str:
     return "gbdk" if tool == "project_create" and arguments.get("template") == "c" else "gbstudio"
 
 
-class SelectionMixin:
-    def _selection_target(self, lane: Lane, tool: str, arguments: dict) -> str | None:
+class SelectionGuard:
+    """Enforces one-game-per-conversation project selection and write-path ownership."""
+
+    def __init__(self, broker):
+        self.broker = broker
+
+    def selection_target(self, lane: Lane, tool: str, arguments: dict) -> str | None:
         """The project root a selector would work on: the selected project, or the new folder, resolved as the engine
         resolves it (trimmed; a relative path against the project the conversation has open)."""
         path = arguments.get("projectPath") if tool == "project_select" else arguments.get("destinationPath")
@@ -53,7 +59,7 @@ class SelectionMixin:
         above it holding a project file of either kind (one another chat is making right now is not in the library
         yet).
         ``target`` itself is the engine's to refuse: it only makes a project in a new folder."""
-        game = self.games.owning_game(str(Path(target).parent))
+        game = self.broker.games.owning_game(str(Path(target).parent))
         if game is not None:
             return os.path.realpath(game["projectRoot"])
         for folder in Path(target).parents:
@@ -84,10 +90,11 @@ class SelectionMixin:
         """A library game is opened and edited only from its own conversation: a game's conversation works on that game
         only, a New Game conversation only makes its new project, and any other chat makes new projects (each becomes
         that chat's game) of the kind kept for it, but opens no library game."""
+        broker = self.broker
         profile, conversation = owner
         ids = [conversation, *lane.sessions_seen]
-        kind, bound = self.games.binding_for(profile, ids)
-        target = self._selection_target(lane, tool, arguments)
+        kind, bound = broker.games.binding_for(profile, ids)
+        target = self.selection_target(lane, tool, arguments)
         # A benchmark run's chat works on its run's game only, and no other chat opens a benchmark's game.
         refused = benchmark.selection_refusal(ids, target)
         if refused is not None:
@@ -100,14 +107,14 @@ class SelectionMixin:
             if not os.path.isdir(mine):
                 raise Denied(
                     "GAME_FOLDER_MISSING",
-                    f"This conversation belongs to the game \"{title}\", but its folder {mine} no longer "
+                    f'This conversation belongs to the game "{title}", but its folder {mine} no longer '
                     "exists (moved or deleted). Tell the user; this conversation can continue once the "
                     "folder is back where it was. Nothing was changed.",
                 )
             what = "create another project" if tool != "project_select" else "open another project"
             raise Denied(
                 "ONE_GAME_PER_CONVERSATION",
-                f"This conversation belongs to the game \"{title}\" ({mine}), and each hermretro game "
+                f'This conversation belongs to the game "{title}" ({mine}), and each hermretro game '
                 f"has its own conversation, so it cannot {what}. Tell the user: to make a different "
                 "game, start one with New Game on the hermretro Build page; to work on another game, "
                 "open that game on the Build page. Nothing was changed.",
@@ -142,13 +149,13 @@ class SelectionMixin:
                 "game, tell the user to open it on the hermretro Build page. Nothing was changed.",
             )
         # The game itself, or the game whose folder holds it (a project inside a game's folder is that game's files).
-        entry = self.games.owning_game(target) if target else None
+        entry = broker.games.owning_game(target) if target else None
         if isinstance(entry, dict):
             title = entry.get("title") or os.path.basename(target)
             raise Denied(
                 "GAME_CHAT_ONLY",
-                f"\"{title}\" is a hermretro game, and a game is worked on only in its own conversation. Tell the "
-                f"user to open \"{title}\" on the hermretro Build page and continue there. Nothing was changed.",
+                f'"{title}" is a hermretro game, and a game is worked on only in its own conversation. Tell the '
+                f'user to open "{title}" on the hermretro Build page and continue there. Nothing was changed.',
             )
 
     def _made_in(self, profile: str, ids: list, kind: str | None, bound) -> str | None:
@@ -157,50 +164,52 @@ class SelectionMixin:
         (``Registry.chat_kind``); None when none is named."""
         if kind == "pending":
             return library.new_game_kind(bound)
-        return benchmark.made_in(ids) or self.games.kept_kind(profile, ids)
+        return benchmark.made_in(ids) or self.broker.games.kept_kind(profile, ids)
 
     def ownership_refusal(self, lane: Lane, snapshot: dict | None = None) -> Denied | None:
         """The library game holding the open project is not this chat's own (another conversation's, or none since
         Stop editing)."""
         if not lane.selected_root:
             return None
-        data = self.games.load() if snapshot is None else snapshot
-        game = self.games.owning_game(lane.selected_root, snapshot=data)
+        games = self.broker.games
+        data = games.load() if snapshot is None else snapshot
+        game = games.owning_game(lane.selected_root, snapshot=data)
         if game is None:
             return None
-        kind, bound = self.games.binding_for(lane.owner[0], [lane.owner[1], *lane.sessions_seen], snapshot=data)
+        kind, bound = games.binding_for(lane.owner[0], [lane.owner[1], *lane.sessions_seen], snapshot=data)
         if kind == "game" and bound.get("id") == game["id"]:
             return None
         title = game.get("title") or os.path.basename(game["projectRoot"])
         return Denied(
             "GAME_CHAT_ONLY",
-            f"\"{title}\" is no longer this conversation's game: a game is worked on only in its own conversation. "
-            f"Tell the user to open \"{title}\" on the hermretro Build page and continue there. Nothing was changed.",
+            f'"{title}" is no longer this conversation\'s game: a game is worked on only in its own conversation. '
+            f'Tell the user to open "{title}" on the hermretro Build page and continue there. Nothing was changed.',
         )
 
     def guard_ownership(self, lane: Lane, arguments: dict) -> None:
         """Before a call that changes a project or runs its game: refuse it unless the open project is this chat's own
         game, and refuse a path argument that lands in another game's folder (a library game inside this one's)."""
-        data = self.games.load()
+        broker = self.broker
+        data = broker.games.load()
         refusal = self.ownership_refusal(lane, data)
         if refusal is not None:
-            self._release_root(lane)  # let the game's own conversation write at once
+            broker._release_root(lane)  # let the game's own conversation write at once
             raise refusal
         if not lane.selected_root:
             return
-        mine = self.games.owning_game(lane.selected_root, snapshot=data)
+        mine = broker.games.owning_game(lane.selected_root, snapshot=data)
         for key in WRITE_PATH_KEYS:
             value = arguments.get(key)
             if not isinstance(value, str) or not value.strip() or value.strip().startswith("~"):
                 continue
-            found = self.games.owning_game(str(library.engine_path(value.strip(), lane.selected_root)), snapshot=data)
+            found = broker.games.owning_game(str(library.engine_path(value.strip(), lane.selected_root)), snapshot=data)
             if found is not None and (mine is None or found["id"] != mine["id"]):
                 title = found.get("title") or os.path.basename(found["projectRoot"])
                 raise Denied(
                     "INSIDE_ANOTHER_GAME",
-                    f"{key} {value} is in the game \"{title}\" ({found['projectRoot']}), not this conversation's "
+                    f'{key} {value} is in the game "{title}" ({found["projectRoot"]}), not this conversation\'s '
                     "game: each game's files are written only from its own conversation. Give a path in this game's "
-                    f"own folder. To work on \"{title}\", tell the user to open it on the hermretro Build page. "
+                    f'own folder. To work on "{title}", tell the user to open it on the hermretro Build page. '
                     "Nothing was changed.",
                 )
 
@@ -210,16 +219,16 @@ class SelectionMixin:
         refusal = self.ownership_refusal(lane)
         if refusal is None:
             return
-        self._forget_selection(lane)
+        self.broker._forget_selection(lane)
         with lane.start_lock:
-            self.close_lane_engine(lane, "selection_not_owned")
+            self.broker.close_lane_engine(lane, "selection_not_owned")
         raise refusal
 
     def select_bound_game(self, lane: Lane, engine: EngineProcess) -> None:
         """A game's conversation works on its game: selected for it when nothing is, and again when another project
         is (a New Game conversation whose new project claimed it after it had opened something else). When its worker
         still has another project open, nothing runs for it."""
-        kind, bound = self.games.binding_for(lane.owner[0], [lane.owner[1], *lane.sessions_seen])
+        kind, bound = self.broker.games.binding_for(lane.owner[0], [lane.owner[1], *lane.sessions_seen])
         if kind != "game":
             # A benchmark run's game is in no library: its chat is still that game's (a new broker selects it again).
             run = benchmark.session_of([lane.owner[1], *lane.sessions_seen])
@@ -234,12 +243,13 @@ class SelectionMixin:
             title = bound.get("title") or os.path.basename(root)
             raise Denied(
                 "ONE_GAME_PER_CONVERSATION",
-                f"This conversation belongs to the game \"{title}\" ({root}), but its game worker has "
+                f'This conversation belongs to the game "{title}" ({root}), but its game worker has '
                 f"{lane.selected_root} open and could not switch, so nothing runs here. Tell the user; the worker is "
                 "replaced once this conversation has been idle for a while. Nothing was changed.",
             )
 
     def _select_game(self, lane: Lane, engine: EngineProcess, bound: dict) -> None:
+        broker = self.broker
         root = os.path.realpath(bound["projectRoot"])
         project = library.game_project_file(Path(root))
         descriptor = canonical_descriptor(root, str(project)) if project is not None else None
@@ -255,25 +265,25 @@ class SelectionMixin:
         selected = confirmed_selection(result, root, descriptor)
         if selected is None and isinstance(result, dict) and result.get("isError"):
             # A refusal can leave the old workspace intact. Keep the worker only with a positive status receipt.
-            status = self._worker_status(engine, timeout=15)
+            status = broker._worker_status(engine, timeout=15)
             if (lane.selected_root is None and status.get("selected") is False) or confirmed_selection(
                 {"structuredContent": status}, lane.selected_root, lane.selected_project_path
             ):
                 lane.auto_select_failed = lane.generation
-                self.trace(event="auto_select_failed", owner_key=lane.key)
+                broker.trace(event="auto_select_failed", owner_key=lane.key)
                 return
         if selected is None:
             if lane.engine is engine:
-                self.close_lane_engine(lane, "selection_unconfirmed")
+                broker.close_lane_engine(lane, "selection_unconfirmed")
             raise Denied(
                 "PROJECT_RESELECT_FAILED",
                 "The worker could not verify this conversation's project. Try again or use chromatic_project_select.",
             )
-        self._apply_selection(lane, selected)
-        self.trace(event="auto_select", owner_key=lane.key)
+        broker._apply_selection(lane, selected)
+        broker.trace(event="auto_select", owner_key=lane.key)
         title = bound.get("title") or os.path.basename(root)
         notice = (
-            f"hermretro selected this conversation's game \"{title}\" ({root}) for you: this "
+            f'hermretro selected this conversation\'s game "{title}" ({root}) for you: this '
             "conversation works on that game only."
         )
         lane.pending_notice = f"{lane.pending_notice} {notice}" if lane.pending_notice else notice

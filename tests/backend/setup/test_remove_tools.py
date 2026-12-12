@@ -9,7 +9,8 @@ from unittest import mock
 from backend.hermes import host as hermes_host
 from backend.system import paths
 from backend.setup import broker_stop
-from backend.setup import copy_lease, downloads, provision
+from backend.setup import downloads
+from backend.toolchain import copy_lease, provision
 from backend.setup import rpcs as setup_rpcs
 from tests.support import FakeBrokerClient, isolated_home
 
@@ -71,7 +72,8 @@ class RemoveDownloads(unittest.TestCase):
         self.assertEqual(sorted(p.name for p in self.home.iterdir()), [".cache", "games", "library"])
 
     def test_toolchain_only_factory_reset_pauses_repair_of_the_completed_studio(self):
-        from backend.setup import first_run_store as store, reset
+        from backend.setup import reset
+        from backend.toolchain import first_run_store as store
 
         with store.locked():
             record = store.new(self.home / "studio", "snapshot", legacy=True)

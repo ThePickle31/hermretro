@@ -1,9 +1,30 @@
 from __future__ import annotations
 
 from .. import benchmark
-from ..hermes.declare import hook
-from . import provision
+from ..hermes import host
+from ..hermes.declare import hook, on_studio_start
+from ..toolchain import provision
+from . import studio_profile, studio_settings
 from .tools import DEVICE_CLI_TOOL
+
+
+@on_studio_start
+def refresh_studio_profile() -> None:
+    """New chats read SOUL.md and the profile's config, so what an earlier release pinned there is replaced however the
+    plugin was updated. It never stops registration."""
+    for what, refresh in (
+        ("SOUL.md", studio_profile.refresh_soul),
+        ("compaction cap", studio_settings.refresh_compaction_cap),
+        ("disabled toolsets", studio_settings.refresh_disabled_toolsets),
+        ("turn limit", studio_settings.refresh_turn_limit),
+        ("memory settings", studio_settings.refresh_memory),
+    ):
+        try:
+            refresh(host.profile_home())
+        except OSError:
+            host.logger.warning("hermretro could not update the hermretro profile's %s", what, exc_info=True)
+        except Exception:  # no Hermes storage or config to ask (an older Hermes, a test): it stays as it is
+            host.logger.debug("hermretro could not find the hermretro profile's %s", what, exc_info=True)
 
 
 @hook("pre_tool_call")

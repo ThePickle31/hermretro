@@ -1,7 +1,7 @@
 // `model.options` lists providers without calling a model: nothing is billed to find out.
 import { Button, Codicon, host, jsx, jsxs } from '#sdk'
 import { AGENT, STUDIO_PROFILE } from '#app/ids.js'
-import { useModelOptions } from './model-options.js'
+import { useModelOptions } from '#app/models/options.js'
 
 export const PROVIDERS_HREF = '/settings?tab=providers'
 

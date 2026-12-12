@@ -27,8 +27,11 @@ def _parked_selection(lane: Lane, root: str) -> bool:
     return lane.selection_pending and lane.selected_root == root and lane.engine_workspace != root
 
 
-class HoldsMixin:
-    """The Broker's game holds (its ``held_roots``: real game folder -> when the hold ends, monotonic)."""
+class GameHolds:
+    """Manages exclusive per-game holds on behalf of the Broker."""
+
+    def __init__(self, broker):
+        self.broker = broker
 
     def game_hold(self, request: dict) -> dict:
         root = request.get("root")
@@ -36,24 +39,25 @@ class HoldsMixin:
             raise Denied("INVALID_ARGUMENTS", "hold_game and release_game take the game's absolute folder.")
         root = os.path.realpath(root)
         if request.get("op") == "release_game":
-            self._release_hold(root)
+            self.release_hold(root)
         else:
-            self._take_hold(root)
+            self.take_hold(root)
         return {"ok": True}
 
-    def _take_hold(self, root: str, *, seconds: float = HOLD_SECONDS) -> None:
+    def take_hold(self, root: str, *, seconds: float = HOLD_SECONDS) -> None:
         """Holds are exclusive. The worker of a conversation that no longer owns a game it had as its workspace (Stop
         editing) is closed first, once its work has settled, so it does not keep the game busy."""
+        broker = self.broker
         self._close_detached(root)
-        with self.table_lock:
-            if self.retiring:  # it waits for the holds it has; a new one waits for the next broker
-                raise Denied("RESTARTING", self.restart_message() + " Nothing was changed; try again in a moment.")
-            held = self._live_holds()
+        with broker.table_lock:
+            if broker.retiring:  # it waits for the holds it has; a new one waits for the next broker
+                raise Denied("RESTARTING", broker.restart_message() + " Nothing was changed; try again in a moment.")
+            held = self.live_holds()
             if root in held:
                 raise Denied("GAME_BUSY", BUSY)
-            if self.flashing(root):  # the Games page writes it to a cartridge (page_flash.py)
+            if broker.flashing(root):  # the Games page writes it to a cartridge (page_flash.py)
                 raise Denied("GAME_BUSY", FLASHING)
-            for lane in self.lanes.values():
+            for lane in broker.lanes.values():
                 if root not in (lane.selected_root, lane.engine_workspace):
                     continue
                 parked = _parked_selection(lane, root)
@@ -65,74 +69,76 @@ class HoldsMixin:
                         "its worker has closed), then update it.",
                     )
                 if not parked:
-                    self._forget_selection(lane)
+                    broker._forget_selection(lane)
                 # A parked root must remain visible to refuse_held until the swap is finished.
             held[root] = time.monotonic() + seconds
-        self.trace(event="game_held", root_name=os.path.basename(root))
+        broker.trace(event="game_held", root_name=os.path.basename(root))
 
     def _close_detached(self, root: str) -> None:
-        with self.table_lock:
+        broker = self.broker
+        with broker.table_lock:
             detached = [
                 lane
-                for lane in self.lanes.values()
-                if lane.engine_workspace == root and not lane.inflight and self.rom_only_root(lane) != root
+                for lane in broker.lanes.values()
+                if lane.engine_workspace == root and not lane.inflight and broker.rom_only_root(lane) != root
             ]
         for lane in detached:  # outside the table lock: closing takes the lane's start lock first
             with lane.start_lock:
-                with self.table_lock:
+                with broker.table_lock:
                     if (
-                        self.lanes.get(lane.owner) is not lane
+                        broker.lanes.get(lane.owner) is not lane
                         or lane.inflight
                         or lane.engine_workspace != root
-                        or self.rom_only_root(lane) == root
+                        or broker.rom_only_root(lane) == root
                     ):
                         continue
-                self.close_lane_engine(lane, "game no longer this conversation's")
+                broker.close_lane_engine(lane, "game no longer this conversation's")
                 lane.engine_workspace = lane.rom_workspace = None
 
-    def _release_hold(self, root: str) -> None:
-        with self.table_lock:
-            until = self._live_holds().get(root)
+    def release_hold(self, root: str) -> None:
+        broker = self.broker
+        with broker.table_lock:
+            until = self.live_holds().get(root)
             stale = [
                 lane
-                for lane in self.lanes.values()
+                for lane in broker.lanes.values()
                 if root in (lane.selected_root, lane.engine_workspace)
                 and not _parked_selection(lane, root)
                 and not lane.inflight
             ]
         for lane in stale:  # a worker that opened the game while it was held has the old files loaded
             with lane.start_lock:
-                with self.table_lock:
+                with broker.table_lock:
                     if (
-                        self.lanes.get(lane.owner) is not lane
+                        broker.lanes.get(lane.owner) is not lane
                         or lane.inflight
                         or _parked_selection(lane, root)
                         or root not in (lane.selected_root, lane.engine_workspace)
                     ):
                         continue
-                    self._forget_selection(lane)
-                self.close_lane_engine(lane, "game updated")
-        with self.table_lock:
-            held = self._live_holds()
+                    broker._forget_selection(lane)
+                broker.close_lane_engine(lane, "game updated")
+        with broker.table_lock:
+            held = self.live_holds()
             if held.get(root) == until:
                 # These workers never opened the game. Invalidate the old descriptor before reopening admission,
                 # including a lane with a call still reserved from when the game was held.
-                for lane in self.lanes.values():
+                for lane in broker.lanes.values():
                     if _parked_selection(lane, root):
-                        self._forget_selection(lane)
+                        broker._forget_selection(lane)
                 held.pop(root, None)
-        self.trace(event="game_released", root_name=os.path.basename(root))
+        broker.trace(event="game_released", root_name=os.path.basename(root))
 
     def refuse_held(self, lane, target: str | None) -> None:
         """Refuse a tool call that would reach a held game: the one this conversation has open, or the one it opens."""
-        with self.table_lock:
-            held = self._live_holds()
+        with self.broker.table_lock:
+            held = self.live_holds()
             roots = {lane.selected_root, lane.rom_workspace, os.path.realpath(target) if target else None} - {None}
             if any(root in held for root in roots):
                 raise Denied("GAME_BUSY", BUSY)
 
-    def _live_holds(self) -> dict:
-        held = self.__dict__.setdefault("held_roots", {})
+    def live_holds(self) -> dict:
+        held = self.broker.__dict__.setdefault("held_roots", {})
         now = time.monotonic()
         for root in [root for root, until in held.items() if until <= now]:
             del held[root]

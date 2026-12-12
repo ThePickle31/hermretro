@@ -12,7 +12,8 @@ from urllib.parse import urlsplit
 
 from ..hermes import api
 from ..system import file_identity
-from . import first_run_store as store, provider_accounts, provider_files
+from ..toolchain import first_run_store as store
+from . import provider_accounts, provider_files
 
 IDENTIFIER = re.compile(r"[a-z0-9][a-z0-9_-]{0,95}")
 MODEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/@:+-]{0,159}")

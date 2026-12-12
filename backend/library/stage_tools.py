@@ -6,7 +6,7 @@ from pathlib import Path
 from ..hermes import host
 from ..hermes.declare import Tool
 from . import bindings, plan_cards, plan_stages
-from .tool_args import tool_error
+from ..hermes.tool_args import tool_error
 
 logger = host.logger
 

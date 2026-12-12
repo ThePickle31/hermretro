@@ -6,7 +6,7 @@ from .. import benchmark
 from ..hermes import host
 from ..hermes.declare import Tool
 from ..hermes.tool_args import tool_error
-from . import prepared_copies, provision
+from ..toolchain import prepared_copies, provision
 
 logger = host.logger
 

@@ -9,7 +9,10 @@ from .frame import DEMO, DEMO_ID, PlayerError, demo_build, game_build, is_demo
 from .server import get_server, guest_url
 from .skins import default_skin, page_skins, user_skins_dir
 
+CAPTURES_DIR = "captures"
+
 __all__ = [
+    "CAPTURES_DIR",
     "DEMO",
     "DEMO_ID",
     "PlayerError",

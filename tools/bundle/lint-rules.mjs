@@ -120,7 +120,7 @@ function problem(file, spec, root, node) {
   }
 
   if (from.layer === 'app' && dest.layer === 'page') {
-    return { message: `imports '${spec}': ${why.app}. Fix: re-export it from page/pages/index.js (from page/pages/${dest.page}/index.js), or make it part of the page's descriptor.` }
+    return { message: `imports '${spec}': ${why.app}. Fix: move shared code to page/app/ or page/shared/, or make it part of the page's descriptor.` }
   }
 
   if (from.layer === 'frame' && !(dest.layer === 'frame' || dest.layer === 'shared')) {

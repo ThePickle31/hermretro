@@ -1,9 +1,7 @@
-"""The presentation history keeps the newest N records, N as .agents/skills/hermretro-dev-page/references/player.md
-states ("newest 100 kept"). The clock is a fixed sequence, so the order and every field are known in advance."""
+"""The presentation history keeps the newest MAX_PRESENTATIONS records. The clock is a fixed sequence,
+so the order and every field are known in advance."""
 
-import re
 import unittest
-from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
@@ -13,25 +11,14 @@ from backend.library import rpcs as library_rpcs
 from backend.system import paths
 from tests.support import isolated_home, make_project
 
-ROOT = Path(__file__).resolve().parents[3]
 START = 1_700_000_000.0  # the fake clock's first reading; record i is presented at START + i
-RPC_LIMIT = 20  # the RPC answers the newest 20 at most, oldest first (its section in .agents/skills/hermretro-dev-page/references/player.md)
-
-
-def documented_cap() -> int:
-    """The 'newest N kept' of the presentations RPC section in .agents/skills/hermretro-dev-page/references/player.md."""
-    text = (ROOT / ".agents/skills/hermretro-dev-page/references/player.md").read_text()
-    section = text.split("### `presentations`", 1)[1].split("\n### ", 1)[0]
-    found = re.findall(r"newest (\d+) kept", section)
-    if len(found) != 1:
-        raise AssertionError(f"player.md presentations section: expected one 'newest N kept', found {found}")
-    return int(found[0])
+RPC_LIMIT = 20  # the RPC answers the newest 20 at most, oldest first
 
 
 class PresentationHistory(unittest.TestCase):
     def setUp(self):
         self.home = isolated_home(self)  # Registry.present runs for real; the RPC reads the same temp library
-        self.cap = documented_cap()
+        self.cap = games.MAX_PRESENTATIONS
         self.here = hermes_host._profile_identity()
         self.elsewhere = str(self.home.base / "hermes" / "profiles" / "studio" / "plugin-data" / "hermretro")
         games_dir = paths.games_dir(create=True)

@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useQuery, useRef } from '#sdk'
 import { ID } from '#app/ids.js'
 import { RPC_BENCHMARK_TRANSCRIPT } from '#app/rpc.js'
-import { historyItems, unwrapCalls } from '#pages/build/index.js'
+import { unwrapCalls } from '#app/tool-results.js'
+import { historyItems } from '#pages/build/index.js'
 
 async function readStored(call, asked) {
   const stored = { messages: [], cut: {}, seconds: {} }

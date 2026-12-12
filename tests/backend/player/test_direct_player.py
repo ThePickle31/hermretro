@@ -9,8 +9,8 @@ from unittest.mock import Mock, patch
 from urllib.parse import urljoin, urlsplit
 
 from backend.hermes import host
-from backend.library import direct_play, games, rpcs, shelf
-from backend.player import http_response, server as player_server
+from backend.library import direct_play, games, rpcs as library_rpcs, shelf
+from backend.player import http_response, rpcs, server as player_server
 from backend.player.server import PlayerServer
 from tests.backend.player.http_client import fetch, multipart
 from tests.support import direct_receipt, isolated_home, make_project, record_build
@@ -228,7 +228,7 @@ class DirectPlayer(unittest.TestCase):
         ctx = Mock()
         ctx.get_config.return_value = False
         with patch.object(games, "FIRST_CARDS_PER_SECTION", 0):
-            catalog = rpcs.rpc_games(ctx)({"summary": True, "catalog": True})
+            catalog = library_rpcs.rpc_games(ctx)({"summary": True, "catalog": True})
         self.assertEqual(catalog["games"][0]["state"], "unchecked")
         descriptor = self.root / self.receipt["descriptor"]
         stamp = descriptor.stat()

@@ -7,7 +7,9 @@ from pathlib import Path
 from ..broker import BrokerUnavailable
 from ..hermes import api as hermes_api
 from ..hermes import host
-from . import provision, reset, studio_profile
+from ..hermes.declare import rpc
+from ..toolchain import provision
+from . import reset, studio_profile
 from .broker_stop import broker_stopped
 
 logger = host.logger
@@ -15,7 +17,7 @@ logger = host.logger
 
 def _homes() -> list[Path]:
     """The profiles whose hermretro settings a reset clears: this one, and the one hermretro was installed into."""
-    homes = [host._data_dir().parents[1]]
+    homes = [host.profile_home()]
     installed = studio_profile.installed_in().get("profile")
     if installed:
         home = hermes_api.profile_dir(installed)
@@ -24,6 +26,7 @@ def _homes() -> list[Path]:
     return homes
 
 
+@rpc("reset_plan")
 def rpc_reset_plan(ctx):
     def answer(params, **_kwargs):
         try:
@@ -35,6 +38,7 @@ def rpc_reset_plan(ctx):
     return answer
 
 
+@rpc("reset")
 def rpc_reset(ctx):
     def run(params, **_kwargs):
         part = (params or {}).get("part")

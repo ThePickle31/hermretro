@@ -2,7 +2,7 @@ import { Button, Codicon, jsx, jsxs, memo, useCallback, useContext, useRef } fro
 import { AssetHold } from '#pages/build/assets/cache.js'
 import { attachmentKey } from '#pages/build/chat/attachments.js'
 import { AttachmentChip } from '#pages/build/composer/attachment-chip.js'
-import { effortLabel, modelName } from '#pages/build/composer/model-names.js'
+import { effortLabel, modelName } from '#app/models/names.js'
 import { InlinePlayer } from '#pages/build/player/inline-player.js'
 import { canPlayInBuild, PlayCard } from '#pages/build/player/play-card.js'
 import { AGENT } from '#app/ids.js'

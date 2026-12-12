@@ -1,7 +1,8 @@
 // Read with Hermes's `session.transcript`, which never attaches the reader to the chat: nothing here can write to it.
 import { jsx, jsxs, useEffect, useLayoutEffect, useMemo, useRef, useState } from '#sdk'
 import { describeRequestError } from '#app/backend.js'
-import { historyItems, radioProps } from '#pages/build/index.js'
+import { radioProps } from '#shared/ui/arrow-keys.js'
+import { historyItems } from '#pages/build/index.js'
 import { SimpleChat } from './simple-chat.js'
 import { TechnicalChat } from './technical-chat.js'
 

@@ -6,7 +6,8 @@ import secrets
 from contextlib import ExitStack, suppress
 
 from ..system import file_identity
-from . import first_run_profile, first_run_store as store, profile_publication as publication, studio_settings
+from ..toolchain import first_run_store as store
+from . import first_run_profile, profile_publication as publication, studio_settings
 
 
 def proof(record, profile) -> str | None:

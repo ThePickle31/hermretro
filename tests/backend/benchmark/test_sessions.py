@@ -20,7 +20,7 @@ from backend.library import games, report_tools
 from backend.library.publish import publish_tools
 from backend.library import tools as library_tools
 from backend.setup import hooks as setup_hooks
-from backend.setup import provision
+from backend.toolchain import provision
 from backend.setup import tools as setup_tools
 from backend.system import paths
 from tests.backend.broker.bare import bare_broker

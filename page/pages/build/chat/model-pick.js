@@ -1,13 +1,10 @@
 import { host } from '#sdk'
 import { describeRequestError } from '#app/backend.js'
+import { FAST_PROVIDERS, hasFastMode, modelChoice } from '#app/models/choice.js'
 import { withInfo } from './steps.js'
 import { BUILD_CHATS, chatRequest, patchChat } from './store.js'
 
-/** Fast mode (OpenAI's priority tier) is offered only for ChatGPT or Codex Subscription and OpenAI API models that
- *  list it (`model.options` `capabilities[model].fast`); Hermes also lists it for other providers' own fast modes. */
-export const FAST_PROVIDERS = new Set(['openai-codex', 'openai-api'])
-export const hasFastMode = (provider, caps) => FAST_PROVIDERS.has(provider) && caps?.fast === true
-export const modelChoice = (fast, row) => ({ model: row.model, provider: row.provider, ...(fast && !hasFastMode(row.provider, row.caps) ? { fast: false } : {}) })
+export { FAST_PROVIDERS, hasFastMode, modelChoice }
 
 // When a pick last failed, per conversation: a message waiting on it is then not sent (settleBuildPick).
 const failedAt = new Map()

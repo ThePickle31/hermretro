@@ -28,15 +28,18 @@ with `shell.go('build', game.id)`.
 
 **Slots:** declares none, contributes none.
 
-**Exposes** (`index.js`): `isBuildSession(runtimeId)`, `buildShowing()` and the tool-result helpers
-`toolResultObject`, `unwrapCalls`, for the Emulator page's tab beside the chat.
+**Exposes** (`index.js`): `isBuildSession(runtimeId)` and `buildShowing()`, for the Emulator page's tab beside the chat.
+(Tool-result helpers `toolResultObject` and `unwrapCalls` live in `#app/tool-results.js`.)
 
 **Starts with the plugin** (`register`): `watchBuildChats(ctx)`, the gateway listeners that keep a conversation
 streaming while the page is closed, and `restoreNewGameDraft(ctx)`, the New Game box's kept draft.
 
-**Other pages use:** the model panel's parts (`ModelBrowser` and `useModelBrowse` in `composer/model-browser.js`, `composer/model-names.js`, the starred models, `ProviderMark`) and the read of `model.options` (`catalogRead`, `composer/model-catalog.js`), from the front door: the Benchmark page picks its models with them. It draws a run's chat with the chat's own parts (`historyItems`, whose steps also keep the arguments they sent as `sent`, what came back as `returned` and the model's call they came in as `call` (`<n>:<id>`, the id's nth use), and which, for raw messages, can add a `call` item per model call; `unwrapCalls`; `deriveTurns`, `turnParts`, `Worked`, `TraceRow`, `Said`, `StepRow`, `AgentText`) and switches its readings with the model panel's `radioProps`, also from the front door.
+Build and Benchmark share `ModelBrowser`, starred models, provider logos and the model catalog in `page/app/models/`.
+The Benchmark page also draws a run's chat with the chat's own parts (`historyItems`, whose steps keep `sent`, `returned`
+and `call`; `deriveTurns`, `turnParts`, `Worked`, `TraceRow`, `Said`, `StepRow`, `AgentText`) and switches its readings
+with `radioProps` from `#shared/ui/arrow-keys.js`.
 
-**Uses from other pages:** `#pages/games/index.js` (game states, and the `Cartridge` of the New Game shelf), `#app/setup/index.js` (creating the studio
+**Shared modules** `#app/games/cartridge.js` and `#app/games/model.js` (game states, and the `Cartridge` of the New Game shelf), `#app/setup/index.js` (creating the studio
 profile).
 
 **Kept while the page lives** (in memory, `#shared/ui/kept-state.js` and `transcript/reading-place.js`): each

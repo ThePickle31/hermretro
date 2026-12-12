@@ -132,10 +132,16 @@ def check(root: Path) -> list[tuple[str, str, int, str]]:
         if len(owners) > 1:
             problems.append(("event", f"backend/{owners[1]}/__init__.py", 1, f"{event!r} is declared by {owners}"))
     emitted = set()
-    for path in sorted((root / "backend").rglob("*.py")):
+    paths_to_check = sorted((root / "backend").rglob("*.py"))
+    if (root / "__init__.py").is_file():
+        paths_to_check.append(root / "__init__.py")
+    for path in paths_to_check:
         rel = str(path.relative_to(root))
-        parts = path.relative_to(root / "backend").parts
-        feature = parts[0] if len(parts) > 1 else None
+        if rel == "__init__.py":
+            feature = "__root__"
+        else:
+            parts = path.relative_to(root / "backend").parts
+            feature = parts[0] if len(parts) > 1 else None
         checked = []
         for line, target, imported, _asname in imports(root, path):
             if target == "backend" and imported:
@@ -151,7 +157,7 @@ def check(root: Path) -> list[tuple[str, str, int, str]]:
                 continue
             other = pieces[1] if len(pieces) > 1 else None
             if other == "features":
-                if feature != "hermes":
+                if feature not in ("hermes", "__root__"):
                     problems.append(
                         ("layer", rel, line, "imports backend.features; only the Hermes layer registers features")
                     )

@@ -6,6 +6,7 @@ from unittest import mock
 from backend.hermes import host as hermes_host
 from backend.library import layout
 from backend.library import rpcs as library_rpcs
+from backend.player import rpcs as player_rpcs
 from backend.library.bindings import BindingError
 from backend.library import play
 from tests.support import make_project
@@ -155,7 +156,7 @@ class Sections(unittest.TestCase):
     def test_the_no_rom_answer_of_a_game_without_its_source_names_no_chat(self):
         identifier, root = make_installed_game(self.home)
         (root / "build" / "game.gbc").unlink()
-        answer = library_rpcs.rpc_player(self.ctx)({"id": identifier})
+        answer = player_rpcs.rpc_player(self.ctx)({"id": identifier})
         self.assertFalse(answer["ok"])
         self.assertNotIn("chat", answer["error"].lower())
 

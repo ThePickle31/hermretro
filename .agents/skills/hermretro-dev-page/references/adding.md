@@ -174,5 +174,6 @@ are the generated `RPC_*` constants in `page/app/rpc.js`.
 
 ## Events and slots today
 
-Events today: `games.coverRequested` (Games → Build), `emulator.presented` (Emulator → Build). Slots today:
+Events today: `games.coverRequested` (Games → Build), `games.chatPromptRequested` (Games/Emulator/App → Build),
+`games.removed` (Games → Studio/Build/Games/Emulator), `emulator.presented` (Emulator → Build). Slots today:
 `games.cardMenu` (empty), `emulator.barActions` (Games' Install button).

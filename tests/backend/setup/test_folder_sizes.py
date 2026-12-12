@@ -3,8 +3,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from backend import setup
-from backend.setup import trees
+from backend import toolchain
+from backend.system import safe_io as trees
 
 
 class FolderSizesTest(unittest.TestCase):
@@ -17,7 +17,7 @@ class FolderSizesTest(unittest.TestCase):
             (self.root / rel).write_bytes(b"x" * size)
 
     def test_download_bytes_counts_only_downloads_and_cache(self):
-        self.assertEqual(setup.download_bytes(self.root), 120)
+        self.assertEqual(toolchain.download_bytes(self.root), 120)
 
     def test_folder_bytes_counts_the_whole_tree_without_following_links(self):
         os.symlink(self.root / "downloads", self.root / "link")

@@ -31,10 +31,9 @@ from ..broker import (
 logger = logging.getLogger(__name__)
 
 _APPROVAL_TOOLS = {"chromatic_flash", "chromatic_play", "chromatic_setup", "chromatic_device_capture"}
-# Asks for every push, hardware or not (_publish_approval).
-PUBLISH_TOOL = "chromatic_game_publish"
 # The capture actions that open the physical device's feed; the others read or close what is already open.
 _CAPTURE_APPROVAL_ACTIONS = {"connect", "start_recording"}
+FRAMES_DIR = "frames"
 
 # Runtime session ids of delegated subagents alive in this process. The subagent_start hook and
 # the child's tool calls run in the same process, so this is host-observed, not model-supplied.
@@ -46,9 +45,44 @@ def _data_dir() -> Path:
     return hermes_api.plugin_data_dir(paths.PLUGIN_ID)
 
 
+def data_dir() -> Path:
+    """The active profile's plugin data directory (``<profile_home>/plugin-data/hermretro``)."""
+    return _data_dir()
+
+
+def profile_home(identity: str | Path | None = None) -> Path:
+    """The Hermes profile home directory containing ``plugin-data/hermretro``."""
+    base = Path(identity) if identity is not None else _data_dir()
+    return base.parents[1]
+
+
 def _profile_identity() -> str:
     """The active profile's plugin data directory."""
     return str(_data_dir().resolve())
+
+
+def profile_identity() -> str:
+    return _profile_identity()
+
+
+def is_child(session_id: str) -> bool:
+    return _is_child(session_id)
+
+
+def registry() -> library.Registry:
+    return _registry()
+
+
+def game_root(identifier) -> Path | None:
+    return _game_root(identifier)
+
+
+def bound_game(conversation_id: str, session_id: str) -> dict | None:
+    return _bound_game(conversation_id, session_id)
+
+
+def chat_project(conversation_id: str, session_id: str) -> str | None:
+    return _chat_project(conversation_id, session_id)
 
 
 def serves_studio(ctx) -> bool:
@@ -424,11 +458,9 @@ def library_game_for(candidates) -> tuple[str, Path] | None:
 
 def make_pre_tool_call(ctx):
     def pre_tool_call(tool_name=None, args=None, **_kwargs):
-        """Send every publish to GitHub and every hardware-changing call through Hermes's own human-approval gate.
+        """Send every hardware-changing call through Hermes's own human-approval gate.
         Denial, timeout or nobody to ask all leave the tool unrun. (The vendor download's approval is setup's:
-        setup/hooks.py.)"""
-        if tool_name == PUBLISH_TOOL:
-            return _publish_approval(args if isinstance(args, dict) else {}, _kwargs)
+        setup/hooks.py; GitHub publish approval is library's: library/hooks.py.)"""
         if tool_name not in _APPROVAL_TOOLS or not ctx.get_config("hardware_enabled", False):
             return None  # disabled hardware is refused by the broker; nothing to approve
         args = args or {}
@@ -458,31 +490,6 @@ def make_pre_tool_call(ctx):
         return {"action": "approve", "message": message, "rule_key": f"hermretro:{tool_name}:{detail}"}
 
     return pre_tool_call
-
-
-def _publish_approval(args: dict, kwargs: dict):
-    """A push to GitHub asks every time, whatever ``hardware_enabled`` says: the message names what goes out (read
-    from the chat's game, ``library.publish_preview``), and the rule key is this tool call's own, so neither "session"
-    nor "always" covers another push. ``check`` changes nothing on GitHub and does not ask."""
-    if args.get("action") != "push":
-        return None
-    bound = None
-    try:
-        bound = _bound_game(str(kwargs.get("conversation_id") or ""), str(kwargs.get("session_id") or ""))
-        root = Path(bound["projectRoot"]) if bound and isinstance(bound.get("projectRoot"), str) else None
-        planned = library.publish_preview(root, args) if root is not None and root.is_dir() else {}
-    except Exception:  # the prompt still asks; the tool refuses what it cannot read
-        logger.debug("hermretro: could not read the publish for its approval", exc_info=True)
-        planned = {}
-    title = (bound or {}).get("title") or "this chat's game"
-    message = (
-        f"Publish {title} with its source to GitHub, as public files anyone can read. "
-        f"Repository: {planned.get('repo') or args.get('repo') or 'not named'}; "
-        f"version: {planned.get('version') or 'unknown'}; licence: {planned.get('licence') or args.get('license')}; "
-        f"changelog: {json.dumps(str(args.get('changes') or ''))}; files: {planned.get('files', 'unknown')}."
-    )
-    call = str(kwargs.get("tool_call_id") or "") or secrets.token_hex(16)
-    return {"action": "approve", "message": message, "rule_key": f"hermretro:{PUBLISH_TOOL}:{call}"}
 
 
 def _capture_approval(args):

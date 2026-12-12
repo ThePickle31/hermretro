@@ -1,6 +1,6 @@
 import { Codicon, jsx, jsxs } from '#sdk'
 import { Slot } from '#app/slots.js'
-import { Cartridge } from '#pages/games/index.js'
+import { Cartridge } from '#app/games/cartridge.js'
 import { canPlayInBuild } from '#pages/build/player/play-card.js'
 import { stepWords } from '#pages/build/transcript/step-words.js'
 

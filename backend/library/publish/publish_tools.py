@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
 from pathlib import Path
 
 from ... import benchmark
@@ -11,7 +10,7 @@ from ...hermes import host
 from ...hermes.declare import Tool
 from .. import licence, release
 from . import publish_game, publish_github
-from ..tool_args import tool_error, tool_project
+from ...hermes.tool_args import tool_error, tool_project
 
 logger = host.logger
 
@@ -168,11 +167,7 @@ def _options(args: dict, pushing: bool) -> publish_game.Options:
     return publish_game.Options(repo, changes.strip(), bump, args.get("license"), publish_github.clean_name(holder))
 
 
-def _same_folder(one, other) -> bool:
-    try:
-        return os.path.samefile(one, other)
-    except (OSError, TypeError, ValueError):
-        return False
+from ...system.safe_io import same_folder as _same_folder
 
 
 def _check_step(answer: dict, options: publish_game.Options) -> str:

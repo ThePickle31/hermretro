@@ -1,6 +1,6 @@
 import { Button, jsx, jsxs } from '#sdk'
 import { RPC_BENCHMARK_EXPORT, RPC_BENCHMARK_RUN_START, RPC_BENCHMARK_RUN_STOP } from '#app/rpc.js'
-import { EFFORTS } from '#pages/build/index.js'
+import { EFFORTS } from '#app/models/names.js'
 import { revealOrCopy } from '#shared/ui/links.js'
 import { useNow } from '#shared/ui/time.js'
 import { Board } from './board.js'

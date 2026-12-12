@@ -1,6 +1,7 @@
 import { host } from '#sdk'
 import { emit } from '#app/events.js'
-import { buildShowing, isBuildSession, toolResultObject, unwrapCalls } from '#pages/build/index.js'
+import { toolResultObject, unwrapCalls } from '#app/tool-results.js'
+import { buildShowing, isBuildSession } from '#pages/build/index.js'
 import { callBackend } from '#app/backend.js'
 import { RPC_PRESENTATIONS } from '#app/rpc.js'
 import { BUILD_TOOLS, PRESENT_TOOL } from '#app/tools.js'
@@ -65,8 +66,9 @@ export function watchBuilds(ctx) {
   const startedAt = performance.now()
   let since = null
   let pending = null
+  const stops = []
 
-  listen('tool.complete', event => {
+  const stopComplete = listen('tool.complete', event => {
     const payload = event?.payload
 
     if (!payload || event.replayed) {
@@ -87,8 +89,9 @@ export function watchBuilds(ctx) {
       }
     }
   })
+  if (typeof stopComplete === 'function') stops.push(stopComplete)
 
-  listen('message.complete', event => {
+  const stopMessage = listen('message.complete', event => {
     if (event?.replayed) {
       return
     }
@@ -140,8 +143,23 @@ export function watchBuilds(ctx) {
 
     pending = typeof cancel === 'function' ? cancel : null
   })
+  if (typeof stopMessage === 'function') stops.push(stopMessage)
 
   ctx.onDispose?.(() => {
+    pending?.()
+    pending = null
+
+    for (const stop of stops) {
+      try {
+        stop()
+      } catch {
+        // already gone
+      }
+    }
+
+    stops.length = 0
+    presentationsSeen.clear()
+
     for (const close of [...sideTabs.values()]) {
       try {
         close()

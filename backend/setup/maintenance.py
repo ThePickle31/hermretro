@@ -9,7 +9,8 @@ from contextlib import contextmanager
 
 from ..hermes import api
 from ..system import file_identity, paths
-from . import first_run_store as store, studio_profile
+from ..toolchain import first_run_store as store
+from . import studio_profile
 from .broker_stop import broker_stopped
 
 

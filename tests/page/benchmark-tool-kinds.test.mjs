@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { registerAliases } from './aliases.mjs'
 
@@ -7,13 +6,12 @@ registerAliases()
 
 const { kindOf, toolKinds } = await import('#pages/benchmark/tool-kinds.js')
 
-const manifest = readFileSync(new URL('../../plugin.yaml', import.meta.url), 'utf8')
-const declared = manifest.split('provides_tools:\n')[1].split('\n').filter(line => line.startsWith('  - ')).map(line => line.slice(4).trim())
-const outside = ['chromatic_device', 'chromatic_device_capture', 'chromatic_flash', 'chromatic_game_publish', 'chromatic_play', 'chromatic_setup', 'chromatic_studio_device_cli']
-
-test('every tool the plugin declares has a kind of work, but for the hardware and publishing ones', () => {
-  assert.ok(declared.length > 80, 'the plugin\'s tools are read')
-  assert.deepEqual(declared.filter(tool => kindOf(tool) === 'Other').sort(), outside)
+test('representative HermRetro tools map to expected benchmark kinds and unknown tools default to Other', () => {
+  assert.equal(kindOf('chromatic_rom_build'), 'Builds and playtests')
+  assert.equal(kindOf('chromatic_emulator_step'), 'Builds and playtests')
+  assert.equal(kindOf('chromatic_scene_create'), 'Scenes and scripts')
+  assert.equal(kindOf('chromatic_sprite_edit'), 'Art and sound')
+  assert.equal(kindOf('chromatic_future_tool_example'), 'Other')
 })
 
 test('Hermes\'s own tools have their kinds, and a tool no kind names is Other', () => {

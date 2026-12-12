@@ -3,7 +3,7 @@ import { reopenBuildChat } from './actions.js'
 import { applyBuildPick } from './model-pick.js'
 import { reduceChat } from './reducer.js'
 import { schedulePromptCheck } from './requests.js'
-import { BUILD_CHATS, BUILD_EVENTS, buildRuntime, patchChat } from './store.js'
+import { BUILD_CHATS, BUILD_EVENTS, buildRuntime, patchChat, releaseRetainedChatRoutes } from './store.js'
 
 // Events are applied in batches, once per animation frame: a fast token stream then costs one render
 // per frame, not one per token. Anything that is not text is applied at once with what is queued.
@@ -74,15 +74,26 @@ let buildChatListeners = []
 export function watchBuildChats(ctx) {
   const listen = typeof ctx.onEvent === 'function' ? ctx.onEvent : typeof host.onEvent === 'function' ? host.onEvent : null
 
-  for (const stop of buildChatListeners) {
-    try {
-      stop?.()
-    } catch {
-      // already gone
+  const stopAll = () => {
+    for (const stop of buildChatListeners) {
+      try {
+        stop?.()
+      } catch {
+        // already gone
+      }
     }
+
+    buildChatListeners = []
+
+    if (queuedFlush) {
+      queuedFlush.cancel()
+      queuedFlush = null
+    }
+
+    queuedEvents.clear()
   }
 
-  buildChatListeners = []
+  stopAll()
 
   if (!listen) {
     return
@@ -107,4 +118,9 @@ export function watchBuildChats(ctx) {
       queueChatEvent(stored, event)
     }))
   }
+
+  ctx.onDispose?.(() => {
+    stopAll()
+    releaseRetainedChatRoutes()
+  })
 }

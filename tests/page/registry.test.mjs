@@ -25,7 +25,8 @@ const { createEvents, emit, on, PAGE_EVENTS } = await import('../../page/app/eve
 const { createSlots, Slot } = await import('../../page/app/slots.js')
 const { PageView } = await import('../../page/app/page-view.js')
 const { composeStyles } = await import('../../page/app/style.js')
-const { BUILD_CHATS, BUILD_INJECT, BUILD_PRESENTED, buildRuntime } = await import('../../page/pages/build/chat/store.js')
+const { BUILD_CHATS, BUILD_INJECT, buildRuntime } = await import('../../page/pages/build/chat/store.js')
+const { BUILD_PRESENTED } = await import('../../page/app/player/inline-visit.js')
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const Text = text => () => jsx('span', { children: text })

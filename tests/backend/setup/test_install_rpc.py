@@ -6,7 +6,8 @@ from unittest import mock
 from backend.broker import BrokerNotRunning, BrokerUnavailable
 from backend.broker.broker import Broker, Denied
 from backend.hermes import host as hermes_host
-from backend.setup import recovery, rpcs as setup_rpcs
+from backend.setup import rpcs as setup_rpcs
+from backend.toolchain import recovery
 from backend.system import paths
 from tests.support import FakeBrokerClient, isolated_home, throwaway_deps
 

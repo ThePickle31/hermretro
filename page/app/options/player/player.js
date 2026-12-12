@@ -1,5 +1,6 @@
 import { host, jsx, jsxs, useQuery } from '#sdk'
-import { scaleLabel, SCALES, usePlayerPrefs } from '#pages/index.js'
+import { usePlayerPrefs } from '#app/player/prefs.js'
+import { scaleLabel, SCALES } from '#shared/player/scale.js'
 import { callStudio } from '#app/backend.js'
 import { useGameImage } from '#app/game-image.js'
 import { ID } from '#app/ids.js'

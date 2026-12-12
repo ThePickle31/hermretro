@@ -30,7 +30,7 @@ def probe():
     written.write_text(oct(current))
     os.replace(written, os.environ["UMASK_PROBE"])
 
-server.setup.prune_prepared_copies = probe
+server.toolchain.prune_prepared_copies = probe
 os.umask({UMASK:#o})
 sys.exit(server.main())
 """

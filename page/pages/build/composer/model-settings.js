@@ -1,32 +1,9 @@
+import { radioProps } from '#shared/ui/arrow-keys.js'
 import { Codicon, jsx, jsxs } from '#sdk'
 import { AGENT } from '#app/ids.js'
-import { ARROW_STEP } from '#shared/ui/arrow-keys.js'
-import { EFFORTS, effortLevels, fixedEffort, modelName } from './model-names.js'
+import { EFFORTS, effortLevels, fixedEffort, modelName } from '#app/models/names.js'
 
 const FAST_HINT = 'Quicker replies. Uses more of your plan'
-
-/** `current` is the shown choice, which already includes a change still on its way. */
-export function radioProps(keys, current, index, pick, disabled) {
-  return {
-    'data-key': keys[index],
-    tabIndex: (keys.includes(current) ? keys[index] === current : index === 0) ? 0 : -1,
-    onKeyDown: event => {
-      const step = ARROW_STEP[event.key]
-
-      if (!step || disabled) {
-        return
-      }
-
-      event.preventDefault()
-
-      // From the radio that has focus (the one the key was pressed on), not from the last confirmed choice.
-      const next = keys[(index + step + keys.length) % keys.length]
-
-      pick(next)
-      event.currentTarget.parentElement?.querySelector(`[data-key="${next}"]`)?.focus?.()
-    }
-  }
-}
 
 export function EffortColumn({ caps, shown, disabled, narrow, onEffort }) {
   const fixed = fixedEffort(caps)
