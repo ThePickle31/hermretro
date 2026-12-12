@@ -1,9 +1,11 @@
 // What the sandboxed frame lacks and the player expects: Web Storage, same-origin fetches and a way
 // to report its errors. The frame's origin is opaque (sandbox allow-scripts), so storage lives in
-// memory for this session and same-origin requests go out as CORS requests to the player server,
-// which answers them with Access-Control-Allow-Origin.
+// memory for this session, but for a library game's battery save, which the player server keeps
+// (saves.js), and same-origin requests go out as CORS requests to the player server, which answers
+// them with Access-Control-Allow-Origin.
 import { FROM_FRAME } from '#shared/player/protocol.js'
 import { post, withoutToken } from './post.js'
+import { SAVE_KEY } from './saves.js'
 
 const describe = value => {
   if (value instanceof Error) {
@@ -37,13 +39,14 @@ export function forwardLogs() {
   addEventListener('unhandledrejection', event => send('error', ['unhandled: ', event.reason]))
 }
 
-function memoryStorage(seed = {}) {
+function memoryStorage(seed = {}, written = () => {}) {
   const items = new Map(Object.entries(seed))
 
   return {
     getItem: key => (items.has(String(key)) ? items.get(String(key)) : null),
     setItem: (key, value) => {
       items.set(String(key), String(value))
+      written(String(key), String(value))
     },
     removeItem: key => {
       items.delete(String(key))
@@ -56,11 +59,19 @@ function memoryStorage(seed = {}) {
   }
 }
 
-export function installStorage(params, defaultColor, colorKey) {
+/** `saves`: a library game's battery save (saves.js `batterySave`), null for any other frame. */
+export function installStorage(params, defaultColor, colorKey, saves) {
   const asked = params.get('color') || ''
   const color = /^[a-z0-9-]{1,40}$/.test(asked) ? asked : defaultColor
+  const seed = { [colorKey]: color }
 
-  Object.defineProperty(window, 'localStorage', { value: memoryStorage({ [colorKey]: color }), configurable: true })
+  if (saves?.seed) {
+    seed[SAVE_KEY] = saves.seed
+  }
+
+  const local = saves ? memoryStorage(seed, (key, value) => key === SAVE_KEY && saves.write(value)) : memoryStorage(seed)
+
+  Object.defineProperty(window, 'localStorage', { value: local, configurable: true })
   Object.defineProperty(window, 'sessionStorage', { value: memoryStorage(), configurable: true })
 }
 

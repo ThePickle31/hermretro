@@ -26,11 +26,12 @@ function runtime(t) {
     resume() { this.isPaused = false; if (this.audio.started) void context.resume() }
   }
   const Emulator = { start() { player.isPaused = false } }
-  const setHeld = installPlaybackHold()
+  const hold = installPlaybackHold()
+  const setHeld = held => hold('page', held)
 
   window.dispatchEvent(new CustomEvent('hermretro-player-runtime', { detail: { Emulator, currentPlayer: () => player, context } }))
 
-  return { context, document, player, start: () => Emulator.start(), setHeld }
+  return { context, document, hold, player, start: () => Emulator.start(), setHeld }
 }
 
 test('a hold received before start freezes the new player and its audio', t => {
@@ -77,4 +78,16 @@ test('a resume requested while hidden waits for both the surface and the documen
   document.dispatchEvent(new Event('visibilitychange'))
   assert.equal(player.isPaused, false)
   assert.equal(context.state, 'running')
+})
+
+test('the page letting go of the game leaves it held while its battery save holds it', t => {
+  const { hold, player, setHeld, start } = runtime(t)
+
+  start()
+  setHeld(true)
+  hold('battery-save', true)
+  setHeld(false)
+  assert.equal(player.isPaused, true)
+  hold('battery-save', false)
+  assert.equal(player.isPaused, false)
 })

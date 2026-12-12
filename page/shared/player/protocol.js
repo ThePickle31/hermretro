@@ -12,7 +12,9 @@ export const CMD = Object.freeze({
   ANNOTATE: 'annotate',
   MARK_COLOR: 'mark-color',
   MARK_REMOVE: 'mark-remove',
-  MARKS_TAKE: 'marks-take'
+  MARKS_TAKE: 'marks-take',
+  FLUSH: 'flush',
+  RESUME: 'resume'
 })
 
 export const FROM_FRAME = Object.freeze({
@@ -23,7 +25,8 @@ export const FROM_FRAME = Object.freeze({
   NOTE: 'annotate',
   STATE: 'state',
   MARKS: 'marks',
-  TAKEN: 'marks-taken'
+  TAKEN: 'marks-taken',
+  FLUSHED: 'flushed'
 })
 
 export const VIEWS = Object.freeze(['full', 'screen', 'device'])

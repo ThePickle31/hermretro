@@ -17,7 +17,7 @@ from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
 from http.server import ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 from .. import library
 from ..system import paths
@@ -375,6 +375,26 @@ class _Handler(GuestRoutes):
         self._body_unread = bool(count)
         return count
 
+    def _body(self, length: int) -> bytes:
+        with self._post_body(length) as reader:
+            body = bytearray()
+            while reader.remaining:
+                body.extend(reader.read())
+        return bytes(body)
+
+    def _keep_save(self, identifier: str, length: int):
+        asked = library.save_epoch()
+        revision = parse_qs(urlsplit(self.path).query).get("revision", [""])[0]
+        body = self._body(length)
+        if not body:
+            raise UploadError(400, "Expected the cartridge's RAM.")
+        registry = library.Registry(paths.library_dir())
+        try:
+            kept = library.keep_battery_save(registry, identifier, body, revision, asked)
+        except library.SaveChanged as error:
+            return self._json(409, {"error": str(error)})
+        return self._json(200, {"ok": True, "revision": kept})
+
     def do_POST(self):
         self._body_unread = True
         try:
@@ -390,11 +410,10 @@ class _Handler(GuestRoutes):
             identifier, root, rel = routed
             if rel == "codex-captures":
                 return self._capture_post(player, identifier, self._post_length(MAX_FORM))
+            if rel == "codex-save" and library.valid_id(identifier):
+                return self._keep_save(identifier, self._post_length(library.MAX_SAVE_BYTES))
             if rel == "codex-device":
-                with self._post_body(self._post_length(MAX_JSON_BYTES)) as reader:
-                    body = bytearray()
-                    while reader.remaining:
-                        body.extend(reader.read())
+                body = self._body(self._post_length(MAX_JSON_BYTES))
                 try:
                     request = json.loads(body or b"{}")
                 except ValueError:
@@ -448,7 +467,8 @@ class _Handler(GuestRoutes):
                 identifier,
                 _Generation(destination, (self.pin, self.direct_pin), build["romSha256"], build["sourceRevision"]),
             )
-        document = frame_document(build, generation, player.annotation_path())
+        save = library.battery_save(library.Registry(paths.library_dir()), identifier)
+        document = frame_document(build, generation, player.annotation_path(), save)
         return self._send(200, document, "text/html; charset=utf-8")
 
     def _export_file(self, root: Path, rel: str, identifier: str = "", *, direct: dict | None = None):

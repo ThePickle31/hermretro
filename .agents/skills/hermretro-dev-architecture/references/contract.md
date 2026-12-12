@@ -403,7 +403,7 @@ One step of the factory reset; the page calls it once per part it deletes, in th
 (`{"op": "shutdown", "replace": true}`) and holds its election lock while it deletes (`backend/setup/broker_stop.py`);
 `stop` does only that, and takes `parts`, the parts the page will ask for next: `benchmark` among them while a batch
 is driven is refused there (`BATCH_RUNNING`), before anything is stopped or deleted; no other part is checked ahead. `games` empties the games folder (only the library's games in it when `HERMRETRO_GAMES_DIR`
-is set), deletes the library's own files (`games.json`, `thumbs/`), except the kinds `games.json` keeps for
+is set), deletes the library's own files (`games.json`, `thumbs/`, `saves/`), except the kinds `games.json` keeps for
 studio chats (`chatKinds`, which `chats` and `links` drop for the chats that went), and leaves the lock a chat's turn
 may hold while it saves one; a
 game in a folder of the user's own leaves the library but stays on disk with its captures, and a game folder a link

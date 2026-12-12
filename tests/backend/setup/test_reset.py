@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from backend import benchmark
+from backend import benchmark, library
 from backend.benchmark import batches as benchmark_batches
 from backend.benchmark import reset as benchmark_reset
 from backend.benchmark import store as benchmark_store
@@ -209,6 +209,19 @@ class Reset(unittest.TestCase):
         self.assertTrue((self.elsewhere / "owl.gbsproj").is_file())
         self.assertTrue((self.data / "snapshots").is_dir())
         self.assertTrue((self.cache / "toolchain").is_dir())
+
+    def test_games_also_drop_the_battery_saves(self):
+        library = self.places.home / "library"
+        write(library / "saves" / "aaaaaaaaaaaa.sav", 8)
+        self.assertTrue(reset.clear("games", self.data, [])["ok"])
+        self.assertEqual([place.name for place in library.iterdir()], ["games.lock"])
+
+    def test_only_the_games_part_refuses_a_save_its_player_read_before(self):
+        read = library.save_epoch()
+        reset.clear("logs", self.data, [])
+        self.assertEqual(library.save_epoch(), read)
+        self.assertTrue(reset.clear("games", self.data, [])["ok"])
+        self.assertNotEqual(library.save_epoch(), read)
 
     def test_games_also_drop_the_update_cache(self):
         library = self.places.home / "library"

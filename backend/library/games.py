@@ -10,7 +10,19 @@ from pathlib import Path
 from stat import S_ISREG
 
 from ..system import paths
-from . import bindings, build_record, direct_play, game_card, layout, licence, ownership, project, shelf, shelf_reads
+from . import (
+    bindings,
+    build_record,
+    direct_play,
+    game_card,
+    layout,
+    licence,
+    ownership,
+    project,
+    saves,
+    shelf,
+    shelf_reads,
+)
 from .bindings import BindingError as BindingError
 from .bindings import session_aliases as session_aliases
 from .freshness import (  # noqa: F401 - existing library imports
@@ -247,7 +259,13 @@ class Registry:
             entry["id"] = new_id
             self._update_project(entry, real, time.time())
             data["games"][new_id] = entry
-            self._save(data)
+            carried = saves.move(self.directory, old_id, new_id)
+            try:
+                self._save(data)
+            except BaseException:
+                if carried:
+                    saves.move(self.directory, new_id, old_id)
+                raise
         return old_id, new_id
 
     def forget_chats(self, kept: set[str] | None = None) -> None:
@@ -278,7 +296,7 @@ class Registry:
             return before - len(left or b"")
 
     def remove(self, identifier: str) -> dict | None:
-        """Its presentations and thumbnail go too. Returns the entry it had, or None when there was none. Safe to
+        """Its presentations, thumbnail and battery save go too. Returns the entry it had, or None when there was none. Safe to
         repeat."""
         with self._locked():
             data = self.load()
@@ -293,6 +311,7 @@ class Registry:
                 self._save(data)
         if valid_id(identifier):
             (self.thumbs / f"{identifier}.png").unlink(missing_ok=True)
+            saves.remove(self.directory, identifier)
         return entry if isinstance(entry, dict) else None
 
     def forget_game_chats(self, identifier: str) -> None:

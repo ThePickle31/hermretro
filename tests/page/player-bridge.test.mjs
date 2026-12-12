@@ -15,6 +15,7 @@ globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window) // th
 const { act, createElement } = await import('react')
 const { createRoot } = await import('react-dom/client')
 const { forwardsGameKey, usePlayerBridge } = await import('../../page/shared/player/bridge.js')
+const { claimLive, LIVE_PLAYER } = await import('../../page/shared/player/live.js')
 
 test('the game keys typed on the page are forwarded, and Shift is left to the page', () => {
   const forwarded = key => forwardsGameKey({ key, target: document.getElementById('root') })
@@ -50,6 +51,41 @@ test('a new document in the same frame settles outstanding requests with their f
     window.dispatchEvent(new window.MessageEvent('message', { source: frame.contentWindow, data: { cs: 'listening' } }))
   })
   assert.deepEqual(replies, ['', null])
+})
+
+test('the game goes to another player once the frame that keeps its battery save kept it; a failed save keeps the frame, its game running', async t => {
+  const root = createRoot(document.body.appendChild(document.createElement('div')))
+  const frame = document.querySelector('iframe')
+  const frameRef = { current: frame }
+  const flushes = []
+  const resumed = []
+  frame.contentWindow.postMessage = message => (message.type === 'flush' ? flushes.push(message.id) : message.type === 'resume' && resumed.push(message))
+  const says = data => act(async () => window.dispatchEvent(new window.MessageEvent('message', { source: frame.contentWindow, data })))
+
+  function Host() {
+    usePlayerBridge({ ctx: { setTimeout: () => () => {} }, frameKey: 'one', frameRef, visible: true })
+    return null
+  }
+
+  t.after(async () => {
+    await act(async () => root.unmount())
+  })
+
+  await act(async () => root.render(createElement(Host)))
+  LIVE_PLAYER.set('page')
+  await says({ cs: 'listening', saves: false })
+  claimLive('side:demo')
+  assert.deepEqual([LIVE_PLAYER.get(), flushes], ['side:demo', []], 'a frame that keeps no save goes at once')
+
+  await says({ cs: 'listening', saves: true })
+  await act(async () => claimLive('page'))
+  assert.deepEqual([LIVE_PLAYER.get(), flushes.length], ['side:demo', 1])
+  await says({ cs: 'flushed', id: flushes[0], kept: false })
+  assert.deepEqual([LIVE_PLAYER.get(), resumed.length], ['side:demo', 1], 'a save that failed keeps the frame')
+
+  await act(async () => claimLive('page'))
+  await says({ cs: 'flushed', id: flushes[1], kept: true })
+  assert.deepEqual([LIVE_PLAYER.get(), resumed.length], ['page', 1])
 })
 
 test('the frame hears the app colours as soon as it listens, and is ready only for the frame that said so', async t => {

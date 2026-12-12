@@ -15,7 +15,8 @@ const START_MS = 20_000
 // that message and the frame's load event reach this page in either order.
 const HEARD_MS = 3_000
 
-export const takePlayer = () => claimLive(SURFACE)
+/** The player is this view's once the player it replaces kept its save; `failed` runs when that save failed. */
+export const takePlayer = failed => claimLive(SURFACE, failed)
 
 export const PlayButton = ({ onClick }) =>
   jsxs(Button, { onClick, size: 'sm', variant: 'default', children: [jsx(Codicon, { name: 'play', size: 14 }), 'Play'] })
@@ -29,9 +30,14 @@ export function PlayView({ ctx, target, store, batch, run, back, onBack }) {
 
   useEffect(() => () => releaseLive(SURFACE), [])
 
-  // The game runs in one place at a time: when another surface takes it, this view closes.
+  // The game runs in one place at a time: when another surface takes it, this view closes. It gets it once the player
+  // it takes the game from kept its save.
+  const had = useRef(live)
+
   useEffect(() => {
-    if (!live) {
+    if (live) {
+      had.current = true
+    } else if (had.current) {
       onBack()
     }
   }, [live])

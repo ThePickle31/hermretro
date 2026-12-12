@@ -147,6 +147,11 @@ function environment({ act, createRoot, dom, emit, host, plugin, scenario }) {
   // The open page's own selected tab (its `.cs-tabs`), looked up only in the mounted page (#root), never in a pane
   // that mount() added beside it; currentTab() above is the studio nav's.
   const currentPageTab = () => selectedPageTab(dom.window.document.getElementById('root'))
+  // A test that answers the player frame itself: the bridge's wait for an answer (2.5 s) then never runs out.
+  const frameAnswersWait = () => {
+    const timer = ctx.setTimeout
+    ctx.setTimeout = (fn, ms) => (ms >= 2_500 ? () => {} : timer(fn, ms))
+  }
   const settle = async (ms = 20) => { await act(async () => { await new Promise(resolve => realSetTimeout(resolve, ms)) }) }
   const button = label => [...dom.window.document.querySelectorAll('button')].find(node => node.textContent.includes(label))
   const typeInto = async (input, value) => {
@@ -206,7 +211,7 @@ function environment({ act, createRoot, dom, emit, host, plugin, scenario }) {
   }
 
   return {
-    act, createRoot, dom, emit, host, plugin, scenario, buildScenario,
+    act, createRoot, dom, emit, host, plugin, scenario, buildScenario, frameAnswersWait,
     registrations, settingsPages, intervals, ctx, page, root, render, text, shows, hides, heading, WELCOME, headings, click, nav, tab, pageTab, currentTab,
     currentPageTab, settle, button, typeInto, key, mount, checks, check, holdTimers,
     answered, notLoaded, cli, status, doctor, manifest, installAnswer, complete: completeStatus()

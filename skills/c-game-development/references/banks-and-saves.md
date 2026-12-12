@@ -89,7 +89,8 @@ void save_store(const void *data, uint8_t size) {
 
 Save when something worth keeping happens (a level cleared, a record), not every frame. In the emulator,
 every `chromatic_emulator_run` boot starts with no save on the cartridge: a save written and loaded again in one session can
-be checked there, but not one surviving the power going off. Say so when reporting a save.
+be checked there, but not one surviving the power going off. Say so when reporting a save. The player beside the
+chat keeps the game's save between sessions, as a Chromatic does: that is where the person can try one surviving.
 
 Check a save through the game's own copy of it in work RAM: the variables `save_load` filled and `save_store` was
 given, and the answer `save_load` gave, kept in a variable, each read by name (`chromatic_emulator_inspect` with

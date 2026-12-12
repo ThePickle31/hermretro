@@ -46,14 +46,14 @@ def open_path(path: Path, *, create: bool = False):
         os.close(fd)
 
 
-def open_child(fd: int, name: str, *, create: bool = False, flags: int = SEARCH_DIRECTORY) -> int:
+def open_child(fd: int, name: str, *, create: bool = False, flags: int = SEARCH_DIRECTORY, mode: int = 0o777) -> int:
     try:
         return os.open(name, flags, dir_fd=fd)
     except FileNotFoundError:
         if not create:
             raise
     with suppress(FileExistsError):
-        os.mkdir(name, dir_fd=fd)
+        os.mkdir(name, mode, dir_fd=fd)
     return os.open(name, flags, dir_fd=fd)
 
 
