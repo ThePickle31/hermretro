@@ -3,6 +3,7 @@ import { AssetImage } from '#pages/build/assets/images.js'
 import { Elapsed } from '#shared/ui/elapsed.js'
 import { useKeptState } from '#shared/ui/kept-state.js'
 import { clock, spanWords } from '#shared/ui/time.js'
+import { watchSize } from '#shared/ui/watch-size.js'
 import { useFoldBody } from './fold-body.js'
 import { SUGGESTED } from './questions.js'
 import { AgentText } from './reply.js'
@@ -32,17 +33,7 @@ function Thought({ text }) {
     measured.current = text
   }, [text])
 
-  useLayoutEffect(() => {
-    if (typeof ResizeObserver !== 'function') {
-      return undefined
-    }
-
-    const watch = new ResizeObserver(measure)
-
-    watch.observe(body.current)
-
-    return () => watch.disconnect()
-  }, [])
+  useLayoutEffect(() => watchSize(measure, body.current), [])
 
   const flip = () => {
     body.current.dispatchEvent(new window.CustomEvent(FOLD, { bubbles: true, detail: { closing: open } }))

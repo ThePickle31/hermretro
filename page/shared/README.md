@@ -1,6 +1,6 @@
 # shared: what every page and the shell use
 
-**Holds:** `storage.js` (the page's storage read and written without throwing), `ui/` (small components: page head, buttons, text, links and revealing a path, chips, time and elapsed timers, the app background behind an element),
+**Holds:** `storage.js` (the page's storage read and written without throwing), `ui/` (small components: page head, buttons, text, links and revealing a path, chips, time and elapsed timers, the app background behind an element, watching an element's size),
 `styles/` (the design tokens, the base and narrow-pane rules, and `hermretro-pixel.glyphs`, the headings' pixel font, drawn as text and made into a font by the bundle; `app/style.js` composes the stylesheet), `art/`
 (the PNGs, embedded as data URLs; `art/providers/index.js` the brand table of the official provider logos the model picker shows, whose files the backend sends: `art/` at the repository root) and `player/` (the frame layer every player surface uses: the bridge, the
 protocol with the frame, values from the frame checked before use, the live-player lock).
@@ -9,7 +9,7 @@ protocol with the frame, values from the frame checked before use, the live-play
 `#app/` or `#pages/` (`tools/bundle/lint-rules.mjs`). Code that needs the backend or a chat belongs in
 `app/` (page-wide) or in the page that uses it.
 
-**Tests:** `tests/page/build-player.test.mjs` (frame values, protocol, targets); the page tests cover the rest
+**Tests:** `tests/page/build-player.test.mjs` (frame values, protocol, targets), `tests/page/watch-size.test.mjs`; the page tests cover the rest
 through the bundle.
 
 ## Adding a tab

@@ -14,6 +14,7 @@ import { askAboutMoment, reportCheck } from './report-flow.js'
 import { playerSize } from './scale.js'
 import { usePlaytest } from './use-playtest.js'
 import { PlanView } from '#pages/build/plan/plan-view.js'
+import { watchSize } from '#shared/ui/watch-size.js'
 
 const PANEL_WIDTH = 300
 const ASIDE_WIDTH = 220
@@ -33,14 +34,13 @@ function useRoom(ref) {
     }
 
     const measure = () => setRoom({ width: element.clientWidth, height: window.innerHeight })
-    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null
+    const stop = watchSize(measure, element)
 
-    observer?.observe(element)
     window.addEventListener('resize', measure)
     measure()
 
     return () => {
-      observer?.disconnect()
+      stop?.()
       window.removeEventListener('resize', measure)
     }
   }, [])
