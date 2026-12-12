@@ -66,12 +66,12 @@ function GameSummary({ game, report, github }) {
   </div>
 }
 
-function ReviewDetails({ report, github }) {
+function ReviewDetails({ files, changed, notices = [] }) {
   const [open, setOpen] = useState(null)
   const details = useRef(null)
-  const changed = open === 'files' && github ? new Set(report.changed) : null
-  const warnings = (report.warnings || []).filter(item => item.code !== 'PUBLIC_HISTORY')
-  const history = report.warnings?.find(item => item.code === 'PUBLIC_HISTORY')
+  const changedPaths = open === 'files' && changed ? new Set(changed) : null
+  const warnings = notices.filter(item => item.code !== 'PUBLIC_HISTORY')
+  const history = notices.find(item => item.code === 'PUBLIC_HISTORY')
 
   useEffect(() => {
     if (open) details.current?.scrollIntoView?.({ block: 'start' })
@@ -84,15 +84,15 @@ function ReviewDetails({ report, github }) {
   return <div className="cs-share-details" ref={details}>
     {history ? <div className="cs-share-warn">{history.message}</div> : null}
     <div className="cs-share-review">
-      {report.manifest ? <button type="button" aria-expanded={open === 'files'} onClick={() => toggle('files')}>
-        <Codicon name="file" size={14} />Review files ({report.manifest.length})
+      {files ? <button type="button" aria-expanded={open === 'files'} onClick={() => toggle('files')}>
+        <Codicon name="file" size={14} />Review files ({files.length})
       </button> : null}
       {warnings.length ? <button type="button" className="cs-share-warn" aria-expanded={open === 'warnings'} onClick={() => toggle('warnings')}>
         <Codicon name="warning" size={14} />{warnings.length} {warnings.length === 1 ? 'warning' : 'warnings'}
       </button> : null}
     </div>
-    {open === 'files' ? report.manifest?.map(file => <Row key={file.path} name={file.path}>
-      <code>{changed?.has(file.path) ? 'Changed · ' : ''}{size(file.size)}</code>
+    {open === 'files' ? files?.map(file => <Row key={file.path} name={file.path}>
+      <code>{changedPaths?.has(file.path) ? 'Changed · ' : ''}{size(file.size)}</code>
     </Row>) : null}
     {open === 'warnings' ? warnings.map((item, i) => <div key={i} className="cs-share-warn">{item.message}</div>) : null}
   </div>
@@ -246,6 +246,7 @@ function SharePanel({ ctx, game, close, opener }) {
   const files = report?.manifest
   const accounts = [...new Set([report?.github?.login, ...(setup?.accounts || [])].filter(Boolean))]
   const needsSetup = github && setup && (!setup.gh || !setup.git || report?.blocking?.some(item => ['GH_MISSING','GH_SIGNED_OUT'].includes(item.code)))
+  const notices = needsSetup ? [] : report?.warnings
   const publishLabel = report?.repo?.state === 'missing' ? 'Create & publish' : report?.published ? 'Publish update' : 'Publish'
   const exportLabel = draft.format === 'zip' ? 'Export ZIP' : 'Export folder'
   const canSend = report?.review && (!github || confirmed)
@@ -305,7 +306,7 @@ function SharePanel({ ctx, game, close, opener }) {
           {report?.removed?.length ? <details open><summary>Removed from this version ({report.removed.length})</summary>{report.removed.map(name => <div key={name}>{name}</div>)}</details> : null}
           {!needsSetup ? report?.blocking?.map((item,i) => <div key={i} role="alert">{item.message}</div>) : null}
           {error ? <div role="alert">{error}</div> : null}
-          {!needsSetup && (files || report?.warnings?.length) ? <ReviewDetails report={report} github={github} /> : null}
+          {files || notices?.length ? <ReviewDetails files={files} changed={github && report.changed} notices={notices} /> : null}
         </div>
         <div className="cs-share-actions">
           <button type="button" onClick={confirmed ? () => setConfirmed(false) : close}>{confirmed ? 'Back' : 'Cancel'}</button>
