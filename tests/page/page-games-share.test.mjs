@@ -19,25 +19,25 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, moun
   }
   scenario.byMethod['plugin.hermretro.game_share'] = params => {
     calls.push(params.action)
-    if (params.kind === 'publish' && params.action === 'review' && !params.account && !published) {
-      return { ok:false, manifest, github:{signedIn:false}, blocking:[{code:'GH_SIGNED_OUT'}] }
-    }
     if (params.action === 'confirm') {
       assert.equal(params.review,'pinned')
       published = {version:'0.0.1', source:true, commit:'0123456789abcdef'}
       return {ok:true, job:{ id:params.requestId, state:'succeeded', game:game.id, kind:'publish', result:{url:'https://github.com/ada/comet', repo:'ada/comet',version:'0.0.1'} }}
     }
     const upload = params.kind === 'publish'
+    const signedOut = upload && !params.account
+    const blocking = signedOut ? [{code:'GH_SIGNED_OUT', message:'Choose a signed-in GitHub account.'}] : []
+    if (signedOut && !published) blocking.push({code:'BAD_CARD', message:'Check the game title.'})
     const gameOnly = params.mode === 'game'
     const removingSource = upload && published?.source && gameOnly
     const rom = gameOnly ? 'build/game.gbc' : null
     return {
-      ok:true, version:published ? '0.0.2' : '0.0.1', published, rom,
+      ok:!blocking.length, blocking, version:published ? '0.0.2' : '0.0.1', published, rom,
       manifest:gameOnly ? [{path:rom, size:32768}] : manifest,
-      review:!upload || params.changes ? 'pinned' : null, name:'comet', destination:'/Downloads',
+      review:!signedOut && (!upload || params.changes) ? 'pinned' : null, name:'comet', destination:'/Downloads',
       warnings:removingSource ? [{code:'PUBLIC_HISTORY',message:'Earlier source remains public in Git history.'}] : warnings,
       removed:removingSource ? manifest.map(file => file.path) : [],
-      github:{signedIn:true,login:'ada'}, repo:{name:'ada/comet',state:published ? 'occupied' : 'missing'},
+      github:signedOut ? {signedIn:false} : {signedIn:true,login:'ada'}, repo:{name:'ada/comet',state:published ? 'occupied' : 'missing'},
       licenses:['MIT'], licence:'MIT', copyright:'Ada'
     }
   }
@@ -91,15 +91,42 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, moun
     assert.match(panel().textContent, /Sign in with GitHub CLI/)
     assert.equal(calls.at(-1), 'review')
   })
-  const selector=panel().querySelector('select[aria-label=Account]')
-  check('a failed default leaves the other signed-in account available',()=>{
-    assert.equal(selector.options[1].value,'ada')
+  check('sign-in keeps game errors visible and leaves the account prompt to setup', () => {
+    assert.deepEqual([...panel().querySelectorAll('[role=alert]')].map(node => node.textContent), ['Check the game title.'])
+    assert.doesNotMatch(panel().textContent, /Choose a signed-in GitHub account|Review upload/)
   })
-  await act(async () => {
-    selector.value='ada'
-    selector.dispatchEvent(new dom.window.Event('change',{bubbles:true}))
+  await click('8 warnings', panel())
+  check('ordinary warnings can be read before sign-in', () => {
+    assert.match(panel().textContent, /Binary asset 7/)
+    assert.match(panel().textContent, /Check the game title/)
+    assert.equal(calls.at(-1), 'review')
   })
+  status = {...status, gh:false}
+  await click('Check again', panel())
   await settle()
+  check('a missing tool clears the previous review when a fresh one cannot run', () => {
+    assert.match(panel().textContent, /Install GitHub CLI for HermRetro/)
+    assert.doesNotMatch(panel().textContent, /Check the game title|8 warnings|Review files/)
+    assert.equal(calls.at(-1), 'status')
+  })
+  status = {...status, gh:true}
+  await click('Check again', panel())
+  await settle()
+  async function chooseAccount() {
+    const selector = panel().querySelector('select[aria-label=Account]')
+    await act(async () => {
+      selector.value = 'ada'
+      selector.dispatchEvent(new dom.window.Event('change', {bubbles:true}))
+    })
+    await settle()
+  }
+  check('a failed default leaves the other signed-in account available',()=>{
+    assert.equal(panel().querySelector('select[aria-label=Account]').options[1].value,'ada')
+  })
+  await chooseAccount()
+  check('a fresh review clears resolved game errors', () => {
+    assert.doesNotMatch(panel().textContent, /Check the game title/)
+  })
   await typeInto(panel().querySelector('[aria-label=Changelog]'),'First release')
   await click('Review upload',panel())
   await settle()
@@ -123,6 +150,14 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, moun
   await settle()
   await click('Game only', panel())
   await settle()
+  check('before sign-in the public history notice precedes the expanded list of removed files', () => {
+    const text = panel().textContent
+    assert.match(text, /Sign in with GitHub CLI/)
+    assert.match(text, /Earlier source remains public in Git history\..*Removed from this version/)
+    assert.match(panel().querySelector('details[open]').textContent, /src\/level98\.c/)
+    assert.doesNotMatch(text, /Publish update|Review upload/)
+  })
+  await chooseAccount()
   await typeInto(panel().querySelector('[aria-label=Changelog]'), 'Share the ROM')
   await click('Review upload', panel())
   await settle()
