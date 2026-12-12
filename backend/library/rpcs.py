@@ -46,7 +46,7 @@ def _chat_titles(ids: set[str]) -> dict[str, str]:
         database = host._data_dir().parents[1] / "state.db"
         if not database.is_file():
             return {}
-        connection = sqlite3.connect(f"file:{database}?mode=ro", uri=True, timeout=1.0)
+        connection = sqlite3.connect(f"{database.as_uri()}?mode=ro", uri=True, timeout=1.0)
         try:
             marks = ",".join("?" * len(ids))
             rows = connection.execute(f"SELECT id, title FROM sessions WHERE id IN ({marks})", sorted(ids)).fetchall()
@@ -67,7 +67,7 @@ def _existing_sessions(ids: set[str]) -> set[str] | None:
         database = host._data_dir().parents[1] / "state.db"
         if not database.is_file():
             return None
-        connection = sqlite3.connect(f"file:{database}?mode=ro", uri=True, timeout=1.0)
+        connection = sqlite3.connect(f"{database.as_uri()}?mode=ro", uri=True, timeout=1.0)
         try:
             marks = ",".join("?" * len(ids))
             rows = connection.execute(f"SELECT id FROM sessions WHERE id IN ({marks})", sorted(ids)).fetchall()

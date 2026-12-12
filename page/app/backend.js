@@ -221,7 +221,11 @@ async function fetchStatusForQuery(query, profile, connectionId) {
     if (!current() || !status) return null
     // A deleted transport no longer owns this result. Let callers sharing the key await the next backend.
     if (status.stillPresent()) {
-      return status.data?.ok ? { ...status.data, routeVisit: owner.stamp, routeRevision: status.revision } : status.data
+      if (status.data?.ok) {
+        discovery.ambientStudio = !(status.data.via_profile ?? null) && Boolean(status.data.profile?.is_studio)
+        return { ...status.data, routeVisit: owner.stamp, routeRevision: status.revision }
+      }
+      return status.data
     }
   }
   return null

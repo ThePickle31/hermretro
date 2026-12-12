@@ -145,6 +145,17 @@ export class StudioProfileMissing extends Error {
   }
 }
 
+export function setAmbientStudio(routing, value) {
+  const next = Boolean(value)
+
+  if (routing.ambientStudio === next) {
+    return
+  }
+
+  routing.ambientStudio = next
+  routeRevisions.set(routeRevisions.get() + 1)
+}
+
 export function studioTarget() {
   const { selection, ambientStudio } = currentRouting()
   if (selection?.profile === STUDIO_PROFILE) return selection

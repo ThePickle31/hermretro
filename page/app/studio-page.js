@@ -5,6 +5,7 @@ import {
   ScrollArea,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useQuery,
   useQueryClient,
   useRef,
@@ -21,7 +22,7 @@ import { DEVICE_CLI_PROMPT } from './setup/hardware-steps.js'
 import { useGameImage } from './game-image.js'
 import { useGamesShelf } from './games-shelf.js'
 import { AGENT_SETTINGS_HREF, DEMO_ID, ID } from './ids.js'
-import { activeVisit, currentRouting } from './routing.js'
+import { activeVisit, currentRouting, setAmbientStudio } from './routing.js'
 import { refreshStudio } from './studio-refresh.js'
 import {
   computeSteps,
@@ -102,12 +103,16 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
 
   const running = backend === 'ok'
   const steps = computeSteps({ backend, doctor, memory, status })
+  const routing = currentRouting()
   const viaProfile = running ? (status.data.via_profile ?? null) : null
+  const isAmbientStudio = running ? (!viaProfile && Boolean(status.data.profile?.is_studio)) : null
   // The app itself is on the hermretro profile: Build chats and prompts use its own connection.
   // Only an answer changes it: one failed poll must not swap a running Build chat for the repair panel.
-  if (running) {
-    currentRouting().ambientStudio = !viaProfile && Boolean(status.data.profile?.is_studio)
-  }
+  useLayoutEffect(() => {
+    if (isAmbientStudio !== null) {
+      setAmbientStudio(routing, isAmbientStudio)
+    }
+  }, [routing, isAmbientStudio])
   // The flags come from the last answer fetched: one replayed from another chat's cache while it refetches may be old.
   const fetchedFlags = useRef(null)
   if (fetchedFlags.current === null || (status.data && !status.isFetching)) {
@@ -116,9 +121,11 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
   const pages = visiblePages(fetchedFlags.current)
   const currentPage = pages.find(item => item.id === requestedPage) ?? pages[0]
   const page = currentPage.id
-  if (running && page !== requestedPage) {
-    setNavigation(current => (current.page === requestedPage ? pageVisit(page, current.visit + 1) : current))
-  }
+  useEffect(() => {
+    if (running && page !== requestedPage) {
+      setNavigation(current => (current.page === requestedPage ? pageVisit(page, current.visit + 1) : current))
+    }
+  }, [running, page, requestedPage])
   const hardwareOn = Boolean(status.data?.hardware_enabled)
 
   // Initial answers have arrived; only changes after this are worth announcing.
@@ -346,6 +353,7 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
   }
 
   const shell = {
+    ambientStudio: Boolean(isAmbientStudio),
     ctx,
     page,
     go,

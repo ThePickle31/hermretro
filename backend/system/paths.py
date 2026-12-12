@@ -77,8 +77,12 @@ def bench_lock(home: Path | None = None) -> Path:
     return (home or hermretro_home()) / "bench-run.lock"
 
 
-# Downloaded per user, under the hermretro home, so plugin updates and removal never touch it.
-DEPS_ROOT = Path(os.environ.get("HERMRETRO_DEPS_ROOT") or hermretro_home() / ".cache").resolve()
+def deps_root() -> Path:
+    """Downloaded per user, under the hermretro home, so plugin updates and removal never touch it."""
+    override = globals().get("DEPS_ROOT")
+    if override is not None:
+        return Path(override)
+    return Path(os.environ.get("HERMRETRO_DEPS_ROOT") or hermretro_home() / ".cache").resolve()
 
 
 def engine_identity() -> str:
@@ -105,8 +109,33 @@ def _identity(manifest) -> str:
 # Named by the engine it was made from, and never changed once made (backend/setup/provision.py): two plugin copies
 # (an installed one and a dev checkout) share this folder, and a running worker keeps reading the copy it started in.
 ENGINE_IDENTITY = _identity(_read_manifest())
-PREPARED_ENGINE = DEPS_ROOT / f"engine-{ENGINE_IDENTITY}"  # bundled engine + ModRetro's CLI for this computer
-DEVICE_CLI_RECEIPT = DEPS_ROOT / f"device-cli-{ENGINE_IDENTITY}.json"
+
+
+def prepared_engine() -> Path:
+    """Bundled engine + ModRetro's CLI for this computer, computed lazily so import order cannot freeze it."""
+    override = globals().get("PREPARED_ENGINE")
+    if override is not None:
+        return Path(override)
+    return deps_root() / f"engine-{ENGINE_IDENTITY}"
+
+
+def device_cli_receipt() -> Path:
+    override = globals().get("DEVICE_CLI_RECEIPT")
+    if override is not None:
+        return Path(override)
+    return deps_root() / f"device-cli-{ENGINE_IDENTITY}.json"
+
+
+def __getattr__(name: str):
+    if name == "DEPS_ROOT":
+        return deps_root()
+    if name == "PREPARED_ENGINE":
+        return prepared_engine()
+    if name == "DEVICE_CLI_RECEIPT":
+        return device_cli_receipt()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
 # ModRetro's proprietary CLI, packed for all platforms. A distributable build of the plugin leaves
 # these two out; setup then fetches the CLI for one platform from ModRetro (see provision.py).
 VENDOR_ARCHIVES = ("third-party/chromatic-cli/executables-v2.br", "third-party/chromatic-cli/notices.br")
@@ -226,4 +255,4 @@ def install_review_dir() -> Path:
 
 def setup_root() -> Path:
     override = os.environ.get("GB_STUDIO_SETUP_ROOT")
-    return Path(override) if override else DEPS_ROOT / "toolchain"
+    return Path(override) if override else deps_root() / "toolchain"

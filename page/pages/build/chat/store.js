@@ -64,7 +64,7 @@ export async function retainChatRoute() {
     return
   }
 
-  const key = routeProfile(route) ?? 'default'
+  const key = `${route.connectionId ?? ''}:${routeProfile(route) ?? 'default'}`
 
   if (buildRetained.has(key)) {
     return
@@ -75,6 +75,18 @@ export async function retainChatRoute() {
   } catch (error) {
     console.warn('[hermretro] could not keep the studio profile connection open:', describeRequestError(error).message)
   }
+}
+
+export function releaseRetainedChatRoutes() {
+  for (const release of buildRetained.values()) {
+    try {
+      release?.()
+    } catch {
+      // already released
+    }
+  }
+
+  buildRetained.clear()
 }
 
 export async function chatRequest(method, params = {}, timeoutMs) {
