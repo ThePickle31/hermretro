@@ -6,6 +6,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from backend.system import node_discovery, paths
 from backend.toolchain import provision, seed
@@ -95,6 +96,7 @@ class ProvisionTests(unittest.TestCase):
 class SeedTests(unittest.TestCase):
     def setUp(self):
         self.base = isolated_home(self).base
+        self.enterContext(mock.patch.dict(os.environ, {"GB_STUDIO_SETUP_ROOT": ""}))
         self.enterContext(throwaway_deps(self.base))
 
     def test_seed_only_native_downloads_and_emulator_cache(self):
@@ -109,7 +111,7 @@ class SeedTests(unittest.TestCase):
         for name in kept + skipped:
             (source / name).parent.mkdir(parents=True, exist_ok=True)
             (source / name).write_text(name)
-        (source / ".gb-studio-setup.json").write_text('{"owner":"codex-gb-studio-setup"}')
+        (source / ".gb-studio-setup.json").write_text('{"schemaVersion":1,"owner":"codex-gb-studio-setup"}')
         self.assertTrue(seed.seed_toolchain_cache(source)["seeded"])
         for name in kept:
             self.assertEqual((paths.setup_root() / name).read_text(), name)

@@ -91,7 +91,7 @@ class Progress(unittest.TestCase):
                 {"id": "cli", "status": "installing"},
             ],
         )
-        (self.root / "downloads" / "blob").write_bytes(b"\0" * (sizes["gbdk"] + 1000))
+        (self.root / "downloads" / "blob").write_bytes(b"\0" * (sizes["gbdk"] + 1_000_000))
         answer = onboarding.progress(state, self.root)
         components = answer["run"]["components"]
         self.assertEqual(components["gbdk"]["state"], "done")
@@ -99,8 +99,22 @@ class Progress(unittest.TestCase):
         self.assertEqual(components["cli"]["state"], "running")
         self.assertEqual(answer["current"], "cli")
         total = sum(sizes.values())
-        self.assertAlmostEqual(answer["fraction"], sizes["gbdk"] / total, places=4)
-        self.assertGreaterEqual(answer["downloaded_bytes"], sizes["gbdk"])
+        self.assertEqual(answer["fraction"], round(sizes["gbdk"] / total, 4))
+        self.assertEqual(answer["downloaded_bytes"], sizes["gbdk"] + 1_000_000)
+
+        write_run(
+            self.root,
+            [
+                {"id": "gbdk", "status": "prepared"},
+                {"id": "cli", "status": "prepared"},
+                {"id": "uv", "status": "installing"},
+            ],
+        )
+        downloaded = sizes["gbdk"] + 1_000_000
+        (self.root / "downloads" / "blob").write_bytes(b"\0" * downloaded)
+        answer = onboarding.progress(state, self.root)
+        self.assertEqual(answer["downloaded_bytes"], downloaded)
+        self.assertEqual(answer["fraction"], round(downloaded / total, 4))
 
     def test_failed_component_carries_its_error_and_done_is_whole(self):
         state = {"state": "failed", "started_at": time.time(), "baseline_bytes": 0}

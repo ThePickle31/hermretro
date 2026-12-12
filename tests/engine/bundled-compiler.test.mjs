@@ -65,6 +65,10 @@ test("the shipped compiler runs offline and matches the direct player's reviewed
   assert.match(await text("LICENSE"), /Chris Maltby/);
   assert.match(await text("appData/engine/gbvm/LICENSE"), /Toxa/);
   assert.match(await text("buildTools/" + host + "/gbdk/include/gbdk/version.h"), /450/);
+  for (const name of ["ui/frame.png", "ui/cursor.png", "sgb/border.png", "fonts/gbs-mono.png", "emotes/anger.png"]) {
+    const png = await readFile(path.join(preparedPath, "appData/templates/gbhtml/assets", name));
+    assert.equal(png.toString("ascii", 1, 4), "PNG");
+  }
   const build = JSON.parse(await text("BUILD.json"));
   assert.deepEqual(build.archives.map((source) => source.sha256), Object.values(SOURCE_RELEASES).map((pin) => pin.sha256));
   const lock = JSON.parse(await text("buildTools/dependencies.lock"));

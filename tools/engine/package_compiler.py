@@ -25,7 +25,8 @@ INPUTS = [
     "appData/wasm",
     "appData/webTemplates",
     "appData/music",
-    "appData/templates/blank",
+    # compileData and legacy migration copy missing project assets from the gbhtml template.
+    *("appData/templates/gbhtml/assets/" + name for name in ("ui", "sgb", "fonts", "emotes")),
     "buildTools/dependencies.lock",
     *(
         "buildTools/" + target + "/tools_version"

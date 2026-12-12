@@ -177,7 +177,7 @@ export function bundledCompiler(target, buildFromSource) {
     source: "Bundled GB Studio CLI and GBVM",
     version: DEPENDENCY_CATALOG.cli.installVersion,
     archive: "gb-studio-4.3.2.tar.gz",
-    bytes: 2830973,
-    sha256: "aaefd79934c2ca4e2292b6ebb7444e891e371a3a86622f3d8b06ba62d9f1580c",
+    bytes: 2814233,
+    sha256: "48c465f090f0a321ec5f45c8174371716449bc5e6a3ac165d984688cf1951d3a",
   };
 }

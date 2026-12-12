@@ -4,7 +4,7 @@
  "distribution_directory_name": "engine",
  "file_count": 357,
  "symlink_count": 0,
- "total_bytes": 35481934,
+ "total_bytes": 35465194,
  "suffix_counts": {
   ".js": 264,
   ".md": 17,
@@ -23,7 +23,7 @@
   ".gz": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "4aa000a48fb45cfb929ac4801079375b1c606e92fe4ae98c919cc022d6420bc9",
+ "aggregate_sha256": "15c30233b7a8aa41b0c8e029e3d7b2c5858b7bbed000082e7f09e36225c7d3cc",
  "entries": [
   {
    "path": "LICENSE",
@@ -513,7 +513,7 @@
    "type": "file",
    "size": 6838,
    "mode": "0o644",
-   "sha256": "134bed122d7ae3aaf6b36639121438c17f8a000a3d7bd90c412e064d61d0535d"
+   "sha256": "7ffe8bcd075b432d6a52976d8bbf6689c97dfe44aee57320795d75f550d19c77"
   },
   {
    "path": "scripts/dependency-doctor.mjs",
@@ -2520,9 +2520,9 @@
   {
    "path": "third-party/gb-studio/gb-studio-4.3.2.tar.gz",
    "type": "file",
-   "size": 2830973,
+   "size": 2814233,
    "mode": "0o644",
-   "sha256": "aaefd79934c2ca4e2292b6ebb7444e891e371a3a86622f3d8b06ba62d9f1580c"
+   "sha256": "48c465f090f0a321ec5f45c8174371716449bc5e6a3ac165d984688cf1951d3a"
   }
  ]
 }
