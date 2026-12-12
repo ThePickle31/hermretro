@@ -565,7 +565,7 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
                   ? [jsxs('div', { className: 'cs-b-plan', children: [jsxs('div', { className: 'cs-b-plan-main', children: [jsx(PlanView.Provider, { value: plan.view, children: body }, 'body'), composer] }, 'main'), plan.sheet] }, 'plan')]
                   : [body, composer]),
                 popup
-                  ? jsx(AssetPopup, { ...popup, chat: shownChat, game, notes: popup.plan ? plan?.notes : null, onClose: () => setPopup(null), onNotes: popup.plan ? plan?.onNotes : null,
+                  ? jsx(AssetPopup, { ...popup, chat: shownChat, game, notes: plan?.notes, onClose: () => setPopup(null), onNotes: plan?.onNotes,
                       onSend: shownStored ? (...args) => sendAssetChange(shownStored, ...args) : null }, 'popup')
                   : null
               ]

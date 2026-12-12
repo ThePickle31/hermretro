@@ -18,7 +18,8 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   const publish = () => { scenario.games = answered({ games: [frogPost({ session: { storedId: 'st-frog' }, stages: plan })], device: { hardwareEnabled: false, skipped: true } }) }
   publish()
   scenario.byMethod['session.resume'] = () => ({ session_id: 'rt-frog', running: false, messages: [
-    { role: 'user', content: 'a frog delivers the post', timestamp: 1000 }, { role: 'assistant', content: 'Here is the brief.', timestamp: 1010 }] })
+    { role: 'user', content: 'a frog delivers the post', timestamp: 1000 }, { role: 'assistant', content: `Here is the brief.\nMEDIA:${art('Frog', 'sprite').path}`, timestamp: 1010 }] })
+  scenario.byMethod['plugin.hermretro.asset'] = ({ path }) => ({ ok: true, path, name: path.split('/').at(-1), kind: 'sprite', width: 16, height: 16, dataUrl: 'data:image/png;base64,AA==' })
   scenario.byMethod['prompt.submit'] = params => { sent.push(params.text); return { ok: true } }
   scenario.byMethod['plugin.hermretro.build'] = params => (params.action === 'plan' ? { ok: true, plan } : { ok: true })
   scenario.byMethod['plugin.hermretro.assets'] = () => ({ ok: true, assets: [art('Frog', 'sprite'), art('Heron', 'sprite'), art('Pond', 'background')] })
@@ -81,8 +82,13 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   await key('keydown', 'Escape', popup())
   check('Escape closes the popup and the note stays', () => {
     assert.ok(!popup())
+    assert.ok(dom.window.document.activeElement === find('.cs-b-pm-asset button'))
     assert.match(tabs()[1].textContent, /1 · 1 noted/)
   })
+  await act(async () => find('button[aria-label="Look closer at Frog.png"]').click())
+  await settle()
+  check('a picture in the chat opens to note it too while the art is shown', () => assert.equal(popup().querySelector('.cs-v-input').placeholder, 'Note on this piece'))
+  await key('keydown', 'Escape', popup())
   await click('Send 1 note', view.node)
   await settle()
   check('the notes go to the agent with each piece’s file', () => {

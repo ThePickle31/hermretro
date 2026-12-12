@@ -6,6 +6,7 @@ import { KIND_NAMES } from '#pages/build/assets/kinds.js'
 import { spriteAnimations, spriteFrameMs } from '#pages/build/assets/sprite.js'
 import { useProjectAssets } from '#pages/build/composer/mentions.js'
 import { baseName } from '#app/paths.js'
+import { timeOfDay } from '#shared/ui/time.js'
 import { CoverInGame, SceneCanvas } from './in-game.js'
 import { useAssetInfo } from './info.js'
 import { HintBar } from './hint-bar.js'
@@ -21,28 +22,41 @@ import { StageViewport } from './stage-viewport.js'
 
 const ON_BACKGROUND = 'On a background'
 
-function Segment({ items, value, onPick }) {
+function Segment({ className = '', labels, value, onPick }) {
   return jsx('span', {
-    className: 'cs-v-seg',
-    children: items.map(item => jsx('button', { 'aria-pressed': item === value, className: `cs-v-b${item === value ? ' on' : ''}`, onClick: () => onPick(item), type: 'button', children: item }, item))
+    className: `cs-v-seg ${className}`,
+    children: labels.map((label, position) =>
+      jsx('button', { 'aria-pressed': position === value, className: `cs-v-b${position === value ? ' on' : ''}`, onClick: () => onPick(position), type: 'button', children: label }, position)
+    )
   })
+}
+
+function earlierNote(loaded, info) {
+  const kept = info?.versions?.find(entry => entry.id === loaded.versionId)
+
+  return `\n\n- Start from the earlier version shown${kept ? ` (from ${timeOfDay(kept.at)}), kept at ${kept.file}` : ''}. The file in the game is a newer version.`
 }
 
 export function AssetPopup({ assets, index, opener, chat, game, notes, onNotes, onSend, onClose }) {
   const project = useProjectAssets(game?.id, game?.sourceDigest)
-  const sections = useMemo(() => pieceSections(assets, project), [assets, project])
+  const sections = useMemo(() => pieceSections(assets, assets[index], project), [assets, index, project])
   const pieces = sections.flatMap(([, list]) => list)
   const [picked, setPicked] = useState(() => ({ key: `turn:${assets[index].path}`, path: assets[index].path, version: assets[index].version }))
   const piece = pieces.find(entry => entry.key === picked.key) ?? pieces.find(entry => entry.path === picked.path) ?? null
   const path = picked.path
   const lastChange = chat?.lastAssetChange
-  const { state, asset: loaded } = useAsset(path, lastChange?.path === path ? null : picked.version)
+  const [changed, setChanged] = useState(() => ({ last: lastChange, paths: new Set() }))
+
+  if (lastChange && changed.last !== lastChange) {
+    setChanged({ last: lastChange, paths: new Set(changed.paths).add(lastChange.path) })
+  }
+
+  const { state, asset: loaded } = useAsset(path, changed.paths.has(path) ? null : picked.version)
   const image = useImage(loaded?.dataUrl, loaded)
   const info = useAssetInfo(path, lastChange)
   const kind = info?.kind ?? (loaded?.sprite ? 'sprite' : loaded?.kind) ?? 'image'
   const sprite = kind === 'sprite' ? (info?.sprite ?? null) : null
   const states = useMemo(() => spriteStates(spriteAnimations(sprite)), [sprite])
-  const directions = stateDirections(states)
   const scenes = info?.scenes ?? []
   const backgrounds = pieces.filter(entry => entry.kind === 'background')
   const views = kind === 'sprite'
@@ -62,7 +76,8 @@ export function AssetPopup({ assets, index, opener, chat, game, notes, onNotes, 
   const inputRef = useRef(null)
   const stageRef = useRef(null)
   const box = useBoxSize(stageRef)
-  const shownState = states[stateIndex ?? livelyState(states)] ?? null
+  const shownState = states[stateIndex] ?? states[livelyState(states)] ?? null
+  const directions = stateDirections(shownState)
   const facing = directions.includes(direction) ? direction : (directions[0] ?? '')
   const animation = stateAnimation(shownState, facing)
   const frames = animation?.frames ?? []
@@ -71,7 +86,7 @@ export function AssetPopup({ assets, index, opener, chat, game, notes, onNotes, 
   const sideFrames = shownView === 'Alone' && frames.length > 1
   const colors = info?.palette?.colors ?? null
   const backdrop = backgrounds.find(entry => entry.key === backdropKey) ?? backgrounds[0] ?? null
-  const scene = scenes[Math.min(sceneIndex, scenes.length - 1)] ?? null
+  const scene = scenes[sceneIndex] ?? scenes[0] ?? null
   const working = chat?.assetChange?.path === path
   const planning = Boolean(onNotes)
   const canWrite = planning || Boolean(onSend && canSendAssetChange(chat))
@@ -127,6 +142,10 @@ export function AssetPopup({ assets, index, opener, chat, game, notes, onNotes, 
 
   const scale = zoom === 'fit' ? fitScale(box, ...size) : zoom
   const zoomable = shownView !== 'In game' || kind !== 'cover'
+  const showView = next => {
+    setView(next)
+    setZoom('fit')
+  }
   const pick = next => setPicked({ key: next.key, path: next.path, version: next.version })
   const stepPiece = delta => pick(pieces[(pieces.indexOf(piece) + delta + pieces.length) % pieces.length])
   const stepFrame = delta => {
@@ -136,7 +155,7 @@ export function AssetPopup({ assets, index, opener, chat, game, notes, onNotes, 
   const moving = pieces.length > 1 && piece
 
   usePopupKeys({
-    background: views.includes(ON_BACKGROUND) ? () => setView(shownView === ON_BACKGROUND ? 'Alone' : ON_BACKGROUND) : null,
+    background: views.includes(ON_BACKGROUND) ? () => showView(shownView === ON_BACKGROUND ? 'Alone' : ON_BACKGROUND) : null,
     close: onClose,
     note: canWrite ? () => inputRef.current?.focus() : null,
     piece: moving ? stepPiece : null,
@@ -166,10 +185,14 @@ export function AssetPopup({ assets, index, opener, chat, game, notes, onNotes, 
   let options = null
 
   if (shownView === 'In game' && kind !== 'cover' && scenes.length > 1) {
-    options = jsx(Segment, { items: scenes.map(entry => entry.name), onPick: entry => setSceneIndex(scenes.findIndex(other => other.name === entry)), value: scene?.name })
+    options = jsx(Segment, { labels: scenes.map(entry => entry.name), onPick: setSceneIndex, value: scenes.indexOf(scene) })
   } else if (shownView !== 'In game' && directions.length > 1) {
-    options = jsx(Segment, { items: directions, onPick: setDirection, value: facing })
+    options = jsx(Segment, { labels: directions, onPick: position => setDirection(directions[position]), value: directions.indexOf(facing) })
   }
+
+  const statePicker = shownView !== 'In game' && states.length > 1
+    ? jsx(Segment, { className: 'cs-v-states', labels: states.map(entry => entry.name || spriteName), onPick: setStateIndex, value: states.indexOf(shownState) })
+    : null
 
   const saveNote = text => {
     const { [path]: _gone, ...rest } = notes
@@ -213,8 +236,11 @@ export function AssetPopup({ assets, index, opener, chat, game, notes, onNotes, 
             jsxs('div', {
               className: 'cs-v-main',
               children: [
-                views.length > 1 || options
-                  ? jsxs('div', { className: 'cs-v-views', children: [views.length > 1 ? jsx(Segment, { items: views, onPick: setView, value: shownView }) : null, jsx('span', { className: 'cs-grow' }), options] })
+                views.length > 1 || options || statePicker
+                  ? jsxs('div', {
+                      className: 'cs-v-views',
+                      children: [views.length > 1 ? jsx(Segment, { labels: views, onPick: position => showView(views[position]), value: views.indexOf(shownView) }) : null, statePicker, jsx('span', { className: 'cs-grow' }), options]
+                    })
                   : null,
                 jsx(StageViewport, {
                   dark: shownView === ON_BACKGROUND,
@@ -233,7 +259,7 @@ export function AssetPopup({ assets, index, opener, chat, game, notes, onNotes, 
                   : null,
                 planning
                   ? jsx(NoteBar, { action: 'Save note', initial: notes[path]?.text ?? '', inputRef, onSubmit: saveNote, placeholder: 'Note on this piece' }, path)
-                  : jsx(NoteBar, { action: 'Send', disabled: !canWrite, inputRef, onSubmit: text => Boolean(text) && onSend(text, text, [{ path, name: loaded?.name ?? baseName(path) }]), placeholder: 'Ask for a change' }, path),
+                  : jsx(NoteBar, { action: 'Send', disabled: !canWrite, inputRef, onSubmit: text => Boolean(text) && onSend(loaded?.earlier ? `${text}${earlierNote(loaded, info)}` : text, text, [{ path, name: loaded?.name ?? baseName(path) }]), placeholder: 'Ask for a change' }, path),
                 jsx(HintBar, {
                   hints: [
                     moving ? ['↑ ↓', 'Pieces'] : null,

@@ -275,14 +275,17 @@ a tool runs it reads the session's `open_requests` and renders them as cards. A 
   plan panel). On the left, the game's pieces (the `assets` RPC) under Sprites, Backgrounds and Interface, after
   This turn when the turn's pictures include others (covers, playtest frames); the open sprite unfolds its states
   (an animation per direction becomes one state, with Right/Left/Up/Down beside the views), each with its first
-  frame. The kind picks the views: a sprite Alone (animated at the game's `animSpeed` in its in-game palette, with
+  frame. A row asks for its picture only near view; a popup narrower than 640 px hides the list and the key hints and
+  offers the states beside the views. The kind picks the views: a sprite Alone (animated at the game's `animSpeed` in its in-game palette, with
   play/pause, frame steps, a scrubber and ½×/1×/2×) · On a background (the first 160×144 of a project background,
   picked in a strip, offered only when the game has one) · In game, a background Image · In game, a cover Image ·
-  In game. Fit (the biggest whole zoom) / steps, wheel zoom, drag to pan, arrows to the previous and next piece.
-  The bar under it saves a note on the piece in Plan mode (`Save note`, into the session's notes; empty removes
-  it) or asks for a change elsewhere (`Send`, into the conversation naming the image, disabled while the agent
-  works); the popup stays open, shows the agent working on that picture, and when the turn ends the new version is
-  fetched and shown. Keys: ↑/↓ pieces, ←/→ frames (or pieces), Space, +/−, B, N, Esc (the hints show those that
+  In game (scenes picked by position). Each view starts at Fit (the biggest whole zoom); then steps, wheel zoom,
+  drag to pan, arrows to the previous and next piece.
+  The bar under it saves a note on the piece while a Plan review shows the Art card, from any opener (`Save note`,
+  into the session's notes; empty removes it), or asks for a change elsewhere (`Send`, into the conversation naming
+  the image, and the kept file when an earlier version is shown; disabled while the agent works); the popup stays
+  open, shows the agent working on that picture, and when the turn ends the new version is fetched and shown. A
+  piece opened at an earlier version keeps it until a change to it ends while the popup is open. Keys: ↑/↓ pieces, ←/→ frames (or pieces), Space, +/−, B, N, Esc (the hints show those that
   apply).
 - **The game, in the conversation** (user: "for now it should only ever show up when the agent has
   finished and the user can play test the game"). Beside the newest build's result the game rests as its

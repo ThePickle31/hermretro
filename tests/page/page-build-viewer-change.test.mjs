@@ -31,7 +31,11 @@ await runScenario(async ({ act, answered, buildScenario, check, click, emit, hol
     return { ok: true, path, kind: 'ui', name: path.split('/').at(-1), width: 16, height: 16, versionId,
       dataUrl: `data:image/png;base64,${Buffer.from(`${path}#${versionId}`).toString('base64')}` }
   }
-  scenario.byMethod['plugin.hermretro.asset_info'] = ({ path }) => ({ ok: true, path, kind: 'ui', versions: [] })
+  const walk = { slot: 0, name: 'Walk', frames: [[{ sliceX: 0 }], [{ sliceX: 8 }]] }
+  const jump = { slot: 1, name: 'Jump', frames: [[{ sliceX: 0 }]] }
+  scenario.byMethod['plugin.hermretro.asset_info'] = ({ path }) => path === first && live.get(first) !== '2'
+    ? { ok: true, path, kind: 'sprite', versions: [], sprite: { name: 'Frame', id: 'frame', canvasWidth: 16, canvasHeight: 16, animations: live.get(first) === '3' ? [walk, jump] : [walk] } }
+    : { ok: true, path, kind: 'ui', versions: [] }
   const submits = []
   let admit
   const receipt = new Promise(resolve => { admit = resolve })
@@ -88,5 +92,16 @@ await runScenario(async ({ act, answered, buildScenario, check, click, emit, hol
     assert.equal(shownPath(), first)
     assert.ok(imageRequests.some(request => request.path === first && !request.at && !request.version && request.versionId === '3'))
   })
+
+  await settle()
+  await click('Jump', dialog().querySelector('.cs-v-list'))
+  check('a state of the redrawn sprite can be picked', () => assert.equal(dialog().querySelector('.cs-v-name').textContent, 'Frame Jump'))
+  await typeInto(dialog().querySelector('.cs-v-input'), 'Drop the jump')
+  await click('Send', dialog())
+  live.set(first, '4')
+  await publish('message.start', { turn_id: 'jump-change' })
+  await publish('message.complete', { text: 'Dropped the jump.' })
+  await settle()
+  check('a sprite that loses the picked state falls back to one it still has', () => assert.equal(dialog().querySelector('.cs-v-tag')?.textContent, 'Frame 1 / 2'))
   await view.close()
 })

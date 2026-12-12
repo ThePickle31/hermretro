@@ -9,9 +9,12 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, key,
   const newt = `${projectRoot}/assets/sprites/newt.png`
   const pond = `${projectRoot}/assets/backgrounds/pond.png`
   const cave = `${projectRoot}/assets/backgrounds/cave.png`
+  const toad = `${projectRoot}/assets/sprites/toad.png`
+  const pondScene = `${projectRoot}/assets/backgrounds/pond_scene.png`
+  const caveScene = `${projectRoot}/assets/backgrounds/cave_scene.png`
   const scenes = [
-    { id: 'pond', name: 'Pond', background: pond, actors: [{ sprite }, { sprite: newt }] },
-    { id: 'cave', name: 'Cave', background: cave, actors: [{ sprite }] }
+    { id: 'pond', name: 'Pond', background: pondScene, actors: [{ sprite }, { sprite: newt }] },
+    { id: 'cave', name: 'Pond', background: caveScene, actors: [{ sprite }] }
   ]
   const piece = (path, name, kind) => ({ path, name, kind, modifiedAt: 1 })
   let project = [piece(sprite, 'Frog', 'sprite'), piece(newt, 'Newt', 'sprite'), piece(pond, 'Pond', 'background'), piece(cave, 'Cave', 'background')]
@@ -40,7 +43,8 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, key,
     ]
   })
   scenario.byMethod['plugin.hermretro.assets'] = () => ({ ok: true, assets: project })
-  scenario.byMethod['plugin.hermretro.asset'] = ({ path }) => ({ ok: true, path, name: path.split('/').at(-1), kind: path.includes('/sprites/') ? 'sprite' : 'background', width: 16, height: 16, dataUrl })
+  const requests = []
+  scenario.byMethod['plugin.hermretro.asset'] = ({ path, version }) => (requests.push({ path, version }), { ok: true, path, name: path.split('/').at(-1), kind: path.includes('/sprites/') ? 'sprite' : 'background', width: 16, height: 16, dataUrl })
   const frames = [[{ sliceX: 0 }], [{ sliceX: 8 }]]
   scenario.byMethod['plugin.hermretro.asset_info'] = ({ path }) => path === sprite
     ? { ok: true, path, kind: 'sprite', scenes, sprite: { name: 'Frog', id: 'frog', canvasWidth: 16, canvasHeight: 16, animSpeed: 5,
@@ -60,7 +64,9 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, key,
     const dialog = view.node.querySelector('[role="dialog"]')
     const active = () => dom.window.document.activeElement
     const text = selector => dialog.querySelector(selector)?.textContent ?? null
-    const pressed = scope => [...dialog.querySelectorAll(`${scope} [aria-pressed="true"]`)].map(node => node.textContent)
+    const pressed = scope => [...dialog.querySelectorAll(`${scope} [aria-pressed="true"]`)].filter(node => !node.closest('.cs-v-states')).map(node => node.textContent)
+    const zoom = () => text('.cs-v-float.br [title="Fit"]')
+    const sceneLoads = () => requests.map(request => request.path).filter(path => path.endsWith('_scene.png'))
     check('the popup takes focus when it opens', () => assert.ok(active() === dialog))
     check('the list shows the game’s pieces by kind, the sprite open on its liveliest state', () => {
       assert.deepEqual([...dialog.querySelectorAll('.cs-v-list small')].map(node => node.textContent), ['Sprites', 'Backgrounds'])
@@ -70,12 +76,22 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, key,
       assert.equal(text('.cs-v-name'), 'Frog Walk')
     })
     check('a sprite with directions and backgrounds offers its views and directions', () => {
-      assert.deepEqual([...dialog.querySelectorAll('.cs-v-views button')].map(node => node.textContent), ['Alone', 'On a background', 'In game', 'Right', 'Left'])
+      assert.deepEqual([...dialog.querySelectorAll('.cs-v-views > :not(.cs-v-states) button')].map(node => node.textContent), ['Alone', 'On a background', 'In game', 'Right', 'Left'])
       assert.deepEqual(pressed('.cs-v-views'), ['Alone', 'Right'])
     })
     check('it animates at the game’s speed', () => assert.equal(text('.cs-v-tag'), 'Frame 1 / 2'))
     await act(async () => mock.timers.tick(100))
     check('the frame advances', () => assert.equal(text('.cs-v-tag'), 'Frame 2 / 2'))
+
+    await key('keydown', 'n', dialog)
+    await typeInto(dialog.querySelector('.cs-v-input'), 'Bigger eyes')
+    await act(async () => mock.timers.tick(100))
+    check('typing in the box while the sprite animates keeps the focus and the draft', () => {
+      assert.equal(text('.cs-v-tag'), 'Frame 1 / 2')
+      assert.ok(active() === dialog.querySelector('.cs-v-input'))
+      assert.equal(dialog.querySelector('.cs-v-input').value, 'Bigger eyes')
+    })
+    await key('keydown', 'Escape', dialog.querySelector('.cs-v-input'))
 
     for (const button of [dialog.querySelector('[aria-label="Close"]'), dialog.querySelector('[aria-label="Next frame"]')]) {
       await act(async () => button.focus())
@@ -89,16 +105,25 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, key,
     await key('keydown', ' ', dialog)
     check('Space pauses', () => assert.ok(dialog.querySelector('[aria-label="Play"]')))
     await key('keydown', 'ArrowRight', dialog)
-    check('→ steps a frame', () => assert.equal(text('.cs-v-tag'), 'Frame 1 / 2'))
+    check('→ steps a frame', () => assert.equal(text('.cs-v-tag'), 'Frame 2 / 2'))
     await click('Idle', dialog.querySelector('.cs-v-list'))
     await click('Left', dialog.querySelector('.cs-v-views'))
     check('a state row and a direction pick the animation', () => {
       assert.equal(text('.cs-v-name'), 'Frog Idle')
       assert.deepEqual(pressed('.cs-v-views'), ['Alone', 'Left'])
     })
+    await click('Walk', dialog.querySelector('.cs-v-states'))
+    check('the compact state picker picks a state too', () => {
+      assert.equal(text('.cs-v-name'), 'Frog Walk')
+      assert.equal(text('.cs-v-states [aria-pressed="true"]'), 'Walk')
+    })
+
+    await key('keydown', '+', dialog)
+    check('+ zooms in', () => assert.equal(zoom(), '2×'))
 
     await key('keydown', 'b', dialog)
     check('B shows the sprite on the first background, with the others to pick', () => {
+      assert.equal(zoom(), '1×', 'a view switch starts at Fit')
       assert.ok(dialog.querySelector('.cs-v-screen canvas'))
       assert.deepEqual([...dialog.querySelectorAll('.cs-v-bg')].map(node => node.textContent), ['Pond', 'Cave'])
       assert.deepEqual(pressed('.cs-v-bgs'), ['Pond'])
@@ -109,11 +134,19 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, key,
     await key('keydown', 'B', dialog)
     check('B again shows it alone', () => assert.deepEqual(pressed('.cs-v-views').slice(0, 1), ['Alone']))
 
+    check('no scene loads before In game', () => assert.deepEqual(sceneLoads(), []))
     await click('In game', dialog.querySelector('.cs-v-views'))
     await settle()
-    check('In game picks among the scenes that use it', () => {
+    check('In game picks among the scenes that use it, loading the first', () => {
       assert.deepEqual(pressed('.cs-v-views'), ['In game', 'Pond'])
       assert.ok(dialog.querySelector('.cs-v-stage canvas'))
+      assert.deepEqual(sceneLoads(), [pondScene])
+    })
+    await act(async () => dialog.querySelectorAll('.cs-v-views > .cs-v-seg:last-child button')[1].click())
+    await settle()
+    check('a scene with the same name as another can be picked, and loads its own background', () => {
+      assert.deepEqual([...dialog.querySelectorAll('.cs-v-views > .cs-v-seg:last-child button')].map(node => node.getAttribute('aria-pressed')), ['false', 'true'])
+      assert.deepEqual(sceneLoads(), [pondScene, caveScene])
     })
 
     await key('keydown', 'ArrowDown', dialog)
@@ -167,7 +200,14 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, key,
     mock.timers.reset()
   }
 
-  project = project.filter(entry => entry.kind === 'sprite')
+  project = [piece(sprite, 'Frog', 'sprite'), piece(toad, 'Toad', 'sprite')]
+  globalThis.IntersectionObserver = class {
+    constructor(callback) { this.callback = callback }
+    observe(node) { queueMicrotask(() => this.callback([{ isIntersecting: !node.closest('.cs-v-list') }])) }
+    unobserve() {}
+    disconnect() {}
+  }
+  dom.window.IntersectionObserver = globalThis.IntersectionObserver
   const bare = await mount(page)
   await settle()
   await act(async () => bare.node.querySelector('button[aria-label="Look closer at frog.png"]').click())
@@ -176,5 +216,6 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, key,
     assert.deepEqual([...bare.node.querySelectorAll('.cs-v-views .cs-v-seg:first-child button')].map(node => node.textContent), ['Alone', 'In game'])
     assert.ok(!bare.node.querySelector('.cs-v-keys').textContent.includes('Background'))
   })
+  check('a list row out of view loads no picture', () => assert.ok(!requests.some(request => request.path === toad)))
   await bare.close()
 })

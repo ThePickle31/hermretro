@@ -7,7 +7,7 @@ export const VIEWER_CSS = `
 @keyframes cs-b-fade { from { opacity: 0; } }
 .cs-b-x { align-items: center; appearance: none; background: none; border: 0; border-radius: 4px; color: var(--ui-text-tertiary); cursor: pointer; display: inline-flex; padding: 3px; }
 .cs-b-x:hover { background: var(--ui-bg-quaternary); color: var(--ui-text-primary); }
-.cs-v { animation: cs-b-in .18s ease-out; background: var(--ui-bg-editor); box-shadow: 0 0 0 2px var(--ui-accent), 0 30px 80px color-mix(in srgb, black 50%, transparent); display: flex; flex-direction: column; height: min(700px, 100%); outline: none; overflow: hidden; width: min(1000px, 100%); }
+.cs-v { animation: cs-b-in .18s ease-out; background: var(--ui-bg-editor); box-shadow: 0 0 0 2px var(--ui-accent), 0 30px 80px color-mix(in srgb, black 50%, transparent); display: flex; flex-direction: column; height: min(700px, 100%); container: cs-v / inline-size; outline: none; overflow: hidden; width: min(1000px, 100%); }
 .cs-v-top { align-items: center; border-bottom: 1px solid var(--ui-stroke-secondary); display: flex; flex: none; gap: 12px; min-width: 0; padding: 12px 16px; }
 .cs-v-crumb { color: var(--ui-accent); flex: none; font: 700 10px/1 ${MONO}; letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; }
 .cs-v-name { font: 400 21px/1 ${DISPLAY}; letter-spacing: .02em; margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
@@ -27,8 +27,9 @@ export const VIEWER_CSS = `
 .cs-v-th.wide { width: 36px; }
 .cs-v-th img, .cs-v-th canvas { height: 100%; image-rendering: pixelated; object-fit: contain; width: 100%; }
 .cs-v-main { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
-.cs-v-views { align-items: center; border-bottom: 1px solid var(--ui-stroke-secondary); display: flex; flex: none; gap: 8px; padding: 10px 14px; }
-.cs-v-seg { display: inline-flex; }
+.cs-v-views { align-items: center; border-bottom: 1px solid var(--ui-stroke-secondary); display: flex; flex: none; flex-wrap: wrap; gap: 8px; padding: 10px 14px; }
+.cs-v-states { display: none; }
+.cs-v-seg { display: inline-flex; flex-wrap: wrap; }
 .cs-v-seg .cs-v-b + .cs-v-b { margin-left: -1px; }
 .cs-v-b { align-items: center; appearance: none; background: var(--ui-bg-editor); border: 0; box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary); color: var(--ui-text-secondary); cursor: pointer; display: inline-flex; flex: none; font: 700 10.5px/1 ${MONO}; gap: 6px; height: 30px; justify-content: center; letter-spacing: .1em; min-width: 30px; padding: 0 10px; text-transform: uppercase; white-space: nowrap; }
 .cs-v-b:hover { color: var(--ui-text-primary); }
@@ -52,8 +53,8 @@ export const VIEWER_CSS = `
 .cs-v-float.br { bottom: 12px; right: 12px; }
 .cs-v-tag { background: var(--ui-bg-editor); box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary); color: var(--ui-text-secondary); font: 700 10px/1 ${MONO}; letter-spacing: .1em; padding: 7px 8px; text-transform: uppercase; }
 .cs-v-screen { box-shadow: 0 0 0 6px color-mix(in srgb, black 70%, var(--ui-bg-secondary)), 0 0 0 7px var(--ui-stroke-secondary); flex: none; }
-.cs-v-bar { align-items: center; border-top: 1px solid var(--ui-stroke-secondary); display: flex; flex: none; gap: 10px; margin: 0; padding: 10px 16px; }
-.cs-v-time { cursor: pointer; flex: 1; padding: 8px 0; touch-action: none; }
+.cs-v-bar { align-items: center; border-top: 1px solid var(--ui-stroke-secondary); display: flex; flex: none; flex-wrap: wrap; gap: 10px; margin: 0; padding: 10px 16px; }
+.cs-v-time { cursor: pointer; flex: 1; min-width: 120px; padding: 8px 0; touch-action: none; }
 .cs-v-time > div { background: var(--ui-stroke-secondary); height: 4px; position: relative; }
 .cs-v-time i { background: var(--ui-accent); inset: 0 auto 0 0; position: absolute; }
 .cs-v-time b { background: var(--ui-text-primary); height: 12px; margin-left: -2px; position: absolute; top: -4px; width: 4px; }
@@ -85,9 +86,10 @@ export const VIEWER_CSS = `
 .cs-v-device-pad span { display: flex; gap: 9px; }
 .cs-v-device-pad span i { background: var(--ui-red); border-radius: 50%; display: block; height: 27px; width: 27px; }
 .cs-v-device-pad span i:last-child { margin-top: -24px; }
-@container (max-width: 760px) {
+@container cs-v (max-width: 640px) {
   .cs-v-cols { grid-template-columns: minmax(0, 1fr); }
   .cs-v-list, .cs-v-keys { display: none; }
+  .cs-v-states { display: inline-flex; }
 }
 @media (prefers-reduced-motion: reduce) { .cs-v { animation: none; } }
 `

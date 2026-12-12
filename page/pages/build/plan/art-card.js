@@ -49,7 +49,7 @@ export function ArtCard({ game, notes }) {
                 className: `cs-b-pm-asset${notes[asset.path] ? ' noted' : ''}`,
                 onClickCapture: event => {
                   event.stopPropagation()
-                  open({ assets: [projectPiece(asset)], index: 0, opener: event.currentTarget, plan: true })
+                  open({ assets: [projectPiece(asset)], index: 0, opener: event.currentTarget.querySelector('button') })
                 },
                 children: [jsx(AssetThumb, { asset: { path: asset.path, version: `list:${asset.modifiedAt}` }, size: 'lg' }), jsx('span', { children: asset.name })]
               }, asset.path)

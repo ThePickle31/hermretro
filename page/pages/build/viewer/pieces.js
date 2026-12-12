@@ -8,17 +8,14 @@ const DIRECTION = /^(.*?)\s*\b(right|left|up|down)$/i
 
 export const projectPiece = asset => ({ key: asset.path, path: asset.path, version: `list:${asset.modifiedAt}`, name: asset.name, kind: asset.kind })
 
-export function pieceSections(opened, project) {
-  const pieces = (project || []).filter(asset => SECTIONS.some(([kind]) => kind === asset.kind)).map(projectPiece)
-  const turn = new Map()
+export function pieceSections(opened, chosen, project) {
+  const asked = new Map(opened.map(asset => [asset.path, asset.version])).set(chosen.path, chosen.version)
+  const pieces = (project || [])
+    .filter(asset => SECTIONS.some(([kind]) => kind === asset.kind))
+    .map(asset => ({ ...projectPiece(asset), ...(asked.has(asset.path) ? { version: asked.get(asset.path) } : {}) }))
+  const turn = [...asked].filter(([path]) => !pieces.some(piece => piece.path === path)).map(([path, version]) => ({ key: `turn:${path}`, path, version }))
 
-  for (const asset of opened) {
-    if (!pieces.some(piece => piece.path === asset.path)) {
-      turn.set(asset.path, { key: `turn:${asset.path}`, path: asset.path, version: asset.version })
-    }
-  }
-
-  return [['This turn', [...turn.values()]], ...SECTIONS.map(([kind, name]) => [name, pieces.filter(piece => piece.kind === kind)])].filter(([, list]) => list.length)
+  return [['This turn', turn], ...SECTIONS.map(([kind, name]) => [name, pieces.filter(piece => piece.kind === kind)])].filter(([, list]) => list.length)
 }
 
 export function spriteStates(animations) {
@@ -41,7 +38,7 @@ export function spriteStates(animations) {
   return states
 }
 
-export const stateDirections = states => DIRECTIONS.filter(direction => states.some(state => state.byDirection[direction]))
+export const stateDirections = state => DIRECTIONS.filter(direction => state?.byDirection[direction])
 
 export const stateAnimation = (state, direction) => state?.byDirection[direction] ?? Object.values(state?.byDirection ?? {})[0] ?? null
 

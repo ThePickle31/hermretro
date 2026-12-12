@@ -1,9 +1,36 @@
-import { Codicon, jsx, jsxs, useEffect, useRef } from '#sdk'
-import { useAsset } from '#pages/build/assets/cache.js'
+import { Codicon, jsx, jsxs, useEffect, useRef, useState } from '#sdk'
+import { AssetHold, useAsset } from '#pages/build/assets/cache.js'
 import { SheetFrame } from '#pages/build/assets/images.js'
 import { baseName } from '#app/paths.js'
 import { stateAnimation } from './pieces.js'
 import { SpriteFrameCanvas } from './sprite-canvas.js'
+
+export function useInList() {
+  const ref = useRef(null)
+  const [near, setNear] = useState(typeof IntersectionObserver !== 'function')
+
+  useEffect(() => {
+    const node = ref.current
+
+    if (!node || typeof IntersectionObserver !== 'function') {
+      return undefined
+    }
+
+    const observer = new IntersectionObserver(([entry]) => setNear(entry.isIntersecting), { root: node.parentElement, rootMargin: '120px' })
+
+    observer.observe(node)
+
+    return () => observer.disconnect()
+  }, [])
+
+  return [ref, near]
+}
+
+function PieceName({ piece }) {
+  const { asset: loaded } = useAsset(piece.path, piece.version)
+
+  return jsx('span', { className: 'cs-v-row-name', children: piece.name ?? loaded?.name ?? baseName(piece.path) })
+}
 
 export function PieceThumb({ piece }) {
   const { state, asset: loaded } = useAsset(piece.path, piece.version)
@@ -12,8 +39,7 @@ export function PieceThumb({ piece }) {
 }
 
 function PieceRow({ piece, on, noted, sprite, onPick }) {
-  const ref = useRef(null)
-  const { asset: loaded } = useAsset(piece.path, piece.version)
+  const [ref, near] = useInList()
 
   useEffect(() => {
     if (on) {
@@ -29,8 +55,7 @@ function PieceRow({ piece, on, noted, sprite, onPick }) {
     type: 'button',
     children: [
       piece.kind === 'sprite' ? jsx(Codicon, { name: sprite ? 'chevron-down' : 'chevron-right', size: 12 }) : null,
-      jsx(PieceThumb, { piece }),
-      jsx('span', { className: 'cs-v-row-name', children: piece.name ?? loaded?.name ?? baseName(piece.path) }),
+      jsx(AssetHold.Provider, { value: !near && !on, children: [jsx(PieceThumb, { piece }, 'thumb'), jsx(PieceName, { piece }, 'name')] }),
       noted ? jsx('em', { 'aria-label': 'Noted' }) : sprite?.states.length > 1 ? jsx('i', { children: sprite.states.length }) : null
     ]
   })

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { runScenario } from './harness.mjs'
 
-await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit, key, mount, page, scenario, settle }) => {
+await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit, key, mount, page, scenario, settle, typeInto }) => {
   const game = 'fff666fff666'
   const projectRoot = '/home/u/games/TinkerShop'
   const player = `${projectRoot}/assets/sprites/workshop_player.png`
@@ -55,7 +55,13 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
     return { ok: true, path, name: path.split('/').at(-1), kind: kind(path), width: 16, height: 16, dataUrl,
       versionId: entry?.id ?? '1', earlier: Boolean(entry && entry !== live) }
   }
-  scenario.byMethod['plugin.hermretro.asset_info'] = ({ path }) => ({ ok: true, path, kind: kind(path), versions: [] })
+  scenario.byMethod['plugin.hermretro.asset_info'] = ({ path }) => ({ ok: true, path, kind: kind(path),
+    versions: path === room ? history.map(entry => ({ ...entry, file: `/kept/${entry.id}.png` })) : [] })
+  scenario.byMethod['plugin.hermretro.assets'] = () => ({ ok: true, assets: [
+    { path: player, name: 'Player', kind: 'sprite', modifiedAt: 1 }, { path: room, name: 'Workshop', kind: 'background', modifiedAt: 1 }
+  ] })
+  const submits = []
+  scenario.byMethod['prompt.submit'] = params => { submits.push(params); return { ok: true } }
 
   // jsdom needs a stand-in for decoding images and drawing the popup's stage.
   const imagePrototype = dom.window.HTMLImageElement.prototype
@@ -159,6 +165,23 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   })
   await open(liveCard, roomLabel)
   check('the delayed report opens the same image shown on the card', () => assert.equal(stageImage(), imageUrl(room, '12')))
+  await close()
+
+  const before = 'Look closer at before version of workshop.png'
+  await open(cards[1], before)
+  await typeInto(dialog().querySelector('.cs-v-input'), 'Brighter lamps')
+  await click('Send', dialog())
+  check('a change asked on an earlier version names the kept file it starts from', () => {
+    assert.match(submits.at(-1).text, /Brighter lamps\n\n- Start from the earlier version shown \(from .+\), kept at \/kept\/11\.png\. The file in the game is a newer version\./)
+  })
+  await act(async () => {
+    emit({ type: 'message.start', session_id })
+    emit({ type: 'message.complete', session_id, payload: { text: 'Brighter now.' } })
+  })
+  await settle()
+  await close()
+  await open(cards[1], before)
+  check('after the change, the earlier version still opens as itself', () => assert.equal(stageImage(), imageUrl(room, '11')))
   await close()
 
   await view.close()

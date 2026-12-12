@@ -1,8 +1,8 @@
 import { jsx, jsxs, useLayoutEffect, useRef } from '#sdk'
-import { useAsset } from '#pages/build/assets/cache.js'
+import { AssetHold, useAsset } from '#pages/build/assets/cache.js'
 import { useImage } from '#pages/build/assets/images.js'
 import { drawSpriteFrame, paintSheet } from '#pages/build/assets/sprite.js'
-import { PieceThumb } from './piece-list.js'
+import { PieceThumb, useInList } from './piece-list.js'
 
 export const SCREEN = { width: 160, height: 144 }
 
@@ -40,20 +40,25 @@ export function OnBackground({ background, sprite, image, colors, animation, til
   return jsx('div', { className: 'cs-v-screen', children: jsx('canvas', { className: 'cs-v-px', ref }) })
 }
 
+function BackgroundChoice({ background, on, onPick }) {
+  const [ref, near] = useInList()
+
+  return jsxs('button', {
+    'aria-pressed': on,
+    className: `cs-v-bg${on ? ' on' : ''}`,
+    onClick: () => onPick(background),
+    ref,
+    type: 'button',
+    children: [jsx(AssetHold.Provider, { value: !near && !on, children: jsx(PieceThumb, { piece: background }) }), jsx('span', { children: background.name })]
+  })
+}
+
 export function BackgroundStrip({ backgrounds, picked, onPick }) {
   return jsxs('div', {
     className: 'cs-v-bgs',
     children: [
       jsx('span', { className: 'cs-v-crumb', children: 'Background' }),
-      ...backgrounds.map(background =>
-        jsxs('button', {
-          'aria-pressed': background === picked,
-          className: `cs-v-bg${background === picked ? ' on' : ''}`,
-          onClick: () => onPick(background),
-          type: 'button',
-          children: [jsx(PieceThumb, { piece: background }), jsx('span', { children: background.name })]
-        }, background.key)
-      )
+      ...backgrounds.map(background => jsx(BackgroundChoice, { background, on: background === picked, onPick }, background.key))
     ]
   })
 }
