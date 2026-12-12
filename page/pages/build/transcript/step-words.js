@@ -137,6 +137,7 @@ const STEP_WORDS = {
 // Plumbing the user does not need to see as steps.
 export const HIDDEN_STEPS = new Set(['tool_describe', 'tool_search', 'todo', 'memory', 'skill_manage', 'skills_list', 'session_search', 'tool_call', 'session_status', 'build_report', 'plan_ask', 'plan_review', 'plan_progress'])
 export const BUILD_STEPS = new Set(['rom_build', 'web_build', 'web_preview', 'present_game'])
+export const IMAGE_FILE = /\.(png|gif|jpe?g|webp)$/i
 
 export const shortTool = name => String(name ?? '').replace(/^chromatic_/, '')
 
@@ -177,7 +178,7 @@ export function stepDetail(tool) {
 }
 
 function imagePath(value, root) {
-  if (typeof value !== 'string' || !/\.(png|gif|jpe?g|webp)$/i.test(value)) {
+  if (typeof value !== 'string' || !IMAGE_FILE.test(value)) {
     return null
   }
 

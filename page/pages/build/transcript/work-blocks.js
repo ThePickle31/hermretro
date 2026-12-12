@@ -4,7 +4,6 @@ import { StepRow } from './step-row.js'
 import { HIDDEN_STEPS, shortTool } from './step-words.js'
 
 const NO_ASSETS = []
-const NO_PATHS = []
 
 export function workBlocks(items, root) {
   const blocks = []
@@ -20,7 +19,7 @@ export function workBlocks(items, root) {
   for (const item of items) {
     if (item.kind === 'assistant') {
       endRun()
-      blocks.push(jsx(AgentText, { featuredPaths: NO_PATHS, item, onOpenAsset: null, root }, `a${blocks.length}`))
+      blocks.push(jsx(AgentText, { featuredPaths: [], item, onOpenAsset: null, root }, `a${blocks.length}`))
     } else if (item.kind === 'tools') {
       run.push(...item.tools.filter(tool => !HIDDEN_STEPS.has(shortTool(tool.name))))
     }

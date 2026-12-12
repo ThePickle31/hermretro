@@ -3,8 +3,6 @@ import { AssetGame, subscribeAsset, usePutBack } from '#pages/build/assets/cache
 import { callStudioOnly } from '#app/backend.js'
 import { RPC_ASSET_INFO } from '#app/rpc.js'
 
-export const VIEWER_KIND = { cover: 'Game cover', sprite: 'Sprite', background: 'Background', ui: 'Interface', frame: 'Playtest frame', capture: 'Capture', image: 'Image' }
-
 export function useAssetInfo(path, refresh, edit) {
   const root = useContext(AssetGame)
   const [result, setResult] = useState(null)

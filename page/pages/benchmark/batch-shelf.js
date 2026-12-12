@@ -1,5 +1,6 @@
 import { jsx, jsxs, useEffect, useRef, useState } from '#sdk'
 import { useOnScreen } from '#shared/ui/on-screen.js'
+import { watchSize } from '#shared/ui/watch-size.js'
 import { BatchState, batchState } from './batch-state.js'
 import { batchDate, batchTitle } from './numbers.js'
 import { StripCart } from './strip-cart.js'
@@ -48,12 +49,10 @@ export function BatchShelf({ target, store, batches, onOpen, onAll }) {
     }
 
     const measure = () => setWidth(area.clientWidth)
-    const watch = new ResizeObserver(measure)
 
-    watch.observe(area)
     measure()
 
-    return () => watch.disconnect()
+    return watchSize(measure, area)
   }, [])
 
   return jsxs('nav', {

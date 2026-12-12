@@ -1,5 +1,6 @@
 import { jsx, useCallback, useLayoutEffect, useRef, useState } from '#sdk'
 import { remember, stored } from '#shared/storage.js'
+import { watchSize } from '#shared/ui/watch-size.js'
 
 const KEY = 'buildHelperWidth'
 export const MIN = 320
@@ -53,16 +54,7 @@ function useBounds(edge) {
 
     read()
 
-    if (typeof ResizeObserver !== 'function') {
-      return undefined
-    }
-
-    const observer = new ResizeObserver(read)
-
-    observer.observe(panel)
-    observer.observe(page)
-
-    return () => observer.disconnect()
+    return watchSize(read, panel, page)
   }, [])
 
   return bounds

@@ -4,7 +4,8 @@ import { BUILD_INJECT } from '#pages/build/chat/store.js'
 import { AGENT } from '#app/ids.js'
 import { useKeptState } from '#shared/ui/kept-state.js'
 import { AttachmentChip } from './attachment-chip.js'
-import { later, MENTION_AT, MentionPicker, useProjectAssets } from './mentions.js'
+import { later } from './later.js'
+import { MENTION_AT, MentionPicker, useProjectAssets } from './mentions.js'
 
 export function attachToBuild(stored, attachments, text = '') {
   const all = BUILD_INJECT.get()
@@ -43,13 +44,7 @@ export function BuildComposer({ busy, disabled, placeholder, onSend, onStop, sto
         setText(current => (current.trim() ? `${current.trimEnd()}\n${inject.text}` : inject.text))
       }
 
-      const focus = () => box.current?.focus?.()
-
-      if (typeof requestAnimationFrame === 'function') {
-        requestAnimationFrame(focus)
-      } else {
-        focus()
-      }
+      later(() => box.current?.focus?.())
     }
   }, [inject?.seq, stored])
 

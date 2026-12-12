@@ -18,7 +18,6 @@ import { useNow } from '#shared/ui/time.js'
 // How often a working helper's transcript is read again, and how many pages one read may take.
 const POLL_MS = 2500
 const MAX_PAGES = 10
-const NO_PATHS = []
 
 /** A read that fails is tried again while the helper works; only a Hermes that cannot read a helper's chat stops the
  *  reads. A new runtime (a reconnect) reads it from the start. */
@@ -155,7 +154,7 @@ export function HelperPanel({ chat, stored, picked, width, onWidth }) {
           helper.goal ? jsxs('div', { className: 'cs-b-hp-task', children: [jsx('b', { children: 'Task' }), helper.goal] }) : null,
           ...workBlocks(shown, root),
           !working && helper.summary && !shown.some(item => item.kind === 'assistant')
-            ? jsx(AgentText, { featuredPaths: NO_PATHS, item: { text: helper.summary }, onOpenAsset: null, root }, 'summary')
+            ? jsx(AgentText, { featuredPaths: [], item: { text: helper.summary }, onOpenAsset: null, root }, 'summary')
             : null
         ]
       }),

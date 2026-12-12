@@ -12,6 +12,7 @@ import { annotateGame, askAboutGame } from '#app/player/capture.js'
 import { claimLive, LIVE_PLAYER, releaseLive } from '#shared/player/live.js'
 import { playableUpdate, PlayerAway, PlayerNotice, PlayerStage } from '#app/player/stage.js'
 import { PageStyle } from '#app/style.js'
+import { watchSize } from '#shared/ui/watch-size.js'
 import { ALWAYS_VISIBLE, BUILD_TICK, PRESENTED, sideKey, sideSurface, sideTabs, WAITING } from './state.js'
 
 const wait = (id, waiting) => WAITING.set({ ...WAITING.get(), [id]: waiting })
@@ -65,17 +66,7 @@ export function openSideEmulator(ctx, game) {
 function useOnScreen(ref) {
   const [onScreen, setOnScreen] = useState(typeof ResizeObserver !== 'function')
 
-  useEffect(() => {
-    if (typeof ResizeObserver !== 'function') {
-      return undefined
-    }
-
-    const watch = new ResizeObserver(([entry]) => setOnScreen(entry.contentRect.width > 0))
-
-    watch.observe(ref.current)
-
-    return () => watch.disconnect()
-  }, [])
+  useEffect(() => watchSize(([entry]) => setOnScreen(entry.contentRect.width > 0), ref.current), [])
 
   return onScreen
 }

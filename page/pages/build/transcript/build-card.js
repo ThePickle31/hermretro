@@ -8,7 +8,7 @@ import { AGENT } from '#app/ids.js'
 import { baseName, isAbsolute, joinPath } from '#app/paths.js'
 import { RPC_ASSET_RESTORE } from '#app/rpc.js'
 import { timeOfDay } from '#shared/ui/time.js'
-import { assetKind } from './step-words.js'
+import { assetKind, IMAGE_FILE } from './step-words.js'
 import { madeAssets } from './turns.js'
 
 const CHANGE_MARK = { added: '+', changed: '~', removed: '\u2212' }
@@ -25,7 +25,7 @@ export function buildCardArt(parts, root) {
   const reported = parts.report?.changes ?? []
   const listed = reported.map(change => ({ ...change, image: changeImage(change, root, parts.reportAt ? `reply:${parts.reportAt}` : 'card') }))
   const primary =
-    listed.find(change => change.kind !== 'removed' && /\.(png|gif|jpe?g|webp)$/i.test(change.image?.path ?? ''))?.image.path ??
+    listed.find(change => change.kind !== 'removed' && IMAGE_FILE.test(change.image?.path ?? ''))?.image.path ??
     parts.assets.find(asset => !asset.looked && asset.kind !== 'Playtest frame')?.path ??
     null
   const edited = [...new Set([

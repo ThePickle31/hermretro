@@ -1,9 +1,9 @@
 import { Codicon, jsx, jsxs } from '#sdk'
 import { AGENT } from '#app/ids.js'
+import { ARROW_STEP } from '#shared/ui/arrow-keys.js'
 import { EFFORTS, effortLevels, fixedEffort, modelName } from './model-names.js'
 
 const FAST_HINT = 'Quicker replies. Uses more of your plan'
-const ARROWS = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }
 
 /** `current` is the shown choice, which already includes a change still on its way. */
 export function radioProps(keys, current, index, pick, disabled) {
@@ -11,7 +11,7 @@ export function radioProps(keys, current, index, pick, disabled) {
     'data-key': keys[index],
     tabIndex: (keys.includes(current) ? keys[index] === current : index === 0) ? 0 : -1,
     onKeyDown: event => {
-      const step = ARROWS[event.key]
+      const step = ARROW_STEP[event.key]
 
       if (!step || disabled) {
         return
