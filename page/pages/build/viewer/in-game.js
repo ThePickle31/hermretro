@@ -57,7 +57,7 @@ export function SceneCanvas({ scene, scale, highlight, refresh }) {
         context.restore()
       }
     }
-  }, [scene, images, scale, highlight, refresh, width, height])
+  }, [scene, images, scale, highlight, width, height])
 
   return jsx('canvas', { className: 'cs-v-px', ref })
 }
@@ -75,7 +75,7 @@ export function CoverInGame({ image, game }) {
           jsxs('div', {
             className: 'cs-v-gcard',
             children: [
-              src ? jsx('img', { alt: '', src }) : jsx('span', { className: 'cs-v-ver-ph' }),
+              src ? jsx('img', { alt: '', src }) : jsx('span', { className: 'cs-v-ph' }),
               jsxs('div', {
                 className: 'cs-col',
                 style: { gap: 3, padding: '9px 11px' },

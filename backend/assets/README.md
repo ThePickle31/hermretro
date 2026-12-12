@@ -1,6 +1,6 @@
 # backend/assets
 
-Game images for the Build page: the asset viewer's RPCs (`rpcs.py`), how a project shows a sprite or background (`sprites.py`), where a project keeps its images (`project_files.py`), and the kept versions of each image (`versions.py`), so a reply keeps showing the image it showed even after the file is rewritten.
+Game images for the Build page: the art popup's RPCs (`rpcs.py`), how a project shows a sprite or background (`sprites.py`), where a project keeps its images (`project_files.py`), and the kept versions of each image (`versions.py`), so a reply keeps showing the image it showed even after the file is rewritten.
 
 ## What it adds
 

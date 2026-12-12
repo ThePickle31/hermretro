@@ -1,10 +1,9 @@
-// Track one viewer change per conversation, even if the viewer closes or shows another picture.
+// Track one picture change per conversation, even if the popup closes or shows another picture.
 import { sendBuildChat } from '#pages/build/chat/actions.js'
 import { BUILD_CHATS, buildChatIdle, patchChat } from '#pages/build/chat/store.js'
 import { forgetAsset } from './cache.js'
 
 export const canSendAssetChange = chat => buildChatIdle(chat) && !chat.assetChange
-export const assetRestoreBlocked = chat => Boolean(chat?.busy || chat?.assetChange)
 
 export async function sendAssetChange(stored, text, shown, attachments) {
   if (!canSendAssetChange(BUILD_CHATS.get()[stored])) {

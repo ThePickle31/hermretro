@@ -42,37 +42,26 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
     { id: '13', at: 2_006_000 }, { id: '14', at: 2_200_000, current: true }
   ]
   const playerHistory = [{ id: '21', at: 1_004_000 }, { id: '22', at: 2_003_000 }, { id: '23', at: 2_200_000, current: true }]
-  let liveRoom = history.at(-1)
-  let liveReadsAfterRestore = 0
   const kind = path => path === player ? 'sprite' : path === room ? 'background' : 'cover'
   const imageUrl = (path, id) => `data:image/png;base64,${Buffer.from(`${path}#${id}`).toString('base64')}`
   scenario.byMethod['plugin.hermretro.asset'] = ({ path, root, version, at }) => {
     assert.equal(root, projectRoot)
     assert.ok([player, room, cover].includes(path))
     const versions = path === room ? history : path === player ? playerHistory : []
-    const live = path === room ? liveRoom : versions.at(-1)
+    const live = versions.at(-1)
     const entry = version ? versions.find(item => item.id === version) : at ? versions.findLast(item => item.at <= at) : live
-    const dataUrl = imageUrl(path, entry?.bytesId ?? entry?.id ?? '1')
-
-    if (path === room && liveRoom.id === '15' && !at && !version) {
-      liveReadsAfterRestore += 1
-    }
+    const dataUrl = imageUrl(path, entry?.id ?? '1')
 
     return { ok: true, path, name: path.split('/').at(-1), kind: kind(path), width: 16, height: 16, dataUrl,
       versionId: entry?.id ?? '1', earlier: Boolean(entry && entry !== live) }
   }
-  scenario.byMethod['plugin.hermretro.asset_info'] = ({ path }) => ({
-    ok: true, path, kind: kind(path), versions: path === room ? (liveRoom.id === '15' ? [] : history) : path === player ? playerHistory : []
-  })
-  scenario.byMethod['plugin.hermretro.asset_restore'] = ({ path, version }) => {
-    assert.equal(path, room)
-    assert.equal(version, '10')
-    liveRoom = { id: '15', bytesId: version, current: true }
+  scenario.byMethod['plugin.hermretro.asset_info'] = ({ path }) => ({ ok: true, path, kind: kind(path),
+    versions: path === room ? history.map(entry => ({ ...entry, file: `/kept/${entry.id}.png` })) : [] })
+  scenario.byMethod['plugin.hermretro.assets'] = () => ({ ok: true, assets: [
+    { path: player, name: 'Player', kind: 'sprite', modifiedAt: 1 }, { path: room, name: 'Workshop', kind: 'background', modifiedAt: 1 }
+  ] })
 
-    return { ok: true, path, versions: [] }
-  }
-
-  // jsdom needs a stand-in for decoding images and drawing the viewer's stage.
+  // jsdom needs a stand-in for decoding images and drawing the popup's stage.
   const imagePrototype = dom.window.HTMLImageElement.prototype
   const imageSrc = Object.getOwnPropertyDescriptor(imagePrototype, 'src')
   Object.defineProperties(imagePrototype, {
@@ -114,7 +103,6 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   }
   const close = () => key('keydown', 'Escape', dialog())
   const shownPath = () => dialog()?.querySelector('.cs-v-name')?.title
-  const shownVersion = () => dialog()?.querySelector('.cs-v-ver[aria-pressed="true"]')?.textContent
   const stageImage = () => dialog()?.querySelector('.cs-v-canvas canvas')?.dataset.imageSrc
   const roomLabel = 'Look closer at workshop.png'
 
@@ -126,9 +114,9 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   await open(cards[0], 'Look closer at workshop_player.png')
   check('a report-only turn opens the player thumbnail', () => assert.equal(shownPath(), player))
   await key('keydown', 'ArrowRight', dialog())
-  check('the viewer steps to the other report image at the report time', () => {
+  check('the popup steps to the other report image at the report time', () => {
     assert.equal(shownPath(), room)
-    assert.equal(shownVersion(), 'v1')
+    assert.equal(stageImage(), imageUrl(room, '10'))
   })
   await close()
   await open(cards[0], roomLabel)
@@ -138,15 +126,15 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   await open(cards[1], roomLabel)
   check('the report thumbnail opens the room at the version on the card', () => {
     assert.equal(shownPath(), room)
-    assert.equal(shownVersion(), 'v3')
+    assert.equal(stageImage(), imageUrl(room, '12'))
   })
   await close()
 
-  for (const [label, version] of [['before', 'v2'], ['after', 'v4']]) {
+  for (const [label, version] of [['before', '11'], ['after', '13']]) {
     await open(cards[1], `Look closer at ${label} version of workshop.png`)
-    check(`the ${label} image opens the room at ${version}`, () => {
+    check(`the ${label} image opens the room at its version`, () => {
       assert.equal(shownPath(), room)
-      assert.equal(shownVersion(), version)
+      assert.equal(stageImage(), imageUrl(room, version))
     })
     await close()
   }
@@ -154,7 +142,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   await open(cards[1], 'Look closer at after version of workshop_player.png')
   check('the second comparison opens at the end-of-turn version', () => {
     assert.equal(shownPath(), player)
-    assert.equal(shownVersion(), 'v2')
+    assert.equal(stageImage(), imageUrl(player, '22'))
   })
   await close()
 
@@ -174,23 +162,17 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
     assert.equal(thumbnail(liveCard, roomLabel).querySelector('img').src, imageUrl(room, '12'))
   })
   await open(liveCard, roomLabel)
-  check('the delayed report opens the same image shown on the card', () => assert.equal(shownVersion(), 'v3'))
+  check('the delayed report opens the same image shown on the card', () => assert.equal(stageImage(), imageUrl(room, '12')))
   await close()
 
-  await open(cards[0], roomLabel)
-  await click('Restore v1', dialog())
-  await settle()
-  check('Restore loads and shows the live bytes when refreshed history is empty', () => {
-    assert.ok(liveReadsAfterRestore > 0)
-    assert.equal(stageImage(), imageUrl(room, '10'))
-  })
-  await key('keydown', 'ArrowRight', dialog())
-  await settle()
-  check('moving after Restore opens the other asset at its report version', () => {
-    assert.equal(shownPath(), player)
-    assert.equal(shownVersion(), 'v1')
-    assert.equal(stageImage(), imageUrl(player, '21'))
+  await open(cards[1], 'Look closer at before version of workshop.png')
+  await key('keydown', 'n', dialog())
+  check('an earlier version shows, but cannot be changed', () => {
+    assert.equal(dialog().querySelector('.cs-v-input').disabled, true)
+    assert.ok(dom.window.document.activeElement !== dialog().querySelector('.cs-v-input'))
+    assert.ok(!dialog().querySelector('.cs-v-keys').textContent.includes('Change'))
   })
   await close()
+
   await view.close()
 })

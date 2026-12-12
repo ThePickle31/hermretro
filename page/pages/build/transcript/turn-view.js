@@ -64,25 +64,18 @@ function TurnView({ turn, live, turnStartedAt = null, previousModel = null, chat
     }
   }
 
-  // The viewer quotes the message that asked for each picture.
-  if (user?.text) {
-    viewerAssets.forEach((asset, position) => {
-      viewerAssets[position] = { ...asset, ask: user.text }
-    })
-  }
-
   const viewerRef = useRef(null)
 
-  viewerRef.current = { assets: viewerAssets, ask: user?.text }
+  viewerRef.current = viewerAssets
 
   // Stable, so the memoised replies do not re-render their markdown on every turn update.
   const openAsset = useCallback((asset, opener) => {
-    const { assets, ask } = viewerRef.current
+    const assets = viewerRef.current
     const index = assets.findIndex(entry => entry.path === asset.path && entry.version === asset.version)
 
     // Before/After can open a specific version that has no other thumbnail in the turn.
     if (index === -1) {
-      onOpenAsset([...assets, { ...asset, ask }], assets.length, opener)
+      onOpenAsset([...assets, asset], assets.length, opener)
     } else {
       onOpenAsset(assets, index, opener)
     }

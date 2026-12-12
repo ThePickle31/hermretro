@@ -64,9 +64,7 @@ async function loadAsset(entry) {
   try {
     // Replies and reports ask for the version of an image at a particular time.
     const at = typeof version === 'string' && version.startsWith('reply:') ? Number(version.slice(6)) || null : null
-    // The viewer's version strip asks for one kept version by id.
-    const kept = typeof version === 'string' && version.startsWith('kept:') ? version.slice(5) : null
-    const answer = await callStudioOnly(RPC_ASSET, { path, root, ...(kept ? { version: kept } : at ? { at } : {}) }, 20_000)
+    const answer = await callStudioOnly(RPC_ASSET, { path, root, ...(at ? { at } : {}) }, 20_000)
 
     result = answer?.ok && typeof answer.dataUrl === 'string'
       ? { state: 'ok', asset: answer }
@@ -195,7 +193,7 @@ export function useAsset(path, version) {
   return useSyncExternalStore(subscribe, () => key ? (findAsset(key)?.result ?? LOADING_ASSET) : NO_ASSET)
 }
 
-/** Keep a loaded viewer opener mounted while its image refreshes for the same game and version. */
+/** Keep a loaded popup opener mounted while its image refreshes for the same game and version. */
 export function useAssetPreview(path, version) {
   const root = useContext(AssetGame)
   const result = useAsset(path, version)
