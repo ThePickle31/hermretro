@@ -5,7 +5,7 @@ import { baseName } from '#app/paths.js'
 import { stateAnimation } from './pieces.js'
 import { SpriteFrameCanvas } from './sprite-canvas.js'
 
-export function useInList() {
+export function useInList(rootOf = node => node.parentElement) {
   const ref = useRef(null)
   const [near, setNear] = useState(typeof IntersectionObserver !== 'function')
 
@@ -16,7 +16,7 @@ export function useInList() {
       return undefined
     }
 
-    const observer = new IntersectionObserver(([entry]) => setNear(entry.isIntersecting), { root: node.parentElement, rootMargin: '120px' })
+    const observer = new IntersectionObserver(([entry]) => setNear(entry.isIntersecting), { root: rootOf(node), rootMargin: '120px' })
 
     observer.observe(node)
 

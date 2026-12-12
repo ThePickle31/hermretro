@@ -1,59 +1,78 @@
-import { jsx, jsxs, useContext, useState } from '#sdk'
-import { AssetThumb } from '#pages/build/assets/images.js'
+import { jsx, jsxs, useEffect, useRef, useState } from '#sdk'
 import { useProjectAssets } from '#pages/build/composer/mentions.js'
-import { OpenAsset } from '#pages/build/viewer/open-asset.js'
-import { projectPiece } from '#pages/build/viewer/pieces.js'
+import { useInList } from '#pages/build/viewer/piece-list.js'
+import { ArtRail } from './art-rail.js'
+import { ArtTile } from './art-tile.js'
+import { SpriteRow } from './sprite-row.js'
 
-const GROUPS = [
+const KINDS = [
   ['sprite', 'Sprites'],
   ['background', 'Backgrounds'],
   ['ui', 'Interface']
 ]
+const MIXED = ['all', 'new', 'noted']
 
 export const notesMessage = notes =>
   ['Notes on the art:', ...Object.entries(notes).map(([path, note]) => `- ${note.name} (${path}): ${note.text}`)].join('\n')
 
-export function ArtCard({ game, notes }) {
+export const lastSaid = items => items?.findLast(item => item.kind === 'user' && !item.notice && !item.helperNotice)?.at ?? null
+
+export function artFilters(assets, notes, since) {
+  const pieces = (assets || []).filter(asset => KINDS.some(([kind]) => kind === asset.kind))
+
+  return {
+    all: pieces,
+    ...Object.fromEntries(KINDS.map(([kind]) => [kind, pieces.filter(asset => asset.kind === kind)])),
+    new: pieces.filter(asset => since != null && asset.modifiedAt * 1000 > since),
+    noted: pieces.filter(asset => notes[asset.path])
+  }
+}
+
+export function ArtCard({ game, notes, since }) {
   const assets = useProjectAssets(game?.id, game?.sourceDigest)
-  const [tab, setTab] = useState(null)
-  const open = useContext(OpenAsset)
-  const groups = GROUPS.map(([kind, name]) => [kind, name, (assets || []).filter(asset => asset.kind === kind)]).filter(([, , list]) => list.length)
-  const shown = groups.find(([kind]) => kind === tab) ?? groups[0]
-  const noted = list => list.filter(asset => notes[asset.path]).length
+  const [filter, setFilter] = useState('all')
+  const [card, awake] = useInList(() => null)
+  const scroller = useRef(null)
+  const lists = artFilters(assets, notes, since)
+  const fresh = new Set(lists.new.map(asset => asset.path))
+  const marks = asset => ({ asset, awake, fresh: fresh.has(asset.path), noted: Boolean(notes[asset.path]) })
+
+  if (filter !== 'all' && !lists[filter].length) {
+    setFilter('all')
+  }
+
+  useEffect(() => {
+    if (scroller.current) {
+      scroller.current.scrollTop = 0
+    }
+  }, [filter])
 
   return jsxs('div', {
-    className: 'cs-b-pm-card',
+    className: 'cs-b-pm-card cs-b-pm-artcard',
+    ref: card,
     children: [
-      jsx('span', { className: 'cs-b-pm-eyebrow', children: assets ? `Art · ${groups.reduce((sum, [, , list]) => sum + list.length, 0)} pieces` : 'Art' }),
-      groups.length > 1
-        ? jsx('div', {
-            className: 'cs-b-pm-tabs',
-            role: 'tablist',
-            children: groups.map(([kind, name, list]) =>
-              jsxs('button', {
-                'aria-selected': kind === shown[0],
-                className: kind === shown[0] ? 'on' : '',
-                onClick: () => setTab(kind),
-                role: 'tab',
-                type: 'button',
-                children: [name, jsx('b', { className: noted(list) ? 'note' : '', children: noted(list) ? `${list.length} · ${noted(list)} noted` : list.length })]
-              }, kind)
-            )
-          })
-        : null,
-      shown
-        ? jsx('div', {
-            className: 'cs-b-pm-assets',
-            children: shown[2].map(asset =>
-              jsxs('div', {
-                className: `cs-b-pm-asset${notes[asset.path] ? ' noted' : ''}`,
-                onClickCapture: event => {
-                  event.stopPropagation()
-                  open({ assets: [projectPiece(asset)], index: 0, opener: event.currentTarget.querySelector('button') })
-                },
-                children: [jsx(AssetThumb, { asset: { path: asset.path, version: `list:${asset.modifiedAt}` }, size: 'lg' }), jsx('span', { children: asset.name })]
-              }, asset.path)
-            )
+      jsx('span', { className: 'cs-b-pm-eyebrow', children: assets ? `Art · ${lists.all.length} pieces` : 'Art' }),
+      lists.all.length
+        ? jsxs('div', {
+            className: 'cs-b-pm-art',
+            children: [
+              jsx(ArtRail, { lists, onPick: setFilter, shown: filter }),
+              jsx('div', {
+                className: 'cs-b-pm-art-scroll',
+                ref: scroller,
+                role: 'tabpanel',
+                children: KINDS.flatMap(([kind, name]) => {
+                  const list = lists[filter].filter(asset => asset.kind === kind)
+
+                  return list.length
+                    ? [
+                        MIXED.includes(filter) ? jsx('small', { children: name }, `h:${kind}`) : null,
+                        ...list.map(asset => jsx(kind === 'sprite' ? SpriteRow : ArtTile, marks(asset), asset.path))
+                      ]
+                    : []
+                })
+              })
+            ]
           })
         : null
     ]

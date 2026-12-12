@@ -41,17 +41,6 @@ button.cs-b-pm-shot { cursor: pointer; }
 .cs-b-pm-shot.pick > img, .cs-b-pm-shot.pick > .cs-cart { outline: 2px solid var(--ui-accent); outline-offset: 3px; }
 .cs-b-pm-shot .cs-cart { pointer-events: none; }
 .cs-b-pm-letter { color: var(--ui-accent); font: 400 16px/1 ${DISPLAY}; margin-right: 8px; }
-.cs-b-pm-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
-.cs-b-pm-tabs button { appearance: none; background: transparent; border: 0; box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary); color: var(--ui-text-secondary); cursor: pointer; font: 600 11px/1 ${MONO}; padding: 7px 9px; }
-.cs-b-pm-tabs button b { color: var(--ui-text-tertiary); font-weight: 400; margin-left: 6px; }
-.cs-b-pm-tabs button b.note { color: var(--ui-yellow); }
-.cs-b-pm-tabs button.on { background: color-mix(in srgb, var(--ui-accent) 14%, transparent); box-shadow: inset 0 0 0 1px var(--ui-accent); color: var(--ui-text-primary); }
-.cs-b-pm-assets { display: grid; gap: 10px; grid-template-columns: repeat(4, 1fr); max-height: 330px; overflow-y: auto; }
-.cs-b-pm-asset { align-items: center; background: var(--ui-bg-editor); box-shadow: inset 0 0 0 1px var(--ui-stroke-tertiary); cursor: pointer; display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 10px 8px 9px; }
-.cs-b-pm-asset .cs-b-th { height: 64px; pointer-events: none; width: 100%; }
-.cs-b-pm-asset > span { color: var(--ui-text-secondary); font-size: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cs-b-pm-asset:hover { box-shadow: inset 0 0 0 1px var(--ui-accent); }
-.cs-b-pm-asset.noted { box-shadow: inset 0 0 0 1px var(--ui-yellow); }
 .cs-b-pm-one textarea { background: var(--ui-bg-editor); border: 0; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary); color: var(--ui-text-primary); font: inherit; font-size: 13.5px; line-height: 1.45; outline: none; padding: 9px 11px; resize: none; }
 .cs-b-pm-one textarea:focus { box-shadow: inset 0 0 0 1px var(--ui-accent); }
 @keyframes cs-b-pm-in { from { opacity: 0; transform: scale(.94); } }

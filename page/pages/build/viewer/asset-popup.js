@@ -31,7 +31,7 @@ function Segment({ className = '', labels, value, onPick }) {
   })
 }
 
-export function AssetPopup({ assets, index, opener, chat, game, notes, onNotes, onSend, onClose }) {
+export function AssetPopup({ assets, index, state: openState = null, opener, chat, game, notes, onNotes, onSend, onClose }) {
   const project = useProjectAssets(game?.id, game?.sourceDigest)
   const lastChange = chat?.lastAssetChange
   const [changed, setChanged] = useState(() => ({ last: lastChange, paths: new Set() }))
@@ -42,7 +42,7 @@ export function AssetPopup({ assets, index, opener, chat, game, notes, onNotes, 
 
   const sections = useMemo(() => pieceSections(assets, assets[index], project, changed.paths), [assets, index, project, changed.paths])
   const pieces = sections.flatMap(([, list]) => list)
-  const [picked, setPicked] = useState(() => ({ key: `turn:${assets[index].path}`, path: assets[index].path, version: assets[index].version }))
+  const [picked, setPicked] = useState(() => ({ key: `turn:${assets[index].path}`, path: assets[index].path, version: assets[index].version, state: openState }))
   const piece = pieces.find(entry => entry.key === picked.key) ?? pieces.find(entry => entry.path === picked.path) ?? null
   const path = picked.path
 
@@ -72,7 +72,7 @@ export function AssetPopup({ assets, index, opener, chat, game, notes, onNotes, 
   const inputRef = useRef(null)
   const stageRef = useRef(null)
   const box = useBoxSize(stageRef)
-  const shownState = states[stateIndex] ?? states[livelyState(states)] ?? null
+  const shownState = states[stateIndex] ?? states.find(entry => entry.name === picked.state) ?? states[livelyState(states)] ?? null
   const directions = stateDirections(shownState)
   const facing = directions.includes(direction) ? direction : (directions[0] ?? '')
   const animation = stateAnimation(shownState, facing)
