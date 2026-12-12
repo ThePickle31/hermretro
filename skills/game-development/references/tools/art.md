@@ -1,7 +1,8 @@
 # Check PNGs, import assets and preview scenes
 
 Draw the PNG first. Use the [source colours](../../../pixel-art/references/hardware-and-imports.md#native-source-images)
-for a background or sprite. For a finished picture or a C project see [reduction and C conversion](conversion.md).
+for a background or sprite. See [reduction and conversion](conversion.md) for finished pictures and
+[C art](../../../c-game-development/references/art.md) for runtime tiles and drawing.
 GB Studio also has cards for [asset metadata](assets.md), [sprites](sprites.md) and [palettes](palettes.md).
 
 ## `chromatic_graphics_analyze`
