@@ -1,5 +1,10 @@
 # Authoring, Import, and Image Reconstruction
 
+**C project**. Use the drawing guidance here for source pixels only. Skip the GB Studio selection,
+inventory, palette and import steps. Keep a source in `art/`, place the runtime PNG in `assets/`,
+analyze it with `kind:"sprite"` or `kind:"background"` and no `colorMode`, then reconvert and check
+the running game as in [C art](../../c-game-development/references/art.md).
+
 Read this reference when source artwork comes from Aseprite, Pixelorama, Tiled,
 another editor, or image generation. Preserve editable sources and validate the
 actual flattened PNG that the game editor consumes.

@@ -1,5 +1,10 @@
 # Manual pixel work with the native plugin
 
+**C project**. Use the drawing guidance here for source pixels only. Skip the GB Studio selection,
+inventory, palette and import steps. Keep a source in `art/`, place the runtime PNG in `assets/`,
+analyze it with `kind:"sprite"` or `kind:"background"` and no `colorMode`, then reconvert and check
+the running game as in [C art](../../c-game-development/references/art.md).
+
 Use this route for a small exact repair, deliberate hand-placed frames, or a
 room built from authored tiles. First check the tools exposed in the current
 session. For project edits, select the intended `.gbsproj`; use `chromatic_project_inspect` and a focused
