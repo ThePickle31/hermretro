@@ -34,6 +34,7 @@
     "scripts/setup-components.mjs",
     "scripts/setup-io.mjs",
     "scripts/emulator_worker.py",
+    "scripts/emulator_worker/",
     "scripts/setup-compiler.mjs",
     "scripts/start-mcp.mjs",
     "skills/",

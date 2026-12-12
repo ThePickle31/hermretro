@@ -5,7 +5,10 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { withProjectMutation } from "./authoring/scene-batch.js";
 import { ChromaticService } from "./device/chromatic.js";
 import { ProjectSession } from "./project/project-session.js";
-import { registerProjectDomains } from "./tool-domains/register.js";
+import { registerWorldTools } from "./tool-domains/world.js";
+import { registerAssetTools } from "./tool-domains/assets.js";
+import { registerPaletteSceneTools } from "./tool-domains/palettes-scenes.js";
+import { registerScriptTools } from "./tool-domains/scripts.js";
 import { registerChromaticTools } from "./tool-domains/chromatic.js";
 import { registerSessionTools } from "./tool-domains/session.js";
 import { registerEditingTools } from "./tool-domains/editing.js";
@@ -40,7 +43,10 @@ const TOOL_DOMAINS = [
   registerEmulatorSmokeTools,
   registerPlaytestTools,
   registerTilemapTools,
-  registerProjectDomains,
+  registerWorldTools,
+  registerAssetTools,
+  registerPaletteSceneTools,
+  registerScriptTools,
   registerChromaticTools,
 ];
 function createGbStudioServer(options = {}) {

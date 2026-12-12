@@ -56905,8 +56905,89 @@ function cGameError(projectPath) {
   );
 }
 
-// src/tool-domains/register.js
-import path60 from "node:path";
+// src/tool-domains/annotations.js
+var readOnly = {
+  readOnlyHint: true,
+  destructiveHint: false,
+  idempotentHint: true,
+  openWorldHint: false
+};
+var createOnly = {
+  readOnlyHint: false,
+  destructiveHint: false,
+  idempotentHint: false,
+  openWorldHint: false
+};
+var updateExisting = {
+  readOnlyHint: false,
+  destructiveHint: true,
+  idempotentHint: false,
+  openWorldHint: false
+};
+var changeSession = {
+  readOnlyHint: false,
+  destructiveHint: false,
+  idempotentHint: false,
+  openWorldHint: false
+};
+var replaceSession = {
+  readOnlyHint: false,
+  destructiveHint: true,
+  idempotentHint: false,
+  openWorldHint: false
+};
+var closeSession = {
+  readOnlyHint: false,
+  destructiveHint: true,
+  idempotentHint: true,
+  openWorldHint: false
+};
+var reachOutside = {
+  readOnlyHint: false,
+  destructiveHint: false,
+  idempotentHint: false,
+  openWorldHint: true
+};
+var readsDevice = {
+  readOnlyHint: true,
+  destructiveHint: false,
+  idempotentHint: false,
+  openWorldHint: true
+};
+var changesDevice = {
+  readOnlyHint: false,
+  destructiveHint: true,
+  idempotentHint: false,
+  openWorldHint: true
+};
+
+// src/tool-domains/domain-helpers.js
+import path39 from "node:path";
+function makeDomainHelpers(context) {
+  function inspect(operation) {
+    return context.safely(() => context.runRead(operation));
+  }
+  function mutate(operation, committedPaths) {
+    return context.safely(
+      () => context.runMutation(async (project, access5) => {
+        const result = await operation(project, access5);
+        const paths = committedPaths?.(result, project) ?? [];
+        if (paths.length > 0) await access5.noteCommittedPaths(paths);
+        return result;
+      })
+    );
+  }
+  function transact(operation) {
+    return context.safely(() => context.runTransaction(operation));
+  }
+  function authoredOutput(result, project) {
+    const outputPath = "outputPath" in result ? result.outputPath : result.path;
+    const relative6 = path39.relative(project.projectRoot, path39.resolve(project.projectRoot, outputPath));
+    const normalized = relative6.split(path39.sep).join("/");
+    return normalized.startsWith("project/") || normalized.startsWith("assets/") ? [relative6] : [];
+  }
+  return { inspect, mutate, transact, authoredOutput };
+}
 
 // src/zod-validation.js
 function utf16Max(schema2, maximum) {
@@ -56918,12 +56999,327 @@ function codePointMax(schema2, maximum) {
   return schema2.max(maximum);
 }
 
+// src/tool-domains/schemas.js
+var emptyInput = external_exports.object({}).strict();
+var identifier = utf16Max(external_exports.string().trim().min(1), 256);
+function pathSchema() {
+  return utf16Max(external_exports.string().trim().min(1), 4096).refine(
+    (value) => !value.includes("\0"),
+    "Paths must not contain NUL characters."
+  );
+}
+var boundedPath = pathSchema();
+var boundedName = utf16Max(external_exports.string().trim().min(1), 200);
+var direction = external_exports.enum(["up", "down", "left", "right"]);
+var tileCoordinate = external_exports.number().int().min(0).max(255);
+var dimension = external_exports.number().int().min(1).max(4096);
+var customProperties = external_exports.record(external_exports.string(), external_exports.unknown());
+var revision = utf16Max(external_exports.string().trim().min(1), 256);
+var colorCorrectionOption = external_exports.enum(["none", "chromatic"]).describe(
+  "none (default) writes the palette's exact colors; chromatic applies the color correction the hermretro player uses, an approximation of the Chromatic's screen."
+);
+var imageLayoutSchema = external_exports.enum(["individual", "contact-sheet"]);
+var liveStateSelectors = {
+  variableIds: external_exports.array(identifier).max(32).optional(),
+  variableNames: external_exports.array(identifier).max(32).optional().describe(
+    "Authored variable names or symbols: an exact match first, then the full name or symbol in any case, then the symbol without var_ (has_oil). Ambiguous names list their IDs. Omit both variable lists for every variable."
+  ),
+  actors: external_exports.union([external_exports.literal("all"), external_exports.array(identifier).min(1).max(20)]).optional().describe(
+    "Current-scene actors to report live, by authored name, ID or symbol (an exact match in any scene first, then the name in any case), or 'all'. The player is always reported; an actor of another scene is listed as not in the current scene, with its scene, or with each match's ID and scene when several match."
+  ),
+  includeScene: external_exports.boolean().optional()
+};
+var scriptTarget = external_exports.object({
+  sceneId: identifier,
+  actorId: identifier.optional(),
+  triggerId: identifier.optional(),
+  scriptKey: utf16Max(external_exports.string().trim().min(1), 100).optional(),
+  branchPath: external_exports.array(external_exports.object({ eventId: identifier, branch: identifier }).strict()).max(64).optional()
+}).strict();
+var scriptEventTarget = scriptTarget.extend({
+  eventId: identifier.optional().describe("The event to inspect or edit, the same as eventId beside target; give one of them.")
+});
+
+// src/tool-domains/world-schemas.js
+var coordinate = external_exports.number().int().min(0).max(65535);
+var collisionEdit = external_exports.object({
+  shape: external_exports.enum(["tile", "rectangle"]),
+  x: tileCoordinate,
+  y: tileCoordinate,
+  width: external_exports.number().int().min(1).max(255).optional(),
+  height: external_exports.number().int().min(1).max(255).optional(),
+  value: external_exports.number().int().min(0).max(255),
+  operation: external_exports.enum(["replace", "or", "andNot"]).optional()
+}).strict();
+var sceneBatchOperation = external_exports.object({
+  type: external_exports.enum([
+    "actor.create",
+    "actor.update",
+    "actor.delete",
+    "actor_create",
+    "actor_update",
+    "actor_delete",
+    "trigger.create",
+    "trigger.update",
+    "trigger.delete",
+    "trigger_create",
+    "trigger_update",
+    "trigger_delete",
+    "event.edit",
+    "script.edit",
+    "script_edit",
+    "event_edit",
+    "scene.transition",
+    "scene_transition",
+    "scene.update",
+    "scene_update",
+    "collision.edit",
+    "collision_edit",
+    "variable.upsert",
+    "variable.delete",
+    "variable.update",
+    "variable_update"
+  ]),
+  clientId: identifier.optional(),
+  input: customProperties.optional(),
+  id: identifier.optional(),
+  sceneId: identifier.optional(),
+  actorId: identifier.optional(),
+  triggerId: identifier.optional(),
+  variableId: identifier.optional(),
+  name: boundedName.optional(),
+  x: coordinate.optional(),
+  y: coordinate.optional(),
+  width: dimension.optional(),
+  height: dimension.optional(),
+  direction: direction.optional(),
+  spriteSheetId: identifier.optional(),
+  backgroundId: identifier.optional(),
+  properties: customProperties.optional(),
+  action: external_exports.enum(["insert", "update", "delete", "move", "upsert"]).optional(),
+  target: scriptEventTarget.optional(),
+  eventId: identifier.optional(),
+  event: customProperties.optional(),
+  patch: customProperties.optional(),
+  index: external_exports.number().int().min(0).max(1e4).optional(),
+  beforeEventId: identifier.optional(),
+  afterEventId: identifier.optional(),
+  destinationSceneId: identifier.optional(),
+  fadeSpeed: external_exports.union([utf16Max(external_exports.string(), 32), external_exports.number().int().min(0).max(255)]).optional(),
+  edits: external_exports.array(collisionEdit).max(1024).optional(),
+  resetInvalid: external_exports.boolean().optional(),
+  symbol: identifier.optional(),
+  expectedRevision: revision.optional()
+}).strict();
+var worldSchemas = {
+  actorInspect: external_exports.object({ sceneId: identifier, actorId: identifier }).strict(),
+  actorUpdate: external_exports.object({
+    sceneId: identifier,
+    actorId: identifier,
+    name: boundedName.optional(),
+    x: tileCoordinate.optional(),
+    y: tileCoordinate.optional(),
+    direction: direction.optional(),
+    spriteSheetId: identifier.optional(),
+    properties: customProperties.optional(),
+    expectedRevision: revision.optional()
+  }).strict(),
+  actorDelete: external_exports.object({ sceneId: identifier, actorId: identifier, expectedRevision: revision.optional() }).strict(),
+  triggerInspect: external_exports.object({ sceneId: identifier, triggerId: identifier }).strict(),
+  triggerCreate: external_exports.object({
+    sceneId: identifier,
+    name: boundedName,
+    id: identifier.optional(),
+    x: tileCoordinate,
+    y: tileCoordinate,
+    width: external_exports.number().int().min(1).max(255).optional(),
+    height: external_exports.number().int().min(1).max(255).optional(),
+    properties: customProperties.optional(),
+    expectedRevision: revision.optional().describe("Exact scene resource revision: use scene_inspect.sceneRevision, not its whole-project revision.")
+  }).strict(),
+  triggerUpdate: external_exports.object({
+    sceneId: identifier,
+    triggerId: identifier,
+    name: boundedName.optional(),
+    x: tileCoordinate.optional(),
+    y: tileCoordinate.optional(),
+    width: external_exports.number().int().min(1).max(255).optional(),
+    height: external_exports.number().int().min(1).max(255).optional(),
+    properties: customProperties.optional(),
+    expectedRevision: revision.optional()
+  }).strict(),
+  triggerDelete: external_exports.object({ sceneId: identifier, triggerId: identifier, expectedRevision: revision.optional() }).strict(),
+  sceneInspect: external_exports.object({
+    sceneId: identifier,
+    includeScripts: external_exports.boolean().optional(),
+    maxActors: external_exports.number().int().min(1).max(100).optional(),
+    maxTriggers: external_exports.number().int().min(1).max(100).optional(),
+    maxEvents: external_exports.number().int().min(1).max(250).optional()
+  }).strict(),
+  sceneDelete: external_exports.object({
+    sceneId: identifier,
+    expectedRevision: revision.optional().describe("Whole-project revision from scene_inspect.revision or project_inspect.revision."),
+    dryRun: external_exports.boolean().optional()
+  }).strict(),
+  sceneApply: external_exports.object({
+    sceneId: identifier,
+    operations: external_exports.array(sceneBatchOperation).min(1).max(100),
+    dryRun: external_exports.boolean().optional(),
+    expectedRevision: revision.optional().describe(
+      "Whole-project revision from scene_inspect.revision or project_inspect.revision; resource revisions are not interchangeable."
+    )
+  }).strict(),
+  collisionInspect: external_exports.object({
+    sceneId: identifier,
+    x: tileCoordinate.optional(),
+    y: tileCoordinate.optional(),
+    width: external_exports.number().int().min(1).max(255).optional(),
+    height: external_exports.number().int().min(1).max(255).optional(),
+    maxCells: external_exports.number().int().min(1).max(4096).optional()
+  }).strict(),
+  collisionEdit: external_exports.object({
+    sceneId: identifier,
+    edits: external_exports.array(collisionEdit).min(1).max(1024),
+    resetInvalid: external_exports.boolean().optional(),
+    expectedRevision: revision.optional()
+  }).strict(),
+  worldDependencies: external_exports.object({
+    node: external_exports.object({
+      type: external_exports.enum([
+        "scene",
+        "actor",
+        "trigger",
+        "asset",
+        "palette",
+        "variable",
+        "script",
+        "actorPrefab",
+        "triggerPrefab",
+        "settings"
+      ]),
+      id: identifier
+    }).strict(),
+    direction: external_exports.enum(["incoming", "outgoing", "both"]).optional(),
+    relations: external_exports.array(utf16Max(external_exports.string().trim().min(1), 64)).max(32).optional(),
+    sceneId: identifier.optional(),
+    depth: external_exports.union([external_exports.literal(1), external_exports.literal(2), external_exports.literal(3)]).optional(),
+    limit: external_exports.number().int().min(1).max(250).optional(),
+    cursor: utf16Max(external_exports.string().min(1), 2048).optional(),
+    coverageCursor: utf16Max(external_exports.string().min(1), 2048).optional()
+  }).strict()
+};
+
+// src/tool-domains/world.js
+function registerWorldTools(server, context) {
+  const { inspect, mutate, transact } = makeDomainHelpers(context);
+  server.registerTool(
+    "scene_inspect",
+    {
+      title: "Inspect one scene",
+      description: "Read a scene and up to 25 actors and 25 triggers. Returns project revision for scene_apply/delete and exact sceneRevision for trigger_create or scene-owned script edits. Scripts are omitted by default; use script_inspect for one event or branch. Check truncated for omissions.",
+      inputSchema: worldSchemas.sceneInspect,
+      annotations: readOnly
+    },
+    async (input2) => inspect((project, access5) => inspectScene(project.projectPath, input2, access5))
+  );
+  server.registerTool(
+    "scene_delete",
+    {
+      title: "Delete a scene",
+      description: "Delete an unreferenced scene, or use dryRun to preview. Guard with scene_inspect.revision (the whole-project revision).",
+      inputSchema: worldSchemas.sceneDelete,
+      annotations: updateExisting
+    },
+    async (input2) => transact((project, access5) => deleteScene(project.projectPath, input2, access5))
+  );
+  server.registerTool(
+    "scene_apply",
+    {
+      title: "Apply a bounded scene transaction",
+      description: "Apply 1\u2013100 ordered scene, actor, trigger, event, collision, or variable edits. Guard with scene_inspect.revision; dryRun previews without writing. Distributed projects have best-effort rollback, not cross-file atomicity.",
+      inputSchema: worldSchemas.sceneApply,
+      annotations: updateExisting
+    },
+    async (input2) => transact((project, access5) => applySceneBatch(project.projectPath, input2, access5))
+  );
+  server.registerTool(
+    "actor_inspect",
+    {
+      title: "Inspect actor",
+      description: "Read one scene actor and its current resource revision without modifying the project.",
+      inputSchema: worldSchemas.actorInspect,
+      annotations: readOnly
+    },
+    async (input2) => inspect((project, access5) => inspectActor(project.projectPath, input2, access5))
+  );
+  server.registerTool(
+    "actor_update",
+    {
+      title: "Update actor",
+      description: "Update one existing actor's position, sprite, facing direction, or editable metadata.",
+      inputSchema: worldSchemas.actorUpdate,
+      annotations: updateExisting
+    },
+    async (input2) => mutate((project, access5) => updateActor(project.projectPath, input2, access5))
+  );
+  server.registerTool(
+    "actor_delete",
+    {
+      title: "Delete actor",
+      description: "Delete one unreferenced actor without changing unrelated scene or script resources.",
+      inputSchema: worldSchemas.actorDelete,
+      annotations: updateExisting
+    },
+    async (input2) => mutate((project, access5) => deleteActor(project.projectPath, input2, access5))
+  );
+  server.registerTool(
+    "trigger_inspect",
+    {
+      title: "Inspect trigger",
+      description: "Read one scene trigger, its bounds, scripts, and stable resource revision.",
+      inputSchema: worldSchemas.triggerInspect,
+      annotations: readOnly
+    },
+    async (input2) => inspect((project, access5) => inspectTrigger(project.projectPath, input2, access5))
+  );
+  server.registerTool(
+    "trigger_create",
+    {
+      title: "Create trigger",
+      description: "Create a bounded native scene trigger without replacing existing resources. Guard with scene_inspect.sceneRevision.",
+      inputSchema: worldSchemas.triggerCreate,
+      annotations: createOnly
+    },
+    async (input2) => mutate((project, access5) => createTrigger(project.projectPath, input2, access5))
+  );
+  server.registerTool(
+    "trigger_update",
+    {
+      title: "Update trigger",
+      description: "Update an existing trigger's name, position, dimensions, or editable properties.",
+      inputSchema: worldSchemas.triggerUpdate,
+      annotations: updateExisting
+    },
+    async (input2) => mutate((project, access5) => updateTrigger(project.projectPath, input2, access5))
+  );
+  server.registerTool(
+    "trigger_delete",
+    {
+      title: "Delete trigger",
+      description: "Delete one unreferenced trigger while preserving unrelated gameplay resources.",
+      inputSchema: worldSchemas.triggerDelete,
+      annotations: updateExisting
+    },
+    async (input2) => mutate((project, access5) => deleteTrigger(project.projectPath, input2, access5))
+  );
+}
+
 // src/assets/assets.js
 import { open as open16, rename as rename4, rm as rm4 } from "node:fs/promises";
 
 // src/assets/audio.js
 import { readdir as readdir7, open as open11 } from "node:fs/promises";
-import path39 from "node:path";
+import path40 from "node:path";
 
 // src/assets/asset-common.js
 var RESOURCE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -57284,40 +57680,40 @@ function isAudioKind(kind) {
 }
 function audioDestination(root, assetPath, kind) {
   const format = AUDIO_FORMATS[kind];
-  if (!assetPath || !format.extensions.includes(path39.extname(assetPath))) {
+  if (!assetPath || !format.extensions.includes(path40.extname(assetPath))) {
     assetError(
       "INVALID_ASSET_PATH",
       `A ${kind} destination must name a ${format.extensions.join(", ")} file; GB Studio skips or misreads other spellings.`
     );
   }
-  const folder = path39.join(root, "assets", format.folder);
-  const destination = path39.resolve(root, assetPath);
-  const relative6 = path39.relative(folder, destination);
-  if (!relative6 || relative6 === ".." || relative6.startsWith(`..${path39.sep}`) || path39.isAbsolute(relative6)) {
+  const folder = path40.join(root, "assets", format.folder);
+  const destination = path40.resolve(root, assetPath);
+  const relative6 = path40.relative(folder, destination);
+  if (!relative6 || relative6 === ".." || relative6.startsWith(`..${path40.sep}`) || path40.isAbsolute(relative6)) {
     assetError("INVALID_ASSET_PATH", `A ${kind} destination must remain inside assets/${format.folder}.`, destination);
   }
-  if (relative6.split(path39.sep).some((part) => part.startsWith("."))) {
+  if (relative6.split(path40.sep).some((part) => part.startsWith("."))) {
     assetError(
       "INVALID_ASSET_PATH",
       `GB Studio does not load a file or folder whose name starts with a dot (${relative6}).`,
       destination
     );
   }
-  return { folder, destination, type: AUDIO_TYPES.get(path39.extname(assetPath).toLowerCase()) };
+  return { folder, destination, type: AUDIO_TYPES.get(path40.extname(assetPath).toLowerCase()) };
 }
 async function onDiskSpelling(root, folder, destination) {
-  const parts = path39.relative(folder, destination).split(path39.sep);
+  const parts = path40.relative(folder, destination).split(path40.sep);
   let current = folder;
   for (const [index, part] of parts.entries()) {
     const entries2 = await readdir7(current).catch((error62) => {
       if (isSystemError(error62, "ENOENT")) return void 0;
       throw error62;
     });
-    if (entries2 === void 0 || !entries2.includes(part) && !await projectPathExists(root, path39.join(current, part))) {
-      return path39.join(current, ...parts.slice(index));
+    if (entries2 === void 0 || !entries2.includes(part) && !await projectPathExists(root, path40.join(current, part))) {
+      return path40.join(current, ...parts.slice(index));
     }
     const folded2 = part.normalize("NFC").toLowerCase();
-    current = path39.join(
+    current = path40.join(
       current,
       entries2.includes(part) ? part : entries2.find((entry) => entry.normalize("NFC").toLowerCase() === folded2) ?? part
     );
@@ -57344,19 +57740,19 @@ function gbStudioSymbol(value) {
 async function discoveredAudio(root) {
   const found = [];
   for (const format of Object.values(AUDIO_FORMATS)) {
-    const folder = path39.join(root, "assets", format.folder);
+    const folder = path40.join(root, "assets", format.folder);
     const walk = async (directory) => {
       const entries2 = await readdir7(directory, { withFileTypes: true }).catch((error62) => {
         if (isSystemError(error62, "ENOENT") || isSystemError(error62, "ENOTDIR")) return [];
         throw error62;
       });
       for (const entry of entries2) {
-        const file3 = path39.join(directory, entry.name);
+        const file3 = path40.join(directory, entry.name);
         if (entry.name.startsWith(".")) continue;
         if (entry.isDirectory()) {
           await walk(file3);
-        } else if (entry.isFile() && format.discovered.includes(path39.extname(entry.name))) {
-          const name3 = path39.relative(folder, file3).split(path39.sep).join("/");
+        } else if (entry.isFile() && format.discovered.includes(path40.extname(entry.name))) {
+          const name3 = path40.relative(folder, file3).split(path40.sep).join("/");
           const metadata2 = await projectPathExists(root, `${file3}.gbsres`) ? await readProjectJson(root, `${file3}.gbsres`).catch(() => void 0) : void 0;
           found.push({
             path: file3,
@@ -57436,7 +57832,7 @@ async function prepareAudioImport(root, input2, context, access5) {
     assetError("ASSET_ALREADY_EXISTS", `${relativeDestination} appears twice in this import.`, destination);
   }
   const source = await resolveProjectPath(root, input2.sourcePath ?? destination, { mustExist: true });
-  if (path39.extname(source).toLowerCase() !== path39.extname(destination).toLowerCase()) {
+  if (path40.extname(source).toLowerCase() !== path40.extname(destination).toLowerCase()) {
     assetError("INVALID_ASSET_PATH", "The source and destination must have the same file extension.", source);
   }
   await resolveProjectPath(root, destination);
@@ -57453,9 +57849,9 @@ async function prepareAudioImport(root, input2, context, access5) {
     );
   }
   const bytes2 = await readBoundedAudio(root, source);
-  const details = inspectAudio(target.type, path39.extname(destination).toLowerCase(), bytes2);
-  const filename2 = path39.relative(target.folder, destination).split(path39.sep).join("/");
-  const name3 = ensureName(input2.name ?? path39.basename(filename2, path39.extname(filename2)));
+  const details = inspectAudio(target.type, path40.extname(destination).toLowerCase(), bytes2);
+  const filename2 = path40.relative(target.folder, destination).split(path40.sep).join("/");
+  const name3 = ensureName(input2.name ?? path40.basename(filename2, path40.extname(filename2)));
   const id3 = input2.id ?? stableResourceId("asset", input2.kind, relativeDestination);
   const symbol2 = await claimAudio(root, access5, context, { kind: input2.kind, destination, id: id3, name: name3 });
   const metadata2 = audioMetadata(input2.kind, { id: id3, name: name3, symbol: symbol2, filename: filename2, type: target.type });
@@ -57470,7 +57866,7 @@ async function prepareAudioImport(root, input2, context, access5) {
   };
 }
 async function inspectAudioAsset(loaded) {
-  const extension = path39.extname(loaded.assetPath).toLowerCase();
+  const extension = path40.extname(loaded.assetPath).toLowerCase();
   const type = AUDIO_TYPES.get(extension);
   if (type === void 0)
     assetError("UNSUPPORTED_ASSET_KIND", `${loaded.assetPath} is not a .uge, .mod, .wav, .vgm or .vgz file.`);
@@ -57479,13 +57875,13 @@ async function inspectAudioAsset(loaded) {
 }
 
 // src/assets/asset-imports.js
-import path46 from "node:path";
+import path47 from "node:path";
 import { open as open15, mkdir as mkdir9, rm as rm3 } from "node:fs/promises";
 
 // src/graphics/palettes.js
 import { createHash as createHash16 } from "node:crypto";
 import { realpath as realpath17 } from "node:fs/promises";
-import path40 from "node:path";
+import path41 from "node:path";
 var HARDWARE_PALETTE_SLOTS = 8;
 var DEFAULT_UI_PALETTE_SLOT = 7;
 var FALLBACK_PALETTE_COLORS = ["E0F8CF", "86C06C", "306850", "071821"];
@@ -57749,23 +58145,23 @@ async function createPalette(projectPath, input2, access5) {
     return {
       projectPath: inventory.projectPath,
       projectRoot: inventory.projectRoot,
-      resourcePath: path40.basename(inventory.projectPath),
+      resourcePath: path41.basename(inventory.projectPath),
       palette,
       affectedSceneCount: 0
     };
   }
   const slug = resourceSlug(name3, "palette");
-  let resourcePath = path40.join("project", "palettes", `${slug}.gbsres`);
+  let resourcePath = path41.join("project", "palettes", `${slug}.gbsres`);
   let suffix = 2;
-  while (await projectPathExists(inventory.projectRoot, path40.join(inventory.projectRoot, resourcePath))) {
-    resourcePath = path40.join("project", "palettes", `${slug}_${suffix}.gbsres`);
+  while (await projectPathExists(inventory.projectRoot, path41.join(inventory.projectRoot, resourcePath))) {
+    resourcePath = path41.join("project", "palettes", `${slug}_${suffix}.gbsres`);
     suffix += 1;
   }
-  await writeProjectJsonAtomic(inventory.projectRoot, path40.join(inventory.projectRoot, resourcePath), palette);
+  await writeProjectJsonAtomic(inventory.projectRoot, path41.join(inventory.projectRoot, resourcePath), palette);
   return {
     projectPath: inventory.projectPath,
     projectRoot: inventory.projectRoot,
-    resourcePath: resourcePath.split(path40.sep).join("/"),
+    resourcePath: resourcePath.split(path41.sep).join("/"),
     palette,
     affectedSceneCount: 0
   };
@@ -57804,7 +58200,7 @@ async function updatePalette(projectPath, input2, access5) {
     palette = changed;
     await writeProjectJsonAtomic(inventory.projectRoot, inventory.projectPath, descriptor);
   } else {
-    const absolute = path40.join(inventory.projectRoot, existing.resourcePath);
+    const absolute = path41.join(inventory.projectRoot, existing.resourcePath);
     palette = update(await readProjectJson(inventory.projectRoot, absolute));
     await writeProjectJsonAtomic(inventory.projectRoot, absolute, palette);
   }
@@ -57850,7 +58246,7 @@ async function assignScenePalette(projectPath, input2, access5) {
     updated = changed;
     await writeProjectJsonAtomic(inventory.projectRoot, inventory.projectPath, descriptor);
   } else {
-    const absolute = path40.join(inventory.projectRoot, scene.resourcePath);
+    const absolute = path41.join(inventory.projectRoot, scene.resourcePath);
     updated = update(await readProjectJson(inventory.projectRoot, absolute));
     await writeProjectJsonAtomic(inventory.projectRoot, absolute, updated);
   }
@@ -57872,7 +58268,7 @@ function validColors(value) {
 }
 
 // src/authoring/engine-fields.js
-import path41 from "node:path";
+import path42 from "node:path";
 var MAX_ENGINE_FIELD_INSPECTION = 250;
 var MAX_ENGINE_FIELD_UPDATES = 100;
 var MAX_ENGINE_FIELD_STRING_LENGTH = 1024;
@@ -57936,7 +58332,7 @@ function fieldEntries(resource, legacy, filename2) {
   return resource.engineFieldValues;
 }
 function assertIndexedProject(projectPath, access5) {
-  const requested = path41.resolve(projectPath);
+  const requested = path42.resolve(projectPath);
   if (requested !== access5.projectPath && requested !== access5.projectRoot) {
     throw new GameStudioProjectError(
       "STALE_PROJECT",
@@ -57959,8 +58355,8 @@ async function selectEngineFields(projectPath, access5, authoritative = false) {
   const projectRoot = access5?.projectRoot ?? discovery.projectRoot;
   const selectedProjectPath = access5?.projectPath ?? discovery.projectPath;
   const legacy = (access5 ? access5.projectInspection().format : discovery.format) === "legacy";
-  const resourcePath = legacy ? path41.basename(selectedProjectPath) : ENGINE_FIELD_RESOURCE_PATH;
-  const filename2 = path41.join(projectRoot, resourcePath);
+  const resourcePath = legacy ? path42.basename(selectedProjectPath) : ENGINE_FIELD_RESOURCE_PATH;
+  const filename2 = path42.join(projectRoot, resourcePath);
   const cached2 = !authoritative ? access5?.authoredFile?.(resourcePath) : void 0;
   const loaded = cached2?.json ? { json: structuredClone(cached2.json), revision: cached2.sha256 } : await readProjectJsonWithRevision(projectRoot, filename2);
   const resource = loaded.json;
@@ -58091,7 +58487,7 @@ async function updateEngineFields(projectPath, input2, access5) {
 // src/graphics/graphics.js
 var import_pngjs2 = __toESM(require_png(), 1);
 import { open as open13, realpath as realpath18 } from "node:fs/promises";
-import path43 from "node:path";
+import path44 from "node:path";
 
 // src/graphics/graphics-palette-packing.js
 var MAX_PALETTES = 8;
@@ -58261,7 +58657,7 @@ function packTilePalettes(tilePalettes, capacity) {
 // src/assets/png.js
 var import_pngjs = __toESM(require_png(), 1);
 import { inflateSync } from "node:zlib";
-import path42 from "node:path";
+import path43 from "node:path";
 import { open as open12 } from "node:fs/promises";
 var MAX_PNG_BYTES = 16 * 1024 * 1024;
 var MAX_PNG_CHUNKS = 4096;
@@ -58392,7 +58788,7 @@ function decodePngBytes(bytes2, resourcePath) {
 }
 async function readBoundedPng(projectRoot, filename2) {
   const safePath = await resolveProjectPath(projectRoot, filename2, { mustExist: true });
-  if (path42.extname(safePath).toLowerCase() !== ".png") {
+  if (path43.extname(safePath).toLowerCase() !== ".png") {
     assetError("INVALID_ASSET_PATH", "Native image assets must use the .png extension.", safePath);
   }
   const handle = await open12(safePath, "r");
@@ -58466,8 +58862,8 @@ var MAX_QUANTIZATION_SAMPLES = 24;
 var MAX_DIAGNOSTICS = 24;
 var TILE_SIZE = 8;
 function isWithinRoot(root, candidate) {
-  const relativePath2 = path43.relative(root, candidate);
-  return relativePath2 !== ".." && !relativePath2.startsWith(`..${path43.sep}`) && !path43.isAbsolute(relativePath2);
+  const relativePath2 = path44.relative(root, candidate);
+  return relativePath2 !== ".." && !relativePath2.startsWith(`..${path44.sep}`) && !path44.isAbsolute(relativePath2);
 }
 function asHex(red, green, blue) {
   return `#${red.toString(16).padStart(2, "0")}${green.toString(16).padStart(2, "0")}${blue.toString(16).padStart(2, "0")}`;
@@ -58622,8 +59018,8 @@ function decodePng(content, name3) {
 }
 async function loadPng(projectRoot, assetPath) {
   const root = await realpath18(projectRoot);
-  const requestedPath = path43.resolve(root, assetPath);
-  const requestedRoot = path43.resolve(projectRoot);
+  const requestedPath = path44.resolve(root, assetPath);
+  const requestedRoot = path44.resolve(projectRoot);
   if (!isWithinRoot(root, requestedPath) && !isWithinRoot(requestedRoot, requestedPath)) {
     throw new Error(`Graphics asset must stay within the project root: ${assetPath}`);
   }
@@ -58631,7 +59027,7 @@ async function loadPng(projectRoot, assetPath) {
   if (!isWithinRoot(root, resolvedPath)) {
     throw new Error(`Graphics asset resolves outside the project root: ${assetPath}`);
   }
-  if (path43.extname(resolvedPath).toLowerCase() !== ".png") {
+  if (path44.extname(resolvedPath).toLowerCase() !== ".png") {
     throw new Error(`Graphics assets must be PNG files: ${assetPath}`);
   }
   const handle = await open13(resolvedPath, "r");
@@ -58645,7 +59041,7 @@ async function loadPng(projectRoot, assetPath) {
     }
     const image = decodePng(await handle.readFile(), assetPath);
     return {
-      assetPath: path43.relative(root, resolvedPath).split(path43.sep).join("/"),
+      assetPath: path44.relative(root, resolvedPath).split(path44.sep).join("/"),
       image
     };
   } finally {
@@ -59213,7 +59609,7 @@ function createNativeSpriteMetadata(bytes2, pngBytes, image, output2, existingId
 }
 
 // src/graphics/sprite-analysis.js
-import path44 from "node:path";
+import path45 from "node:path";
 var MAX_OAM_OBJECTS = 40;
 var MAX_SCANLINE_OBJECTS = 10;
 var OAM_COORDINATE_RANGE = 256;
@@ -59345,7 +59741,7 @@ async function analyzeSprites(context) {
       if (asset === null || asset.metadataPath === null) return null;
       const metadata2 = await readProjectJson(
         context.inventory.projectRoot,
-        path44.join(context.inventory.projectRoot, asset.metadataPath)
+        path45.join(context.inventory.projectRoot, asset.metadataPath)
       );
       const slots = /* @__PURE__ */ new Set();
       let maximumFrameObjects = 0;
@@ -60016,11 +60412,11 @@ var id = external_exports.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$/u);
 var resourceId = utf16Max(external_exports.string().min(1), 256);
 var filePath = utf16Max(external_exports.string().min(1), 4096).refine((value) => !value.includes("\0"));
 var hash2 = external_exports.string().regex(/^[a-f0-9]{64}$/u);
-var coordinate = external_exports.number().int().min(0).max(254);
-var dimension = external_exports.number().int().min(1).max(255);
+var coordinate2 = external_exports.number().int().min(0).max(254);
+var dimension2 = external_exports.number().int().min(1).max(255);
 var byte = external_exports.number().int().min(0).max(255);
 var slot = external_exports.number().int().min(0).max(7);
-var rectangle = external_exports.object({ x: coordinate, y: coordinate, width: dimension, height: dimension }).strict();
+var rectangle = external_exports.object({ x: coordinate2, y: coordinate2, width: dimension2, height: dimension2 }).strict();
 var adoptionPreimages = external_exports.object({
   recipeSha256: hash2,
   atlasSha256: hash2,
@@ -60039,7 +60435,7 @@ var adoptedBinding = external_exports.object({
   atlas: external_exports.object({ path: filePath, id: resourceId, sha256: hash2, sourcePath: filePath, sourceSha256: hash2 }).strict(),
   preimages: adoptionPreimages
 }).strict();
-var atlasTileSchema = external_exports.object({ id, x: coordinate, y: coordinate }).strict();
+var atlasTileSchema = external_exports.object({ id, x: coordinate2, y: coordinate2 }).strict();
 var collisionMask = external_exports.object({ mask: byte.refine((value) => value !== 0), value: byte }).strict().refine(
   ({ mask, value }) => (value & mask) === value,
   "Collision value must contain only bits in its explicit mask."
@@ -60055,7 +60451,7 @@ var tilePrimitiveSchema = external_exports.object({
   role: external_exports.enum(["decoration", "surface"]),
   width: external_exports.number().int().min(1).max(32),
   height: external_exports.number().int().min(1).max(32),
-  anchor: external_exports.object({ x: coordinate, y: coordinate }).strict(),
+  anchor: external_exports.object({ x: coordinate2, y: coordinate2 }).strict(),
   cells: external_exports.array(primitiveCellSchema.nullable()).min(1).max(1024)
 }).strict().superRefine((primitive, context) => {
   if (primitive.cells.length !== primitive.width * primitive.height) {
@@ -60129,8 +60525,8 @@ var storedRoomSchema = external_exports.object({
   backgroundId: storedResourceId,
   backgroundPath: storedFilePath,
   predecessorBackgroundId: storedResourceId,
-  width: dimension,
-  height: dimension,
+  width: dimension2,
+  height: dimension2,
   cells: external_exports.array(roomCellSchema).min(1).max(MAX_ROOM_CELLS),
   protectedRegions: external_exports.array(rectangle).max(256),
   reservedPaletteSlots: external_exports.array(slot).max(8),
@@ -60148,8 +60544,8 @@ var tilemapOperationSchema = external_exports.discriminatedUnion("type", [
     before: adoptionPreimages,
     identity: external_exports.object({ roomId: resourceId, backgroundId: resourceId, atlasId: resourceId, sceneId: resourceId }).strict()
   }).strict(),
-  external_exports.object({ type: external_exports.literal("place"), primitiveId: id, x: coordinate, y: coordinate }).strict(),
-  external_exports.object({ type: external_exports.literal("stamp"), primitiveId: id, x: coordinate, y: coordinate }).strict(),
+  external_exports.object({ type: external_exports.literal("place"), primitiveId: id, x: coordinate2, y: coordinate2 }).strict(),
+  external_exports.object({ type: external_exports.literal("stamp"), primitiveId: id, x: coordinate2, y: coordinate2 }).strict(),
   external_exports.object({ type: external_exports.literal("fill"), primitiveId: id, ...rectangle.shape }).strict(),
   external_exports.object({
     type: external_exports.literal("replace_cells"),
@@ -60157,8 +60553,8 @@ var tilemapOperationSchema = external_exports.discriminatedUnion("type", [
     atlasSha256: hash2,
     cells: external_exports.array(
       external_exports.object({
-        x: coordinate,
-        y: coordinate,
+        x: coordinate2,
+        y: coordinate2,
         before: external_exports.object({ pixelsSha256: hash2, paletteByte: byte, collisionByte: byte }).strict(),
         after: external_exports.object({ tileId: id, pixelsSha256: hash2, paletteByte: byte }).strict()
       }).strict()
@@ -60168,8 +60564,8 @@ var tilemapOperationSchema = external_exports.discriminatedUnion("type", [
     type: external_exports.literal("set_collision_cells"),
     cells: external_exports.array(
       external_exports.object({
-        x: coordinate,
-        y: coordinate,
+        x: coordinate2,
+        y: coordinate2,
         before: external_exports.object({ pixelsSha256: hash2, paletteByte: byte, collisionByte: byte }).strict(),
         after: external_exports.object({ collisionByte: byte }).strict()
       }).strict()
@@ -60203,10 +60599,10 @@ var tilemapSchemas = {
   inspect: external_exports.object({
     recipePath: filePath.optional(),
     atlasPath: filePath.optional(),
-    x: coordinate.optional(),
-    y: coordinate.optional(),
-    width: dimension.optional(),
-    height: dimension.optional(),
+    x: coordinate2.optional(),
+    y: coordinate2.optional(),
+    width: dimension2.optional(),
+    height: dimension2.optional(),
     offset: external_exports.number().int().min(0).max(4096).optional(),
     limit: external_exports.number().int().min(1).max(128).optional()
   }).strict()
@@ -60489,7 +60885,7 @@ function tilemapDiff(before, after, width, atlas) {
 }
 
 // src/tilemaps/tilemap-files.js
-import path45 from "node:path";
+import path46 from "node:path";
 import { lstat as lstat17, open as open14, readdir as readdir8 } from "node:fs/promises";
 import { constants as constants7 } from "node:fs";
 var TILEMAP_FOLDER = "project/tilemaps";
@@ -60509,19 +60905,19 @@ function parse4(schema2, value) {
 async function ownedPath(root, candidate, kind) {
   const prefix2 = kind === "background" ? "assets/backgrounds/" : "project/tilemaps/";
   const suffix = kind === "atlas" ? ".atlas.json" : kind === "recipe" ? ".room.json" : ".png";
-  if (path45.isAbsolute(candidate) || candidate.includes("\\") || candidate.includes(":") || !candidate.startsWith(prefix2) || !candidate.endsWith(suffix) || candidate.split("/").some((segment) => !segment || segment === "." || segment === "..")) {
+  if (path46.isAbsolute(candidate) || candidate.includes("\\") || candidate.includes(":") || !candidate.startsWith(prefix2) || !candidate.endsWith(suffix) || candidate.split("/").some((segment) => !segment || segment === "." || segment === "..")) {
     tilemapError(
       "INVALID_TILEMAP_PATH",
       `${kind} paths must be normalized project-relative ${prefix2}\u2026${suffix} paths.`
     );
   }
-  const absolute = path45.resolve(root, candidate);
+  const absolute = path46.resolve(root, candidate);
   const resolved = await resolveProjectPath(root, absolute);
   if (absolute !== resolved)
     tilemapError("UNSAFE_SYMLINK", "Tilemap ownership paths cannot use symbolic-link aliases.");
   let current = root;
   for (const segment of candidate.split("/")) {
-    current = path45.join(current, segment);
+    current = path46.join(current, segment);
     try {
       if ((await lstat17(current)).isSymbolicLink())
         tilemapError("UNSAFE_SYMLINK", "Tilemap ownership paths cannot contain symbolic links.");
@@ -60535,7 +60931,7 @@ async function ownedPath(root, candidate, kind) {
 async function readBytes(root, candidate, maximum) {
   const filename2 = await resolveProjectPath(root, candidate, { mustExist: true });
   const before = await lstat17(filename2);
-  if (filename2 !== path45.resolve(root, candidate) || before.isSymbolicLink()) {
+  if (filename2 !== path46.resolve(root, candidate) || before.isSymbolicLink()) {
     tilemapError("UNSAFE_SYMLINK", "Tilemap inputs cannot use untracked symbolic-link aliases.");
   }
   if (!before.isFile() || before.size > maximum)
@@ -60579,7 +60975,7 @@ function parseJson(bytes2) {
   }
 }
 async function recipeBoundToBackground(root, background) {
-  const entries2 = await readdir8(path45.join(root, TILEMAP_FOLDER), { recursive: true, withFileTypes: true }).catch(
+  const entries2 = await readdir8(path46.join(root, TILEMAP_FOLDER), { recursive: true, withFileTypes: true }).catch(
     (error62) => {
       if (isSystemError(error62, "ENOENT") || isSystemError(error62, "ENOTDIR")) return [];
       throw error62;
@@ -60587,7 +60983,7 @@ async function recipeBoundToBackground(root, background) {
   );
   for (const entry of entries2) {
     if (!entry.isFile() || !entry.name.endsWith(RECIPE_SUFFIX)) continue;
-    const recipePath = path45.relative(root, path45.join(entry.parentPath, entry.name)).split(path45.sep).join("/");
+    const recipePath = path46.relative(root, path46.join(entry.parentPath, entry.name)).split(path46.sep).join("/");
     const room2 = await readBytes(root, recipePath, MAX_TILEMAP_JSON_BYTES).then(parseJson).catch(() => void 0);
     if (room2?.backgroundId === background.id || room2?.backgroundPath === background.path) return recipePath;
   }
@@ -60899,13 +61295,13 @@ function assetResult(metadata2, relativeAssetPath2, profile) {
   return result;
 }
 function normalizedDestination(root, assetPath, kind) {
-  if (!assetPath || path46.extname(assetPath).toLowerCase() !== ".png") {
+  if (!assetPath || path47.extname(assetPath).toLowerCase() !== ".png") {
     assetError("INVALID_ASSET_PATH", "An asset destination must name a .png file.");
   }
   const folder = kind === "background" ? "backgrounds" : "sprites";
-  const destination = path46.resolve(root, assetPath);
-  const relative6 = path46.relative(path46.join(root, "assets", folder), destination);
-  if (!relative6 || relative6 === ".." || relative6.startsWith(`..${path46.sep}`) || path46.isAbsolute(relative6)) {
+  const destination = path47.resolve(root, assetPath);
+  const relative6 = path47.relative(path47.join(root, "assets", folder), destination);
+  if (!relative6 || relative6 === ".." || relative6.startsWith(`..${path47.sep}`) || path47.isAbsolute(relative6)) {
     assetError("INVALID_ASSET_PATH", `A ${kind} destination must remain inside assets/${folder}.`, destination);
   }
   return destination;
@@ -60977,7 +61373,7 @@ async function importContext(root, access5) {
   };
 }
 async function topdownGridSize(root, access5) {
-  if (!await projectPathExists(root, path46.join(root, ENGINE_FIELD_RESOURCE_PATH))) return 8;
+  if (!await projectPathExists(root, path47.join(root, ENGINE_FIELD_RESOURCE_PATH))) return 8;
   const selected = await selectEngineFields(root, access5);
   const field = fieldEntries(selected.resource, selected.legacy, selected.filename).find(
     (entry) => entry.id === "topdown_grid"
@@ -61023,8 +61419,8 @@ async function prepareNewImage(target, input2, context, access5) {
   const autoColor = input2.background?.autoColor ?? false;
   if (input2.kind === "background") validateImportedBackground(image, autoColor);
   else validatePixels(image, input2.kind, autoColor);
-  const filename2 = path46.basename(destination);
-  const name3 = ensureName(input2.name ?? path46.basename(filename2, ".png"));
+  const filename2 = path47.basename(destination);
+  const name3 = ensureName(input2.name ?? path47.basename(filename2, ".png"));
   const id3 = input2.id ?? stableResourceId("asset", input2.kind, relativeDestination);
   const duplicate = context.claimedIds.has(id3) || (access5 ? access5.asset({ assetId: id3 }).status !== "missing" : (await inventoryProject(root)).assets.some((asset) => asset.id === id3));
   if (duplicate) {
@@ -61139,7 +61535,7 @@ async function writePreparedImports(prepared) {
         await writeReplacement(item);
         continue;
       }
-      const parent = path46.dirname(item.destination);
+      const parent = path47.dirname(item.destination);
       await mkdir9(parent, { recursive: true });
       await resolveProjectPath(item.root, parent, { mustExist: true });
       if (item.copiesSource) await exclusiveWrite(item.destination, item.bytes, created);
@@ -61177,7 +61573,7 @@ async function importNativeMetadata(projectRoot, input2, access5) {
       await nativeImportPath(root, metadataPath);
       if (await projectPathExists(root, destination) || await projectPathExists(root, metadataPath))
         assetError("ASSET_ALREADY_EXISTS", "Native sprite import requires a new PNG and metadata sidecar.");
-      if (path46.extname(input2.sourcePath).toLowerCase() !== ".png" || ![".json", ".gbsres"].includes(path46.extname(options.metadataPath).toLowerCase())) {
+      if (path47.extname(input2.sourcePath).toLowerCase() !== ".png" || ![".json", ".gbsres"].includes(path47.extname(options.metadataPath).toLowerCase())) {
         assetError("INVALID_ASSET_PATH", "Native sprite sources require a PNG and a JSON or gbsres metadata file.");
       }
       const [png, metadata2] = await Promise.all([
@@ -61196,7 +61592,7 @@ async function importNativeMetadata(projectRoot, input2, access5) {
         (asset) => asset.type === "sprite" && asset.resourcePath === input2.sourcePath && asset.metadataPath === options.metadataPath && typeof asset.id === "string" && asset.id !== ""
       );
       const id3 = (input2.id ?? stableResourceId("asset", "sprite", input2.assetPath)).toLowerCase();
-      const name3 = ensureName(input2.name ?? path46.basename(input2.assetPath, ".png"));
+      const name3 = ensureName(input2.name ?? path47.basename(input2.assetPath, ".png"));
       const existingIds = /* @__PURE__ */ new Set(), pending = [snapshot.inventory, [...snapshot.variablesById.values()], await readNativeProjectMetadata(root)];
       while (pending.length) {
         const node2 = pending.pop();
@@ -61213,7 +61609,7 @@ async function importNativeMetadata(projectRoot, input2, access5) {
         metadata2.bytes,
         png.bytes,
         image,
-        { id: id3, name: name3, filename: path46.basename(input2.assetPath) },
+        { id: id3, name: name3, filename: path47.basename(input2.assetPath) },
         existingIds,
         {
           allowCodePointNames: indexedSource !== void 0,
@@ -61277,7 +61673,7 @@ function createBackgroundMetadata(input2) {
 }
 
 // src/graphics/background-palettes.js
-import path47 from "node:path";
+import path48 from "node:path";
 function decodeBackgroundPaletteTiles(metadata2, totalTiles) {
   const encoded2 = typeof metadata2.tileColors === "string" ? metadata2.tileColors : "";
   const decoded = decodeResourceBytes(encoded2, { maximumValues: totalTiles, allowImplicitZeroGrid: true });
@@ -61375,7 +61771,7 @@ async function paintBackgroundPalette(projectPath, input2, access5) {
       "The selected scene does not use the selected background."
     );
   }
-  const metadataPath = path47.join(inventory.projectRoot, background.metadataPath);
+  const metadataPath = path48.join(inventory.projectRoot, background.metadataPath);
   const metadata2 = await readProjectJson(inventory.projectRoot, metadataPath);
   const width = typeof metadata2.width === "number" ? metadata2.width : Math.ceil((background.width ?? 0) / 8);
   const height = typeof metadata2.height === "number" ? metadata2.height : Math.ceil((background.height ?? 0) / 8);
@@ -61604,1022 +62000,894 @@ async function deleteAsset(projectRoot, input2, access5) {
   return { ...assetResult(loaded.metadata, loaded.assetPath), deleted: true };
 }
 
-// src/authoring/dialogue-preview.js
-var import_pngjs5 = __toESM(require_png(), 1);
-import { createHash as createHash20 } from "node:crypto";
-import { lstat as lstat18, mkdir as mkdir10, open as open17, readFile as readFile10, realpath as realpath20 } from "node:fs/promises";
-import path50 from "node:path";
-
-// src/authoring/dialogue.js
+// src/assets/music-compose.js
+import { readFile as readFile9, rm as rm5 } from "node:fs/promises";
 import path49 from "node:path";
-
-// src/authoring/dialogue-font.js
-var import_pngjs4 = __toESM(require_png(), 1);
-import { readFile as readFile9, realpath as realpath19, stat as stat5 } from "node:fs/promises";
-import path48 from "node:path";
-var TILE_SIZE2 = 8;
-var MAX_FONT_BYTES = 4 * 1024 * 1024;
-var MAX_FONT_DIMENSION = 1024;
-var indexedFontCache = /* @__PURE__ */ new WeakMap();
-function isInsideRoot(root, candidate) {
-  const relative6 = path48.relative(root, candidate);
-  return relative6 !== ".." && !relative6.startsWith(`..${path48.sep}`) && !path48.isAbsolute(relative6);
+var TRACKER_ROWS = 64;
+var NOTE_STEPS = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+var DUTY_INSTRUMENTS = {
+  lead: { dutyCycle: 2, initialVolume: 12, volumeSweepChange: -1 },
+  soft: { dutyCycle: 1, initialVolume: 8, volumeSweepChange: -1 },
+  pluck: { dutyCycle: 1, initialVolume: 13, volumeSweepChange: -5 },
+  square: { dutyCycle: 2, initialVolume: 10, volumeSweepChange: 0 },
+  thin: { dutyCycle: 0, initialVolume: 10, volumeSweepChange: -2 }
+};
+var WAVE_SHAPES = {
+  triangle: Array.from({ length: 32 }, (_, index) => index < 16 ? index : 31 - index),
+  saw: Array.from({ length: 32 }, (_, index) => index >> 1),
+  square: Array.from({ length: 32 }, (_, index) => index < 16 ? 15 : 0)
+};
+var WAVE_INSTRUMENTS = {
+  bass: { shape: "triangle", volume: 1 },
+  mellow: { shape: "triangle", volume: 2 },
+  saw: { shape: "saw", volume: 2 },
+  hollow: { shape: "square", volume: 3 }
+};
+var DRUMS = {
+  kick: { note: 12, initialVolume: 15, volumeSweepChange: -6, length: 24 },
+  snare: { note: 36, initialVolume: 12, volumeSweepChange: -4, length: 32 },
+  hat: { note: 56, initialVolume: 8, volumeSweepChange: -7, length: 8 }
+};
+var CHANNELS = ["pulse1", "pulse2", "wave", "noise"];
+var DEFAULT_INSTRUMENTS = { pulse1: "lead", pulse2: "soft", wave: "bass" };
+function composeError(message2) {
+  assetError("INVALID_SONG", message2);
 }
-async function readBoundedProjectFile(projectRoot, resourcePath) {
-  const candidate = path48.resolve(projectRoot, resourcePath);
-  if (!isInsideRoot(projectRoot, candidate)) {
-    throw new GameStudioProjectError(
-      "PATH_OUTSIDE_PROJECT",
-      `Resource is outside the project: ${resourcePath}`,
-      resourcePath
+function noteIndex(token, channel, where) {
+  const match = /^([A-G])(#|b)?([0-9])$/.exec(token);
+  if (!match) composeError(`${where}: "${token}" is not a note (C4, F#3, Bb5), a rest (.) or a hold (-).`);
+  const pitch = Number(match[3]) * 12 + NOTE_STEPS[match[1]] + (match[2] === "#" ? 1 : match[2] === "b" ? -1 : 0);
+  const index = pitch - (channel === "wave" ? 12 : 24);
+  if (index < 0 || index > 71) {
+    composeError(
+      `${where}: ${token} is outside the ${channel === "wave" ? "wave channel's C1\u2013B6" : "pulse channels' C2\u2013B7"} range.`
     );
   }
-  let canonical2;
-  try {
-    canonical2 = await realpath19(candidate);
-  } catch (error62) {
-    throw new GameStudioProjectError(
-      "RESOURCE_NOT_FOUND",
-      `Project resource does not exist: ${resourcePath}`,
-      resourcePath
-    );
-  }
-  if (!isInsideRoot(projectRoot, canonical2)) {
-    throw new GameStudioProjectError(
-      "PATH_OUTSIDE_PROJECT",
-      `Resource resolves outside the project: ${resourcePath}`,
-      resourcePath
-    );
-  }
-  const info = await stat5(canonical2);
-  if (!info.isFile() || info.size > MAX_FONT_BYTES) {
-    throw new GameStudioProjectError(
-      "INVALID_RESOURCE",
-      `Resource is not a bounded regular file: ${resourcePath}`,
-      resourcePath
-    );
-  }
-  return readFile9(canonical2);
+  return index;
 }
-function decodeFontImage(bytes2, resourcePath) {
-  if (bytes2.length < 24 || !bytes2.subarray(0, 8).equals(PNG_SIGNATURE)) {
-    throw new GameStudioProjectError("INVALID_FONT", `Font is not a valid PNG: ${resourcePath}`, resourcePath);
-  }
-  const width = bytes2.readUInt32BE(16);
-  const height = bytes2.readUInt32BE(20);
-  if (width < TILE_SIZE2 || height < TILE_SIZE2 || width > MAX_FONT_DIMENSION || height > MAX_FONT_DIMENSION || width % TILE_SIZE2 !== 0 || height % TILE_SIZE2 !== 0) {
-    throw new GameStudioProjectError(
-      "INVALID_FONT",
-      `Font atlas dimensions must be bounded multiples of eight: ${resourcePath}`,
-      resourcePath
-    );
-  }
-  try {
-    return import_pngjs4.PNG.sync.read(bytes2);
-  } catch (error62) {
-    throw new GameStudioProjectError(
-      "INVALID_FONT",
-      `Could not decode font atlas ${resourcePath}: ${error62 instanceof Error ? error62.message : String(error62)}`,
-      resourcePath
-    );
-  }
-}
-function isMagenta(image, x, y) {
-  const offset = (image.width * y + x) * 4;
-  return image.data[offset] === 255 && image.data[offset + 1] === 0 && image.data[offset + 2] === 255 && (image.data[offset + 3] ?? 0) > 0;
-}
-function measureGlyph(image, index) {
-  const columns = image.width / TILE_SIZE2;
-  const startX = index % columns * TILE_SIZE2;
-  const startY = Math.floor(index / columns) * TILE_SIZE2;
-  let width = TILE_SIZE2;
-  while (width > 0) {
-    let padding = true;
-    for (let y = 0; y < TILE_SIZE2; y += 1) {
-      if (!isMagenta(image, startX + width - 1, startY + y)) {
-        padding = false;
-        break;
-      }
+function channelRows(text, channel, instrument, where) {
+  const rows = [];
+  for (const word of text.split(/\s+/).filter((item) => item && item !== "|")) {
+    const [token, count3 = "1"] = word.split(":");
+    const length = Number(count3);
+    if (!/^[0-9]+$/.test(count3) || length < 1 || length > TRACKER_ROWS * 4) {
+      composeError(`${where}: "${word}" needs a length of 1\u2013${TRACKER_ROWS * 4} rows after the colon.`);
     }
-    if (!padding) break;
-    width -= 1;
-  }
-  return Math.max(width, 1);
-}
-function addMappings(mapping, source, glyphCount) {
-  if (!isObject2(source)) return;
-  for (const [key, value] of Object.entries(source)) {
-    if (typeof value === "number" && Number.isSafeInteger(value) && value >= 0 && value < glyphCount) {
-      mapping.set(key, value);
-    } else if (typeof value === "string" && /^\d+$/u.test(key)) {
-      const index = Number(key);
-      if (index >= 0 && index < glyphCount) mapping.set(value, index);
-    }
-  }
-}
-async function loadDialogueFont(inventory, requestedFontId, access5) {
-  const fontId = requestedFontId ?? (typeof inventory.settings.defaultFontId === "string" ? inventory.settings.defaultFontId : "");
-  const fonts = inventory.assets.filter((asset2) => asset2.type === "font");
-  const asset = fontId ? fonts.find((candidate) => candidate.id === fontId) : fonts.length === 1 ? fonts[0] : void 0;
-  if (!asset) {
-    throw new GameStudioProjectError(
-      "FONT_NOT_FOUND",
-      fontId ? `The selected font does not exist: ${fontId}` : "The project has no unambiguous selected font"
-    );
-  }
-  const mappingPath = asset.resourcePath.replace(/\.png$/iu, ".json");
-  const indexedAccess = access5;
-  const pngDigest = indexedAccess?.authoredFile?.(asset.resourcePath)?.sha256;
-  const sidecarDigest = asset.metadataPath ? indexedAccess?.authoredFile?.(asset.metadataPath)?.sha256 : void 0;
-  const mappingDigest = indexedAccess?.authoredFile?.(mappingPath)?.sha256;
-  const cacheKey = pngDigest === void 0 ? void 0 : JSON.stringify([asset.id, fontId, pngDigest, sidecarDigest ?? null, mappingDigest ?? null]);
-  if (access5 && cacheKey) {
-    const cached2 = indexedFontCache.get(access5)?.get(cacheKey);
-    if (cached2) return cached2;
-  }
-  const image = decodeFontImage(
-    await readBoundedProjectFile(inventory.projectRoot, asset.resourcePath),
-    asset.resourcePath
-  );
-  const glyphCount = image.width / TILE_SIZE2 * (image.height / TILE_SIZE2);
-  const glyphWidths2 = Array.from({ length: glyphCount }, (_, index) => measureGlyph(image, index));
-  const mapping = /* @__PURE__ */ new Map();
-  for (let index = 0; index < glyphCount; index += 1) {
-    mapping.set(String.fromCodePoint(index + 32), index);
-  }
-  addMappings(mapping, asset.mapping, glyphCount);
-  try {
-    const parsed = JSON.parse((await readBoundedProjectFile(inventory.projectRoot, mappingPath)).toString("utf8"));
-    if (isObject2(parsed)) addMappings(mapping, parsed.mapping, glyphCount);
-  } catch (error62) {
-    if (!(error62 instanceof GameStudioProjectError) || error62.code !== "RESOURCE_NOT_FOUND") throw error62;
-  }
-  const font = {
-    id: asset.id,
-    name: asset.name,
-    variableWidth: glyphWidths2.some((width) => width !== TILE_SIZE2),
-    image,
-    glyphWidths: glyphWidths2,
-    mapping,
-    resourcePath: asset.resourcePath
-  };
-  if (access5 && cacheKey) {
-    let fonts2 = indexedFontCache.get(access5);
-    if (!fonts2) {
-      fonts2 = /* @__PURE__ */ new Map();
-      indexedFontCache.set(access5, fonts2);
-    }
-    fonts2.set(cacheKey, font);
-    if (fonts2.size > 32) fonts2.delete(fonts2.keys().next().value);
-  }
-  return font;
-}
-
-// src/authoring/dialogue.js
-var SCREEN_WIDTH = 160;
-var SCREEN_HEIGHT = 144;
-var DEFAULT_TEXT_BOX = { textX: 1, textY: 1, textHeight: 5, minHeight: 4, maxHeight: 7, showFrame: true };
-var AVATAR_TILES = 2;
-var CONSERVATIVE_MAX_WIDTH = 128;
-var CONSERVATIVE_VISIBLE_LINES = 3;
-var CONSERVATIVE_AVATAR_WIDTH = 24;
-var MAX_DIAGNOSTICS2 = 64;
-var MAX_EVENTS = 2048;
-var MAX_PAGES = 4096;
-var DEFAULT_PROJECTED_EVENTS = 50;
-var DEFAULT_PROJECTED_PAGES = 50;
-var CONTROL_TOKEN = /\$[^$\r\n]+\$|@[^@\r\n]+@|\{\{[^{}\r\n]+\}\}|\\[A-Za-z][A-Za-z0-9]*(?:\[[^\]\r\n]*\])?/gu;
-function isDialogueCommand(command) {
-  return command === "EVENT_TEXT";
-}
-function collectResourceEvents(resource, sceneId, owner3, requestedScriptKey, destination) {
-  const visit2 = (values, scriptKey) => {
-    for (const candidate of values) {
-      if (!isObject2(candidate)) continue;
-      const args = isObject2(candidate.args) ? candidate.args : {};
-      if (isDialogueCommand(candidate.command) && (typeof args.text === "string" || Array.isArray(args.text) && args.text.every((page) => typeof page === "string"))) {
-        if (destination.length >= MAX_EVENTS)
-          throw new GameStudioProjectError(
-            "DIALOGUE_LIMIT_EXCEEDED",
-            `Dialogue analysis is limited to ${MAX_EVENTS} events`
-          );
-        destination.push({
-          id: typeof candidate.id === "string" ? candidate.id : "",
-          command: candidate.command,
-          sceneId,
-          ...owner3,
-          scriptKey,
-          resourcePath: resource.resourcePath,
-          text: args.text,
-          avatarId: typeof args.avatarId === "string" ? args.avatarId : "",
-          position: args.position === "top" ? "top" : "bottom",
-          box: textBoxFields(args)
-        });
-      }
-      if (isObject2(candidate.children)) {
-        for (const branch of Object.values(candidate.children)) {
-          if (Array.isArray(branch)) visit2(branch, scriptKey);
-        }
-      }
-    }
-  };
-  for (const [key, value] of Object.entries(resource)) {
-    if (!Array.isArray(value) || key !== "script" && !key.endsWith("Script") || requestedScriptKey && key !== requestedScriptKey)
-      continue;
-    visit2(value, key);
-  }
-}
-function collectDialogueEvents(inventory, input2 = {}, access5) {
-  if (input2.actorId && input2.triggerId)
-    throw new GameStudioProjectError(
-      "INVALID_DIALOGUE_TARGET",
-      "A dialogue target cannot select both an actor and a trigger"
-    );
-  let scenes = inventory.scenes;
-  if (input2.sceneId) {
-    const indexedScene = access5?.scene(input2.sceneId);
-    scenes = indexedScene ? [indexedScene] : scenes.filter((scene) => scene.id === input2.sceneId);
-    if (scenes.length === 0)
-      throw new GameStudioProjectError("SCENE_NOT_FOUND", `No scene exists with id ${input2.sceneId}`);
-  }
-  const result = [];
-  let ownerFound = !input2.actorId && !input2.triggerId;
-  for (const scene of scenes) {
-    if (!input2.actorId && !input2.triggerId) collectResourceEvents(scene, scene.id, {}, input2.scriptKey, result);
-    for (const actor of scene.actors) {
-      if (input2.triggerId || input2.actorId && actor.id !== input2.actorId) continue;
-      if (input2.actorId) ownerFound = true;
-      collectResourceEvents(actor, scene.id, { actorId: actor.id }, input2.scriptKey, result);
-    }
-    for (const trigger of scene.triggers) {
-      if (input2.actorId || input2.triggerId && trigger.id !== input2.triggerId) continue;
-      if (input2.triggerId) ownerFound = true;
-      collectResourceEvents(trigger, scene.id, { triggerId: trigger.id }, input2.scriptKey, result);
-    }
-  }
-  if (!ownerFound) {
-    throw new GameStudioProjectError(
-      input2.actorId ? "ACTOR_NOT_FOUND" : "TRIGGER_NOT_FOUND",
-      `The requested dialogue resource does not exist: ${input2.actorId ?? input2.triggerId}`
-    );
-  }
-  const selected = input2.eventId ? result.filter((event) => event.id === input2.eventId) : result;
-  if (input2.eventId && selected.length === 0)
-    throw new GameStudioProjectError("EVENT_NOT_FOUND", `No dialogue event exists with id ${input2.eventId}`);
-  return selected;
-}
-function textBoxFields(args) {
-  const field = (key, minimum, maximum) => Number.isSafeInteger(args[key]) ? Math.min(maximum, Math.max(minimum, args[key])) : DEFAULT_TEXT_BOX[key];
-  return {
-    textX: field("textX", -20, 20),
-    textY: field("textY", -18, 18),
-    textHeight: field("textHeight", 1, 18),
-    minHeight: field("minHeight", 1, 18),
-    maxHeight: field("maxHeight", 1, 18),
-    showFrame: args.showFrame !== false && args.showFrame !== "false"
-  };
-}
-function dialogueTextBox(event, input2 = {}, pageLines = 1) {
-  const box = event?.box ?? DEFAULT_TEXT_BOX;
-  const avatar = Boolean(input2.avatarId ?? event?.avatarId);
-  const conservative = input2.profile === "conservative";
-  const frameTile = box.showFrame ? 1 : 0;
-  const autoWidth = ((box.showFrame ? 19 : 20) - box.textX) * TILE_SIZE2;
-  const autoLines = Math.min(box.textHeight, box.maxHeight - box.textY - frameTile);
-  const baseWidth = boundedPositiveInteger(
-    input2.maxWidthPx,
-    conservative ? CONSERVATIVE_MAX_WIDTH : Math.min(SCREEN_WIDTH, autoWidth),
-    SCREEN_WIDTH,
-    "maxWidthPx"
-  );
-  const avatarWidth = avatar ? conservative ? CONSERVATIVE_AVATAR_WIDTH : AVATAR_TILES * TILE_SIZE2 : 0;
-  const maxVisibleLines = boundedPositiveInteger(
-    input2.maxVisibleLines,
-    conservative ? CONSERVATIVE_VISIBLE_LINES : Math.max(1, autoLines),
-    16,
-    "maxVisibleLines"
-  );
-  const heightTiles = conservative ? maxVisibleLines + 2 : Math.max(box.minHeight, Math.min(box.maxHeight, Math.min(pageLines, box.textHeight) + box.textY + frameTile));
-  return {
-    textX: conservative ? 2 : box.textX + (avatar ? AVATAR_TILES : 0),
-    textY: conservative ? 1 : box.textY,
-    showFrame: box.showFrame,
-    heightTiles: Math.min(SCREEN_HEIGHT / TILE_SIZE2, heightTiles),
-    maxWidthPx: Math.max(1, baseWidth - avatarWidth),
-    maxVisibleLines
-  };
-}
-function boundedPositiveInteger(value, fallback, maximum, name3) {
-  if (value === void 0) return fallback;
-  if (!Number.isSafeInteger(value) || value < 1 || value > maximum)
-    throw new GameStudioProjectError("INVALID_DIALOGUE_LAYOUT", `${name3} must be an integer between 1 and ${maximum}`);
-  return value;
-}
-function measureLine(font, text) {
-  const tokens = [];
-  const visibleText = text.replace(CONTROL_TOKEN, (token) => {
-    tokens.push(token);
-    return "";
-  });
-  let width = 0;
-  const missing2 = [];
-  for (const character of visibleText) {
-    const index = font.mapping.get(character);
-    if (index === void 0) {
-      missing2.push(character);
-      width += TILE_SIZE2;
+    let first2;
+    if (token === "-") first2 = {};
+    else if (token === ".") first2 = { cut: true };
+    else if (channel === "noise") {
+      if (!Object.hasOwn(DRUMS, token))
+        composeError(`${where}: "${token}" is not a drum (kick, snare, hat), a rest (.) or a hold (-).`);
+      first2 = { note: DRUMS[token].note, instrument: Object.keys(DRUMS).indexOf(token) };
     } else {
-      width += font.glyphWidths[index] ?? TILE_SIZE2;
+      first2 = { note: noteIndex(token, channel, where), instrument };
     }
+    rows.push(first2, ...Array.from({ length: length - 1 }, () => ({})));
   }
-  return { width, tokens, missing: missing2 };
+  return rows;
 }
-function wrapLine(font, line, maxWidth) {
-  if (measureLine(font, line).width <= maxWidth) return [line];
-  const pieces = line.match(/[^\s]+|[\t ]+/gu) ?? [line];
-  let current = "";
-  let pending = "";
-  const lines = [];
-  for (const piece of pieces) {
-    if (/^[\t ]+$/u.test(piece)) {
-      pending += piece;
-      continue;
-    }
-    if (current && measureLine(font, `${current}${pending}${piece}`).width > maxWidth) {
-      lines.push(current);
-      current = piece;
-    } else {
-      current += pending + piece;
-    }
-    pending = "";
-  }
-  if (pending) current += pending;
-  if (current || lines.length === 0) lines.push(current);
-  return lines;
-}
-function transformPages(font, pages, maxWidth, maxVisibleLines, wrap, paginate) {
-  const result = [];
-  for (const page of pages) {
-    const lines = page.split("\n").flatMap((line) => wrap ? wrapLine(font, line, maxWidth) : [line]);
-    if (paginate && lines.length > maxVisibleLines) {
-      for (let index = 0; index < lines.length; index += maxVisibleLines)
-        result.push(lines.slice(index, index + maxVisibleLines).join("\n"));
-    } else {
-      result.push(lines.join("\n"));
-    }
-  }
-  return result;
-}
-function verifyAvatar(inventory, avatarId, access5) {
-  if (!avatarId) return void 0;
-  const lookup = access5?.asset({ assetId: avatarId });
-  const avatar = lookup?.status === "unique" && lookup.asset.type === "avatar" ? lookup.asset : inventory.assets.find((asset) => asset.type === "avatar" && asset.id === avatarId);
-  if (!avatar) throw new GameStudioProjectError("AVATAR_NOT_FOUND", `The selected avatar does not exist: ${avatarId}`);
-  if (!inventory.assets.includes(avatar)) inventory.assets.push(avatar);
-  return avatar;
-}
-function focusedDialogueInventory(access5, input2) {
-  const inspection = access5.projectInspection();
-  const indexedAccess = access5;
-  const authoredSettings = indexedAccess.authoredFile?.("project/settings.gbsres")?.json;
-  const descriptorPath = path49.relative(access5.projectRoot, access5.projectPath).split(path49.sep).join("/");
-  const descriptor = indexedAccess.authoredFile?.(descriptorPath)?.json;
-  const legacySettings = isObject2(descriptor?.settings) ? descriptor.settings : void 0;
-  const settings = indexedAccess.settings?.() ?? authoredSettings ?? legacySettings ?? inspection.settings;
-  let scenes;
-  if (input2.sceneId) {
-    const scene = access5.scene(input2.sceneId);
-    scenes = scene ? [scene] : [];
-  } else if (input2.actorId || input2.triggerId) {
-    const ownerType = input2.actorId ? "actor" : "trigger";
-    const ownerId = input2.actorId ?? input2.triggerId;
-    const owner3 = access5.resource({ type: ownerType, id: ownerId });
-    if (owner3) {
-      const ownerDirectory = owner3.resourcePath.replace(/\/(?:actors|triggers)\/[^/]+$/u, "");
-      scenes = access5.resourcesByKind("scene").filter((scene) => scene.resourcePath.startsWith(`${ownerDirectory}/`));
-    } else {
-      scenes = [];
-    }
-  } else if (input2.text !== void 0 && input2.eventId === void 0) {
-    scenes = [];
-  } else {
-    scenes = [...access5.resourcesByKind("scene")];
-  }
-  const assets = [];
-  const selectedFontId = input2.fontId ?? (typeof settings.defaultFontId === "string" ? settings.defaultFontId : "");
-  if (selectedFontId) {
-    const font = access5.asset({ assetId: selectedFontId });
-    if (font.status === "unique" && font.asset.type === "font") assets.push(font.asset);
-  } else {
-    for (const candidate of access5.resourcesByKind("asset")) {
-      const asset = candidate;
-      if (asset.type === "font") assets.push(asset);
-    }
-  }
-  for (const scene of scenes) {
-    if (typeof scene.backgroundId !== "string" || !scene.backgroundId) continue;
-    const background = access5.asset({ assetId: scene.backgroundId });
-    if (background.status === "unique" && background.asset.type === "background" && !assets.includes(background.asset)) {
-      assets.push(background.asset);
-    }
-  }
-  const uiPaletteId = settings.defaultUIPaletteId;
-  const uiPalette = typeof uiPaletteId === "string" ? access5.palette(uiPaletteId) : void 0;
-  return {
-    projectPath: inspection.projectPath,
-    projectRoot: inspection.projectRoot,
-    descriptor: descriptor ? { ...descriptor } : {},
-    format: inspection.format,
-    version: inspection.version,
-    name: inspection.name,
-    author: inspection.author,
-    settings: { ...settings },
-    scenes,
-    actors: scenes.flatMap((scene) => scene.actors),
-    triggers: scenes.flatMap((scene) => scene.triggers),
-    palettes: uiPalette ? [uiPalette] : [],
-    assets,
-    diagnostics: [],
-    counts: {
-      scenes: inspection.counts.scenes,
-      actors: inspection.counts.actors,
-      triggers: inspection.counts.triggers,
-      palettes: inspection.counts.palettes,
-      assets: inspection.counts.assets
-    }
+function composeSections(spec) {
+  const used = { duty: [], wave: [] };
+  const instrumentIndex = (channel, preset) => {
+    const kind = channel === "wave" ? "wave" : "duty";
+    const table = kind === "wave" ? WAVE_INSTRUMENTS : DUTY_INSTRUMENTS;
+    if (!Object.hasOwn(table, preset))
+      composeError(`${channel} has no instrument "${preset}" (${Object.keys(table).join(", ")}).`);
+    if (!used[kind].includes(preset)) used[kind].push(preset);
+    return used[kind].indexOf(preset);
   };
-}
-async function prepareDialogue(projectPath, input2 = {}, access5) {
-  if (access5) await access5.ensureFresh();
-  const inventory = access5 ? focusedDialogueInventory(access5, input2) : (await loadProjectSnapshot(projectPath)).inventory;
-  const font = await loadDialogueFont(inventory, input2.fontId, access5);
-  const matching = input2.text !== void 0 && !input2.eventId && !input2.sceneId && !input2.actorId && !input2.triggerId ? [] : collectDialogueEvents(inventory, input2, access5);
-  const hasInlineText = input2.text !== void 0;
-  let events;
-  if (hasInlineText) {
-    const selected = input2.eventId ? matching[0] : void 0;
-    events = [
-      {
-        id: selected?.id ?? "",
-        command: input2.eventCommand ?? selected?.command ?? "EVENT_TEXT",
-        sceneId: selected?.sceneId ?? input2.sceneId ?? "",
-        ...selected?.actorId ?? input2.actorId ? { actorId: selected?.actorId ?? input2.actorId } : {},
-        ...selected?.triggerId ?? input2.triggerId ? { triggerId: selected?.triggerId ?? input2.triggerId } : {},
-        scriptKey: selected?.scriptKey ?? input2.scriptKey ?? "script",
-        resourcePath: selected?.resourcePath ?? "",
-        text: input2.text,
-        avatarId: input2.avatarId ?? selected?.avatarId ?? "",
-        position: selected?.position ?? "bottom",
-        box: selected?.box ?? DEFAULT_TEXT_BOX
+  const sections = /* @__PURE__ */ new Map();
+  for (const section of spec.sections) {
+    if (sections.has(section.name)) composeError(`Two sections are named "${section.name}".`);
+    const channels = {};
+    for (const channel of CHANNELS) {
+      const value = section[channel];
+      const where = `section "${section.name}" ${channel}`;
+      if (value === void 0) {
+        channels[channel] = [{ cut: true }];
+        continue;
       }
-    ];
-  } else {
-    events = matching.filter((event) => !input2.eventCommand || event.command === input2.eventCommand);
-  }
-  if (input2.wrap !== void 0 && input2.wrap !== "none" && input2.wrap !== "word") {
-    throw new GameStudioProjectError("INVALID_DIALOGUE_LAYOUT", "wrap must be none or word");
-  }
-  if (input2.profile !== void 0 && !["auto", "conservative"].includes(input2.profile)) {
-    throw new GameStudioProjectError("INVALID_DIALOGUE_LAYOUT", "profile must be auto or conservative");
-  }
-  const boxes = events.map((event) => dialogueTextBox(event, input2));
-  const layoutBox = boxes.length > 0 ? void 0 : dialogueTextBox(void 0, input2);
-  const anyAvatar = Boolean(input2.avatarId || events.some((event) => event.avatarId));
-  if (input2.avatarId) verifyAvatar(inventory, input2.avatarId, access5);
-  const diagnostics = [];
-  const diagnosticCounts = {};
-  const pageSummaries = [];
-  const eventSummaries = [];
-  let totalLines = 0;
-  let maximumMeasuredLinePx = 0;
-  let confidence = "conservative";
-  let suggestion;
-  const report = (diagnostic) => {
-    diagnosticCounts[diagnostic.code] = (diagnosticCounts[diagnostic.code] ?? 0) + 1;
-    if (diagnostics.length < MAX_DIAGNOSTICS2) diagnostics.push(diagnostic);
-  };
-  for (const [eventIndex, event] of events.entries()) {
-    const avatarId = input2.avatarId ?? event.avatarId;
-    verifyAvatar(inventory, avatarId, access5);
-    const { maxWidthPx, maxVisibleLines: visibleLines } = boxes[eventIndex];
-    const originalPages = Array.isArray(event.text) ? [...event.text] : [event.text];
-    if (originalPages.length + pageSummaries.length > MAX_PAGES)
-      throw new GameStudioProjectError("DIALOGUE_LIMIT_EXCEEDED", `Dialogue analysis is limited to ${MAX_PAGES} pages`);
-    const explicitTransformation = input2.wrap === "word" || input2.paginate === true;
-    const analyzedPages = explicitTransformation ? transformPages(font, originalPages, maxWidthPx, visibleLines, input2.wrap === "word", input2.paginate === true) : originalPages;
-    if ((input2.includeSuggestion || explicitTransformation) && events.length === 1) {
-      const suggestedPages = explicitTransformation ? analyzedPages : transformPages(font, originalPages, maxWidthPx, visibleLines, true, true);
-      const changed = suggestedPages.length !== originalPages.length || suggestedPages.some((page, index) => page !== originalPages[index]);
-      suggestion = {
-        text: Array.isArray(event.text) || suggestedPages.length !== 1 ? suggestedPages : suggestedPages[0],
-        pages: suggestedPages,
-        changed
-      };
-    }
-    eventSummaries.push({
-      id: event.id,
-      command: event.command,
-      sceneId: event.sceneId,
-      ...event.actorId ? { actorId: event.actorId } : {},
-      ...event.triggerId ? { triggerId: event.triggerId } : {},
-      scriptKey: event.scriptKey,
-      pageCount: analyzedPages.length,
-      maxWidthPx,
-      maxVisibleLines: visibleLines,
-      resourcePath: event.resourcePath
-    });
-    for (let pageIndex = 0; pageIndex < analyzedPages.length; pageIndex += 1) {
-      const page = analyzedPages[pageIndex];
-      const lines = page.split("\n");
-      let maximumPageLinePx = 0;
-      if (lines.length > visibleLines) {
-        report({
-          severity: "error",
-          code: "PAGE_OVERFLOW",
-          message: `Page ${pageIndex + 1} has ${lines.length} lines; its text box shows ${visibleLines}`,
-          ...event.id ? { eventId: event.id } : {},
-          pageIndex,
-          ...event.resourcePath ? { resourcePath: event.resourcePath } : {}
-        });
-      }
-      for (let lineIndex = 0; lineIndex < lines.length; lineIndex += 1) {
-        const measured = measureLine(font, lines[lineIndex]);
-        maximumPageLinePx = Math.max(maximumPageLinePx, measured.width);
-        maximumMeasuredLinePx = Math.max(maximumMeasuredLinePx, measured.width);
-        totalLines += 1;
-        if (measured.width > maxWidthPx) {
-          report({
-            severity: "error",
-            code: "LINE_OVERFLOW",
-            message: `Line ${lineIndex + 1} measures ${measured.width}px, exceeding the ${maxWidthPx}px dialogue box`,
-            ...event.id ? { eventId: event.id } : {},
-            pageIndex,
-            lineIndex,
-            measuredWidthPx: measured.width,
-            maxWidthPx,
-            ...event.resourcePath ? { resourcePath: event.resourcePath } : {}
-          });
-        }
-        if (measured.tokens.length > 0) {
-          confidence = "uncertain";
-          report({
-            severity: "warning",
-            code: "UNSUPPORTED_CONTROL_TOKEN",
-            message: `Runtime interpolation or control-token width is not statically verified: ${measured.tokens.join(", ")}`,
-            ...event.id ? { eventId: event.id } : {},
-            pageIndex,
-            lineIndex,
-            ...event.resourcePath ? { resourcePath: event.resourcePath } : {}
-          });
-        }
-        if (measured.missing.length > 0) {
-          confidence = "uncertain";
-          report({
-            severity: "warning",
-            code: "GLYPH_NOT_FOUND",
-            message: `The selected font does not map ${Array.from(new Set(measured.missing)).join(", ")}; an eight-pixel fallback was measured`,
-            ...event.id ? { eventId: event.id } : {},
-            pageIndex,
-            lineIndex,
-            ...event.resourcePath ? { resourcePath: event.resourcePath } : {}
-          });
-        }
-      }
-      pageSummaries.push({
-        ...event.id ? { eventId: event.id } : {},
-        command: event.command,
-        ...event.sceneId ? { sceneId: event.sceneId } : {},
-        ...event.actorId ? { actorId: event.actorId } : {},
-        ...event.triggerId ? { triggerId: event.triggerId } : {},
-        pageIndex,
-        text: page,
-        lineCount: lines.length,
-        maximumMeasuredLinePx: maximumPageLinePx,
-        avatarPresent: Boolean(avatarId),
-        ...event.resourcePath ? { resourcePath: event.resourcePath } : {}
-      });
-    }
-  }
-  const diagnosticCount = Object.values(diagnosticCounts).reduce((sum, count3) => sum + count3, 0);
-  const analysis = {
-    valid: (diagnosticCounts.LINE_OVERFLOW ?? 0) === 0 && (diagnosticCounts.PAGE_OVERFLOW ?? 0) === 0,
-    confidence,
-    font: { id: font.id, name: font.name, variableWidth: font.variableWidth },
-    layout: {
-      screenWidth: SCREEN_WIDTH,
-      screenHeight: SCREEN_HEIGHT,
-      profile: input2.profile === "conservative" ? "conservative" : "auto",
-      maxWidthPx: layoutBox?.maxWidthPx ?? Math.min(...boxes.map((box) => box.maxWidthPx)),
-      maxVisibleLines: layoutBox?.maxVisibleLines ?? Math.min(...boxes.map((box) => box.maxVisibleLines)),
-      avatarPresent: anyAvatar
-    },
-    eventCount: events.length,
-    pageCount: pageSummaries.length,
-    lineCount: totalLines,
-    maximumMeasuredLinePx,
-    events: eventSummaries,
-    pages: pageSummaries,
-    diagnostics,
-    diagnosticCount,
-    diagnosticCounts,
-    ...suggestion ? { suggestion } : {}
-  };
-  return { inventory, font, events, analysis };
-}
-function projectDialogueAnalysis(analysis, input2) {
-  const requestedEventLimit = input2.eventLimit;
-  const requestedPageLimit = input2.pageLimit;
-  if (requestedEventLimit !== void 0 && (!Number.isSafeInteger(requestedEventLimit) || requestedEventLimit < 1 || requestedEventLimit > MAX_EVENTS)) {
-    throw new GameStudioProjectError(
-      "INVALID_DIALOGUE_LAYOUT",
-      `eventLimit must be an integer between 1 and ${MAX_EVENTS}`
-    );
-  }
-  if (requestedPageLimit !== void 0 && (!Number.isSafeInteger(requestedPageLimit) || requestedPageLimit < 1 || requestedPageLimit > MAX_PAGES)) {
-    throw new GameStudioProjectError(
-      "INVALID_DIALOGUE_LAYOUT",
-      `pageLimit must be an integer between 1 and ${MAX_PAGES}`
-    );
-  }
-  let eventLimit = requestedEventLimit ?? analysis.events.length;
-  let pageLimit = requestedPageLimit ?? analysis.pages.length;
-  let projected = {
-    ...analysis,
-    events: analysis.events.slice(0, eventLimit),
-    pages: analysis.pages.slice(0, pageLimit)
-  };
-  let byteSize = Buffer.byteLength(JSON.stringify(projected));
-  if (byteSize > PROJECT_RESPONSE_LIMITS.semanticQueryBytes) {
-    eventLimit = Math.min(eventLimit, DEFAULT_PROJECTED_EVENTS);
-    pageLimit = Math.min(pageLimit, DEFAULT_PROJECTED_PAGES);
-  }
-  while (true) {
-    const truncated = eventLimit < analysis.eventCount || pageLimit < analysis.pageCount;
-    projected = {
-      ...analysis,
-      events: analysis.events.slice(0, eventLimit),
-      pages: analysis.pages.slice(0, pageLimit),
-      ...truncated ? {
-        returnedEventCount: Math.min(eventLimit, analysis.eventCount),
-        returnedPageCount: Math.min(pageLimit, analysis.pageCount),
-        truncated: true
-      } : {}
-    };
-    byteSize = Buffer.byteLength(JSON.stringify(projected));
-    if (byteSize <= PROJECT_RESPONSE_LIMITS.semanticQueryBytes) return projected;
-    if (pageLimit > 1) pageLimit = Math.max(1, Math.floor(pageLimit / 2));
-    else if (eventLimit > 1) eventLimit = Math.max(1, Math.floor(eventLimit / 2));
-    else {
-      throw new GameStudioProjectError(
-        "DIALOGUE_RESPONSE_TOO_LARGE",
-        `A requested dialogue event or page exceeds the ${PROJECT_RESPONSE_LIMITS.semanticQueryBytes}-byte response limit; select a smaller event or page`
+      const notes = typeof value === "string" ? value : value.notes;
+      const preset = (typeof value === "string" ? void 0 : value.instrument) ?? spec.instruments?.[channel] ?? DEFAULT_INSTRUMENTS[channel];
+      channels[channel] = channelRows(
+        notes,
+        channel,
+        channel === "noise" ? void 0 : instrumentIndex(channel, preset),
+        where
       );
     }
+    const length = Math.max(...Object.values(channels).map((rows2) => rows2.length));
+    if (length > TRACKER_ROWS * 4)
+      composeError(`Section "${section.name}" runs ${length} rows; a section holds at most ${TRACKER_ROWS * 4}.`);
+    sections.set(section.name, { length, channels });
   }
+  const order = spec.order ?? spec.sections.map((section) => section.name);
+  const streams = Object.fromEntries(CHANNELS.map((channel) => [channel, []]));
+  for (const name3 of order) {
+    const section = sections.get(name3);
+    if (!section) composeError(`order names "${name3}", which is not a section.`);
+    for (const channel of CHANNELS) {
+      const rows2 = section.channels[channel];
+      streams[channel].push(...rows2, ...Array.from({ length: section.length - rows2.length }, () => ({})));
+    }
+  }
+  const rows = streams.pulse1.length;
+  if (rows > TRACKER_ROWS * 64)
+    composeError(`The song runs ${rows} rows; at most ${TRACKER_ROWS * 64} (64 patterns) fit.`);
+  return { streams, rows, used };
 }
-async function analyzeDialogue(projectPath, input2 = {}, access5) {
-  const analysis = (await prepareDialogue(projectPath, input2, access5)).analysis;
-  return access5 || input2.eventLimit !== void 0 || input2.pageLimit !== void 0 ? projectDialogueAnalysis(analysis, input2) : analysis;
+function emptySubpattern() {
+  return Array.from({ length: 64 }, () => ({ note: null, jump: 0, effectCode: 0, effectParam: 0 }));
+}
+function buildSong(spec) {
+  const { streams, rows, used } = composeSections(spec);
+  const blocks = Math.ceil(rows / TRACKER_ROWS);
+  const cell = (row) => row.cut ? { note: null, instrument: null, effectCode: 14, effectParam: 0 } : { note: row.note ?? null, instrument: row.instrument ?? null, effectCode: null, effectParam: null };
+  const patterns = [];
+  for (let block = 0; block < blocks; block++) {
+    for (const channel of CHANNELS) {
+      const slice = streams[channel].slice(block * TRACKER_ROWS, (block + 1) * TRACKER_ROWS);
+      patterns.push([...slice, ...Array.from({ length: TRACKER_ROWS - slice.length }, () => ({}))].map(cell));
+    }
+  }
+  let played = rows;
+  if (rows % TRACKER_ROWS !== 0) {
+    const lastBlock = patterns.slice(-4);
+    let last = (rows - 1) % TRACKER_ROWS;
+    if (lastBlock.every((pattern2) => pattern2[last].effectCode !== null)) {
+      last += 1;
+      played += 1;
+    }
+    if (last < TRACKER_ROWS - 1) {
+      const target = [...lastBlock].reverse().find((pattern2) => pattern2[last].effectCode === null);
+      target[last] = { ...target[last], effectCode: 13, effectParam: 1 };
+    }
+  }
+  const blank = {
+    name: "",
+    length: null,
+    dutyCycle: 0,
+    initialVolume: 0,
+    volumeSweepChange: 0,
+    volume: 0,
+    waveIndex: 0,
+    bitCount: 15,
+    subpatternEnabled: false,
+    subpattern: emptySubpattern()
+  };
+  const fill3 = (items) => Array.from({ length: 15 }, (_, index) => ({ ...blank, ...items[index] }));
+  const shapes = [...new Set(used.wave.map((preset) => WAVE_INSTRUMENTS[preset].shape))];
+  return {
+    name: spec.title ?? "",
+    ticksPerRow: spec.ticksPerRow ?? 7,
+    rows: played,
+    duty: fill3(used.duty.map((preset) => ({ name: preset, ...DUTY_INSTRUMENTS[preset] }))),
+    wave: fill3(
+      used.wave.map((preset) => ({
+        name: preset,
+        volume: WAVE_INSTRUMENTS[preset].volume,
+        waveIndex: shapes.indexOf(WAVE_INSTRUMENTS[preset].shape)
+      }))
+    ),
+    noise: fill3(Object.entries(DRUMS).map(([name3, drum]) => ({ name: name3, ...drum }))),
+    waves: Array.from({ length: 16 }, (_, index) => WAVE_SHAPES[shapes[index]] ?? Array(32).fill(0)),
+    patterns,
+    blocks
+  };
+}
+function encodeUge(song) {
+  const chunks = [];
+  const u8 = (value) => chunks.push(Buffer.from([value & 255]));
+  const u32 = (value) => {
+    const bytes2 = Buffer.alloc(4);
+    bytes2.writeUInt32LE(value >>> 0);
+    chunks.push(bytes2);
+  };
+  const text = (value) => {
+    const bytes2 = Buffer.alloc(256);
+    const encoded2 = Buffer.from(value, "utf8").subarray(0, 255);
+    bytes2[0] = encoded2.length;
+    encoded2.copy(bytes2, 1);
+    chunks.push(bytes2);
+  };
+  const envelope = (instrument2) => {
+    u8(instrument2.initialVolume);
+    u32(instrument2.volumeSweepChange < 0 ? 1 : 0);
+    u8(instrument2.volumeSweepChange ? 8 - Math.abs(instrument2.volumeSweepChange) : 0);
+  };
+  const instrument = (type, item) => {
+    u32(type);
+    text(item.name);
+    u32(item.length === null ? 0 : (type === 1 ? 256 : 64) - item.length);
+    u8(item.length === null ? 0 : 1);
+    if (type === 1) {
+      u8(0);
+      u32(0);
+      u8(0);
+    } else {
+      envelope(item);
+    }
+    u32(0);
+    u32(0);
+    u32(0);
+    u8(type === 0 ? item.dutyCycle : 0);
+    u32(type === 1 ? item.volume : 0);
+    u32(type === 1 ? item.waveIndex : 0);
+    u32(type === 2 && item.bitCount === 7 ? 1 : 0);
+    u8(item.subpatternEnabled ? 1 : 0);
+    for (const row of item.subpattern) {
+      u32(row.note ?? 90);
+      u32(0);
+      u32(row.jump);
+      u32(row.effectCode);
+      u8(row.effectParam);
+    }
+  };
+  u32(6);
+  text(song.name);
+  text("");
+  text("");
+  song.duty.forEach((item) => instrument(0, item));
+  song.wave.forEach((item) => instrument(1, item));
+  song.noise.forEach((item) => instrument(2, item));
+  song.waves.forEach((wave) => chunks.push(Buffer.from(wave)));
+  u32(song.ticksPerRow);
+  u8(0);
+  u32(0);
+  u32(song.patterns.length);
+  song.patterns.forEach((pattern2, index) => {
+    u32(index);
+    for (const row of pattern2) {
+      u32(row.note ?? 90);
+      u32(row.instrument === null ? 0 : row.instrument + 1);
+      u32(0);
+      u32(row.effectCode ?? 0);
+      u8(row.effectParam ?? 0);
+    }
+  });
+  for (let track = 0; track < 4; track++) {
+    u32(song.blocks + 1);
+    for (let block = 0; block < song.blocks; block++) u32(block * 4 + track);
+    u32(0);
+  }
+  for (let routine = 0; routine < 16; routine++) u32(0);
+  return Buffer.concat(chunks);
+}
+async function bundledTrack(name3) {
+  if (!BUNDLED_TRACKS.includes(name3))
+    composeError(`There is no bundled track "${name3}" (${BUNDLED_TRACKS.join(", ")}).`);
+  return JSON.parse(await readFile9(path49.join(BUNDLED_MUSIC, `${name3}.json`), "utf8"));
+}
+async function composeMusic(projectRoot, input2, access5) {
+  const root = await assertDistributedProject(projectRoot, access5);
+  if (input2.bundled !== void 0 && (input2.sections !== void 0 || input2.order !== void 0 || input2.instruments !== void 0 || input2.ticksPerRow !== void 0)) {
+    composeError("bundled writes a finished track; leave out sections, order, instruments and ticksPerRow.");
+  }
+  if (input2.bundled === void 0 && input2.sections === void 0)
+    composeError("Give sections (with an optional order), or a bundled track.");
+  const spec = input2.bundled === void 0 ? input2 : await bundledTrack(input2.bundled);
+  const assetPath = input2.assetPath ?? (input2.bundled ? `assets/music/${input2.bundled}.uge` : void 0);
+  const target = audioDestination(root, assetPath, "music");
+  if (target.type !== "uge") assetError("INVALID_ASSET_PATH", "A composed song is written as a .uge file.");
+  if (input2.id !== void 0 && !RESOURCE_ID.test(input2.id)) {
+    assetError("INVALID_RESOURCE_ID", "A song ID must be a valid UUID.");
+  }
+  const destination = await onDiskSpelling(root, target.folder, target.destination);
+  const relativeDestination = projectRelativePath(root, destination);
+  const sidecar = `${destination}.gbsres`;
+  await resolveProjectPath(root, sidecar);
+  const existing = await projectPathExists(root, destination) || await projectPathExists(root, sidecar);
+  if (existing && !input2.overwrite) {
+    assetError(
+      "ASSET_ALREADY_EXISTS",
+      `${relativeDestination} already exists; pass overwrite to replace the song and keep its ID.`,
+      destination
+    );
+  }
+  const previous = existing && await projectPathExists(root, sidecar) ? await readProjectJson(root, sidecar) : void 0;
+  if (previous !== void 0 && previous._resourceType !== "music") {
+    assetError("UNSUPPORTED_ASSET_KIND", `${relativeDestination}.gbsres is not music metadata.`, sidecar);
+  }
+  if (previous !== void 0 && input2.id !== void 0 && input2.id !== previous.id) {
+    assetError("INVALID_INPUT", "overwrite keeps the song's ID; leave id out or give the existing one.");
+  }
+  const song = buildSong({ ...spec, title: input2.name ?? spec.title });
+  const bytes2 = encodeUge(song);
+  const compiled2 = inspectUge(bytes2);
+  if (compiled2.romBytes > MAX_BANK_BYTES) composeError(`The song ${songTooLarge(compiled2)}`);
+  const filename2 = path49.relative(target.folder, destination).split(path49.sep).join("/");
+  const name3 = ensureName(input2.name ?? previous?.name ?? spec.title ?? path49.basename(filename2, ".uge"));
+  let metadata2;
+  if (previous !== void 0) {
+    metadata2 = { ...previous, name: name3, filename: filename2, type: "uge" };
+  } else {
+    const id3 = input2.id ?? stableResourceId("asset", "music", relativeDestination);
+    const symbol2 = await claimAudio(
+      root,
+      access5,
+      { claimedIds: /* @__PURE__ */ new Set(), claimedPaths: /* @__PURE__ */ new Set() },
+      { kind: "music", destination, id: id3, name: name3 }
+    );
+    metadata2 = audioMetadata("music", { id: id3, name: name3, symbol: symbol2, filename: filename2, type: "uge" });
+  }
+  const before = await projectPathExists(root, destination) ? await readBoundedAudio(root, destination) : void 0;
+  await writeProjectBytesAtomic(root, destination, bytes2);
+  try {
+    await writeProjectJsonAtomic(root, sidecar, metadata2);
+  } catch (error62) {
+    if (before === void 0) await rm5(destination, { force: true });
+    else await writeProjectBytesAtomic(root, destination, before);
+    throw error62;
+  }
+  return audioResult(metadata2, relativeDestination, {
+    ...input2.bundled === void 0 ? {} : { bundled: input2.bundled },
+    ...previous === void 0 ? {} : { replaced: true },
+    ticksPerRow: song.ticksPerRow,
+    rows: song.rows,
+    patterns: song.blocks * 4,
+    romBytes: compiled2.romBytes,
+    loopSeconds: Math.round(song.rows * song.ticksPerRow / GB_FRAMES_PER_SECOND * 10) / 10
+  });
 }
 
-// src/authoring/dialogue-preview.js
-var SCREEN_WIDTH2 = 160;
-var SCREEN_HEIGHT2 = 144;
-var TILE_SIZE3 = 8;
-var MAX_IMAGE_BYTES2 = 8 * 1024 * 1024;
-var MAX_DIMENSION = 1024;
-var MAX_PREVIEW_PAGES = 64;
-var LABEL_HEIGHT = 16;
-function insideRoot(root, candidate) {
-  const relative6 = path50.relative(root, candidate);
-  return relative6 !== ".." && !relative6.startsWith(`..${path50.sep}`) && !path50.isAbsolute(relative6);
-}
-function assertInsideRoot(root, candidate) {
-  if (!insideRoot(root, candidate)) {
-    throw new GameStudioProjectError(
-      "PATH_OUTSIDE_PROJECT",
-      `Dialogue preview path must stay inside the project: ${candidate}`,
-      candidate
-    );
-  }
-}
-async function loadImage(root, resourcePath, expectedType) {
-  const candidate = path50.resolve(root, resourcePath);
-  assertInsideRoot(root, candidate);
-  let canonical2;
-  try {
-    canonical2 = await realpath20(candidate);
-  } catch (error62) {
-    throw new GameStudioProjectError(
-      "RESOURCE_NOT_FOUND",
-      `${expectedType} PNG does not exist: ${resourcePath}`,
-      resourcePath
-    );
-  }
-  assertInsideRoot(root, canonical2);
-  const bytes2 = await readFile10(canonical2);
-  if (bytes2.length > MAX_IMAGE_BYTES2 || bytes2.length < 24 || !bytes2.subarray(0, 8).equals(PNG_SIGNATURE)) {
-    throw new GameStudioProjectError(
-      "INVALID_RESOURCE",
-      `${expectedType} is not a bounded PNG: ${resourcePath}`,
-      resourcePath
-    );
-  }
-  const width = bytes2.readUInt32BE(16);
-  const height = bytes2.readUInt32BE(20);
-  if (width < 1 || height < 1 || width > MAX_DIMENSION || height > MAX_DIMENSION) {
-    throw new GameStudioProjectError(
-      "INVALID_RESOURCE",
-      `${expectedType} PNG has unsupported dimensions: ${resourcePath}`,
-      resourcePath
-    );
-  }
-  try {
-    return import_pngjs5.PNG.sync.read(bytes2);
-  } catch (error62) {
-    throw new GameStudioProjectError(
-      "INVALID_RESOURCE",
-      `${expectedType} PNG could not be decoded: ${resourcePath}`,
-      resourcePath
-    );
-  }
-}
-function colorFromHex(hex6) {
-  const normalized = hex6.replace(/^#/u, "");
-  return [
-    Number.parseInt(normalized.slice(0, 2), 16),
-    Number.parseInt(normalized.slice(2, 4), 16),
-    Number.parseInt(normalized.slice(4, 6), 16)
-  ];
-}
-function pixel(image, x, y) {
-  const offset = (image.width * y + x) * 4;
-  return [
-    image.data[offset] ?? 0,
-    image.data[offset + 1] ?? 0,
-    image.data[offset + 2] ?? 0,
-    image.data[offset + 3] ?? 0
-  ];
-}
-function putPixel(image, x, y, color) {
-  if (x < 0 || y < 0 || x >= image.width || y >= image.height) return;
-  const offset = (image.width * y + x) * 4;
-  image.data[offset] = color[0];
-  image.data[offset + 1] = color[1];
-  image.data[offset + 2] = color[2];
-  image.data[offset + 3] = 255;
-}
-function fill(image, color) {
-  for (let y = 0; y < image.height; y += 1) {
-    for (let x = 0; x < image.width; x += 1) putPixel(image, x, y, color);
-  }
-}
-function shadeLookup(image) {
-  const colors = /* @__PURE__ */ new Map();
-  for (let offset = 0; offset < image.data.length; offset += 4) {
-    const red = image.data[offset] ?? 0;
-    const green = image.data[offset + 1] ?? 0;
-    const blue = image.data[offset + 2] ?? 0;
-    if ((image.data[offset + 3] ?? 0) === 0 || red === 255 && green === 0 && blue === 255) continue;
-    const key = `${red},${green},${blue}`;
-    colors.set(key, 0.2126 * red + 0.7152 * green + 0.0722 * blue);
-  }
-  return new Map(
-    Array.from(colors).sort((left, right) => right[1] - left[1]).map(([key], index, entries2) => [key, Math.min(3, Math.round(index * 3 / Math.max(1, entries2.length - 1)))])
-  );
-}
-function remapPixel(image, x, y, palette, shades) {
-  const [red, green, blue, alpha] = pixel(image, x, y);
-  if (alpha === 0 || red === 255 && green === 0 && blue === 255) return void 0;
-  return palette[shades.get(`${red},${green},${blue}`) ?? 0];
-}
-function drawFrame(destination, frame3, top, height, palette) {
-  if (frame3.width < TILE_SIZE3 * 3 || frame3.height < TILE_SIZE3 * 3) {
-    throw new GameStudioProjectError(
-      "INVALID_UI_FRAME",
-      "The project UI frame must contain a 24 x 24 nine-slice image"
-    );
-  }
-  const shades = shadeLookup(frame3);
-  const left = 0;
-  const width = SCREEN_WIDTH2;
-  for (let y = 0; y < height; y += 1) {
-    const sourceY = y < TILE_SIZE3 ? y : y >= height - TILE_SIZE3 ? TILE_SIZE3 * 2 + y - (height - TILE_SIZE3) : TILE_SIZE3 + (y - TILE_SIZE3) % TILE_SIZE3;
-    for (let x = 0; x < width; x += 1) {
-      const sourceX = x < TILE_SIZE3 ? x : x >= width - TILE_SIZE3 ? TILE_SIZE3 * 2 + x - (width - TILE_SIZE3) : TILE_SIZE3 + (x - TILE_SIZE3) % TILE_SIZE3;
-      const color = remapPixel(frame3, sourceX, sourceY, palette, shades);
-      if (color) putPixel(destination, left + x, top + y, color);
-    }
-  }
-}
-function drawGlyph(destination, font, character, startX, startY, palette) {
-  const index = font.mapping.get(character) ?? font.mapping.get("?");
-  if (index === void 0) return TILE_SIZE3;
-  const width = font.glyphWidths[index] ?? TILE_SIZE3;
-  const columns = font.image.width / TILE_SIZE3;
-  const sourceX = index % columns * TILE_SIZE3;
-  const sourceY = Math.floor(index / columns) * TILE_SIZE3;
-  const shades = shadeLookup(font.image);
-  for (let y = 0; y < TILE_SIZE3; y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      const color = remapPixel(font.image, sourceX + x, sourceY + y, palette, shades);
-      if (color) putPixel(destination, startX + x, startY + y, color);
-    }
-  }
-  return width;
-}
-function drawText(destination, font, text, startX, startY, palette, maxWidth) {
-  let x = startX;
-  for (const character of text) {
-    const width = font.glyphWidths[font.mapping.get(character) ?? -1] ?? TILE_SIZE3;
-    if (x + width > startX + maxWidth) break;
-    drawGlyph(destination, font, character, x, startY, palette);
-    x += width;
-  }
-}
-function findEvent(events, page) {
-  return events.find((event) => event.id === (page.eventId ?? "") && event.sceneId === (page.sceneId ?? "")) ?? events[0];
-}
-function avatarAsset(inventory, id3) {
-  const avatar = inventory.assets.find((candidate) => candidate.type === "avatar" && candidate.id === id3);
-  if (!avatar) throw new GameStudioProjectError("AVATAR_NOT_FOUND", `The selected avatar does not exist: ${id3}`);
-  return avatar;
-}
-async function renderPage(inventory, font, frame3, page, event, layoutInput) {
-  const palette = resolveUiPalette(inventory).colors.map(colorFromHex);
-  const image = new import_pngjs5.PNG({ width: SCREEN_WIDTH2, height: SCREEN_HEIGHT2 });
-  fill(image, palette[3]);
-  const scene = inventory.scenes.find((candidate) => candidate.id === page.sceneId);
-  const background = inventory.assets.find(
-    (candidate) => candidate.type === "background" && candidate.id === scene?.backgroundId
-  );
-  if (background) {
-    const source = await loadImage(inventory.projectRoot, background.resourcePath, "Background");
-    for (let y = 0; y < Math.min(SCREEN_HEIGHT2, source.height); y += 1) {
-      for (let x = 0; x < Math.min(SCREEN_WIDTH2, source.width); x += 1) {
-        const [red, green, blue, alpha] = pixel(source, x, y);
-        if (alpha > 0) putPixel(image, x, y, [red, green, blue]);
+// src/graphics/sprite-preview.js
+var import_pngjs4 = __toESM(require_png(), 1);
+import path50 from "node:path";
+import { mkdir as mkdir10, open as open17, readFile as readFile10 } from "node:fs/promises";
+import { createHash as createHash20, randomUUID as randomUUID6 } from "node:crypto";
+function compositeFrame(source, metadata2, frame3) {
+  const width = integer3(asNumber2(metadata2.canvasWidth, 16), "sprite canvasWidth", 1, 256);
+  const height = integer3(asNumber2(metadata2.canvasHeight, 16), "sprite canvasHeight", 1, 256);
+  const originX = width < 16 ? 0 : width / 2 - SPRITE_TILE_WIDTH;
+  const originY = height - SPRITE_TILE_HEIGHT;
+  const image = new import_pngjs4.PNG({ width, height, colorType: 6 });
+  for (const tileEntry of asArray(frame3.tiles, "frame tiles")) {
+    const tile2 = asObject(tileEntry, "tile");
+    for (let y = 0; y < SPRITE_TILE_HEIGHT; y += 1) {
+      for (let x = 0; x < SPRITE_TILE_WIDTH; x += 1) {
+        const sourceX = asNumber2(tile2.sliceX) + (tile2.flipX === true ? SPRITE_TILE_WIDTH - x - 1 : x);
+        const sourceY = asNumber2(tile2.sliceY) + (tile2.flipY === true ? SPRITE_TILE_HEIGHT - y - 1 : y);
+        const destinationX = originX + asNumber2(tile2.x) + x;
+        const destinationY = originY - asNumber2(tile2.y) + y;
+        if (sourceX < 0 || sourceY < 0 || sourceX >= source.width || sourceY >= source.height || destinationX < 0 || destinationY < 0 || destinationX >= width || destinationY >= height) {
+          continue;
+        }
+        const readIndex = (source.width * sourceY + sourceX) * 4;
+        const red = source.data[readIndex] ?? 0;
+        const green = source.data[readIndex + 1] ?? 0;
+        const blue = source.data[readIndex + 2] ?? 0;
+        const alpha = source.data[readIndex + 3] ?? 0;
+        if (alpha === 0 || red === CHROMA_RED && green === CHROMA_GREEN && blue === CHROMA_BLUE) continue;
+        const writeIndex = (width * destinationY + destinationX) * 4;
+        image.data[writeIndex] = red;
+        image.data[writeIndex + 1] = green;
+        image.data[writeIndex + 2] = blue;
+        image.data[writeIndex + 3] = alpha;
       }
     }
-  }
-  const lines = page.text.split("\n");
-  const box = dialogueTextBox(event, layoutInput, lines.length);
-  const height = box.heightTiles * TILE_SIZE3;
-  const top = event?.position === "top" ? 0 : SCREEN_HEIGHT2 - height;
-  if (box.showFrame) drawFrame(image, frame3, top, height, palette);
-  else
-    for (let y = top; y < top + height; y += 1)
-      for (let x = 0; x < SCREEN_WIDTH2; x += 1) putPixel(image, x, y, palette[0]);
-  const avatarId = layoutInput.avatarId ?? event?.avatarId ?? "";
-  const textX = box.textX * TILE_SIZE3;
-  const textY = top + box.textY * TILE_SIZE3;
-  if (avatarId) {
-    const asset = avatarAsset(inventory, avatarId);
-    const avatar = await loadImage(inventory.projectRoot, asset.resourcePath, "Avatar");
-    if (avatar.width !== 16 || avatar.height !== 16)
-      throw new GameStudioProjectError("INVALID_AVATAR", `Dialogue avatars must be 16 x 16: ${asset.resourcePath}`);
-    const shades = shadeLookup(avatar);
-    for (let y = 0; y < 16; y += 1) {
-      for (let x = 0; x < 16; x += 1) {
-        const color = remapPixel(avatar, x, y, palette, shades);
-        if (color) putPixel(image, textX - 16 + x, textY + y, color);
-      }
-    }
-  }
-  for (const [lineIndex, line] of lines.slice(0, box.maxVisibleLines).entries()) {
-    drawText(image, font, line, textX, textY + TILE_SIZE3 * lineIndex, palette, box.maxWidthPx);
   }
   return image;
 }
-function positiveOption(value, fallback, maximum, name3) {
-  if (value === void 0) return fallback;
-  if (!Number.isSafeInteger(value) || value < 1 || value > maximum)
-    throw new GameStudioProjectError("INVALID_PREVIEW_OPTIONS", `${name3} must be an integer between 1 and ${maximum}`);
-  return value;
-}
-function scaledCopy(destination, source, startX, startY, scale) {
-  for (let y = 0; y < source.height; y += 1) {
-    for (let x = 0; x < source.width; x += 1) {
-      const [red, green, blue] = pixel(source, x, y);
-      for (let sy = 0; sy < scale; sy += 1) {
-        for (let sx = 0; sx < scale; sx += 1)
-          putPixel(destination, startX + x * scale + sx, startY + y * scale + sy, [red, green, blue]);
-      }
+function scaledImage(source, scale) {
+  if (scale === 1) return source;
+  const image = new import_pngjs4.PNG({ width: source.width * scale, height: source.height * scale, colorType: 6 });
+  for (let y = 0; y < image.height; y += 1) {
+    for (let x = 0; x < image.width; x += 1) {
+      const from = (source.width * Math.floor(y / scale) + Math.floor(x / scale)) * 4;
+      const to = (image.width * y + x) * 4;
+      source.data.copy(image.data, to, from, from + 4);
     }
   }
+  return image;
 }
-async function resolveOutputPath(projectRoot, outputPath) {
-  if (typeof outputPath !== "string" || outputPath.trim().length === 0 || path50.extname(outputPath).toLowerCase() !== ".png") {
-    throw new GameStudioProjectError("INVALID_PREVIEW_PATH", "Dialogue previews require a nonempty .png output path");
+async function writePreview(root, relativeOutput, image) {
+  if (!relativeOutput || path50.extname(relativeOutput).toLowerCase() !== ".png") {
+    spriteError("INVALID_INPUT", "Sprite previews require a project-local .png outputPath.");
   }
-  const candidate = path50.resolve(projectRoot, outputPath);
-  assertInsideRoot(projectRoot, candidate);
-  const parent = path50.dirname(candidate);
-  let ancestor = parent;
-  while (true) {
-    try {
-      await lstat18(ancestor);
-      break;
-    } catch (error62) {
-      if (!(error62 instanceof Error) || !("code" in error62) || error62.code !== "ENOENT") throw error62;
-      const next = path50.dirname(ancestor);
-      if (next === ancestor)
-        throw new GameStudioProjectError(
-          "INVALID_PREVIEW_PATH",
-          `Dialogue output has no accessible parent: ${outputPath}`
-        );
-      ancestor = next;
-    }
-  }
-  assertInsideRoot(projectRoot, await realpath20(ancestor));
-  await mkdir10(parent, { recursive: true });
-  const canonicalParent = await realpath20(parent);
-  assertInsideRoot(projectRoot, canonicalParent);
-  const destination = path50.join(canonicalParent, path50.basename(candidate));
-  try {
-    const existing = await lstat18(destination);
-    if (existing.isSymbolicLink() || !existing.isFile())
-      throw new GameStudioProjectError(
-        "INVALID_PREVIEW_PATH",
-        `Refusing to overwrite an unsafe dialogue-preview output: ${destination}`
+  const output2 = await resolveProjectPath(root, relativeOutput);
+  await mkdir10(path50.dirname(output2), { recursive: true });
+  await resolveProjectPath(root, path50.dirname(output2), { mustExist: true });
+  const bytes2 = import_pngjs4.PNG.sync.write(image);
+  const handle = await open17(output2, "wx", 384).catch((error62) => {
+    if (error62 instanceof Error && "code" in error62 && error62.code === "EEXIST") {
+      spriteError(
+        "SPRITE_PREVIEW_OUTPUT_EXISTS",
+        "The sprite preview output already exists and was preserved. Choose a new project-local .png outputPath."
       );
-  } catch (error62) {
-    if (!(error62 instanceof Error) || !("code" in error62) || error62.code !== "ENOENT") throw error62;
-  }
-  return destination;
-}
-async function previewDialogue(projectPath, input2, access5) {
-  const prepared = await prepareDialogue(projectPath, input2, access5);
-  const allPages = prepared.analysis.pages;
-  if (allPages.length === 0)
-    throw new GameStudioProjectError("DIALOGUE_NOT_FOUND", "No dialogue pages match the requested preview");
-  if (input2.pageIndex !== void 0 && input2.pageIndices !== void 0)
-    throw new GameStudioProjectError("INVALID_PREVIEW_OPTIONS", "Provide either pageIndex or pageIndices, not both");
-  const indices = input2.pageIndices ?? [input2.pageIndex ?? 0];
-  if (indices.length === 0 || indices.length > MAX_PREVIEW_PAGES)
-    throw new GameStudioProjectError(
-      "INVALID_PREVIEW_OPTIONS",
-      `A dialogue preview must contain between 1 and ${MAX_PREVIEW_PAGES} pages`
-    );
-  for (const index of indices) {
-    if (!Number.isSafeInteger(index) || index < 0 || index >= allPages.length)
-      throw new GameStudioProjectError("DIALOGUE_PAGE_NOT_FOUND", `Dialogue page ${index} does not exist`);
-  }
-  const frame3 = await loadImage(prepared.inventory.projectRoot, "assets/ui/frame.png", "UI frame");
-  const pages = await Promise.all(
-    indices.map(async (index) => {
-      const page = allPages[index];
-      return renderPage(prepared.inventory, prepared.font, frame3, page, findEvent(prepared.events, page), input2);
-    })
-  );
-  const scale = positiveOption(input2.magnification, 1, 4, "magnification");
-  const columns = positiveOption(input2.columns, Math.min(pages.length, 3), 8, "columns");
-  const actualColumns = Math.min(columns, pages.length);
-  const rows = Math.ceil(pages.length / actualColumns);
-  const labeled = pages.length > 1;
-  const tileHeight = SCREEN_HEIGHT2 + (labeled ? LABEL_HEIGHT : 0);
-  const output2 = new import_pngjs5.PNG({ width: SCREEN_WIDTH2 * actualColumns * scale, height: tileHeight * rows * scale });
-  const palette = resolveUiPalette(prepared.inventory).colors.map(colorFromHex);
-  fill(output2, palette[3]);
-  for (let index = 0; index < pages.length; index += 1) {
-    const x = index % actualColumns * SCREEN_WIDTH2 * scale;
-    const y = Math.floor(index / actualColumns) * tileHeight * scale;
-    if (labeled) {
-      const label = new import_pngjs5.PNG({ width: SCREEN_WIDTH2, height: LABEL_HEIGHT });
-      fill(label, palette[0]);
-      drawText(label, prepared.font, `PAGE ${indices[index] + 1}/${allPages.length}`, 4, 4, palette, SCREEN_WIDTH2 - 8);
-      scaledCopy(output2, label, x, y, scale);
     }
-    scaledCopy(output2, pages[index], x, y + (labeled ? LABEL_HEIGHT * scale : 0), scale);
-  }
-  const destination = await resolveOutputPath(prepared.inventory.projectRoot, input2.outputPath);
-  const bytes2 = import_pngjs5.PNG.sync.write(output2);
-  const handle = await open17(destination, "w");
+    throw error62;
+  });
   try {
     await handle.writeFile(bytes2);
+    await handle.sync();
   } finally {
     await handle.close();
   }
   return {
-    provenance: "static-dialogue-preview",
-    genuineEmulatorFrame: false,
-    runtimeVerified: false,
-    path: path50.relative(prepared.inventory.projectRoot, destination).split(path50.sep).join("/"),
+    outputPath: projectRelativePath(root, output2),
+    width: image.width,
+    height: image.height,
     sha256: createHash20("sha256").update(bytes2).digest("hex"),
-    width: output2.width,
-    height: output2.height,
-    pageCount: pages.length,
-    confidence: prepared.analysis.confidence
+    provenance: "authored-source-composite",
+    emulatorFrame: false,
+    label: SOURCE_PREVIEW_LABEL
+  };
+}
+function selectedFrame(metadata2, stateIndex, animationIndex, frameIndex) {
+  const state3 = asObject(asArray(metadata2.states, "states")[stateIndex], `state ${stateIndex}`);
+  const animation2 = asObject(
+    asArray(state3.animations, `state ${stateIndex} animations`)[animationIndex],
+    `animation ${animationIndex}`
+  );
+  return asObject(asArray(animation2.frames, `animation ${animationIndex} frames`)[frameIndex], `frame ${frameIndex}`);
+}
+function enlargedScale(metadata2, side) {
+  const largest = Math.max(asNumber2(metadata2.canvasWidth, 16), asNumber2(metadata2.canvasHeight, 16));
+  return Math.min(8, Math.max(1, Math.floor(side / largest)));
+}
+async function spriteDisplay(projectRoot, input2, access5) {
+  let shades;
+  if (input2.paletteId !== void 0) {
+    const palette = requirePalette(await paletteProject(projectRoot, access5), input2.paletteId, access5);
+    const colors = validColors(palette.colors);
+    if (colors === void 0)
+      spriteError("INVALID_PALETTE_COLORS", `Palette ${input2.paletteId} does not hold four RGB colors.`);
+    shades = /* @__PURE__ */ new Map([
+      ["e0f8cf", colors[0]],
+      ["86c06c", colors[1]],
+      ["071821", colors[3]]
+    ]);
+  }
+  const corrected = input2.colorCorrection === "chromatic";
+  return {
+    paint(image) {
+      if (shades === void 0 && !corrected) return image;
+      for (let offset = 0; offset < image.data.length; offset += 4) {
+        if (image.data[offset + 3] === 0) continue;
+        let rgb = [image.data[offset], image.data[offset + 1], image.data[offset + 2]];
+        const mapped = shades?.get(rgb.map((channel) => channel.toString(16).padStart(2, "0")).join(""));
+        if (mapped !== void 0) rgb = [0, 2, 4].map((at) => Number.parseInt(mapped.slice(at, at + 2), 16));
+        if (corrected) rgb = chromaticDisplayColor(...rgb);
+        image.data.set(rgb, offset);
+      }
+      return image;
+    },
+    details: {
+      ...input2.paletteId === void 0 ? {} : { paletteId: input2.paletteId },
+      colorCorrection: corrected ? "chromatic" : "none"
+    }
+  };
+}
+async function previewSprite(projectRoot, input2, access5) {
+  const loaded = await loadSprite(projectRoot, input2, access5);
+  const stateIndex = integer3(input2.stateIndex ?? 0, "stateIndex", 0, 31);
+  const animationIndex = integer3(input2.animationIndex ?? 0, "animationIndex", 0, 7);
+  const frameIndex = integer3(input2.frameIndex ?? 0, "frameIndex", 0, 31);
+  const scale = integer3(input2.scale ?? enlargedScale(loaded.metadata, PREVIEW_FRAME_SIDE), "scale", 1, 8);
+  const display = await spriteDisplay(loaded.projectRoot, input2, access5);
+  const frame3 = selectedFrame(loaded.metadata, stateIndex, animationIndex, frameIndex);
+  const source = import_pngjs4.PNG.sync.read(
+    await readFile10(await resolveProjectPath(loaded.projectRoot, loaded.assetPath, { mustExist: true })),
+    {
+      checkCRC: true
+    }
+  );
+  const outputPath = input2.outputPath ?? `artifacts/sprite-previews/${resourceSlug(String(loaded.metadata.name), "sprite")}-s${stateIndex}-a${animationIndex}-f${frameIndex}-x${scale}-${randomUUID6()}.png`;
+  return {
+    id: String(loaded.metadata.id),
+    scale,
+    ...display.details,
+    ...await writePreview(
+      loaded.projectRoot,
+      outputPath,
+      scaledImage(display.paint(compositeFrame(source, loaded.metadata, frame3)), scale)
+    )
+  };
+}
+var FONT = {
+  A: ["010", "101", "111", "101", "101"],
+  C: ["111", "100", "100", "100", "111"],
+  E: ["111", "100", "110", "100", "111"],
+  F: ["111", "100", "110", "100", "100"],
+  I: ["111", "010", "010", "010", "111"],
+  M: ["101", "111", "111", "101", "101"],
+  N: ["101", "111", "111", "111", "101"],
+  O: ["111", "101", "101", "101", "111"],
+  P: ["110", "101", "110", "100", "100"],
+  R: ["110", "101", "110", "101", "101"],
+  S: ["111", "100", "111", "001", "111"],
+  T: ["111", "010", "010", "010", "010"],
+  U: ["101", "101", "101", "101", "111"],
+  V: ["101", "101", "101", "101", "010"],
+  W: ["101", "101", "111", "111", "101"],
+  0: ["111", "101", "101", "101", "111"],
+  1: ["010", "110", "010", "010", "111"],
+  2: ["111", "001", "111", "100", "111"],
+  3: ["111", "001", "111", "001", "111"],
+  4: ["101", "101", "111", "001", "001"],
+  5: ["111", "100", "111", "001", "111"],
+  6: ["111", "100", "111", "101", "111"],
+  7: ["111", "001", "001", "001", "001"],
+  8: ["111", "101", "111", "101", "111"],
+  9: ["111", "101", "111", "001", "111"]
+};
+function fill(image, red, green, blue) {
+  for (let offset = 0; offset < image.data.length; offset += 4) {
+    image.data[offset] = red;
+    image.data[offset + 1] = green;
+    image.data[offset + 2] = blue;
+    image.data[offset + 3] = 255;
+  }
+}
+function drawText(image, text, originX, originY) {
+  let cursor = originX;
+  for (const character of text.toUpperCase()) {
+    const glyph = FONT[character];
+    if (glyph) {
+      for (let row = 0; row < glyph.length; row += 1) {
+        for (let column = 0; column < 3; column += 1) {
+          if (glyph[row]?.[column] !== "1") continue;
+          const x = cursor + column;
+          const y = originY + row;
+          if (x < 0 || y < 0 || x >= image.width || y >= image.height) continue;
+          const offset = (image.width * y + x) * 4;
+          image.data[offset] = 224;
+          image.data[offset + 1] = 248;
+          image.data[offset + 2] = 207;
+          image.data[offset + 3] = 255;
+        }
+      }
+    }
+    cursor += 4;
+  }
+}
+function blit(source, target, originX, originY) {
+  for (let y = 0; y < source.height; y += 1) {
+    for (let x = 0; x < source.width; x += 1) {
+      const from = (source.width * y + x) * 4;
+      if ((source.data[from + 3] ?? 0) === 0) continue;
+      const to = (target.width * (originY + y) + originX + x) * 4;
+      source.data.copy(target.data, to, from, from + 4);
+    }
+  }
+}
+async function spriteContactSheet(projectRoot, input2, access5) {
+  const loaded = await loadSprite(projectRoot, input2, access5);
+  const stateIndex = integer3(input2.stateIndex ?? 0, "stateIndex", 0, 31);
+  const columns = integer3(input2.columns ?? 4, "columns", 1, 8);
+  const scale = integer3(input2.scale ?? enlargedScale(loaded.metadata, SHEET_FRAME_SIDE), "scale", 1, 8);
+  const display = await spriteDisplay(loaded.projectRoot, input2, access5);
+  const state3 = asObject(asArray(loaded.metadata.states, "states")[stateIndex], `state ${stateIndex}`);
+  const frames = [];
+  for (const [animationIndex, animationEntry] of asArray(state3.animations, "animations").entries()) {
+    const animation2 = asObject(animationEntry, `animation ${animationIndex}`);
+    const animationFrames = asArray(animation2.frames, `animation ${animationIndex} frames`).map(
+      (frameEntry, frameIndex) => asObject(frameEntry, `frame ${frameIndex}`)
+    );
+    if (animationFrames.every((frame3, frameIndex) => asArray(frame3.tiles, `frame ${frameIndex} tiles`).length === 0))
+      continue;
+    for (const [frameIndex, frame3] of animationFrames.entries()) {
+      if (frames.length >= MAX_PREVIEW_FRAMES) {
+        spriteError(
+          "SPRITE_PREVIEW_LIMIT",
+          `Sprite contact sheets are limited to ${MAX_PREVIEW_FRAMES} authored frames.`
+        );
+      }
+      frames.push({ animationIndex, frameIndex, frame: frame3 });
+    }
+  }
+  if (frames.length === 0)
+    spriteError("SPRITE_PREVIEW_EMPTY", "The selected sprite state contains no visible authored frames.");
+  const source = import_pngjs4.PNG.sync.read(
+    await readFile10(await resolveProjectPath(loaded.projectRoot, loaded.assetPath, { mustExist: true })),
+    {
+      checkCRC: true
+    }
+  );
+  const frameWidth = integer3(asNumber2(loaded.metadata.canvasWidth, 16), "sprite canvasWidth", 1, 256) * scale;
+  const frameHeight = integer3(asNumber2(loaded.metadata.canvasHeight, 16), "sprite canvasHeight", 1, 256) * scale;
+  const cellWidth = Math.max(frameWidth + 8, 52);
+  const cellHeight = frameHeight + 15;
+  const rows = Math.ceil(frames.length / columns);
+  const image = new import_pngjs4.PNG({ width: Math.max(cellWidth * columns + 8, 92), height: rows * cellHeight + 20 });
+  fill(image, 7, 24, 33);
+  drawText(image, "SOURCE SPRITE PREVIEW", 4, 5);
+  frames.forEach(({ animationIndex, frameIndex, frame: frame3 }, index) => {
+    const x = index % columns * cellWidth + 5;
+    const y = Math.floor(index / columns) * cellHeight + 16;
+    blit(scaledImage(display.paint(compositeFrame(source, loaded.metadata, frame3)), scale), image, x, y);
+    drawText(image, `A${animationIndex} F${frameIndex}`, x, y + frameHeight + 3);
+  });
+  return {
+    id: String(loaded.metadata.id),
+    scale,
+    ...display.details,
+    ...await writePreview(loaded.projectRoot, input2.outputPath, image),
+    frameCount: frames.length,
+    frames: frames.map(({ animationIndex, frameIndex }) => ({ animationIndex, frameIndex }))
   };
 }
 
+// src/tool-domains/asset-schemas.js
+var spritePreviewColors = {
+  paletteId: identifier.optional().describe("Draw the frame in this palette's sprite colors (entries 0, 1 and 3) instead of the source shades."),
+  colorCorrection: colorCorrectionOption.optional()
+};
+var newAssetId = external_exports.guid().describe("A UUID for the new asset. Leave it out: one is made from its path, and it stays the same.");
+var replaceArt = external_exports.boolean().describe(
+  "Overwrite the background or sprite PNG already at assetPath with the same-size PNG at sourcePath, keeping its ID and record, so its scenes and actors keep using it. Leave name and sprite out. A sprite's redraw stays inside the tiles its frames already use."
+);
+var backgroundImportOptions = external_exports.object({ autoColor: external_exports.boolean().optional() }).strict();
+var simpleSpriteImport = external_exports.object({
+  profile: external_exports.enum([
+    "static",
+    "static16x16",
+    "directional",
+    "directional48x16",
+    "directional_animated",
+    "directional_animated96x16",
+    "metasprite",
+    "template"
+  ]),
+  templateAssetId: identifier.optional(),
+  paletteIndex: external_exports.number().int().min(0).max(7).optional().describe("Scene sprite palette slot (0-7) every tile uses in color mode; defaults to 0."),
+  frameWidth: external_exports.number().int().min(8).max(128).optional().describe("metasprite only: frame width, a multiple of 8."),
+  frameHeight: external_exports.number().int().min(16).max(128).optional().describe("metasprite only: frame height, a multiple of 16; the PNG is one row of frames this tall."),
+  sceneType: utf16Max(external_exports.string().trim().min(1), 64).optional().describe(
+    "Scene type the sprite is for, e.g. TOPDOWN or PLATFORM; defaults to the project's default scene type. TOPDOWN on a 16 px top-down grid gives the 16-pixel profiles a 16x16 collision box."
+  )
+}).strict();
+var assetLookup = {
+  assetId: identifier.optional(),
+  assetPath: boundedPath.optional()
+};
+var spriteLookup = {
+  ...assetLookup,
+  spriteId: identifier.optional(),
+  includeFrames: external_exports.boolean().optional()
+};
+var songRows = utf16Max(external_exports.string(), 8e3).describe(
+  "Rows separated by spaces: a note in scientific pitch (C4, F#3, Bb5), . to rest, - to hold; :N makes a row last N rows (C4:4)."
+);
+var songPulseInstrument = external_exports.enum(Object.keys(DUTY_INSTRUMENTS));
+var songWaveInstrument = external_exports.enum(Object.keys(WAVE_INSTRUMENTS));
+var songPulseChannel = external_exports.union([songRows, external_exports.object({ notes: songRows, instrument: songPulseInstrument.optional() }).strict()]).describe("A pulse channel's rows, C2\u2013B7, or {notes, instrument} with lead, soft, pluck, square or thin.");
+var songWaveChannel = external_exports.union([songRows, external_exports.object({ notes: songRows, instrument: songWaveInstrument.optional() }).strict()]).describe("The wave channel's rows, C1\u2013B6, or {notes, instrument} with bass, mellow, saw or hollow.");
+var assetSchemas = {
+  assetImport: external_exports.object({
+    assetPath: boundedPath.optional().describe(
+      "Destination: a PNG under assets/backgrounds or assets/sprites, a .uge or .mod under assets/music, or a .wav, .vgm or .vgz under assets/sounds. Required with kind unless assets is given."
+    ),
+    kind: external_exports.enum(["background", "sprite", "music", "sound"]).optional(),
+    sourcePath: boundedPath.optional(),
+    name: boundedName.optional(),
+    id: newAssetId.optional(),
+    replace: replaceArt.optional(),
+    background: backgroundImportOptions.optional(),
+    sprite: external_exports.discriminatedUnion("profile", [
+      simpleSpriteImport,
+      external_exports.object({
+        profile: external_exports.literal("native_metadata"),
+        metadataPath: boundedPath,
+        sourceSha256: external_exports.string().regex(/^[a-f0-9]{64}$/i),
+        metadataSha256: external_exports.string().regex(/^[a-f0-9]{64}$/i)
+      }).strict()
+    ]).optional(),
+    assets: external_exports.array(
+      external_exports.object({
+        assetPath: boundedPath,
+        kind: external_exports.enum(["background", "sprite", "music", "sound"]),
+        sourcePath: boundedPath.optional(),
+        name: boundedName.optional(),
+        id: newAssetId.optional(),
+        replace: replaceArt.optional(),
+        background: backgroundImportOptions.optional(),
+        sprite: simpleSpriteImport.optional()
+      }).strict()
+    ).min(1).max(32).optional().describe(
+      "Import several assets in one call instead of the single-asset fields; all are checked before any is written. native_metadata is not allowed here."
+    ),
+    expectedRevision: revision.optional().describe("Required whole-project revision for native_metadata only."),
+    dryRun: external_exports.boolean().optional().describe("Validate the complete native_metadata import without publishing; defaults false."),
+    detail: external_exports.enum(["compact", "full"]).optional().describe(
+      "compact (default) returns each asset's id, paths and analysis; full adds a native_metadata import's ID map and pattern accounting."
+    )
+    // A plain object: importAsset enforces the cross-field requirements before preparing any writes.
+  }).strict(),
+  assetInspect: external_exports.object(assetLookup).strict(),
+  musicCompose: external_exports.object({
+    assetPath: boundedPath.optional().describe("Destination .uge under assets/music. Defaults to assets/music/<bundled>.uge for a bundled track."),
+    name: boundedName.optional(),
+    id: newAssetId.optional(),
+    bundled: external_exports.enum(BUNDLED_TRACKS).optional().describe(
+      "Write a bundled original track instead of sections: bright-start (bouncy title), meadow-walk (easy overworld), cave-echo (slow minor dungeon), victory-lap (fanfare)."
+    ),
+    ticksPerRow: external_exports.number().int().min(2).max(20).optional().describe(
+      "Frames (1/60 s) each row lasts; with 4 rows to a beat 6 is 150 BPM, 7 about 128 (default), 8 about 112, 10 about 90."
+    ),
+    instruments: external_exports.object({
+      pulse1: songPulseInstrument.optional(),
+      pulse2: songPulseInstrument.optional(),
+      wave: songWaveInstrument.optional()
+    }).strict().optional().describe(
+      "The song's instrument per channel (default pulse1 lead, pulse2 soft, wave bass); a section's channel can override it."
+    ),
+    sections: external_exports.array(
+      external_exports.object({
+        name: utf16Max(external_exports.string().trim().min(1), 32),
+        pulse1: songPulseChannel.optional(),
+        pulse2: songPulseChannel.optional(),
+        wave: songWaveChannel.optional(),
+        noise: songRows.optional().describe("Drums: kick, snare, hat, . (rest) and - (hold), each with an optional :N.")
+      }).strict()
+    ).min(1).max(16).optional().describe("Named passages. A channel left out is silent; a shorter channel holds to the section's longest."),
+    order: external_exports.array(utf16Max(external_exports.string().trim().min(1), 32)).min(1).max(64).optional().describe(
+      "Section names in playing order, repeats allowed; defaults to each section once. The song loops back to the start."
+    ),
+    overwrite: external_exports.boolean().optional().describe("Replace the song already at assetPath, keeping its ID and every event that plays it.")
+  }).strict(),
+  assetUpdate: external_exports.object({
+    ...assetLookup,
+    name: boundedName.optional(),
+    autoColor: external_exports.boolean().optional(),
+    copyTileColorsFrom: identifier.optional(),
+    expectedRevision: revision.optional(),
+    dryRun: external_exports.boolean().optional()
+  }).strict(),
+  assetDelete: external_exports.object(assetLookup).strict(),
+  spriteInspect: external_exports.object(spriteLookup).strict(),
+  spriteUpdate: external_exports.object({
+    ...spriteLookup,
+    name: boundedName.optional(),
+    animSpeed: external_exports.number().int().min(0).max(255).optional(),
+    boundsX: external_exports.number().int().min(-128).max(127).optional(),
+    boundsY: external_exports.number().int().min(-128).max(127).optional(),
+    boundsWidth: external_exports.number().int().min(1).max(255).optional(),
+    boundsHeight: external_exports.number().int().min(1).max(255).optional(),
+    stateIndex: external_exports.number().int().min(0).max(31).optional().describe("Existing state to update when setting flipLeft or animationType; defaults to 0."),
+    flipLeft: external_exports.boolean().optional(),
+    animationType: external_exports.enum(["fixed", "multi", "multi_movement"]).optional()
+  }).strict(),
+  spritePreview: external_exports.object({
+    ...spriteLookup,
+    stateIndex: external_exports.number().int().min(0).max(31).optional(),
+    animationIndex: external_exports.number().int().min(0).max(7).optional(),
+    frameIndex: external_exports.number().int().min(0).max(31).optional(),
+    outputPath: boundedPath.optional(),
+    scale: external_exports.number().int().min(1).max(8).optional().describe("Integer enlargement; defaults to the largest that keeps the frame within 128 pixels."),
+    ...spritePreviewColors
+  }).strict(),
+  spriteContactSheet: external_exports.object({
+    ...spriteLookup,
+    outputPath: boundedPath,
+    columns: external_exports.number().int().min(1).max(8).optional(),
+    scale: external_exports.number().int().min(1).max(8).optional().describe("Integer enlargement; defaults to the largest that keeps each frame within 64 pixels."),
+    stateIndex: external_exports.number().int().min(0).max(31).optional(),
+    ...spritePreviewColors
+  }).strict()
+};
+
+// src/tool-domains/assets.js
+function registerAssetTools(server, context) {
+  const { inspect, mutate, transact, authoredOutput } = makeDomainHelpers(context);
+  server.registerTool(
+    "asset_import",
+    {
+      title: "Import an image or audio asset",
+      description: "Register project-local PNGs, music and sound effects as native assets: one with assetPath and kind, or up to 32 in assets (all or none). Music is a hUGETracker .uge or a four-channel .mod; a sound is a .wav (up to about 3.6 s) or a Game Boy .vgm/.vgz. The tool checks an audio file, writes its sidecar with an ID that stays the same, and returns a playEvent (EVENT_MUSIC_PLAY or EVENT_SOUND_PLAY_EFFECT) to add to a script; to write music from notes, use music_compose. Sprite profiles: static 16x16, directional 48x16, directional_animated 96x16, metasprite (a row of frameWidth x frameHeight frames, e.g. 32x32, built from 8x16 tiles), template. sprite.paletteIndex picks the scene sprite palette slot (0-7) for every tile. Generated profiles need the project's 8x16 sprite mode. A metasprite's collision box covers its whole frame; TOPDOWN sprites (sprite.sceneType, default the project's default scene type) on a 16 px top-down grid get a 16x16 box from the 16-pixel profiles. Each result includes the graphics analysis (status, tile budget as GB Studio compiles it, violations). replace:true with sourcePath overwrites an imported background or sprite PNG with one of the same size and keeps its ID and record, so nothing is repointed; art of another size goes to a new assetPath. native_metadata imports a complete sprite PNG/JSON pair: requires sourcePath, sprite.metadataPath, sourceSha256, metadataSha256 and a fresh whole-project expectedRevision. It creates only new outputs, supports dryRun, and returns the complete deterministic ID map with detail:'full'. Source paths stay inside the selected project. Actor rebinding is a separate guarded operation; do not replay an uncertain import.",
+      inputSchema: assetSchemas.assetImport,
+      annotations: updateExisting
+    },
+    async (input2) => input2.sprite?.profile === "native_metadata" ? transact((project, access5) => importAsset(project.projectRoot, input2, access5)) : mutate(
+      (project, access5) => importAsset(project.projectRoot, input2, access5),
+      (result) => (result.imported ?? [result]).flatMap((asset) => [asset.assetPath, asset.metadataPath])
+    )
+  );
+  server.registerTool(
+    "asset_inspect",
+    {
+      title: "Inspect an asset",
+      description: "Read a native background, sprite, song or sound and its sidecar metadata. Provide assetId or assetPath; if both are supplied, they must identify the same asset.",
+      inputSchema: assetSchemas.assetInspect,
+      annotations: readOnly
+    },
+    async (input2) => inspect((project, access5) => inspectAsset(project.projectRoot, input2, access5))
+  );
+  server.registerTool(
+    "music_compose",
+    {
+      title: "Write a song",
+      description: "Write an original song from note lists as a hUGETracker .uge under assets/music and register it with an ID that stays the same; returns the ID, the loop length and a playEvent (EVENT_MUSIC_PLAY) to add to a script. Give sections and an order, or bundled for a ready track. Channels: pulse1 (melody), pulse2 (harmony), wave (bass) and noise (drums). Each channel is a list of rows; a note rings until the next note or rest. Example section: {name:'A', pulse1:'C5:2 E5:2 G5:4 . -:3', wave:'C3:4 G2:4', noise:'kick:2 hat:2 snare:2 hat:2'}. Songs loop.",
+      inputSchema: assetSchemas.musicCompose,
+      annotations: updateExisting
+    },
+    async (input2) => mutate(
+      (project, access5) => composeMusic(project.projectRoot, input2, access5),
+      (result) => [result.assetPath, result.metadataPath]
+    )
+  );
+  server.registerTool(
+    "asset_update",
+    {
+      title: "Update image asset",
+      description: "Update native sidecar properties, or initialize replacement background palette assignments with copyTileColorsFrom and expectedRevision. Palette transfer preserves existing UI cells, requires equal dimensions, and supports dryRun.",
+      inputSchema: assetSchemas.assetUpdate,
+      annotations: updateExisting
+    },
+    async (input2) => input2.copyTileColorsFrom !== void 0 ? transact((project, access5) => updateAsset(project.projectPath, input2, access5)) : mutate(
+      (project, access5) => updateAsset(project.projectRoot, input2, access5),
+      (result) => [result.metadataPath]
+    )
+  );
+  server.registerTool(
+    "asset_delete",
+    {
+      title: "Delete image asset",
+      description: "Delete one unreferenced native image and its sidecar. Provide assetId or assetPath; if both are supplied, they must identify the same asset.",
+      inputSchema: assetSchemas.assetDelete,
+      annotations: updateExisting
+    },
+    async (input2) => mutate(
+      (project, access5) => deleteAsset(project.projectRoot, input2, access5),
+      (result) => [result.assetPath, result.metadataPath]
+    )
+  );
+  server.registerTool(
+    "sprite_inspect",
+    {
+      title: "Inspect sprite animation",
+      description: "Inspect genuine sprite states, animation slots, frame counts, object bounds, and optional bounded frame metadata.",
+      inputSchema: assetSchemas.spriteInspect,
+      annotations: readOnly
+    },
+    async (input2) => inspect((project, access5) => inspectSprite(project.projectRoot, input2, access5))
+  );
+  server.registerTool(
+    "sprite_edit",
+    {
+      title: "Update sprite metadata",
+      description: "Update native sprite animation speed, collision bounds, state settings, or displayed name.",
+      inputSchema: assetSchemas.spriteUpdate,
+      annotations: updateExisting
+    },
+    async (input2) => mutate(
+      (project, access5) => updateSprite(project.projectRoot, input2, access5),
+      (result) => [result.metadataPath]
+    )
+  );
+  server.registerTool(
+    "sprite_preview",
+    {
+      title: "Preview authored sprite",
+      description: "Write one labeled authored sprite frame, enlarged by default and optionally in a palette's sprite colors; this is not an emulator framebuffer. Omit outputPath for a unique capture, or supply a new PNG path.",
+      inputSchema: assetSchemas.spritePreview,
+      annotations: updateExisting
+    },
+    async (input2) => mutate((project, access5) => previewSprite(project.projectRoot, input2, access5), authoredOutput)
+  );
+  server.registerTool(
+    "sprite_contact_sheet",
+    {
+      title: "Preview sprite animation frames",
+      description: "Write a labeled bounded sprite-source animation sheet, enlarged by default and optionally in a palette's sprite colors, without claiming genuine gameplay-frame provenance.",
+      inputSchema: assetSchemas.spriteContactSheet,
+      annotations: updateExisting
+    },
+    async (input2) => mutate((project, access5) => spriteContactSheet(project.projectRoot, input2, access5), authoredOutput)
+  );
+}
+
+// src/graphics/scene-graphics.js
+import path58 from "node:path";
+
 // src/events/event-catalog.js
-import path55 from "node:path";
+import path57 from "node:path";
 
 // src/build/build-provenance.js
 import { createHash as createHash21 } from "node:crypto";
 import { constants as constants8 } from "node:fs";
-import { lstat as lstat19, open as open18, readdir as readdir9, realpath as realpath21 } from "node:fs/promises";
+import { lstat as lstat18, open as open18, readdir as readdir9, realpath as realpath19 } from "node:fs/promises";
 import path51 from "node:path";
 var SOURCE_DIRECTORIES = ["project", "assets", "plugins"];
 var ENGINE_LAYOUT = "gbvm-farptr3-uword16-v1";
@@ -62644,8 +62912,8 @@ function observeFile(observation, filename2, metadata2) {
 }
 async function hashRegularFile(filename2, observation, signal) {
   signal?.throwIfAborted();
-  const before = await lstat19(filename2, { bigint: true });
-  if (!before.isFile() || before.isSymbolicLink() || !samePath(await realpath21(filename2), filename2)) {
+  const before = await lstat18(filename2, { bigint: true });
+  if (!before.isFile() || before.isSymbolicLink() || !samePath(await realpath19(filename2), filename2)) {
     throw new Error(`Source provenance requires a real regular file: ${filename2}`);
   }
   const descriptor = await open18(
@@ -62676,7 +62944,7 @@ async function collectSourceFiles(root, directory, entries2, observation, signal
   signal?.throwIfAborted();
   let metadata2;
   try {
-    metadata2 = await lstat19(directory, { bigint: true });
+    metadata2 = await lstat18(directory, { bigint: true });
   } catch (error62) {
     if (isSystemError(error62, "ENOENT")) {
       observation.update(JSON.stringify([directory, "missing"])).update("\0");
@@ -62684,7 +62952,7 @@ async function collectSourceFiles(root, directory, entries2, observation, signal
     }
     throw error62;
   }
-  if (!metadata2.isDirectory() || metadata2.isSymbolicLink() || !samePath(await realpath21(directory), directory)) {
+  if (!metadata2.isDirectory() || metadata2.isSymbolicLink() || !samePath(await realpath19(directory), directory)) {
     throw new Error("Source provenance requires real authored directories inside the selected project.");
   }
   observeFile(observation, directory, metadata2);
@@ -62703,7 +62971,7 @@ async function collectSourceFiles(root, directory, entries2, observation, signal
 }
 async function captureBuildSourceProvenance(projectPath, compilerPath, signal) {
   signal?.throwIfAborted();
-  const project = await realpath21(path51.resolve(projectPath));
+  const project = await realpath19(path51.resolve(projectPath));
   const root = path51.dirname(project);
   const observation = createHash21("sha256").update("codex-gb-studio\0build-source-observation-v1\0");
   const publicEntries = [
@@ -62723,7 +62991,7 @@ async function captureBuildSourceProvenance(projectPath, compilerPath, signal) {
     projectRevision: projectRevision2,
     revisionAlgorithm: PROJECT_REVISION_ALGORITHM,
     sourceFingerprint: sourceFingerprint2,
-    compilerSha256: await hashRegularFile(await realpath21(compilerPath), observation, signal)
+    compilerSha256: await hashRegularFile(await realpath19(compilerPath), observation, signal)
   };
   SOURCE_OBSERVATIONS.set(result, observation.digest("hex"));
   return result;
@@ -63376,23 +63644,695 @@ function scriptTiming(inventory, prefabs) {
 }
 
 // src/events/text-overflow.js
+import path55 from "node:path";
+
+// src/authoring/dialogue.js
 import path53 from "node:path";
 
-// src/build/build-directories.js
+// src/authoring/dialogue-font.js
+var import_pngjs5 = __toESM(require_png(), 1);
+import { readFile as readFile11, realpath as realpath20, stat as stat5 } from "node:fs/promises";
 import path52 from "node:path";
-import { lstat as lstat20, realpath as realpath22, rm as rm5, readdir as readdir10, readFile as readFile11, mkdir as mkdir11, writeFile } from "node:fs/promises";
+var TILE_SIZE2 = 8;
+var MAX_FONT_BYTES = 4 * 1024 * 1024;
+var MAX_FONT_DIMENSION = 1024;
+var indexedFontCache = /* @__PURE__ */ new WeakMap();
+function isInsideRoot(root, candidate) {
+  const relative6 = path52.relative(root, candidate);
+  return relative6 !== ".." && !relative6.startsWith(`..${path52.sep}`) && !path52.isAbsolute(relative6);
+}
+async function readBoundedProjectFile(projectRoot, resourcePath) {
+  const candidate = path52.resolve(projectRoot, resourcePath);
+  if (!isInsideRoot(projectRoot, candidate)) {
+    throw new GameStudioProjectError(
+      "PATH_OUTSIDE_PROJECT",
+      `Resource is outside the project: ${resourcePath}`,
+      resourcePath
+    );
+  }
+  let canonical2;
+  try {
+    canonical2 = await realpath20(candidate);
+  } catch (error62) {
+    throw new GameStudioProjectError(
+      "RESOURCE_NOT_FOUND",
+      `Project resource does not exist: ${resourcePath}`,
+      resourcePath
+    );
+  }
+  if (!isInsideRoot(projectRoot, canonical2)) {
+    throw new GameStudioProjectError(
+      "PATH_OUTSIDE_PROJECT",
+      `Resource resolves outside the project: ${resourcePath}`,
+      resourcePath
+    );
+  }
+  const info = await stat5(canonical2);
+  if (!info.isFile() || info.size > MAX_FONT_BYTES) {
+    throw new GameStudioProjectError(
+      "INVALID_RESOURCE",
+      `Resource is not a bounded regular file: ${resourcePath}`,
+      resourcePath
+    );
+  }
+  return readFile11(canonical2);
+}
+function decodeFontImage(bytes2, resourcePath) {
+  if (bytes2.length < 24 || !bytes2.subarray(0, 8).equals(PNG_SIGNATURE)) {
+    throw new GameStudioProjectError("INVALID_FONT", `Font is not a valid PNG: ${resourcePath}`, resourcePath);
+  }
+  const width = bytes2.readUInt32BE(16);
+  const height = bytes2.readUInt32BE(20);
+  if (width < TILE_SIZE2 || height < TILE_SIZE2 || width > MAX_FONT_DIMENSION || height > MAX_FONT_DIMENSION || width % TILE_SIZE2 !== 0 || height % TILE_SIZE2 !== 0) {
+    throw new GameStudioProjectError(
+      "INVALID_FONT",
+      `Font atlas dimensions must be bounded multiples of eight: ${resourcePath}`,
+      resourcePath
+    );
+  }
+  try {
+    return import_pngjs5.PNG.sync.read(bytes2);
+  } catch (error62) {
+    throw new GameStudioProjectError(
+      "INVALID_FONT",
+      `Could not decode font atlas ${resourcePath}: ${error62 instanceof Error ? error62.message : String(error62)}`,
+      resourcePath
+    );
+  }
+}
+function isMagenta(image, x, y) {
+  const offset = (image.width * y + x) * 4;
+  return image.data[offset] === 255 && image.data[offset + 1] === 0 && image.data[offset + 2] === 255 && (image.data[offset + 3] ?? 0) > 0;
+}
+function measureGlyph(image, index) {
+  const columns = image.width / TILE_SIZE2;
+  const startX = index % columns * TILE_SIZE2;
+  const startY = Math.floor(index / columns) * TILE_SIZE2;
+  let width = TILE_SIZE2;
+  while (width > 0) {
+    let padding = true;
+    for (let y = 0; y < TILE_SIZE2; y += 1) {
+      if (!isMagenta(image, startX + width - 1, startY + y)) {
+        padding = false;
+        break;
+      }
+    }
+    if (!padding) break;
+    width -= 1;
+  }
+  return Math.max(width, 1);
+}
+function addMappings(mapping, source, glyphCount) {
+  if (!isObject2(source)) return;
+  for (const [key, value] of Object.entries(source)) {
+    if (typeof value === "number" && Number.isSafeInteger(value) && value >= 0 && value < glyphCount) {
+      mapping.set(key, value);
+    } else if (typeof value === "string" && /^\d+$/u.test(key)) {
+      const index = Number(key);
+      if (index >= 0 && index < glyphCount) mapping.set(value, index);
+    }
+  }
+}
+async function loadDialogueFont(inventory, requestedFontId, access5) {
+  const fontId = requestedFontId ?? (typeof inventory.settings.defaultFontId === "string" ? inventory.settings.defaultFontId : "");
+  const fonts = inventory.assets.filter((asset2) => asset2.type === "font");
+  const asset = fontId ? fonts.find((candidate) => candidate.id === fontId) : fonts.length === 1 ? fonts[0] : void 0;
+  if (!asset) {
+    throw new GameStudioProjectError(
+      "FONT_NOT_FOUND",
+      fontId ? `The selected font does not exist: ${fontId}` : "The project has no unambiguous selected font"
+    );
+  }
+  const mappingPath = asset.resourcePath.replace(/\.png$/iu, ".json");
+  const indexedAccess = access5;
+  const pngDigest = indexedAccess?.authoredFile?.(asset.resourcePath)?.sha256;
+  const sidecarDigest = asset.metadataPath ? indexedAccess?.authoredFile?.(asset.metadataPath)?.sha256 : void 0;
+  const mappingDigest = indexedAccess?.authoredFile?.(mappingPath)?.sha256;
+  const cacheKey = pngDigest === void 0 ? void 0 : JSON.stringify([asset.id, fontId, pngDigest, sidecarDigest ?? null, mappingDigest ?? null]);
+  if (access5 && cacheKey) {
+    const cached2 = indexedFontCache.get(access5)?.get(cacheKey);
+    if (cached2) return cached2;
+  }
+  const image = decodeFontImage(
+    await readBoundedProjectFile(inventory.projectRoot, asset.resourcePath),
+    asset.resourcePath
+  );
+  const glyphCount = image.width / TILE_SIZE2 * (image.height / TILE_SIZE2);
+  const glyphWidths2 = Array.from({ length: glyphCount }, (_, index) => measureGlyph(image, index));
+  const mapping = /* @__PURE__ */ new Map();
+  for (let index = 0; index < glyphCount; index += 1) {
+    mapping.set(String.fromCodePoint(index + 32), index);
+  }
+  addMappings(mapping, asset.mapping, glyphCount);
+  try {
+    const parsed = JSON.parse((await readBoundedProjectFile(inventory.projectRoot, mappingPath)).toString("utf8"));
+    if (isObject2(parsed)) addMappings(mapping, parsed.mapping, glyphCount);
+  } catch (error62) {
+    if (!(error62 instanceof GameStudioProjectError) || error62.code !== "RESOURCE_NOT_FOUND") throw error62;
+  }
+  const font = {
+    id: asset.id,
+    name: asset.name,
+    variableWidth: glyphWidths2.some((width) => width !== TILE_SIZE2),
+    image,
+    glyphWidths: glyphWidths2,
+    mapping,
+    resourcePath: asset.resourcePath
+  };
+  if (access5 && cacheKey) {
+    let fonts2 = indexedFontCache.get(access5);
+    if (!fonts2) {
+      fonts2 = /* @__PURE__ */ new Map();
+      indexedFontCache.set(access5, fonts2);
+    }
+    fonts2.set(cacheKey, font);
+    if (fonts2.size > 32) fonts2.delete(fonts2.keys().next().value);
+  }
+  return font;
+}
+
+// src/authoring/dialogue.js
+var SCREEN_WIDTH = 160;
+var SCREEN_HEIGHT = 144;
+var DEFAULT_TEXT_BOX = { textX: 1, textY: 1, textHeight: 5, minHeight: 4, maxHeight: 7, showFrame: true };
+var AVATAR_TILES = 2;
+var CONSERVATIVE_MAX_WIDTH = 128;
+var CONSERVATIVE_VISIBLE_LINES = 3;
+var CONSERVATIVE_AVATAR_WIDTH = 24;
+var MAX_DIAGNOSTICS2 = 64;
+var MAX_EVENTS = 2048;
+var MAX_PAGES = 4096;
+var DEFAULT_PROJECTED_EVENTS = 50;
+var DEFAULT_PROJECTED_PAGES = 50;
+var CONTROL_TOKEN = /\$[^$\r\n]+\$|@[^@\r\n]+@|\{\{[^{}\r\n]+\}\}|\\[A-Za-z][A-Za-z0-9]*(?:\[[^\]\r\n]*\])?/gu;
+function isDialogueCommand(command) {
+  return command === "EVENT_TEXT";
+}
+function collectResourceEvents(resource, sceneId, owner3, requestedScriptKey, destination) {
+  const visit2 = (values, scriptKey) => {
+    for (const candidate of values) {
+      if (!isObject2(candidate)) continue;
+      const args = isObject2(candidate.args) ? candidate.args : {};
+      if (isDialogueCommand(candidate.command) && (typeof args.text === "string" || Array.isArray(args.text) && args.text.every((page) => typeof page === "string"))) {
+        if (destination.length >= MAX_EVENTS)
+          throw new GameStudioProjectError(
+            "DIALOGUE_LIMIT_EXCEEDED",
+            `Dialogue analysis is limited to ${MAX_EVENTS} events`
+          );
+        destination.push({
+          id: typeof candidate.id === "string" ? candidate.id : "",
+          command: candidate.command,
+          sceneId,
+          ...owner3,
+          scriptKey,
+          resourcePath: resource.resourcePath,
+          text: args.text,
+          avatarId: typeof args.avatarId === "string" ? args.avatarId : "",
+          position: args.position === "top" ? "top" : "bottom",
+          box: textBoxFields(args)
+        });
+      }
+      if (isObject2(candidate.children)) {
+        for (const branch of Object.values(candidate.children)) {
+          if (Array.isArray(branch)) visit2(branch, scriptKey);
+        }
+      }
+    }
+  };
+  for (const [key, value] of Object.entries(resource)) {
+    if (!Array.isArray(value) || key !== "script" && !key.endsWith("Script") || requestedScriptKey && key !== requestedScriptKey)
+      continue;
+    visit2(value, key);
+  }
+}
+function collectDialogueEvents(inventory, input2 = {}, access5) {
+  if (input2.actorId && input2.triggerId)
+    throw new GameStudioProjectError(
+      "INVALID_DIALOGUE_TARGET",
+      "A dialogue target cannot select both an actor and a trigger"
+    );
+  let scenes = inventory.scenes;
+  if (input2.sceneId) {
+    const indexedScene = access5?.scene(input2.sceneId);
+    scenes = indexedScene ? [indexedScene] : scenes.filter((scene) => scene.id === input2.sceneId);
+    if (scenes.length === 0)
+      throw new GameStudioProjectError("SCENE_NOT_FOUND", `No scene exists with id ${input2.sceneId}`);
+  }
+  const result = [];
+  let ownerFound = !input2.actorId && !input2.triggerId;
+  for (const scene of scenes) {
+    if (!input2.actorId && !input2.triggerId) collectResourceEvents(scene, scene.id, {}, input2.scriptKey, result);
+    for (const actor of scene.actors) {
+      if (input2.triggerId || input2.actorId && actor.id !== input2.actorId) continue;
+      if (input2.actorId) ownerFound = true;
+      collectResourceEvents(actor, scene.id, { actorId: actor.id }, input2.scriptKey, result);
+    }
+    for (const trigger of scene.triggers) {
+      if (input2.actorId || input2.triggerId && trigger.id !== input2.triggerId) continue;
+      if (input2.triggerId) ownerFound = true;
+      collectResourceEvents(trigger, scene.id, { triggerId: trigger.id }, input2.scriptKey, result);
+    }
+  }
+  if (!ownerFound) {
+    throw new GameStudioProjectError(
+      input2.actorId ? "ACTOR_NOT_FOUND" : "TRIGGER_NOT_FOUND",
+      `The requested dialogue resource does not exist: ${input2.actorId ?? input2.triggerId}`
+    );
+  }
+  const selected = input2.eventId ? result.filter((event) => event.id === input2.eventId) : result;
+  if (input2.eventId && selected.length === 0)
+    throw new GameStudioProjectError("EVENT_NOT_FOUND", `No dialogue event exists with id ${input2.eventId}`);
+  return selected;
+}
+function textBoxFields(args) {
+  const field = (key, minimum, maximum) => Number.isSafeInteger(args[key]) ? Math.min(maximum, Math.max(minimum, args[key])) : DEFAULT_TEXT_BOX[key];
+  return {
+    textX: field("textX", -20, 20),
+    textY: field("textY", -18, 18),
+    textHeight: field("textHeight", 1, 18),
+    minHeight: field("minHeight", 1, 18),
+    maxHeight: field("maxHeight", 1, 18),
+    showFrame: args.showFrame !== false && args.showFrame !== "false"
+  };
+}
+function dialogueTextBox(event, input2 = {}, pageLines = 1) {
+  const box = event?.box ?? DEFAULT_TEXT_BOX;
+  const avatar = Boolean(input2.avatarId ?? event?.avatarId);
+  const conservative = input2.profile === "conservative";
+  const frameTile = box.showFrame ? 1 : 0;
+  const autoWidth = ((box.showFrame ? 19 : 20) - box.textX) * TILE_SIZE2;
+  const autoLines = Math.min(box.textHeight, box.maxHeight - box.textY - frameTile);
+  const baseWidth = boundedPositiveInteger(
+    input2.maxWidthPx,
+    conservative ? CONSERVATIVE_MAX_WIDTH : Math.min(SCREEN_WIDTH, autoWidth),
+    SCREEN_WIDTH,
+    "maxWidthPx"
+  );
+  const avatarWidth = avatar ? conservative ? CONSERVATIVE_AVATAR_WIDTH : AVATAR_TILES * TILE_SIZE2 : 0;
+  const maxVisibleLines = boundedPositiveInteger(
+    input2.maxVisibleLines,
+    conservative ? CONSERVATIVE_VISIBLE_LINES : Math.max(1, autoLines),
+    16,
+    "maxVisibleLines"
+  );
+  const heightTiles = conservative ? maxVisibleLines + 2 : Math.max(box.minHeight, Math.min(box.maxHeight, Math.min(pageLines, box.textHeight) + box.textY + frameTile));
+  return {
+    textX: conservative ? 2 : box.textX + (avatar ? AVATAR_TILES : 0),
+    textY: conservative ? 1 : box.textY,
+    showFrame: box.showFrame,
+    heightTiles: Math.min(SCREEN_HEIGHT / TILE_SIZE2, heightTiles),
+    maxWidthPx: Math.max(1, baseWidth - avatarWidth),
+    maxVisibleLines
+  };
+}
+function boundedPositiveInteger(value, fallback, maximum, name3) {
+  if (value === void 0) return fallback;
+  if (!Number.isSafeInteger(value) || value < 1 || value > maximum)
+    throw new GameStudioProjectError("INVALID_DIALOGUE_LAYOUT", `${name3} must be an integer between 1 and ${maximum}`);
+  return value;
+}
+function measureLine(font, text) {
+  const tokens = [];
+  const visibleText = text.replace(CONTROL_TOKEN, (token) => {
+    tokens.push(token);
+    return "";
+  });
+  let width = 0;
+  const missing2 = [];
+  for (const character of visibleText) {
+    const index = font.mapping.get(character);
+    if (index === void 0) {
+      missing2.push(character);
+      width += TILE_SIZE2;
+    } else {
+      width += font.glyphWidths[index] ?? TILE_SIZE2;
+    }
+  }
+  return { width, tokens, missing: missing2 };
+}
+function wrapLine(font, line, maxWidth) {
+  if (measureLine(font, line).width <= maxWidth) return [line];
+  const pieces = line.match(/[^\s]+|[\t ]+/gu) ?? [line];
+  let current = "";
+  let pending = "";
+  const lines = [];
+  for (const piece of pieces) {
+    if (/^[\t ]+$/u.test(piece)) {
+      pending += piece;
+      continue;
+    }
+    if (current && measureLine(font, `${current}${pending}${piece}`).width > maxWidth) {
+      lines.push(current);
+      current = piece;
+    } else {
+      current += pending + piece;
+    }
+    pending = "";
+  }
+  if (pending) current += pending;
+  if (current || lines.length === 0) lines.push(current);
+  return lines;
+}
+function transformPages(font, pages, maxWidth, maxVisibleLines, wrap, paginate) {
+  const result = [];
+  for (const page of pages) {
+    const lines = page.split("\n").flatMap((line) => wrap ? wrapLine(font, line, maxWidth) : [line]);
+    if (paginate && lines.length > maxVisibleLines) {
+      for (let index = 0; index < lines.length; index += maxVisibleLines)
+        result.push(lines.slice(index, index + maxVisibleLines).join("\n"));
+    } else {
+      result.push(lines.join("\n"));
+    }
+  }
+  return result;
+}
+function verifyAvatar(inventory, avatarId, access5) {
+  if (!avatarId) return void 0;
+  const lookup = access5?.asset({ assetId: avatarId });
+  const avatar = lookup?.status === "unique" && lookup.asset.type === "avatar" ? lookup.asset : inventory.assets.find((asset) => asset.type === "avatar" && asset.id === avatarId);
+  if (!avatar) throw new GameStudioProjectError("AVATAR_NOT_FOUND", `The selected avatar does not exist: ${avatarId}`);
+  if (!inventory.assets.includes(avatar)) inventory.assets.push(avatar);
+  return avatar;
+}
+function focusedDialogueInventory(access5, input2) {
+  const inspection = access5.projectInspection();
+  const indexedAccess = access5;
+  const authoredSettings = indexedAccess.authoredFile?.("project/settings.gbsres")?.json;
+  const descriptorPath = path53.relative(access5.projectRoot, access5.projectPath).split(path53.sep).join("/");
+  const descriptor = indexedAccess.authoredFile?.(descriptorPath)?.json;
+  const legacySettings = isObject2(descriptor?.settings) ? descriptor.settings : void 0;
+  const settings = indexedAccess.settings?.() ?? authoredSettings ?? legacySettings ?? inspection.settings;
+  let scenes;
+  if (input2.sceneId) {
+    const scene = access5.scene(input2.sceneId);
+    scenes = scene ? [scene] : [];
+  } else if (input2.actorId || input2.triggerId) {
+    const ownerType = input2.actorId ? "actor" : "trigger";
+    const ownerId = input2.actorId ?? input2.triggerId;
+    const owner3 = access5.resource({ type: ownerType, id: ownerId });
+    if (owner3) {
+      const ownerDirectory = owner3.resourcePath.replace(/\/(?:actors|triggers)\/[^/]+$/u, "");
+      scenes = access5.resourcesByKind("scene").filter((scene) => scene.resourcePath.startsWith(`${ownerDirectory}/`));
+    } else {
+      scenes = [];
+    }
+  } else if (input2.text !== void 0 && input2.eventId === void 0) {
+    scenes = [];
+  } else {
+    scenes = [...access5.resourcesByKind("scene")];
+  }
+  const assets = [];
+  const selectedFontId = input2.fontId ?? (typeof settings.defaultFontId === "string" ? settings.defaultFontId : "");
+  if (selectedFontId) {
+    const font = access5.asset({ assetId: selectedFontId });
+    if (font.status === "unique" && font.asset.type === "font") assets.push(font.asset);
+  } else {
+    for (const candidate of access5.resourcesByKind("asset")) {
+      const asset = candidate;
+      if (asset.type === "font") assets.push(asset);
+    }
+  }
+  for (const scene of scenes) {
+    if (typeof scene.backgroundId !== "string" || !scene.backgroundId) continue;
+    const background = access5.asset({ assetId: scene.backgroundId });
+    if (background.status === "unique" && background.asset.type === "background" && !assets.includes(background.asset)) {
+      assets.push(background.asset);
+    }
+  }
+  const uiPaletteId = settings.defaultUIPaletteId;
+  const uiPalette = typeof uiPaletteId === "string" ? access5.palette(uiPaletteId) : void 0;
+  return {
+    projectPath: inspection.projectPath,
+    projectRoot: inspection.projectRoot,
+    descriptor: descriptor ? { ...descriptor } : {},
+    format: inspection.format,
+    version: inspection.version,
+    name: inspection.name,
+    author: inspection.author,
+    settings: { ...settings },
+    scenes,
+    actors: scenes.flatMap((scene) => scene.actors),
+    triggers: scenes.flatMap((scene) => scene.triggers),
+    palettes: uiPalette ? [uiPalette] : [],
+    assets,
+    diagnostics: [],
+    counts: {
+      scenes: inspection.counts.scenes,
+      actors: inspection.counts.actors,
+      triggers: inspection.counts.triggers,
+      palettes: inspection.counts.palettes,
+      assets: inspection.counts.assets
+    }
+  };
+}
+async function prepareDialogue(projectPath, input2 = {}, access5) {
+  if (access5) await access5.ensureFresh();
+  const inventory = access5 ? focusedDialogueInventory(access5, input2) : (await loadProjectSnapshot(projectPath)).inventory;
+  const font = await loadDialogueFont(inventory, input2.fontId, access5);
+  const matching = input2.text !== void 0 && !input2.eventId && !input2.sceneId && !input2.actorId && !input2.triggerId ? [] : collectDialogueEvents(inventory, input2, access5);
+  const hasInlineText = input2.text !== void 0;
+  let events;
+  if (hasInlineText) {
+    const selected = input2.eventId ? matching[0] : void 0;
+    events = [
+      {
+        id: selected?.id ?? "",
+        command: input2.eventCommand ?? selected?.command ?? "EVENT_TEXT",
+        sceneId: selected?.sceneId ?? input2.sceneId ?? "",
+        ...selected?.actorId ?? input2.actorId ? { actorId: selected?.actorId ?? input2.actorId } : {},
+        ...selected?.triggerId ?? input2.triggerId ? { triggerId: selected?.triggerId ?? input2.triggerId } : {},
+        scriptKey: selected?.scriptKey ?? input2.scriptKey ?? "script",
+        resourcePath: selected?.resourcePath ?? "",
+        text: input2.text,
+        avatarId: input2.avatarId ?? selected?.avatarId ?? "",
+        position: selected?.position ?? "bottom",
+        box: selected?.box ?? DEFAULT_TEXT_BOX
+      }
+    ];
+  } else {
+    events = matching.filter((event) => !input2.eventCommand || event.command === input2.eventCommand);
+  }
+  if (input2.wrap !== void 0 && input2.wrap !== "none" && input2.wrap !== "word") {
+    throw new GameStudioProjectError("INVALID_DIALOGUE_LAYOUT", "wrap must be none or word");
+  }
+  if (input2.profile !== void 0 && !["auto", "conservative"].includes(input2.profile)) {
+    throw new GameStudioProjectError("INVALID_DIALOGUE_LAYOUT", "profile must be auto or conservative");
+  }
+  const boxes = events.map((event) => dialogueTextBox(event, input2));
+  const layoutBox = boxes.length > 0 ? void 0 : dialogueTextBox(void 0, input2);
+  const anyAvatar = Boolean(input2.avatarId || events.some((event) => event.avatarId));
+  if (input2.avatarId) verifyAvatar(inventory, input2.avatarId, access5);
+  const diagnostics = [];
+  const diagnosticCounts = {};
+  const pageSummaries = [];
+  const eventSummaries = [];
+  let totalLines = 0;
+  let maximumMeasuredLinePx = 0;
+  let confidence = "conservative";
+  let suggestion;
+  const report = (diagnostic) => {
+    diagnosticCounts[diagnostic.code] = (diagnosticCounts[diagnostic.code] ?? 0) + 1;
+    if (diagnostics.length < MAX_DIAGNOSTICS2) diagnostics.push(diagnostic);
+  };
+  for (const [eventIndex, event] of events.entries()) {
+    const avatarId = input2.avatarId ?? event.avatarId;
+    verifyAvatar(inventory, avatarId, access5);
+    const { maxWidthPx, maxVisibleLines: visibleLines } = boxes[eventIndex];
+    const originalPages = Array.isArray(event.text) ? [...event.text] : [event.text];
+    if (originalPages.length + pageSummaries.length > MAX_PAGES)
+      throw new GameStudioProjectError("DIALOGUE_LIMIT_EXCEEDED", `Dialogue analysis is limited to ${MAX_PAGES} pages`);
+    const explicitTransformation = input2.wrap === "word" || input2.paginate === true;
+    const analyzedPages = explicitTransformation ? transformPages(font, originalPages, maxWidthPx, visibleLines, input2.wrap === "word", input2.paginate === true) : originalPages;
+    if ((input2.includeSuggestion || explicitTransformation) && events.length === 1) {
+      const suggestedPages = explicitTransformation ? analyzedPages : transformPages(font, originalPages, maxWidthPx, visibleLines, true, true);
+      const changed = suggestedPages.length !== originalPages.length || suggestedPages.some((page, index) => page !== originalPages[index]);
+      suggestion = {
+        text: Array.isArray(event.text) || suggestedPages.length !== 1 ? suggestedPages : suggestedPages[0],
+        pages: suggestedPages,
+        changed
+      };
+    }
+    eventSummaries.push({
+      id: event.id,
+      command: event.command,
+      sceneId: event.sceneId,
+      ...event.actorId ? { actorId: event.actorId } : {},
+      ...event.triggerId ? { triggerId: event.triggerId } : {},
+      scriptKey: event.scriptKey,
+      pageCount: analyzedPages.length,
+      maxWidthPx,
+      maxVisibleLines: visibleLines,
+      resourcePath: event.resourcePath
+    });
+    for (let pageIndex = 0; pageIndex < analyzedPages.length; pageIndex += 1) {
+      const page = analyzedPages[pageIndex];
+      const lines = page.split("\n");
+      let maximumPageLinePx = 0;
+      if (lines.length > visibleLines) {
+        report({
+          severity: "error",
+          code: "PAGE_OVERFLOW",
+          message: `Page ${pageIndex + 1} has ${lines.length} lines; its text box shows ${visibleLines}`,
+          ...event.id ? { eventId: event.id } : {},
+          pageIndex,
+          ...event.resourcePath ? { resourcePath: event.resourcePath } : {}
+        });
+      }
+      for (let lineIndex = 0; lineIndex < lines.length; lineIndex += 1) {
+        const measured = measureLine(font, lines[lineIndex]);
+        maximumPageLinePx = Math.max(maximumPageLinePx, measured.width);
+        maximumMeasuredLinePx = Math.max(maximumMeasuredLinePx, measured.width);
+        totalLines += 1;
+        if (measured.width > maxWidthPx) {
+          report({
+            severity: "error",
+            code: "LINE_OVERFLOW",
+            message: `Line ${lineIndex + 1} measures ${measured.width}px, exceeding the ${maxWidthPx}px dialogue box`,
+            ...event.id ? { eventId: event.id } : {},
+            pageIndex,
+            lineIndex,
+            measuredWidthPx: measured.width,
+            maxWidthPx,
+            ...event.resourcePath ? { resourcePath: event.resourcePath } : {}
+          });
+        }
+        if (measured.tokens.length > 0) {
+          confidence = "uncertain";
+          report({
+            severity: "warning",
+            code: "UNSUPPORTED_CONTROL_TOKEN",
+            message: `Runtime interpolation or control-token width is not statically verified: ${measured.tokens.join(", ")}`,
+            ...event.id ? { eventId: event.id } : {},
+            pageIndex,
+            lineIndex,
+            ...event.resourcePath ? { resourcePath: event.resourcePath } : {}
+          });
+        }
+        if (measured.missing.length > 0) {
+          confidence = "uncertain";
+          report({
+            severity: "warning",
+            code: "GLYPH_NOT_FOUND",
+            message: `The selected font does not map ${Array.from(new Set(measured.missing)).join(", ")}; an eight-pixel fallback was measured`,
+            ...event.id ? { eventId: event.id } : {},
+            pageIndex,
+            lineIndex,
+            ...event.resourcePath ? { resourcePath: event.resourcePath } : {}
+          });
+        }
+      }
+      pageSummaries.push({
+        ...event.id ? { eventId: event.id } : {},
+        command: event.command,
+        ...event.sceneId ? { sceneId: event.sceneId } : {},
+        ...event.actorId ? { actorId: event.actorId } : {},
+        ...event.triggerId ? { triggerId: event.triggerId } : {},
+        pageIndex,
+        text: page,
+        lineCount: lines.length,
+        maximumMeasuredLinePx: maximumPageLinePx,
+        avatarPresent: Boolean(avatarId),
+        ...event.resourcePath ? { resourcePath: event.resourcePath } : {}
+      });
+    }
+  }
+  const diagnosticCount = Object.values(diagnosticCounts).reduce((sum, count3) => sum + count3, 0);
+  const analysis = {
+    valid: (diagnosticCounts.LINE_OVERFLOW ?? 0) === 0 && (diagnosticCounts.PAGE_OVERFLOW ?? 0) === 0,
+    confidence,
+    font: { id: font.id, name: font.name, variableWidth: font.variableWidth },
+    layout: {
+      screenWidth: SCREEN_WIDTH,
+      screenHeight: SCREEN_HEIGHT,
+      profile: input2.profile === "conservative" ? "conservative" : "auto",
+      maxWidthPx: layoutBox?.maxWidthPx ?? Math.min(...boxes.map((box) => box.maxWidthPx)),
+      maxVisibleLines: layoutBox?.maxVisibleLines ?? Math.min(...boxes.map((box) => box.maxVisibleLines)),
+      avatarPresent: anyAvatar
+    },
+    eventCount: events.length,
+    pageCount: pageSummaries.length,
+    lineCount: totalLines,
+    maximumMeasuredLinePx,
+    events: eventSummaries,
+    pages: pageSummaries,
+    diagnostics,
+    diagnosticCount,
+    diagnosticCounts,
+    ...suggestion ? { suggestion } : {}
+  };
+  return { inventory, font, events, analysis };
+}
+function projectDialogueAnalysis(analysis, input2) {
+  const requestedEventLimit = input2.eventLimit;
+  const requestedPageLimit = input2.pageLimit;
+  if (requestedEventLimit !== void 0 && (!Number.isSafeInteger(requestedEventLimit) || requestedEventLimit < 1 || requestedEventLimit > MAX_EVENTS)) {
+    throw new GameStudioProjectError(
+      "INVALID_DIALOGUE_LAYOUT",
+      `eventLimit must be an integer between 1 and ${MAX_EVENTS}`
+    );
+  }
+  if (requestedPageLimit !== void 0 && (!Number.isSafeInteger(requestedPageLimit) || requestedPageLimit < 1 || requestedPageLimit > MAX_PAGES)) {
+    throw new GameStudioProjectError(
+      "INVALID_DIALOGUE_LAYOUT",
+      `pageLimit must be an integer between 1 and ${MAX_PAGES}`
+    );
+  }
+  let eventLimit = requestedEventLimit ?? analysis.events.length;
+  let pageLimit = requestedPageLimit ?? analysis.pages.length;
+  let projected = {
+    ...analysis,
+    events: analysis.events.slice(0, eventLimit),
+    pages: analysis.pages.slice(0, pageLimit)
+  };
+  let byteSize = Buffer.byteLength(JSON.stringify(projected));
+  if (byteSize > PROJECT_RESPONSE_LIMITS.semanticQueryBytes) {
+    eventLimit = Math.min(eventLimit, DEFAULT_PROJECTED_EVENTS);
+    pageLimit = Math.min(pageLimit, DEFAULT_PROJECTED_PAGES);
+  }
+  while (true) {
+    const truncated = eventLimit < analysis.eventCount || pageLimit < analysis.pageCount;
+    projected = {
+      ...analysis,
+      events: analysis.events.slice(0, eventLimit),
+      pages: analysis.pages.slice(0, pageLimit),
+      ...truncated ? {
+        returnedEventCount: Math.min(eventLimit, analysis.eventCount),
+        returnedPageCount: Math.min(pageLimit, analysis.pageCount),
+        truncated: true
+      } : {}
+    };
+    byteSize = Buffer.byteLength(JSON.stringify(projected));
+    if (byteSize <= PROJECT_RESPONSE_LIMITS.semanticQueryBytes) return projected;
+    if (pageLimit > 1) pageLimit = Math.max(1, Math.floor(pageLimit / 2));
+    else if (eventLimit > 1) eventLimit = Math.max(1, Math.floor(eventLimit / 2));
+    else {
+      throw new GameStudioProjectError(
+        "DIALOGUE_RESPONSE_TOO_LARGE",
+        `A requested dialogue event or page exceeds the ${PROJECT_RESPONSE_LIMITS.semanticQueryBytes}-byte response limit; select a smaller event or page`
+      );
+    }
+  }
+}
+async function analyzeDialogue(projectPath, input2 = {}, access5) {
+  const analysis = (await prepareDialogue(projectPath, input2, access5)).analysis;
+  return access5 || input2.eventLimit !== void 0 || input2.pageLimit !== void 0 ? projectDialogueAnalysis(analysis, input2) : analysis;
+}
+
+// src/build/build-directories.js
+import path54 from "node:path";
+import { lstat as lstat19, realpath as realpath21, rm as rm6, readdir as readdir10, readFile as readFile12, mkdir as mkdir11, writeFile } from "node:fs/promises";
 import os2 from "node:os";
-import { createHash as createHash22, randomUUID as randomUUID6 } from "node:crypto";
+import { createHash as createHash22, randomUUID as randomUUID7 } from "node:crypto";
 import { writeFileSync } from "node:fs";
 async function trustedTemporaryParent(candidate, projectRoot) {
   try {
     assertSafePlatformPath(candidate);
-    const absolute = path52.resolve(candidate);
-    const requested = await lstat20(absolute);
-    if (requested.isSymbolicLink() && (process.platform === "win32" || absolute !== path52.resolve("/tmp"))) return null;
-    const canonical2 = await realpath22(absolute);
+    const absolute = path54.resolve(candidate);
+    const requested = await lstat19(absolute);
+    if (requested.isSymbolicLink() && (process.platform === "win32" || absolute !== path54.resolve("/tmp"))) return null;
+    const canonical2 = await realpath21(absolute);
     if (isInside(projectRoot, canonical2)) return null;
-    const metadata2 = await lstat20(canonical2);
+    const metadata2 = await lstat19(canonical2);
     if (metadata2.isSymbolicLink() || !metadata2.isDirectory()) return null;
     if (process.platform === "win32") {
       return await verifyWindowsPrivatePath(canonical2, { purpose: "temporary", platform: "win32" }) ? canonical2 : null;
@@ -63408,9 +64348,9 @@ async function trustedTemporaryParent(candidate, projectRoot) {
 async function selectTrustedTemporaryParent(projectRoot) {
   const considered = /* @__PURE__ */ new Set();
   const localApplicationData = process.platform === "win32" ? configuredEnvironmentValue("LOCALAPPDATA") : void 0;
-  const candidates = process.platform === "win32" ? [...localApplicationData ? [path52.join(localApplicationData, "Temp")] : [], os2.tmpdir()] : [os2.tmpdir(), "/tmp"];
+  const candidates = process.platform === "win32" ? [...localApplicationData ? [path54.join(localApplicationData, "Temp")] : [], os2.tmpdir()] : [os2.tmpdir(), "/tmp"];
   for (const candidate of candidates) {
-    const absolute = path52.resolve(candidate);
+    const absolute = path54.resolve(candidate);
     const deduplicated = process.platform === "win32" ? absolute.toLowerCase() : absolute;
     if (considered.has(deduplicated)) continue;
     considered.add(deduplicated);
@@ -63423,30 +64363,30 @@ async function createIsolatedBuildDirectory(projectRoot) {
   const temporaryParent = await selectTrustedTemporaryParent(projectRoot);
   const temporaryDirectory = await makeHexDirectory(temporaryParent, "gbs-");
   try {
-    const existing = await lstat20(temporaryDirectory);
-    if (existing.isSymbolicLink() || !existing.isDirectory() || !samePlatformPath(await realpath22(temporaryDirectory), temporaryDirectory) || !samePlatformPath(path52.dirname(temporaryDirectory), temporaryParent) || isInside(projectRoot, temporaryDirectory)) {
+    const existing = await lstat19(temporaryDirectory);
+    if (existing.isSymbolicLink() || !existing.isDirectory() || !samePlatformPath(await realpath21(temporaryDirectory), temporaryDirectory) || !samePlatformPath(path54.dirname(temporaryDirectory), temporaryParent) || isInside(projectRoot, temporaryDirectory)) {
       throw new Error(
         `game-build temporary build directory is not a secure owned system directory: ${temporaryDirectory}`
       );
     }
     return temporaryDirectory;
   } catch (error62) {
-    await rm5(temporaryDirectory, { recursive: true, force: true }).catch(() => {
+    await rm6(temporaryDirectory, { recursive: true, force: true }).catch(() => {
     });
     throw error62;
   }
 }
 async function removeIsolatedBuildDirectory(directory, projectRoot) {
-  const expectedParent = path52.dirname(directory);
+  const expectedParent = path54.dirname(directory);
   const trustedParent = await trustedTemporaryParent(expectedParent, projectRoot);
-  if (trustedParent === null || !samePlatformPath(trustedParent, expectedParent) || !/^gbs-[A-Za-z0-9]{6}$/.test(path52.basename(directory))) {
+  if (trustedParent === null || !samePlatformPath(trustedParent, expectedParent) || !/^gbs-[A-Za-z0-9]{6}$/.test(path54.basename(directory))) {
     throw new Error(`Refusing to remove an unexpected game-build temporary directory: ${directory}`);
   }
-  const existing = await lstat20(directory);
-  if (existing.isSymbolicLink() || !existing.isDirectory() || !samePlatformPath(await realpath22(directory), directory)) {
+  const existing = await lstat19(directory);
+  if (existing.isSymbolicLink() || !existing.isDirectory() || !samePlatformPath(await realpath21(directory), directory)) {
     throw new Error(`Refusing to remove a relocated game-build temporary directory: ${directory}`);
   }
-  await rm5(directory, { recursive: true, force: true });
+  await rm6(directory, { recursive: true, force: true });
 }
 var SHARED_BUILD_CACHE = "_gbscache";
 var SHARED_BUILD_TOOLCHAIN = ".toolchain";
@@ -63468,18 +64408,18 @@ function claimIsAlive(pid) {
 }
 async function clearSharedBuildDirectory(directory) {
   for (const entry of await readdir10(directory)) {
-    if (!sharedBuildKeeps(entry)) await rm5(path52.join(directory, entry), { recursive: true, force: true });
+    if (!sharedBuildKeeps(entry)) await rm6(path54.join(directory, entry), { recursive: true, force: true });
   }
 }
 async function gameBringsCompilerInput(projectDirectory) {
   try {
-    await lstat20(path52.join(projectDirectory, "assets", "engine"));
+    await lstat19(path54.join(projectDirectory, "assets", "engine"));
     return true;
   } catch (error62) {
     if (!isSystemError(error62, "ENOENT")) throw error62;
   }
   try {
-    return (await readdir10(path52.join(projectDirectory, "plugins"), { withFileTypes: true })).some(
+    return (await readdir10(path54.join(projectDirectory, "plugins"), { withFileTypes: true })).some(
       (entry) => !entry.isFile()
     );
   } catch (error62) {
@@ -63488,31 +64428,31 @@ async function gameBringsCompilerInput(projectDirectory) {
   }
 }
 async function sharedBuildToolchain(gbStudioCli) {
-  const studio = path52.resolve(path52.dirname(gbStudioCli), "..", "..");
+  const studio = path54.resolve(path54.dirname(gbStudioCli), "..", "..");
   const parts = [
     gbStudioCli,
-    path52.join(path52.dirname(gbStudioCli), "buildWorker.js"),
-    path52.join(studio, "appData", "engine"),
-    path52.join(studio, "buildTools", `${process.platform}-${process.arch}`)
+    path54.join(path54.dirname(gbStudioCli), "buildWorker.js"),
+    path54.join(studio, "appData", "engine"),
+    path54.join(studio, "buildTools", `${process.platform}-${process.arch}`)
   ];
   const hash3 = createHash22("sha256");
   const add = async (candidate) => {
-    const metadata2 = await lstat20(candidate);
+    const metadata2 = await lstat19(candidate);
     hash3.update(`${candidate}\0`);
     if (metadata2.isSymbolicLink()) return false;
     if (metadata2.isDirectory()) {
       const entries2 = (await readdir10(candidate)).sort((left, right) => left < right ? -1 : left > right ? 1 : 0);
       for (const entry of entries2) {
-        if (!await add(path52.join(candidate, entry))) return false;
+        if (!await add(path54.join(candidate, entry))) return false;
       }
     } else if (metadata2.isFile()) {
-      hash3.update(await readFile11(candidate)).update("\0");
+      hash3.update(await readFile12(candidate)).update("\0");
     }
     return true;
   };
   try {
     for (const part of parts) {
-      if (await realpath22(part) !== part || !await add(part)) return void 0;
+      if (await realpath21(part) !== part || !await add(part)) return void 0;
     }
   } catch (error62) {
     if (isSystemError(error62, "ENOENT")) return void 0;
@@ -63529,101 +64469,101 @@ async function sharedCacheState(directory, state3 = /* @__PURE__ */ new Map()) {
     throw error62;
   }
   for (const entry of entries2) {
-    const candidate = path52.join(directory, entry.name);
+    const candidate = path54.join(directory, entry.name);
     if (entry.isDirectory()) {
       await sharedCacheState(candidate, state3);
     } else {
-      const metadata2 = await lstat20(candidate);
+      const metadata2 = await lstat19(candidate);
       state3.set(candidate, `${metadata2.ino}:${metadata2.size}:${metadata2.mtimeMs}:${metadata2.ctimeMs}`);
     }
   }
   return state3;
 }
 async function claimSharedBuildDirectory(projectRoot, projectFile, gbStudioCli) {
-  if (process.platform === "win32" || typeof process.getuid !== "function" || await gameBringsCompilerInput(path52.dirname(projectFile)))
+  if (process.platform === "win32" || typeof process.getuid !== "function" || await gameBringsCompilerInput(path54.dirname(projectFile)))
     return void 0;
   const toolchain = await sharedBuildToolchain(gbStudioCli);
   if (toolchain === void 0) return void 0;
   const uid = process.getuid();
   const temporaryParent = await selectTrustedTemporaryParent(projectRoot);
   const name3 = createHash22("sha256").update(`${uid}\0${projectFile}`).digest("hex").slice(0, 6);
-  const directory = path52.join(temporaryParent, `gbs_${name3}`);
+  const directory = path54.join(temporaryParent, `gbs_${name3}`);
   try {
     await mkdir11(directory, { mode: 448 });
   } catch (error62) {
     if (!isSystemError(error62, "EEXIST")) throw error62;
   }
-  const existing = await lstat20(directory);
-  if (existing.isSymbolicLink() || !existing.isDirectory() || existing.uid !== uid || (existing.mode & 63) !== 0 || !samePlatformPath(await realpath22(directory), directory) || isInside(projectRoot, directory)) {
+  const existing = await lstat19(directory);
+  if (existing.isSymbolicLink() || !existing.isDirectory() || existing.uid !== uid || (existing.mode & 63) !== 0 || !samePlatformPath(await realpath21(directory), directory) || isInside(projectRoot, directory)) {
     return void 0;
   }
-  const claim2 = path52.join(directory, `.claim-${process.pid}-${randomUUID6()}`);
+  const claim2 = path54.join(directory, `.claim-${process.pid}-${randomUUID7()}`);
   await writeFile(claim2, "", { flag: "wx", mode: 384 });
   try {
     for (let others = true; others; ) {
       others = false;
       for (const entry of await readdir10(directory)) {
         const owner3 = SHARED_BUILD_CLAIM.exec(entry);
-        const other = path52.join(directory, entry);
+        const other = path54.join(directory, entry);
         if (!owner3 || other === claim2) continue;
         others = true;
         if (claimIsAlive(Number(owner3[1]))) {
-          await rm5(claim2, { force: true });
+          await rm6(claim2, { force: true });
           return void 0;
         }
-        await rm5(other, { force: true });
+        await rm6(other, { force: true });
       }
     }
-    const cache = path52.join(directory, SHARED_BUILD_CACHE);
-    const unfinished = await exists2(path52.join(directory, SHARED_BUILD_UNFINISHED));
-    const recorded = await readFile11(path52.join(directory, SHARED_BUILD_TOOLCHAIN), "utf8").catch(() => "");
-    if (unfinished || recorded !== toolchain) await rm5(cache, { recursive: true, force: true });
+    const cache = path54.join(directory, SHARED_BUILD_CACHE);
+    const unfinished = await exists2(path54.join(directory, SHARED_BUILD_UNFINISHED));
+    const recorded = await readFile12(path54.join(directory, SHARED_BUILD_TOOLCHAIN), "utf8").catch(() => "");
+    if (unfinished || recorded !== toolchain) await rm6(cache, { recursive: true, force: true });
     await clearSharedBuildDirectory(directory);
-    await writeFile(path52.join(directory, SHARED_BUILD_TOOLCHAIN), toolchain, { mode: 384 });
-    await writeFile(path52.join(directory, SHARED_BUILD_UNFINISHED), "", { mode: 384 });
-    const engineSources = path52.join(path52.dirname(gbStudioCli), "..", "..", "appData", "engine", "gbvm", "src");
+    await writeFile(path54.join(directory, SHARED_BUILD_TOOLCHAIN), toolchain, { mode: 384 });
+    await writeFile(path54.join(directory, SHARED_BUILD_UNFINISHED), "", { mode: 384 });
+    const engineSources = path54.join(path54.dirname(gbStudioCli), "..", "..", "appData", "engine", "gbvm", "src");
     return {
       directory,
       claim: claim2,
-      projectDirectory: path52.dirname(projectFile),
+      projectDirectory: path54.dirname(projectFile),
       engineSources,
       cacheBefore: await sharedCacheState(cache)
     };
   } catch (error62) {
-    await rm5(claim2, { force: true }).catch(() => {
+    await rm6(claim2, { force: true }).catch(() => {
     });
     throw error62;
   }
 }
 function claimSharedBuildForCompiler(shared, pid) {
-  const claim2 = path52.join(shared.directory, `.claim-${pid}-${randomUUID6()}`);
+  const claim2 = path54.join(shared.directory, `.claim-${pid}-${randomUUID7()}`);
   writeFileSync(claim2, "", { flag: "wx", mode: 384 });
   shared.compilerClaim = { claim: claim2, pid };
 }
 async function keepOnlyEngineObjects(shared) {
-  const build2 = path52.join(shared.directory, "_gbsbuild");
+  const build2 = path54.join(shared.directory, "_gbsbuild");
   const engineObjects = /* @__PURE__ */ new Set();
   const collect = async (relative6) => {
     let entries2;
     try {
-      entries2 = await readdir10(path52.join(build2, "src", relative6), { withFileTypes: true });
+      entries2 = await readdir10(path54.join(build2, "src", relative6), { withFileTypes: true });
     } catch (error62) {
       if (isSystemError(error62, "ENOENT")) return;
       throw error62;
     }
     for (const entry of entries2) {
-      const name3 = path52.join(relative6, entry.name);
+      const name3 = path54.join(relative6, entry.name);
       if (entry.isDirectory()) {
         if (name3 !== "data") await collect(name3);
-      } else if (/\.[cs]$/.test(entry.name) && await exists2(path52.join(shared.engineSources, name3))) {
-        const object6 = await readFile11(path52.join(build2, "obj", `${entry.name.slice(0, -2)}.o`)).catch(() => void 0);
+      } else if (/\.[cs]$/.test(entry.name) && await exists2(path54.join(shared.engineSources, name3))) {
+        const object6 = await readFile12(path54.join(build2, "obj", `${entry.name.slice(0, -2)}.o`)).catch(() => void 0);
         if (object6) engineObjects.add(object6.toString("base64"));
       }
     }
   };
   await collect("");
-  for (const file3 of (await sharedCacheState(path52.join(shared.directory, SHARED_BUILD_CACHE))).keys()) {
-    if (!engineObjects.has((await readFile11(file3)).toString("base64"))) await rm5(file3, { force: true });
+  for (const file3 of (await sharedCacheState(path54.join(shared.directory, SHARED_BUILD_CACHE))).keys()) {
+    if (!engineObjects.has((await readFile12(file3)).toString("base64"))) await rm6(file3, { force: true });
   }
 }
 var GB_STUDIO_BUILD_MODES = ["COLOR", "SGB", "BATTERYLESS", "DEBUG"];
@@ -63636,24 +64576,24 @@ async function releaseSharedBuildDirectory(shared, compilerSucceeded) {
   try {
     if (shared.compilerClaim && claimIsAlive(shared.compilerClaim.pid)) return;
     if (compilerSucceeded && await gameBringsCompilerInput(shared.projectDirectory)) {
-      await rm5(path52.join(shared.directory, SHARED_BUILD_CACHE), { recursive: true, force: true });
+      await rm6(path54.join(shared.directory, SHARED_BUILD_CACHE), { recursive: true, force: true });
     } else if (compilerSucceeded) {
       await keepOnlyEngineObjects(shared);
     } else {
-      const cacheAfter = await sharedCacheState(path52.join(shared.directory, SHARED_BUILD_CACHE));
+      const cacheAfter = await sharedCacheState(path54.join(shared.directory, SHARED_BUILD_CACHE));
       for (const [file3, state3] of cacheAfter) {
-        if (shared.cacheBefore.get(file3) !== state3) await rm5(file3, { force: true });
+        if (shared.cacheBefore.get(file3) !== state3) await rm6(file3, { force: true });
       }
     }
     await clearSharedBuildDirectory(shared.directory);
-    if (shared.compilerClaim) await rm5(shared.compilerClaim.claim, { force: true });
+    if (shared.compilerClaim) await rm6(shared.compilerClaim.claim, { force: true });
   } finally {
-    await rm5(shared.claim, { force: true });
+    await rm6(shared.claim, { force: true });
   }
 }
 
 // src/events/text-overflow.js
-var SCREEN_WIDTH3 = 160;
+var SCREEN_WIDTH2 = 160;
 var FRAME_COLUMN = 19;
 var PAGE_CONTROL = /[#%\\]|!F:/u;
 var LINE_CONTROL = /\$|![SW]/u;
@@ -63675,7 +64615,7 @@ async function compiledFont(inventory) {
   const { id: id3, image, resourcePath } = await loadDialogueFont(inventory);
   const sidecar = await readProjectJson(
     inventory.projectRoot,
-    path53.join(inventory.projectRoot, resourcePath.replace(/\.png$/iu, ".json"))
+    path55.join(inventory.projectRoot, resourcePath.replace(/\.png$/iu, ".json"))
   ).catch(() => ({}));
   const asset = inventory.assets.find((candidate) => candidate.id === id3);
   if ([asset?.mapping, sidecar.mapping, sidecar.table].some((map2) => isObject2(map2) && Object.keys(map2).length > 0))
@@ -63690,10 +64630,10 @@ function room(command, args) {
   if (command === "EVENT_TEXT" && !args.avatarId) {
     const { textX, showFrame } = textBoxFields(args);
     const column = Math.max(0, textX);
-    return showFrame && args.clearPrevious !== false && args.clearPrevious !== "false" ? { limit: (FRAME_COLUMN - column) * TILE_SIZE2, past: "covers the box's frame" } : { limit: SCREEN_WIDTH3 - column * TILE_SIZE2, past: "is off the screen" };
+    return showFrame && args.clearPrevious !== false && args.clearPrevious !== "false" ? { limit: (FRAME_COLUMN - column) * TILE_SIZE2, past: "covers the box's frame" } : { limit: SCREEN_WIDTH2 - column * TILE_SIZE2, past: "is off the screen" };
   }
   if (command === "EVENT_TEXT_DRAW" && args.location === "overlay" && Number.isSafeInteger(args.x))
-    return { limit: SCREEN_WIDTH3 - args.x * TILE_SIZE2, past: "is off the screen" };
+    return { limit: SCREEN_WIDTH2 - args.x * TILE_SIZE2, past: "is off the screen" };
   return void 0;
 }
 function glyphWidths(font, line) {
@@ -63714,7 +64654,7 @@ function textOverflow(font, command, args) {
 }
 
 // src/graphics/player-bounds.js
-import path54 from "node:path";
+import path56 from "node:path";
 var SCREEN_TILES_WIDE = 20;
 var WRAPPED_X = 2048;
 var SUBPIXELS = 32;
@@ -63760,7 +64700,7 @@ function feetOnlyBox(sprite) {
   return (sprite.boundsX || 0) === 0 && (sprite.boundsY || 0) === 0 && (sprite.boundsWidth || 16) === 16 && (sprite.boundsHeight || 16) === 8;
 }
 async function engineField(inventory, id3) {
-  const fields2 = inventory.format === "legacy" ? inventory.descriptor.engineFieldValues : (await readProjectJson(inventory.projectRoot, path54.join(inventory.projectRoot, ENGINE_FIELD_RESOURCE_PATH))).engineFieldValues;
+  const fields2 = inventory.format === "legacy" ? inventory.descriptor.engineFieldValues : (await readProjectJson(inventory.projectRoot, path56.join(inventory.projectRoot, ENGINE_FIELD_RESOURCE_PATH))).engineFieldValues;
   return fields2.find((field) => field.id === id3)?.value;
 }
 function playerSprites(inventory, sprites, type, accepts) {
@@ -63780,7 +64720,7 @@ function spriteWarning(inventory, code, sprite, scenes, problem, fix, box) {
     code,
     message: `Player sprite ${sprite.name || sprite.id} ${problem} (scene${scenes.length === 1 ? "" : "s"} ${scenes.slice(0, 3).join(", ")}${scenes.length > 3 ? ` and ${scenes.length - 3} more` : ""}).`,
     suggestedAction: sprite.metadataPath ? `${fix}: sprite_edit with ${box}.` : sprite.resourcePath.startsWith("plugins/") ? `No tool edits a plugin's sprite: ask the user to set its collision box in GB Studio's sprite editor to ${box}.` : `No tool edits a sprite kept inside a legacy .gbsproj: ask the user to open and save the project in GB Studio, which moves it to its own .gbsres, then sprite_edit it with ${box}.`,
-    resourcePath: sprite.metadataPath ?? path54.relative(inventory.projectRoot, inventory.projectPath)
+    resourcePath: sprite.metadataPath ?? path56.relative(inventory.projectRoot, inventory.projectPath)
   };
 }
 async function halfHeightPlayers(inventory, sprites) {
@@ -64312,7 +65252,7 @@ async function authoringScripts(inventory) {
         scripts.set(script.id, {
           type: "script",
           id: script.id,
-          resourcePath: path55.basename(inventory.projectPath),
+          resourcePath: path57.basename(inventory.projectPath),
           resource: script
         });
     }
@@ -64324,7 +65264,6 @@ async function authoringScripts(inventory) {
 }
 
 // src/graphics/scene-graphics.js
-import path56 from "node:path";
 var MAX_TILE_DETAILS = 512;
 var DEFAULT_TILE_DETAILS = 64;
 var MAX_PREVIEW_PIXELS = 4194304;
@@ -64356,7 +65295,7 @@ async function loadSceneGraphicsContext(projectPath, sceneId, access5) {
   }
   const metadata2 = await readProjectJson(
     inventory.projectRoot,
-    path56.join(inventory.projectRoot, background.metadataPath)
+    path58.join(inventory.projectRoot, background.metadataPath)
   );
   const width = integer2(metadata2.width, Math.ceil((background.width ?? 0) / 8));
   const height = integer2(metadata2.height, Math.ceil((background.height ?? 0) / 8));
@@ -64616,8 +65555,1137 @@ async function analyzeSceneGraphics(projectPath, input2, access5) {
   };
 }
 
-// src/world/world-queries.js
+// src/graphics/scene-render.js
+var import_pngjs7 = __toESM(require_png(), 1);
+import { readFile as readFile13, mkdir as mkdir12, open as open19 } from "node:fs/promises";
+import path59 from "node:path";
+
+// src/graphics/contact-sheet.js
+var import_pngjs6 = __toESM(require_png(), 1);
 import { createHash as createHash23 } from "node:crypto";
+var GAME_BOY_FRAME_WIDTH = 160;
+var MAX_CONTACT_SHEET_FRAMES = 64;
+var MAX_CONTACT_SHEET_MAGNIFICATION = 6;
+var MAX_CONTACT_SHEET_FRAME_BYTES = 2 * 1024 * 1024;
+var MAX_CONTACT_SHEET_LABEL_LENGTH = 160;
+var MAX_CONTACT_SHEET_PNG_BYTES = 8 * 1024 * 1024;
+var MAX_CANVAS_DIMENSION = 8192;
+var MAX_CANVAS_PIXELS = 32e6;
+var GUTTER = 12;
+var PADDING = 8;
+var FONT_WIDTH = 5;
+var FONT_HEIGHT = 7;
+var CANVAS_COLOR = [13, 17, 23, 255];
+var CARD_COLOR = [22, 27, 34, 255];
+var BORDER_COLOR = [48, 54, 61, 255];
+var PRIMARY_TEXT = [230, 237, 243, 255];
+var SECONDARY_TEXT = [139, 148, 158, 255];
+var FRAME_ACCENT = [88, 166, 255, 255];
+var CHANGE_ACCENT = [255, 184, 76, 255];
+var GLYPHS = {
+  " ": [0, 0, 0, 0, 0, 0, 0],
+  "!": [4, 4, 4, 4, 4, 0, 4],
+  '"': [10, 10, 10, 0, 0, 0, 0],
+  "#": [10, 10, 31, 10, 31, 10, 10],
+  $: [4, 15, 20, 14, 5, 30, 4],
+  "%": [24, 25, 2, 4, 8, 19, 3],
+  "&": [12, 18, 20, 8, 21, 18, 13],
+  "'": [4, 4, 8, 0, 0, 0, 0],
+  "(": [2, 4, 8, 8, 8, 4, 2],
+  ")": [8, 4, 2, 2, 2, 4, 8],
+  "*": [0, 4, 21, 14, 21, 4, 0],
+  "+": [0, 4, 4, 31, 4, 4, 0],
+  ",": [0, 0, 0, 0, 4, 4, 8],
+  "-": [0, 0, 0, 31, 0, 0, 0],
+  ".": [0, 0, 0, 0, 0, 12, 12],
+  "/": [1, 2, 4, 8, 16, 0, 0],
+  0: [14, 17, 19, 21, 25, 17, 14],
+  1: [4, 12, 4, 4, 4, 4, 14],
+  2: [14, 17, 1, 2, 4, 8, 31],
+  3: [30, 1, 1, 14, 1, 1, 30],
+  4: [2, 6, 10, 18, 31, 2, 2],
+  5: [31, 16, 30, 1, 1, 17, 14],
+  6: [6, 8, 16, 30, 17, 17, 14],
+  7: [31, 1, 2, 4, 8, 8, 8],
+  8: [14, 17, 17, 14, 17, 17, 14],
+  9: [14, 17, 17, 15, 1, 2, 12],
+  ":": [0, 12, 12, 0, 12, 12, 0],
+  ";": [0, 12, 12, 0, 12, 12, 8],
+  "<": [2, 4, 8, 16, 8, 4, 2],
+  "=": [0, 0, 31, 0, 31, 0, 0],
+  ">": [8, 4, 2, 1, 2, 4, 8],
+  "?": [14, 17, 1, 2, 4, 0, 4],
+  "@": [14, 17, 23, 21, 23, 16, 14],
+  A: [14, 17, 17, 31, 17, 17, 17],
+  B: [30, 17, 17, 30, 17, 17, 30],
+  C: [14, 17, 16, 16, 16, 17, 14],
+  D: [30, 17, 17, 17, 17, 17, 30],
+  E: [31, 16, 16, 30, 16, 16, 31],
+  F: [31, 16, 16, 30, 16, 16, 16],
+  G: [14, 17, 16, 23, 17, 17, 15],
+  H: [17, 17, 17, 31, 17, 17, 17],
+  I: [14, 4, 4, 4, 4, 4, 14],
+  J: [7, 2, 2, 2, 2, 18, 12],
+  K: [17, 18, 20, 24, 20, 18, 17],
+  L: [16, 16, 16, 16, 16, 16, 31],
+  M: [17, 27, 21, 21, 17, 17, 17],
+  N: [17, 25, 21, 19, 17, 17, 17],
+  O: [14, 17, 17, 17, 17, 17, 14],
+  P: [30, 17, 17, 30, 16, 16, 16],
+  Q: [14, 17, 17, 17, 21, 18, 13],
+  R: [30, 17, 17, 30, 20, 18, 17],
+  S: [15, 16, 16, 14, 1, 1, 30],
+  T: [31, 4, 4, 4, 4, 4, 4],
+  U: [17, 17, 17, 17, 17, 17, 14],
+  V: [17, 17, 17, 17, 17, 10, 4],
+  W: [17, 17, 17, 21, 21, 21, 10],
+  X: [17, 17, 10, 4, 10, 17, 17],
+  Y: [17, 17, 10, 4, 4, 4, 4],
+  Z: [31, 1, 2, 4, 8, 16, 31],
+  "[": [14, 8, 8, 8, 8, 8, 14],
+  "\\": [16, 8, 4, 2, 1, 0, 0],
+  "]": [14, 2, 2, 2, 2, 2, 14],
+  "^": [4, 10, 17, 0, 0, 0, 0],
+  _: [0, 0, 0, 0, 0, 0, 31],
+  "`": [8, 4, 0, 0, 0, 0, 0],
+  "{": [2, 4, 4, 8, 4, 4, 2],
+  "|": [4, 4, 4, 4, 4, 4, 4],
+  "}": [8, 4, 4, 2, 4, 4, 8],
+  "~": [0, 0, 9, 22, 0, 0, 0]
+};
+var ContactSheetError = class extends Error {
+  constructor(message2, options) {
+    super(message2, options);
+    this.name = "ContactSheetError";
+  }
+};
+function validateLabel(value, field) {
+  if (typeof value !== "string" || value.length > MAX_CONTACT_SHEET_LABEL_LENGTH || /[\u0000-\u001f\u007f]/u.test(value)) {
+    throw new ContactSheetError(
+      `The contact-sheet ${field} must be a string of at most ${MAX_CONTACT_SHEET_LABEL_LENGTH} printable characters`
+    );
+  }
+}
+function fillRectangle(image, x, y, width, height, color) {
+  for (let row = y; row < y + height; row += 1) {
+    for (let column = x; column < x + width; column += 1) {
+      const offset = (image.width * row + column) * 4;
+      image.data[offset] = color[0];
+      image.data[offset + 1] = color[1];
+      image.data[offset + 2] = color[2];
+      image.data[offset + 3] = color[3];
+    }
+  }
+}
+function drawText2(image, x, y, text, maxWidth, color, scale) {
+  const advance = (FONT_WIDTH + 1) * scale;
+  const maxCharacters = Math.max(0, Math.floor((maxWidth + scale) / advance));
+  const normalized = text.toUpperCase().normalize("NFKD").replace(/[\u0300-\u036f]/gu, "");
+  const clipped = normalized.length > maxCharacters && maxCharacters > 3 ? `${normalized.slice(0, maxCharacters - 3)}...` : normalized.slice(0, maxCharacters);
+  for (let index = 0; index < clipped.length; index += 1) {
+    const glyph = GLYPHS[clipped[index] ?? "?"] ?? GLYPHS["?"];
+    for (let row = 0; row < FONT_HEIGHT; row += 1) {
+      const bits = glyph[row] ?? 0;
+      for (let column = 0; column < FONT_WIDTH; column += 1) {
+        if ((bits & 1 << FONT_WIDTH - column - 1) !== 0) {
+          fillRectangle(image, x + index * advance + column * scale, y + row * scale, scale, scale, color);
+        }
+      }
+    }
+  }
+  return normalized.length > maxCharacters;
+}
+function compositeFrame2(canvas, source, previous, left, top, magnification, highlightChanges) {
+  let changedPixels = 0;
+  for (let sourceY = 0; sourceY < source.height; sourceY += 1) {
+    for (let sourceX = 0; sourceX < source.width; sourceX += 1) {
+      const offset = (source.width * sourceY + sourceX) * 4;
+      const changed = previous !== void 0 && (source.data[offset] !== previous.data[offset] || source.data[offset + 1] !== previous.data[offset + 1] || source.data[offset + 2] !== previous.data[offset + 2] || source.data[offset + 3] !== previous.data[offset + 3]);
+      if (changed) changedPixels += 1;
+      const alpha = (source.data[offset + 3] ?? 255) / 255;
+      const red = Math.round((source.data[offset] ?? 0) * alpha + CARD_COLOR[0] * (1 - alpha));
+      const green = Math.round((source.data[offset + 1] ?? 0) * alpha + CARD_COLOR[1] * (1 - alpha));
+      const blue = Math.round((source.data[offset + 2] ?? 0) * alpha + CARD_COLOR[2] * (1 - alpha));
+      const color = changed && highlightChanges ? [
+        Math.round(red * 0.45 + CHANGE_ACCENT[0] * 0.55),
+        Math.round(green * 0.45 + CHANGE_ACCENT[1] * 0.55),
+        Math.round(blue * 0.45 + CHANGE_ACCENT[2] * 0.55),
+        255
+      ] : [red, green, blue, 255];
+      fillRectangle(
+        canvas,
+        left + sourceX * magnification,
+        top + sourceY * magnification,
+        magnification,
+        magnification,
+        color
+      );
+    }
+  }
+  return changedPixels;
+}
+function chromaticCorrectImage(image) {
+  for (let offset = 0; offset < image.data.length; offset += 4) {
+    image.data.set(chromaticDisplayColor(image.data[offset], image.data[offset + 1], image.data[offset + 2]), offset);
+  }
+  return image;
+}
+function displayPng(bytes2, { colorCorrection = "none", magnification = 1 }) {
+  if (!Number.isSafeInteger(magnification) || magnification < 1 || magnification > MAX_CONTACT_SHEET_MAGNIFICATION) {
+    throw new ContactSheetError(
+      `Image magnification must be an integer between 1 and ${MAX_CONTACT_SHEET_MAGNIFICATION}`
+    );
+  }
+  if (colorCorrection !== "chromatic" && magnification === 1) return bytes2;
+  const source = import_pngjs6.PNG.sync.read(bytes2, { checkCRC: true });
+  if (colorCorrection === "chromatic") chromaticCorrectImage(source);
+  if (magnification === 1) return import_pngjs6.PNG.sync.write(source, { colorType: 6, inputColorType: 6, inputHasAlpha: true });
+  const canvas = new import_pngjs6.PNG({ width: source.width * magnification, height: source.height * magnification });
+  compositeFrame2(canvas, source, void 0, 0, 0, magnification, false);
+  return import_pngjs6.PNG.sync.write(canvas, { colorType: 6, inputColorType: 6, inputHasAlpha: true });
+}
+function contactSheetLayout(dimensions3, columns, magnification) {
+  const rows = Math.ceil(dimensions3.length / columns);
+  const fontScale = magnification >= 3 ? 2 : 1;
+  const lineHeight = (FONT_HEIGHT + 3) * fontScale;
+  const imageWidth = Math.max(GAME_BOY_FRAME_WIDTH, ...dimensions3.map((entry) => entry.width)) * magnification;
+  const imageHeight = Math.max(...dimensions3.map((entry) => entry.height)) * magnification;
+  const cardWidth = imageWidth + PADDING * 2;
+  const cardHeight = imageHeight + PADDING * 3 + lineHeight * 2;
+  const headerHeight = PADDING + lineHeight * 2;
+  const width = GUTTER + columns * (cardWidth + GUTTER);
+  const height = headerHeight + GUTTER + rows * (cardHeight + GUTTER);
+  const fits = width <= MAX_CANVAS_DIMENSION && height <= MAX_CANVAS_DIMENSION && width * height <= MAX_CANVAS_PIXELS;
+  return {
+    rows,
+    fontScale,
+    lineHeight,
+    imageWidth,
+    imageHeight,
+    cardWidth,
+    cardHeight,
+    headerHeight,
+    width,
+    height,
+    fits
+  };
+}
+function renderContactSheetPng(options) {
+  options.signal?.throwIfAborted();
+  if (!Array.isArray(options.images) || options.images.length < 1 || options.images.length > MAX_CONTACT_SHEET_FRAMES) {
+    throw new ContactSheetError(`Contact sheets require between 1 and ${MAX_CONTACT_SHEET_FRAMES} images`);
+  }
+  validateLabel(options.title, "title");
+  validateLabel(options.subtitle, "subtitle");
+  const magnification = options.magnification ?? 2;
+  const columns = options.columns ?? Math.min(3, options.images.length);
+  if (!Number.isSafeInteger(magnification) || magnification < 1 || magnification > MAX_CONTACT_SHEET_MAGNIFICATION) {
+    throw new ContactSheetError(
+      `Contact-sheet magnification must be an integer between 1 and ${MAX_CONTACT_SHEET_MAGNIFICATION}`
+    );
+  }
+  if (!Number.isSafeInteger(columns) || columns < 1 || columns > MAX_CONTACT_SHEET_FRAMES) {
+    throw new ContactSheetError(`Contact-sheet columns must be an integer between 1 and ${MAX_CONTACT_SHEET_FRAMES}`);
+  }
+  let totalPixels = 0;
+  const dimensions3 = Array.from(options.images, (entry) => {
+    options.signal?.throwIfAborted();
+    if (typeof entry !== "object" || entry === null)
+      throw new ContactSheetError("Each contact-sheet image must contain PNG bytes and labels");
+    validateLabel(entry.label, "label");
+    validateLabel(entry.caption, "caption");
+    const bytes2 = entry.png;
+    if (!Buffer.isBuffer(bytes2) || bytes2.length < 33 || bytes2.length > MAX_CONTACT_SHEET_FRAME_BYTES || !bytes2.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE) || bytes2.readUInt32BE(8) !== 13 || bytes2.toString("ascii", 12, 16) !== "IHDR") {
+      throw new ContactSheetError("Contact-sheet images must be bounded PNG bytes");
+    }
+    if (typeof entry.sha256 !== "string" || !/^[a-f\d]{64}$/u.test(entry.sha256) || createHash23("sha256").update(bytes2).digest("hex") !== entry.sha256) {
+      throw new ContactSheetError("The contact-sheet image SHA-256 does not match its PNG bytes");
+    }
+    const width2 = bytes2.readUInt32BE(16);
+    const height2 = bytes2.readUInt32BE(20);
+    totalPixels += width2 * height2;
+    if (width2 < 1 || height2 < 1 || width2 > MAX_CANVAS_DIMENSION || height2 > MAX_CANVAS_DIMENSION || totalPixels > MAX_CANVAS_PIXELS) {
+      throw new ContactSheetError("The contact-sheet input dimensions exceed the safe pixel budget");
+    }
+    return { width: width2, height: height2 };
+  });
+  const {
+    rows,
+    fontScale,
+    lineHeight,
+    imageWidth,
+    imageHeight,
+    cardWidth,
+    cardHeight,
+    headerHeight,
+    width,
+    height,
+    fits
+  } = contactSheetLayout(dimensions3, columns, magnification);
+  if (!fits) {
+    throw new ContactSheetError("The contact-sheet dimensions exceed the maximum safe canvas size");
+  }
+  const images = options.images.map(({ png: png2 }) => {
+    options.signal?.throwIfAborted();
+    let image;
+    try {
+      image = import_pngjs6.PNG.sync.read(png2, { checkCRC: true });
+    } catch (error62) {
+      throw new ContactSheetError("The contact-sheet image is not a valid PNG", { cause: error62 });
+    }
+    return options.colorCorrection === "chromatic" ? chromaticCorrectImage(image) : image;
+  });
+  const canvas = new import_pngjs6.PNG({ width, height });
+  fillRectangle(canvas, 0, 0, width, height, CANVAS_COLOR);
+  const headerClipped = [
+    drawText2(canvas, GUTTER, PADDING, options.title, width - GUTTER * 2, PRIMARY_TEXT, fontScale),
+    drawText2(canvas, GUTTER, PADDING + lineHeight, options.subtitle, width - GUTTER * 2, SECONDARY_TEXT, fontScale)
+  ];
+  const tiles = images.map((image, index) => {
+    options.signal?.throwIfAborted();
+    const entry = options.images[index];
+    const cardX = GUTTER + index % columns * (cardWidth + GUTTER);
+    const cardY = headerHeight + GUTTER + Math.floor(index / columns) * (cardHeight + GUTTER);
+    const x = cardX + PADDING;
+    const y = cardY + PADDING;
+    fillRectangle(canvas, cardX, cardY, cardWidth, cardHeight, BORDER_COLOR);
+    fillRectangle(canvas, cardX + 1, cardY + 1, cardWidth - 2, cardHeight - 2, CARD_COLOR);
+    compositeFrame2(canvas, image, void 0, x, y, magnification, false);
+    const labelY = y + imageHeight + PADDING;
+    const labelsClipped = [
+      drawText2(canvas, x, labelY, entry.label, imageWidth, FRAME_ACCENT, fontScale),
+      drawText2(canvas, x, labelY + lineHeight, entry.caption, imageWidth, PRIMARY_TEXT, fontScale)
+    ];
+    return {
+      index,
+      sha256: entry.sha256,
+      sourceWidth: image.width,
+      sourceHeight: image.height,
+      x,
+      y,
+      width: image.width * magnification,
+      height: image.height * magnification,
+      label: entry.label,
+      caption: entry.caption,
+      labelsClipped
+    };
+  });
+  const png = import_pngjs6.PNG.sync.write(canvas, { colorType: 6, inputColorType: 6, inputHasAlpha: true });
+  options.signal?.throwIfAborted();
+  if (png.length > MAX_CONTACT_SHEET_PNG_BYTES)
+    throw new ContactSheetError("The contact-sheet PNG exceeds its byte limit");
+  return {
+    png,
+    sha256: createHash23("sha256").update(png).digest("hex"),
+    width,
+    height,
+    columns,
+    rows,
+    magnification,
+    imageCount: images.length,
+    title: options.title,
+    subtitle: options.subtitle,
+    headerClipped,
+    tiles
+  };
+}
+
+// src/graphics/scene-render.js
+import { createHash as createHash24 } from "node:crypto";
+var AUTOMATIC_COLOR_LIMITS = [
+  "BACKGROUND_TILE_COLOR_LIMIT",
+  "PALETTE_FAMILY_LIMIT",
+  "BACKGROUND_TRANSPARENCY",
+  "PARTIAL_TRANSPARENCY"
+];
+function automaticColorFit(context, source) {
+  const analysis = analyzeGraphicsImage(source, context.background.resourcePath, {
+    kind: "background",
+    colorMode: context.colorMode
+  });
+  return AUTOMATIC_COLOR_LIMITS.filter((code) => analysis.violationCounts[code] > 0).map(
+    (code) => `${code} (${analysis.violationCounts[code]})`
+  );
+}
+function monoColors(settings) {
+  return validColors([
+    settings.customColorsWhite,
+    settings.customColorsLight,
+    settings.customColorsDark,
+    settings.customColorsBlack
+  ]) ?? [...FALLBACK_PALETTE_COLORS];
+}
+async function renderSceneGraphics(context, sourcePath, displayMode, colorCorrection = "none") {
+  let source;
+  try {
+    source = import_pngjs7.PNG.sync.read(await readFile13(sourcePath));
+  } catch (error62) {
+    throw new GameStudioProjectError(
+      "INVALID_BACKGROUND_IMAGE",
+      `Could not decode the authored background PNG: ${error62 instanceof Error ? error62.message : String(error62)}`
+    );
+  }
+  if (source.width < 1 || source.height < 1 || source.width * source.height > MAX_PREVIEW_PIXELS) {
+    throw new GameStudioProjectError(
+      "INVALID_BACKGROUND_IMAGE",
+      "The authored background exceeds the safe preview pixel budget."
+    );
+  }
+  if (source.width !== context.width * 8 || source.height !== context.height * 8) {
+    throw new GameStudioProjectError(
+      "INVALID_BACKGROUND_IMAGE",
+      "The authored background PNG dimensions do not match its native tile metadata."
+    );
+  }
+  const output2 = new import_pngjs7.PNG({ width: source.width, height: source.height });
+  const limitations = /* @__PURE__ */ new Set([
+    "Static authored-source projection; not an emulator frame or gameplay capture.",
+    colorCorrection === "chromatic" ? "Does not reconstruct actors, overlays, UI, camera motion, or runtime palette changes; colors approximate the Chromatic's display with the hermretro player's color correction." : "Does not reconstruct actors, overlays, UI, camera motion, runtime palette changes, or hardware color correction."
+  ]);
+  const automatic = context.metadata.autoColor === true && displayMode === "color";
+  const unfit = automatic ? automaticColorFit(context, source) : [];
+  if (automatic && unfit.length === 0) {
+    limitations.add("Automatic colors: each pixel is its own color as the Game Boy Color holds it (RGB555).");
+  } else if (automatic) {
+    limitations.add(
+      `Automatic colors cannot keep this background's own colors (${unfit.join(", ")}): GB Studio gives those tiles the closest colors of a palette, which this preview does not show.`
+    );
+  } else if (context.metadata.autoColor === true) {
+    limitations.add("Automatic background colorization is not reconstructed from authored source.");
+  }
+  let unsupportedSourcePixels = 0;
+  let unresolvedPalettePixels = 0;
+  let opaqueAttributePixels = 0;
+  const monoPalette = monoColors(context.inventory.settings);
+  for (let y = 0; y < source.height; y += 1) {
+    for (let x = 0; x < source.width; x += 1) {
+      const pixelIndex = (y * source.width + x) * 4;
+      let rgb;
+      if (automatic) {
+        rgb = [0, 1, 2].map((offset) => quantizeChannel(source.data[pixelIndex + offset]));
+      } else {
+        const shade = `${source.data[pixelIndex].toString(16).padStart(2, "0")}${source.data[pixelIndex + 1].toString(16).padStart(2, "0")}${source.data[pixelIndex + 2].toString(16).padStart(2, "0")}`.toUpperCase();
+        const shadeIndex = FIXED_SOURCE_SHADES2.get(shade);
+        const tileIndex = Math.floor(y / 8) * context.width + Math.floor(x / 8);
+        const slot2 = context.tileColors[tileIndex];
+        const authoredPalette = slot2 < HARDWARE_PALETTE_SLOTS ? context.backgroundPalettes[slot2] : null;
+        const paletteColors2 = displayMode === "mono" ? monoPalette : validColors(authoredPalette?.colors);
+        const displayColor = shadeIndex === void 0 || paletteColors2 === void 0 ? shade : paletteColors2[shadeIndex];
+        if (shadeIndex === void 0) unsupportedSourcePixels += 1;
+        if (paletteColors2 === void 0 && displayMode === "color") unresolvedPalettePixels += 1;
+        if (slot2 >= HARDWARE_PALETTE_SLOTS) opaqueAttributePixels += 1;
+        rgb = [0, 2, 4].map((offset) => Number.parseInt(displayColor.slice(offset, offset + 2), 16));
+      }
+      const [red, green, blue] = colorCorrection === "chromatic" ? chromaticDisplayColor(...rgb) : rgb;
+      output2.data[pixelIndex] = red;
+      output2.data[pixelIndex + 1] = green;
+      output2.data[pixelIndex + 2] = blue;
+      output2.data[pixelIndex + 3] = source.data[pixelIndex + 3];
+    }
+  }
+  if (unsupportedSourcePixels > 0)
+    limitations.add(`${unsupportedSourcePixels} pixels do not use a verified native fixed source shade.`);
+  if (unresolvedPalettePixels > 0)
+    limitations.add(`${unresolvedPalettePixels} pixels reference an unresolved authored background palette.`);
+  if (opaqueAttributePixels > 0)
+    limitations.add(`${opaqueAttributePixels} pixels belong to tiles with opaque unverified attribute bits.`);
+  return {
+    image: output2,
+    metadata: {
+      projectPath: context.inventory.projectPath,
+      projectRoot: context.inventory.projectRoot,
+      sceneId: context.scene.id,
+      width: source.width,
+      height: source.height,
+      displayMode,
+      colorCorrection,
+      provenance: "authored-source-projection",
+      emulatorFrame: false,
+      confidence: automatic ? unfit.length === 0 ? "automatic-color-projection" : "limited" : unsupportedSourcePixels === 0 && unresolvedPalettePixels === 0 && opaqueAttributePixels === 0 && context.metadata.autoColor !== true ? "authored-palette-projection" : "limited",
+      unsupportedSourcePixels,
+      unresolvedPalettePixels,
+      opaqueAttributePixels,
+      limitations: Array.from(limitations)
+    }
+  };
+}
+async function previewSceneGraphics(projectPath, input2, access5) {
+  if (input2.displayMode !== void 0 && input2.displayMode !== "color" && input2.displayMode !== "mono") {
+    throw new GameStudioProjectError("INVALID_DISPLAY_MODE", "Display mode must be color or mono.");
+  }
+  if (path59.extname(input2.outputPath).toLowerCase() !== ".png") {
+    throw new GameStudioProjectError("INVALID_PREVIEW_PATH", "Scene graphics previews must use the .png extension.");
+  }
+  const context = await loadSceneGraphicsContext(projectPath, input2.sceneId, access5);
+  const pixels = context.width * context.height * 64;
+  const magnification = input2.magnification ?? (pixels * 4 <= MAX_PREVIEW_PIXELS ? 2 : 1);
+  if (!Number.isSafeInteger(magnification) || magnification < 1 || magnification > 4 || pixels * magnification * magnification > MAX_PREVIEW_PIXELS * 4) {
+    throw new GameStudioProjectError(
+      "INVALID_PREVIEW_OPTIONS",
+      "Scene previews take integer magnification 1\u20134 within the preview pixel budget."
+    );
+  }
+  const outputPath = await resolveProjectPath(context.inventory.projectRoot, input2.outputPath, { allowRoot: false });
+  const sourcePath = await resolveProjectPath(context.inventory.projectRoot, context.background.resourcePath, {
+    mustExist: true
+  });
+  if (outputPath === sourcePath) {
+    throw new GameStudioProjectError(
+      "INVALID_PREVIEW_PATH",
+      "Scene previews must not overwrite authored background source artwork."
+    );
+  }
+  const rendered = await renderSceneGraphics(context, sourcePath, input2.displayMode ?? "color", input2.colorCorrection);
+  await mkdir12(path59.dirname(outputPath), { recursive: true });
+  const confirmedOutput = await resolveProjectPath(context.inventory.projectRoot, outputPath, { allowRoot: false });
+  const png = import_pngjs7.PNG.sync.write(scaledImage(rendered.image, magnification));
+  const file3 = await open19(confirmedOutput, "wx", 384).catch((error62) => {
+    if (error62 instanceof Error && "code" in error62 && error62.code === "EEXIST") {
+      throw new GameStudioProjectError(
+        "PREVIEW_OUTPUT_EXISTS",
+        "The scene preview output already exists and was preserved. Choose a new project-local .png outputPath."
+      );
+    }
+    throw error62;
+  });
+  try {
+    await file3.writeFile(png);
+    await file3.sync();
+  } finally {
+    await file3.close();
+  }
+  return { ...rendered.metadata, magnification, outputPath: confirmedOutput };
+}
+async function previewSceneContactSheet(projectPath, input2, access5) {
+  if (!Array.isArray(input2.sceneIds) || input2.sceneIds.length < 1 || input2.sceneIds.length > 16 || new Set(input2.sceneIds).size !== input2.sceneIds.length || Array.from(input2.sceneIds).some((id3) => typeof id3 !== "string" || id3.trim().length === 0 || id3.length > 256)) {
+    throw new GameStudioProjectError(
+      "INVALID_PREVIEW_OPTIONS",
+      "Scene contact sheets require 1\u201316 distinct explicit scene IDs."
+    );
+  }
+  if (input2.displayMode !== void 0 && input2.displayMode !== "color" && input2.displayMode !== "mono") {
+    throw new GameStudioProjectError("INVALID_DISPLAY_MODE", "Display mode must be color or mono.");
+  }
+  if (typeof input2.outputPath !== "string" || path59.extname(input2.outputPath).toLowerCase() !== ".png") {
+    throw new GameStudioProjectError(
+      "INVALID_PREVIEW_PATH",
+      "Scene contact sheets require a new project-local .png output."
+    );
+  }
+  const columns = input2.columns ?? Math.min(3, input2.sceneIds.length);
+  let magnification = input2.magnification ?? 1;
+  if (!Number.isSafeInteger(columns) || columns < 1 || columns > 8 || !Number.isSafeInteger(magnification) || magnification < 1 || magnification > 4) {
+    throw new GameStudioProjectError(
+      "INVALID_PREVIEW_OPTIONS",
+      "Scene sheets require 1\u20138 columns and integer magnification 1\u20134."
+    );
+  }
+  const selected = [];
+  let totalPixels = 0;
+  for (const sceneId of input2.sceneIds) {
+    const context = await loadSceneGraphicsContext(projectPath, sceneId, access5);
+    totalPixels += context.width * context.height * 64;
+    if (totalPixels > MAX_PREVIEW_PIXELS) {
+      throw new GameStudioProjectError(
+        "INVALID_PREVIEW_OPTIONS",
+        "The selected scenes exceed the aggregate preview pixel budget."
+      );
+    }
+    const sourcePath = await resolveProjectPath(context.inventory.projectRoot, context.background.resourcePath, {
+      mustExist: true
+    });
+    selected.push({ context, sourcePath });
+  }
+  if (input2.magnification === void 0) {
+    const dimensions3 = selected.map(({ context }) => ({ width: context.width * 8, height: context.height * 8 }));
+    magnification = contactSheetLayout(dimensions3, columns, 2).fits ? 2 : 1;
+  }
+  const root = selected[0].context.inventory.projectRoot;
+  const outputPath = await resolveProjectPath(root, input2.outputPath, { allowRoot: false });
+  if (selected.some(({ context, sourcePath }) => context.inventory.projectRoot !== root || sourcePath === outputPath)) {
+    throw new GameStudioProjectError(
+      "INVALID_PREVIEW_PATH",
+      "Scene sheets must preserve authored sources in the same project."
+    );
+  }
+  const images = [];
+  const scenes = [];
+  for (const [index, { context, sourcePath }] of selected.entries()) {
+    const { image, metadata: metadata2 } = await renderSceneGraphics(
+      context,
+      sourcePath,
+      input2.displayMode ?? "color",
+      input2.colorCorrection
+    );
+    const png2 = import_pngjs7.PNG.sync.write(image);
+    const sha2562 = createHash24("sha256").update(png2).digest("hex");
+    images.push({
+      png: png2,
+      sha256: sha2562,
+      label: `SCENE ${index + 1} / ${metadata2.displayMode.toUpperCase()}`,
+      caption: "STATIC / NOT GAMEPLAY"
+    });
+    const { projectRoot: _root, projectPath: _project, ...details } = metadata2;
+    scenes.push({ ...details, sha256: sha2562 });
+  }
+  const { png, ...sheet } = renderContactSheetPng({
+    images,
+    columns,
+    magnification,
+    title: "STATIC SCENE CONTACT SHEET",
+    subtitle: "BACKGROUND ONLY / NOT RUNTIME"
+  });
+  await mkdir12(path59.dirname(outputPath), { recursive: true });
+  const confirmedOutput = await resolveProjectPath(root, outputPath, { allowRoot: false });
+  const file3 = await open19(confirmedOutput, "wx", 384);
+  try {
+    await file3.writeFile(png);
+    await file3.sync();
+  } finally {
+    await file3.close();
+  }
+  return {
+    ...sheet,
+    outputPath: confirmedOutput,
+    provenance: "authored-scene-contact-sheet",
+    emulatorFrame: false,
+    runtimeVerified: false,
+    sceneCount: scenes.length,
+    scenes,
+    selection: "explicit-scene-ids-in-request-order",
+    otherScenesIncluded: false
+  };
+}
+
+// src/tool-domains/graphics-schemas.js
+var SOURCE_PNG_BASE64 = 32 * 1024 * 1024;
+var paletteColor = external_exports.string().regex(/^#?[\da-fA-F]{6}$/u);
+var paletteColors = external_exports.array(paletteColor).min(3).max(4).describe(
+  "Four colors, lightest to darkest; or three for a sprite palette (lightest, middle, darkest), stored as entries 0, 1 and 3 because sprites never show entry 2. Three colors in an update keep the palette's entry 2."
+);
+var graphicsSchemas = {
+  paletteCreate: external_exports.object({ name: boundedName, colors: paletteColors, id: identifier.optional() }).strict(),
+  paletteUpdate: external_exports.object({
+    paletteId: identifier,
+    name: boundedName.optional(),
+    colors: paletteColors.optional(),
+    updateDefaultColors: external_exports.boolean().optional()
+  }).strict(),
+  scenePaletteAssign: external_exports.object({
+    sceneId: identifier,
+    target: external_exports.enum(["background", "sprite"]),
+    slot: external_exports.number().int().min(0).max(7),
+    paletteId: identifier,
+    allowUiSlot: external_exports.boolean().optional()
+  }).strict(),
+  backgroundPalettePaint: external_exports.object({
+    backgroundId: identifier,
+    sceneId: identifier.optional(),
+    edits: external_exports.array(
+      external_exports.object({
+        x: tileCoordinate,
+        y: tileCoordinate,
+        width: external_exports.number().int().min(1).max(255).optional(),
+        height: external_exports.number().int().min(1).max(255).optional(),
+        slot: external_exports.number().int().min(0).max(7)
+      }).strict()
+    ).min(1).max(1024)
+  }).strict(),
+  graphicsReduce: external_exports.object({
+    sourcePath: boundedPath.optional().describe("The picture: a PNG in the project, at most 4096 pixels a side, 4194304 pixels and 24 MB."),
+    sourcePng: external_exports.string().max(SOURCE_PNG_BASE64).optional().describe(
+      "Instead of sourcePath, a picture from outside the project: the PNG's bytes in base64, within the same limits. It is kept in the project as <outputPath without .png>.source.png."
+    ),
+    outputPath: boundedPath.describe(
+      "A new PNG in the project, outside assets/, project/ and build/ (in a game written in C, outside src/ and build/)."
+    ),
+    width: external_exports.number().int().min(160).max(2040).optional().describe("Pixels, a multiple of 8; default 160."),
+    height: external_exports.number().int().min(144).max(2040).optional().describe("Pixels, a multiple of 8; default 144."),
+    palettes: external_exports.number().int().min(1).max(8).optional().describe(
+      "Default 7, which leaves the scene's eighth palette to text; 8 only for a scene that shows none. A game written in C defaults to 8."
+    ),
+    maxTiles: external_exports.number().int().min(8).max(384).optional().describe(
+      "Different tiles kept; default the project's background budget (384 in color, 192 in mixed, 256 in a game written in C)."
+    )
+  }).strict(),
+  graphicsToC: external_exports.object({
+    sourcePath: boundedPath.describe("The picture: a PNG in the game, such as assets/title.png."),
+    outputPath: boundedPath.describe(
+      "A .c file under src/, such as src/art/title.c. Its .h goes beside it, and its name (letters, digits and _) names the symbols: title_tiles, title_map and the rest."
+    ),
+    kind: external_exports.enum(["background", "sprite"]).describe(
+      "background: a picture shown as tiles (a screen, a title, a level's backdrop); sprite: a sheet of frames for moving objects."
+    ),
+    frameWidth: external_exports.number().int().min(8).max(128).optional().describe("sprite only: one frame's width in pixels, a multiple of 8; default the whole sheet."),
+    frameHeight: external_exports.number().int().min(8).max(128).optional().describe("sprite only: one frame's height in pixels, a multiple of 8 (16 for 8x16); default the whole sheet."),
+    spriteMode: external_exports.enum(["8x8", "8x16"]).optional().describe("sprite only: the hardware sprite size the game sets (SPRITES_8x8 or SPRITES_8x16); default 8x8."),
+    banked: external_exports.boolean().optional().describe(
+      "true puts the data in a switchable ROM bank, and use is then a function show_<name> in the fixed bank that switches to that bank and back, safe to call from banked code. Default false: the fixed bank, 16 KiB shared with the code."
+    )
+  }).strict(),
+  sceneGraphicsAnalyze: external_exports.object({
+    sceneId: identifier,
+    detail: external_exports.enum(["summary", "tiles"]).optional(),
+    tileOffset: external_exports.number().int().min(0).max(65535).optional(),
+    tileLimit: external_exports.number().int().min(1).max(512).optional(),
+    includeStaticOam: external_exports.boolean().optional()
+  }).strict(),
+  sceneGraphicsPreview: external_exports.object({
+    sceneId: identifier.optional(),
+    sceneIds: external_exports.array(identifier).min(1).max(16).optional(),
+    outputPath: boundedPath,
+    displayMode: external_exports.enum(["color", "mono"]).optional(),
+    colorCorrection: colorCorrectionOption.optional(),
+    columns: external_exports.number().int().min(1).max(8).optional(),
+    magnification: external_exports.number().int().min(1).max(4).optional().describe("Integer enlargement; defaults to 2, or 1 when the enlarged image would be too large.")
+  }).strict()
+};
+
+// src/tool-domains/palettes-scenes.js
+function registerPaletteSceneTools(server, context) {
+  const { inspect, mutate, authoredOutput } = makeDomainHelpers(context);
+  server.registerTool(
+    "palette_inspect",
+    {
+      title: "Inspect project palettes",
+      description: "Read one project-global four-color palette by paletteId, or list a bounded page. Returns the reserved UI palette and affected scene counts. Follow nextCursor to continue; if the project changes, restart without cursor.",
+      inputSchema: external_exports.object({
+        paletteId: utf16Max(external_exports.string().trim().min(1), 256).optional().describe("Exact palette ID. Returns one item in palettes; omit limit and cursor."),
+        limit: external_exports.number().int().min(1).max(250).optional().describe(
+          "Maximum palettes to list per page (default 250); the response byte limit can return fewer. Omit with paletteId."
+        ),
+        cursor: utf16Max(external_exports.string().min(1), 2048).optional().describe(
+          "Use the prior nextCursor to continue the same project listing. Omit with paletteId; restart without cursor after a project change."
+        )
+      }).strict(),
+      annotations: readOnly
+    },
+    async (input2) => inspect((project, access5) => inspectPalettes(project.projectPath, access5, input2))
+  );
+  server.registerTool(
+    "palette_create",
+    {
+      title: "Create a color palette",
+      description: "Create one genuine project-global Game Boy Color palette: four RGB colors, or three for a sprite palette.",
+      inputSchema: graphicsSchemas.paletteCreate,
+      annotations: createOnly
+    },
+    async (input2) => mutate(
+      (project, access5) => createPalette(project.projectPath, input2, access5),
+      (result) => [result.resourcePath]
+    )
+  );
+  server.registerTool(
+    "palette_update",
+    {
+      title: "Update a color palette",
+      description: "Update an existing shared palette while preserving authored default colors unless explicitly requested.",
+      inputSchema: graphicsSchemas.paletteUpdate,
+      annotations: updateExisting
+    },
+    async (input2) => mutate(
+      (project, access5) => updatePalette(project.projectPath, input2, access5),
+      (result) => [result.resourcePath]
+    )
+  );
+  server.registerTool(
+    "palette_assign",
+    {
+      title: "Assign scene palette",
+      description: "Assign one actual background or object palette slot while protecting the reserved UI slot by default. A sprite slot returns the three colors sprites show and warns when entry 2 holds a color they never draw.",
+      inputSchema: graphicsSchemas.scenePaletteAssign,
+      annotations: updateExisting
+    },
+    async (input2) => mutate(
+      (project, access5) => assignScenePalette(project.projectPath, input2, access5),
+      (result) => [result.resourcePath]
+    )
+  );
+  server.registerTool(
+    "palette_paint",
+    {
+      title: "Paint background palette tiles",
+      description: "Change native tile-color assignments on an unbound background without rewriting PNG pixels. For a background bound to a tilemap recipe, use tilemap_inspect then tilemap_edit replace_cells with unchanged pixel hashes; this direct tool does not update the recipe.",
+      inputSchema: graphicsSchemas.backgroundPalettePaint,
+      annotations: updateExisting
+    },
+    async (input2) => mutate(
+      (project, access5) => paintBackgroundPalette(project.projectPath, input2, access5),
+      (result) => [result.resourcePath]
+    )
+  );
+  server.registerTool(
+    "graphics_analyze_scene",
+    {
+      title: "Analyze scene graphics budgets",
+      description: "Analyze authored background tiles, palette slots, sprite metadata, and engine/hardware budgets. Sprite usage estimates do not establish compiled allocation. Static actor scanline estimates exclude the player and do not establish simultaneous visibility; use emulator frames for runtime evidence.",
+      inputSchema: graphicsSchemas.sceneGraphicsAnalyze,
+      annotations: readOnly
+    },
+    async (input2) => inspect((project, access5) => analyzeSceneGraphics(project.projectPath, input2, access5))
+  );
+  server.registerTool(
+    "graphics_preview_scene",
+    {
+      title: "Preview authored scene colors",
+      description: "Write a static background color projection for sceneId, or an ordered contact sheet for 1\u201316 distinct sceneIds. Supply one form and a new PNG path; neither mode overwrites files. Output is enlarged 2x by default (magnification 1\u20134); columns apply only to sheets. colorCorrection chromatic approximates the Chromatic's display. Actors, UI, camera motion, and runtime gameplay are not shown.",
+      inputSchema: graphicsSchemas.sceneGraphicsPreview,
+      annotations: updateExisting
+    },
+    async (input2) => mutate(
+      (project, access5) => {
+        const { sceneId, sceneIds, columns, ...options } = input2;
+        if (sceneIds !== void 0) {
+          if (sceneId !== void 0) throw new Error("Supply sceneId or sceneIds, not both.");
+          return previewSceneContactSheet(project.projectPath, { ...options, sceneIds, columns }, access5);
+        }
+        if (sceneId === void 0 || columns !== void 0) {
+          throw new Error("Supply sceneId for a single preview, or sceneIds for contact-sheet layout options.");
+        }
+        return previewSceneGraphics(project.projectPath, { ...options, sceneId }, access5);
+      },
+      (result, project) => typeof result.outputPath === "string" ? authoredOutput({ outputPath: result.outputPath }, project) : []
+    )
+  );
+}
+
+// src/authoring/dialogue-preview.js
+var import_pngjs8 = __toESM(require_png(), 1);
+import { createHash as createHash25 } from "node:crypto";
+import { lstat as lstat20, mkdir as mkdir13, open as open20, readFile as readFile14, realpath as realpath22 } from "node:fs/promises";
+import path60 from "node:path";
+var SCREEN_WIDTH3 = 160;
+var SCREEN_HEIGHT2 = 144;
+var TILE_SIZE3 = 8;
+var MAX_IMAGE_BYTES2 = 8 * 1024 * 1024;
+var MAX_DIMENSION = 1024;
+var MAX_PREVIEW_PAGES = 64;
+var LABEL_HEIGHT = 16;
+function insideRoot(root, candidate) {
+  const relative6 = path60.relative(root, candidate);
+  return relative6 !== ".." && !relative6.startsWith(`..${path60.sep}`) && !path60.isAbsolute(relative6);
+}
+function assertInsideRoot(root, candidate) {
+  if (!insideRoot(root, candidate)) {
+    throw new GameStudioProjectError(
+      "PATH_OUTSIDE_PROJECT",
+      `Dialogue preview path must stay inside the project: ${candidate}`,
+      candidate
+    );
+  }
+}
+async function loadImage(root, resourcePath, expectedType) {
+  const candidate = path60.resolve(root, resourcePath);
+  assertInsideRoot(root, candidate);
+  let canonical2;
+  try {
+    canonical2 = await realpath22(candidate);
+  } catch (error62) {
+    throw new GameStudioProjectError(
+      "RESOURCE_NOT_FOUND",
+      `${expectedType} PNG does not exist: ${resourcePath}`,
+      resourcePath
+    );
+  }
+  assertInsideRoot(root, canonical2);
+  const bytes2 = await readFile14(canonical2);
+  if (bytes2.length > MAX_IMAGE_BYTES2 || bytes2.length < 24 || !bytes2.subarray(0, 8).equals(PNG_SIGNATURE)) {
+    throw new GameStudioProjectError(
+      "INVALID_RESOURCE",
+      `${expectedType} is not a bounded PNG: ${resourcePath}`,
+      resourcePath
+    );
+  }
+  const width = bytes2.readUInt32BE(16);
+  const height = bytes2.readUInt32BE(20);
+  if (width < 1 || height < 1 || width > MAX_DIMENSION || height > MAX_DIMENSION) {
+    throw new GameStudioProjectError(
+      "INVALID_RESOURCE",
+      `${expectedType} PNG has unsupported dimensions: ${resourcePath}`,
+      resourcePath
+    );
+  }
+  try {
+    return import_pngjs8.PNG.sync.read(bytes2);
+  } catch (error62) {
+    throw new GameStudioProjectError(
+      "INVALID_RESOURCE",
+      `${expectedType} PNG could not be decoded: ${resourcePath}`,
+      resourcePath
+    );
+  }
+}
+function colorFromHex(hex6) {
+  const normalized = hex6.replace(/^#/u, "");
+  return [
+    Number.parseInt(normalized.slice(0, 2), 16),
+    Number.parseInt(normalized.slice(2, 4), 16),
+    Number.parseInt(normalized.slice(4, 6), 16)
+  ];
+}
+function pixel(image, x, y) {
+  const offset = (image.width * y + x) * 4;
+  return [
+    image.data[offset] ?? 0,
+    image.data[offset + 1] ?? 0,
+    image.data[offset + 2] ?? 0,
+    image.data[offset + 3] ?? 0
+  ];
+}
+function putPixel(image, x, y, color) {
+  if (x < 0 || y < 0 || x >= image.width || y >= image.height) return;
+  const offset = (image.width * y + x) * 4;
+  image.data[offset] = color[0];
+  image.data[offset + 1] = color[1];
+  image.data[offset + 2] = color[2];
+  image.data[offset + 3] = 255;
+}
+function fill2(image, color) {
+  for (let y = 0; y < image.height; y += 1) {
+    for (let x = 0; x < image.width; x += 1) putPixel(image, x, y, color);
+  }
+}
+function shadeLookup(image) {
+  const colors = /* @__PURE__ */ new Map();
+  for (let offset = 0; offset < image.data.length; offset += 4) {
+    const red = image.data[offset] ?? 0;
+    const green = image.data[offset + 1] ?? 0;
+    const blue = image.data[offset + 2] ?? 0;
+    if ((image.data[offset + 3] ?? 0) === 0 || red === 255 && green === 0 && blue === 255) continue;
+    const key = `${red},${green},${blue}`;
+    colors.set(key, 0.2126 * red + 0.7152 * green + 0.0722 * blue);
+  }
+  return new Map(
+    Array.from(colors).sort((left, right) => right[1] - left[1]).map(([key], index, entries2) => [key, Math.min(3, Math.round(index * 3 / Math.max(1, entries2.length - 1)))])
+  );
+}
+function remapPixel(image, x, y, palette, shades) {
+  const [red, green, blue, alpha] = pixel(image, x, y);
+  if (alpha === 0 || red === 255 && green === 0 && blue === 255) return void 0;
+  return palette[shades.get(`${red},${green},${blue}`) ?? 0];
+}
+function drawFrame(destination, frame3, top, height, palette) {
+  if (frame3.width < TILE_SIZE3 * 3 || frame3.height < TILE_SIZE3 * 3) {
+    throw new GameStudioProjectError(
+      "INVALID_UI_FRAME",
+      "The project UI frame must contain a 24 x 24 nine-slice image"
+    );
+  }
+  const shades = shadeLookup(frame3);
+  const left = 0;
+  const width = SCREEN_WIDTH3;
+  for (let y = 0; y < height; y += 1) {
+    const sourceY = y < TILE_SIZE3 ? y : y >= height - TILE_SIZE3 ? TILE_SIZE3 * 2 + y - (height - TILE_SIZE3) : TILE_SIZE3 + (y - TILE_SIZE3) % TILE_SIZE3;
+    for (let x = 0; x < width; x += 1) {
+      const sourceX = x < TILE_SIZE3 ? x : x >= width - TILE_SIZE3 ? TILE_SIZE3 * 2 + x - (width - TILE_SIZE3) : TILE_SIZE3 + (x - TILE_SIZE3) % TILE_SIZE3;
+      const color = remapPixel(frame3, sourceX, sourceY, palette, shades);
+      if (color) putPixel(destination, left + x, top + y, color);
+    }
+  }
+}
+function drawGlyph(destination, font, character, startX, startY, palette) {
+  const index = font.mapping.get(character) ?? font.mapping.get("?");
+  if (index === void 0) return TILE_SIZE3;
+  const width = font.glyphWidths[index] ?? TILE_SIZE3;
+  const columns = font.image.width / TILE_SIZE3;
+  const sourceX = index % columns * TILE_SIZE3;
+  const sourceY = Math.floor(index / columns) * TILE_SIZE3;
+  const shades = shadeLookup(font.image);
+  for (let y = 0; y < TILE_SIZE3; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const color = remapPixel(font.image, sourceX + x, sourceY + y, palette, shades);
+      if (color) putPixel(destination, startX + x, startY + y, color);
+    }
+  }
+  return width;
+}
+function drawText3(destination, font, text, startX, startY, palette, maxWidth) {
+  let x = startX;
+  for (const character of text) {
+    const width = font.glyphWidths[font.mapping.get(character) ?? -1] ?? TILE_SIZE3;
+    if (x + width > startX + maxWidth) break;
+    drawGlyph(destination, font, character, x, startY, palette);
+    x += width;
+  }
+}
+function findEvent(events, page) {
+  return events.find((event) => event.id === (page.eventId ?? "") && event.sceneId === (page.sceneId ?? "")) ?? events[0];
+}
+function avatarAsset(inventory, id3) {
+  const avatar = inventory.assets.find((candidate) => candidate.type === "avatar" && candidate.id === id3);
+  if (!avatar) throw new GameStudioProjectError("AVATAR_NOT_FOUND", `The selected avatar does not exist: ${id3}`);
+  return avatar;
+}
+async function renderPage(inventory, font, frame3, page, event, layoutInput) {
+  const palette = resolveUiPalette(inventory).colors.map(colorFromHex);
+  const image = new import_pngjs8.PNG({ width: SCREEN_WIDTH3, height: SCREEN_HEIGHT2 });
+  fill2(image, palette[3]);
+  const scene = inventory.scenes.find((candidate) => candidate.id === page.sceneId);
+  const background = inventory.assets.find(
+    (candidate) => candidate.type === "background" && candidate.id === scene?.backgroundId
+  );
+  if (background) {
+    const source = await loadImage(inventory.projectRoot, background.resourcePath, "Background");
+    for (let y = 0; y < Math.min(SCREEN_HEIGHT2, source.height); y += 1) {
+      for (let x = 0; x < Math.min(SCREEN_WIDTH3, source.width); x += 1) {
+        const [red, green, blue, alpha] = pixel(source, x, y);
+        if (alpha > 0) putPixel(image, x, y, [red, green, blue]);
+      }
+    }
+  }
+  const lines = page.text.split("\n");
+  const box = dialogueTextBox(event, layoutInput, lines.length);
+  const height = box.heightTiles * TILE_SIZE3;
+  const top = event?.position === "top" ? 0 : SCREEN_HEIGHT2 - height;
+  if (box.showFrame) drawFrame(image, frame3, top, height, palette);
+  else
+    for (let y = top; y < top + height; y += 1)
+      for (let x = 0; x < SCREEN_WIDTH3; x += 1) putPixel(image, x, y, palette[0]);
+  const avatarId = layoutInput.avatarId ?? event?.avatarId ?? "";
+  const textX = box.textX * TILE_SIZE3;
+  const textY = top + box.textY * TILE_SIZE3;
+  if (avatarId) {
+    const asset = avatarAsset(inventory, avatarId);
+    const avatar = await loadImage(inventory.projectRoot, asset.resourcePath, "Avatar");
+    if (avatar.width !== 16 || avatar.height !== 16)
+      throw new GameStudioProjectError("INVALID_AVATAR", `Dialogue avatars must be 16 x 16: ${asset.resourcePath}`);
+    const shades = shadeLookup(avatar);
+    for (let y = 0; y < 16; y += 1) {
+      for (let x = 0; x < 16; x += 1) {
+        const color = remapPixel(avatar, x, y, palette, shades);
+        if (color) putPixel(image, textX - 16 + x, textY + y, color);
+      }
+    }
+  }
+  for (const [lineIndex, line] of lines.slice(0, box.maxVisibleLines).entries()) {
+    drawText3(image, font, line, textX, textY + TILE_SIZE3 * lineIndex, palette, box.maxWidthPx);
+  }
+  return image;
+}
+function positiveOption(value, fallback, maximum, name3) {
+  if (value === void 0) return fallback;
+  if (!Number.isSafeInteger(value) || value < 1 || value > maximum)
+    throw new GameStudioProjectError("INVALID_PREVIEW_OPTIONS", `${name3} must be an integer between 1 and ${maximum}`);
+  return value;
+}
+function scaledCopy(destination, source, startX, startY, scale) {
+  for (let y = 0; y < source.height; y += 1) {
+    for (let x = 0; x < source.width; x += 1) {
+      const [red, green, blue] = pixel(source, x, y);
+      for (let sy = 0; sy < scale; sy += 1) {
+        for (let sx = 0; sx < scale; sx += 1)
+          putPixel(destination, startX + x * scale + sx, startY + y * scale + sy, [red, green, blue]);
+      }
+    }
+  }
+}
+async function resolveOutputPath(projectRoot, outputPath) {
+  if (typeof outputPath !== "string" || outputPath.trim().length === 0 || path60.extname(outputPath).toLowerCase() !== ".png") {
+    throw new GameStudioProjectError("INVALID_PREVIEW_PATH", "Dialogue previews require a nonempty .png output path");
+  }
+  const candidate = path60.resolve(projectRoot, outputPath);
+  assertInsideRoot(projectRoot, candidate);
+  const parent = path60.dirname(candidate);
+  let ancestor = parent;
+  while (true) {
+    try {
+      await lstat20(ancestor);
+      break;
+    } catch (error62) {
+      if (!(error62 instanceof Error) || !("code" in error62) || error62.code !== "ENOENT") throw error62;
+      const next = path60.dirname(ancestor);
+      if (next === ancestor)
+        throw new GameStudioProjectError(
+          "INVALID_PREVIEW_PATH",
+          `Dialogue output has no accessible parent: ${outputPath}`
+        );
+      ancestor = next;
+    }
+  }
+  assertInsideRoot(projectRoot, await realpath22(ancestor));
+  await mkdir13(parent, { recursive: true });
+  const canonicalParent = await realpath22(parent);
+  assertInsideRoot(projectRoot, canonicalParent);
+  const destination = path60.join(canonicalParent, path60.basename(candidate));
+  try {
+    const existing = await lstat20(destination);
+    if (existing.isSymbolicLink() || !existing.isFile())
+      throw new GameStudioProjectError(
+        "INVALID_PREVIEW_PATH",
+        `Refusing to overwrite an unsafe dialogue-preview output: ${destination}`
+      );
+  } catch (error62) {
+    if (!(error62 instanceof Error) || !("code" in error62) || error62.code !== "ENOENT") throw error62;
+  }
+  return destination;
+}
+async function previewDialogue(projectPath, input2, access5) {
+  const prepared = await prepareDialogue(projectPath, input2, access5);
+  const allPages = prepared.analysis.pages;
+  if (allPages.length === 0)
+    throw new GameStudioProjectError("DIALOGUE_NOT_FOUND", "No dialogue pages match the requested preview");
+  if (input2.pageIndex !== void 0 && input2.pageIndices !== void 0)
+    throw new GameStudioProjectError("INVALID_PREVIEW_OPTIONS", "Provide either pageIndex or pageIndices, not both");
+  const indices = input2.pageIndices ?? [input2.pageIndex ?? 0];
+  if (indices.length === 0 || indices.length > MAX_PREVIEW_PAGES)
+    throw new GameStudioProjectError(
+      "INVALID_PREVIEW_OPTIONS",
+      `A dialogue preview must contain between 1 and ${MAX_PREVIEW_PAGES} pages`
+    );
+  for (const index of indices) {
+    if (!Number.isSafeInteger(index) || index < 0 || index >= allPages.length)
+      throw new GameStudioProjectError("DIALOGUE_PAGE_NOT_FOUND", `Dialogue page ${index} does not exist`);
+  }
+  const frame3 = await loadImage(prepared.inventory.projectRoot, "assets/ui/frame.png", "UI frame");
+  const pages = await Promise.all(
+    indices.map(async (index) => {
+      const page = allPages[index];
+      return renderPage(prepared.inventory, prepared.font, frame3, page, findEvent(prepared.events, page), input2);
+    })
+  );
+  const scale = positiveOption(input2.magnification, 1, 4, "magnification");
+  const columns = positiveOption(input2.columns, Math.min(pages.length, 3), 8, "columns");
+  const actualColumns = Math.min(columns, pages.length);
+  const rows = Math.ceil(pages.length / actualColumns);
+  const labeled = pages.length > 1;
+  const tileHeight = SCREEN_HEIGHT2 + (labeled ? LABEL_HEIGHT : 0);
+  const output2 = new import_pngjs8.PNG({ width: SCREEN_WIDTH3 * actualColumns * scale, height: tileHeight * rows * scale });
+  const palette = resolveUiPalette(prepared.inventory).colors.map(colorFromHex);
+  fill2(output2, palette[3]);
+  for (let index = 0; index < pages.length; index += 1) {
+    const x = index % actualColumns * SCREEN_WIDTH3 * scale;
+    const y = Math.floor(index / actualColumns) * tileHeight * scale;
+    if (labeled) {
+      const label = new import_pngjs8.PNG({ width: SCREEN_WIDTH3, height: LABEL_HEIGHT });
+      fill2(label, palette[0]);
+      drawText3(label, prepared.font, `PAGE ${indices[index] + 1}/${allPages.length}`, 4, 4, palette, SCREEN_WIDTH3 - 8);
+      scaledCopy(output2, label, x, y, scale);
+    }
+    scaledCopy(output2, pages[index], x, y + (labeled ? LABEL_HEIGHT * scale : 0), scale);
+  }
+  const destination = await resolveOutputPath(prepared.inventory.projectRoot, input2.outputPath);
+  const bytes2 = import_pngjs8.PNG.sync.write(output2);
+  const handle = await open20(destination, "w");
+  try {
+    await handle.writeFile(bytes2);
+  } finally {
+    await handle.close();
+  }
+  return {
+    provenance: "static-dialogue-preview",
+    genuineEmulatorFrame: false,
+    runtimeVerified: false,
+    path: path60.relative(prepared.inventory.projectRoot, destination).split(path60.sep).join("/"),
+    sha256: createHash25("sha256").update(bytes2).digest("hex"),
+    width: output2.width,
+    height: output2.height,
+    pageCount: pages.length,
+    confidence: prepared.analysis.confidence
+  };
+}
+
+// src/world/world-queries.js
+import { createHash as createHash26 } from "node:crypto";
 var MAXIMUM_RELATIONS = 32;
 var MAXIMUM_TRAVERSED_REFERENCES = 1e5;
 var VALID_NODE_TYPES = /* @__PURE__ */ new Set([
@@ -64681,7 +66749,7 @@ function mergeCoverage(original, limitations) {
   return { ...original, complete: false, limitations: unique };
 }
 function queryIdentity(query, direction2, depth) {
-  return createHash23("sha256").update(
+  return createHash26("sha256").update(
     JSON.stringify({
       node: query.node,
       direction: direction2,
@@ -64891,790 +66959,6 @@ async function worldDependencies(access5, query) {
   return resultPage(returned, coverageReturned);
 }
 
-// src/tool-domains/schemas.js
-var emptyInput = external_exports.object({}).strict();
-var identifier = utf16Max(external_exports.string().trim().min(1), 256);
-function pathSchema() {
-  return utf16Max(external_exports.string().trim().min(1), 4096).refine(
-    (value) => !value.includes("\0"),
-    "Paths must not contain NUL characters."
-  );
-}
-var boundedPath = pathSchema();
-var boundedName = utf16Max(external_exports.string().trim().min(1), 200);
-var direction = external_exports.enum(["up", "down", "left", "right"]);
-var tileCoordinate = external_exports.number().int().min(0).max(255);
-var dimension2 = external_exports.number().int().min(1).max(4096);
-var customProperties = external_exports.record(external_exports.string(), external_exports.unknown());
-var revision = utf16Max(external_exports.string().trim().min(1), 256);
-var colorCorrectionOption = external_exports.enum(["none", "chromatic"]).describe(
-  "none (default) writes the palette's exact colors; chromatic applies the color correction the hermretro player uses, an approximation of the Chromatic's screen."
-);
-var imageLayoutSchema = external_exports.enum(["individual", "contact-sheet"]);
-var liveStateSelectors = {
-  variableIds: external_exports.array(identifier).max(32).optional(),
-  variableNames: external_exports.array(identifier).max(32).optional().describe(
-    "Authored variable names or symbols: an exact match first, then the full name or symbol in any case, then the symbol without var_ (has_oil). Ambiguous names list their IDs. Omit both variable lists for every variable."
-  ),
-  actors: external_exports.union([external_exports.literal("all"), external_exports.array(identifier).min(1).max(20)]).optional().describe(
-    "Current-scene actors to report live, by authored name, ID or symbol (an exact match in any scene first, then the name in any case), or 'all'. The player is always reported; an actor of another scene is listed as not in the current scene, with its scene, or with each match's ID and scene when several match."
-  ),
-  includeScene: external_exports.boolean().optional()
-};
-var scriptTarget = external_exports.object({
-  sceneId: identifier,
-  actorId: identifier.optional(),
-  triggerId: identifier.optional(),
-  scriptKey: utf16Max(external_exports.string().trim().min(1), 100).optional(),
-  branchPath: external_exports.array(external_exports.object({ eventId: identifier, branch: identifier }).strict()).max(64).optional()
-}).strict();
-var scriptEventTarget = scriptTarget.extend({
-  eventId: identifier.optional().describe("The event to inspect or edit, the same as eventId beside target; give one of them.")
-});
-
-// src/tool-domains/world-schemas.js
-var coordinate2 = external_exports.number().int().min(0).max(65535);
-var collisionEdit = external_exports.object({
-  shape: external_exports.enum(["tile", "rectangle"]),
-  x: tileCoordinate,
-  y: tileCoordinate,
-  width: external_exports.number().int().min(1).max(255).optional(),
-  height: external_exports.number().int().min(1).max(255).optional(),
-  value: external_exports.number().int().min(0).max(255),
-  operation: external_exports.enum(["replace", "or", "andNot"]).optional()
-}).strict();
-var sceneBatchOperation = external_exports.object({
-  type: external_exports.enum([
-    "actor.create",
-    "actor.update",
-    "actor.delete",
-    "actor_create",
-    "actor_update",
-    "actor_delete",
-    "trigger.create",
-    "trigger.update",
-    "trigger.delete",
-    "trigger_create",
-    "trigger_update",
-    "trigger_delete",
-    "event.edit",
-    "script.edit",
-    "script_edit",
-    "event_edit",
-    "scene.transition",
-    "scene_transition",
-    "scene.update",
-    "scene_update",
-    "collision.edit",
-    "collision_edit",
-    "variable.upsert",
-    "variable.delete",
-    "variable.update",
-    "variable_update"
-  ]),
-  clientId: identifier.optional(),
-  input: customProperties.optional(),
-  id: identifier.optional(),
-  sceneId: identifier.optional(),
-  actorId: identifier.optional(),
-  triggerId: identifier.optional(),
-  variableId: identifier.optional(),
-  name: boundedName.optional(),
-  x: coordinate2.optional(),
-  y: coordinate2.optional(),
-  width: dimension2.optional(),
-  height: dimension2.optional(),
-  direction: direction.optional(),
-  spriteSheetId: identifier.optional(),
-  backgroundId: identifier.optional(),
-  properties: customProperties.optional(),
-  action: external_exports.enum(["insert", "update", "delete", "move", "upsert"]).optional(),
-  target: scriptEventTarget.optional(),
-  eventId: identifier.optional(),
-  event: customProperties.optional(),
-  patch: customProperties.optional(),
-  index: external_exports.number().int().min(0).max(1e4).optional(),
-  beforeEventId: identifier.optional(),
-  afterEventId: identifier.optional(),
-  destinationSceneId: identifier.optional(),
-  fadeSpeed: external_exports.union([utf16Max(external_exports.string(), 32), external_exports.number().int().min(0).max(255)]).optional(),
-  edits: external_exports.array(collisionEdit).max(1024).optional(),
-  resetInvalid: external_exports.boolean().optional(),
-  symbol: identifier.optional(),
-  expectedRevision: revision.optional()
-}).strict();
-var worldSchemas = {
-  actorInspect: external_exports.object({ sceneId: identifier, actorId: identifier }).strict(),
-  actorUpdate: external_exports.object({
-    sceneId: identifier,
-    actorId: identifier,
-    name: boundedName.optional(),
-    x: tileCoordinate.optional(),
-    y: tileCoordinate.optional(),
-    direction: direction.optional(),
-    spriteSheetId: identifier.optional(),
-    properties: customProperties.optional(),
-    expectedRevision: revision.optional()
-  }).strict(),
-  actorDelete: external_exports.object({ sceneId: identifier, actorId: identifier, expectedRevision: revision.optional() }).strict(),
-  triggerInspect: external_exports.object({ sceneId: identifier, triggerId: identifier }).strict(),
-  triggerCreate: external_exports.object({
-    sceneId: identifier,
-    name: boundedName,
-    id: identifier.optional(),
-    x: tileCoordinate,
-    y: tileCoordinate,
-    width: external_exports.number().int().min(1).max(255).optional(),
-    height: external_exports.number().int().min(1).max(255).optional(),
-    properties: customProperties.optional(),
-    expectedRevision: revision.optional().describe("Exact scene resource revision: use scene_inspect.sceneRevision, not its whole-project revision.")
-  }).strict(),
-  triggerUpdate: external_exports.object({
-    sceneId: identifier,
-    triggerId: identifier,
-    name: boundedName.optional(),
-    x: tileCoordinate.optional(),
-    y: tileCoordinate.optional(),
-    width: external_exports.number().int().min(1).max(255).optional(),
-    height: external_exports.number().int().min(1).max(255).optional(),
-    properties: customProperties.optional(),
-    expectedRevision: revision.optional()
-  }).strict(),
-  triggerDelete: external_exports.object({ sceneId: identifier, triggerId: identifier, expectedRevision: revision.optional() }).strict(),
-  sceneInspect: external_exports.object({
-    sceneId: identifier,
-    includeScripts: external_exports.boolean().optional(),
-    maxActors: external_exports.number().int().min(1).max(100).optional(),
-    maxTriggers: external_exports.number().int().min(1).max(100).optional(),
-    maxEvents: external_exports.number().int().min(1).max(250).optional()
-  }).strict(),
-  sceneDelete: external_exports.object({
-    sceneId: identifier,
-    expectedRevision: revision.optional().describe("Whole-project revision from scene_inspect.revision or project_inspect.revision."),
-    dryRun: external_exports.boolean().optional()
-  }).strict(),
-  sceneApply: external_exports.object({
-    sceneId: identifier,
-    operations: external_exports.array(sceneBatchOperation).min(1).max(100),
-    dryRun: external_exports.boolean().optional(),
-    expectedRevision: revision.optional().describe(
-      "Whole-project revision from scene_inspect.revision or project_inspect.revision; resource revisions are not interchangeable."
-    )
-  }).strict(),
-  collisionInspect: external_exports.object({
-    sceneId: identifier,
-    x: tileCoordinate.optional(),
-    y: tileCoordinate.optional(),
-    width: external_exports.number().int().min(1).max(255).optional(),
-    height: external_exports.number().int().min(1).max(255).optional(),
-    maxCells: external_exports.number().int().min(1).max(4096).optional()
-  }).strict(),
-  collisionEdit: external_exports.object({
-    sceneId: identifier,
-    edits: external_exports.array(collisionEdit).min(1).max(1024),
-    resetInvalid: external_exports.boolean().optional(),
-    expectedRevision: revision.optional()
-  }).strict(),
-  worldDependencies: external_exports.object({
-    node: external_exports.object({
-      type: external_exports.enum([
-        "scene",
-        "actor",
-        "trigger",
-        "asset",
-        "palette",
-        "variable",
-        "script",
-        "actorPrefab",
-        "triggerPrefab",
-        "settings"
-      ]),
-      id: identifier
-    }).strict(),
-    direction: external_exports.enum(["incoming", "outgoing", "both"]).optional(),
-    relations: external_exports.array(utf16Max(external_exports.string().trim().min(1), 64)).max(32).optional(),
-    sceneId: identifier.optional(),
-    depth: external_exports.union([external_exports.literal(1), external_exports.literal(2), external_exports.literal(3)]).optional(),
-    limit: external_exports.number().int().min(1).max(250).optional(),
-    cursor: utf16Max(external_exports.string().min(1), 2048).optional(),
-    coverageCursor: utf16Max(external_exports.string().min(1), 2048).optional()
-  }).strict()
-};
-
-// src/assets/music-compose.js
-import { readFile as readFile12, rm as rm6 } from "node:fs/promises";
-import path57 from "node:path";
-var TRACKER_ROWS = 64;
-var NOTE_STEPS = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-var DUTY_INSTRUMENTS = {
-  lead: { dutyCycle: 2, initialVolume: 12, volumeSweepChange: -1 },
-  soft: { dutyCycle: 1, initialVolume: 8, volumeSweepChange: -1 },
-  pluck: { dutyCycle: 1, initialVolume: 13, volumeSweepChange: -5 },
-  square: { dutyCycle: 2, initialVolume: 10, volumeSweepChange: 0 },
-  thin: { dutyCycle: 0, initialVolume: 10, volumeSweepChange: -2 }
-};
-var WAVE_SHAPES = {
-  triangle: Array.from({ length: 32 }, (_, index) => index < 16 ? index : 31 - index),
-  saw: Array.from({ length: 32 }, (_, index) => index >> 1),
-  square: Array.from({ length: 32 }, (_, index) => index < 16 ? 15 : 0)
-};
-var WAVE_INSTRUMENTS = {
-  bass: { shape: "triangle", volume: 1 },
-  mellow: { shape: "triangle", volume: 2 },
-  saw: { shape: "saw", volume: 2 },
-  hollow: { shape: "square", volume: 3 }
-};
-var DRUMS = {
-  kick: { note: 12, initialVolume: 15, volumeSweepChange: -6, length: 24 },
-  snare: { note: 36, initialVolume: 12, volumeSweepChange: -4, length: 32 },
-  hat: { note: 56, initialVolume: 8, volumeSweepChange: -7, length: 8 }
-};
-var CHANNELS = ["pulse1", "pulse2", "wave", "noise"];
-var DEFAULT_INSTRUMENTS = { pulse1: "lead", pulse2: "soft", wave: "bass" };
-function composeError(message2) {
-  assetError("INVALID_SONG", message2);
-}
-function noteIndex(token, channel, where) {
-  const match = /^([A-G])(#|b)?([0-9])$/.exec(token);
-  if (!match) composeError(`${where}: "${token}" is not a note (C4, F#3, Bb5), a rest (.) or a hold (-).`);
-  const pitch = Number(match[3]) * 12 + NOTE_STEPS[match[1]] + (match[2] === "#" ? 1 : match[2] === "b" ? -1 : 0);
-  const index = pitch - (channel === "wave" ? 12 : 24);
-  if (index < 0 || index > 71) {
-    composeError(
-      `${where}: ${token} is outside the ${channel === "wave" ? "wave channel's C1\u2013B6" : "pulse channels' C2\u2013B7"} range.`
-    );
-  }
-  return index;
-}
-function channelRows(text, channel, instrument, where) {
-  const rows = [];
-  for (const word of text.split(/\s+/).filter((item) => item && item !== "|")) {
-    const [token, count3 = "1"] = word.split(":");
-    const length = Number(count3);
-    if (!/^[0-9]+$/.test(count3) || length < 1 || length > TRACKER_ROWS * 4) {
-      composeError(`${where}: "${word}" needs a length of 1\u2013${TRACKER_ROWS * 4} rows after the colon.`);
-    }
-    let first2;
-    if (token === "-") first2 = {};
-    else if (token === ".") first2 = { cut: true };
-    else if (channel === "noise") {
-      if (!Object.hasOwn(DRUMS, token))
-        composeError(`${where}: "${token}" is not a drum (kick, snare, hat), a rest (.) or a hold (-).`);
-      first2 = { note: DRUMS[token].note, instrument: Object.keys(DRUMS).indexOf(token) };
-    } else {
-      first2 = { note: noteIndex(token, channel, where), instrument };
-    }
-    rows.push(first2, ...Array.from({ length: length - 1 }, () => ({})));
-  }
-  return rows;
-}
-function composeSections(spec) {
-  const used = { duty: [], wave: [] };
-  const instrumentIndex = (channel, preset) => {
-    const kind = channel === "wave" ? "wave" : "duty";
-    const table = kind === "wave" ? WAVE_INSTRUMENTS : DUTY_INSTRUMENTS;
-    if (!Object.hasOwn(table, preset))
-      composeError(`${channel} has no instrument "${preset}" (${Object.keys(table).join(", ")}).`);
-    if (!used[kind].includes(preset)) used[kind].push(preset);
-    return used[kind].indexOf(preset);
-  };
-  const sections = /* @__PURE__ */ new Map();
-  for (const section of spec.sections) {
-    if (sections.has(section.name)) composeError(`Two sections are named "${section.name}".`);
-    const channels = {};
-    for (const channel of CHANNELS) {
-      const value = section[channel];
-      const where = `section "${section.name}" ${channel}`;
-      if (value === void 0) {
-        channels[channel] = [{ cut: true }];
-        continue;
-      }
-      const notes = typeof value === "string" ? value : value.notes;
-      const preset = (typeof value === "string" ? void 0 : value.instrument) ?? spec.instruments?.[channel] ?? DEFAULT_INSTRUMENTS[channel];
-      channels[channel] = channelRows(
-        notes,
-        channel,
-        channel === "noise" ? void 0 : instrumentIndex(channel, preset),
-        where
-      );
-    }
-    const length = Math.max(...Object.values(channels).map((rows2) => rows2.length));
-    if (length > TRACKER_ROWS * 4)
-      composeError(`Section "${section.name}" runs ${length} rows; a section holds at most ${TRACKER_ROWS * 4}.`);
-    sections.set(section.name, { length, channels });
-  }
-  const order = spec.order ?? spec.sections.map((section) => section.name);
-  const streams = Object.fromEntries(CHANNELS.map((channel) => [channel, []]));
-  for (const name3 of order) {
-    const section = sections.get(name3);
-    if (!section) composeError(`order names "${name3}", which is not a section.`);
-    for (const channel of CHANNELS) {
-      const rows2 = section.channels[channel];
-      streams[channel].push(...rows2, ...Array.from({ length: section.length - rows2.length }, () => ({})));
-    }
-  }
-  const rows = streams.pulse1.length;
-  if (rows > TRACKER_ROWS * 64)
-    composeError(`The song runs ${rows} rows; at most ${TRACKER_ROWS * 64} (64 patterns) fit.`);
-  return { streams, rows, used };
-}
-function emptySubpattern() {
-  return Array.from({ length: 64 }, () => ({ note: null, jump: 0, effectCode: 0, effectParam: 0 }));
-}
-function buildSong(spec) {
-  const { streams, rows, used } = composeSections(spec);
-  const blocks = Math.ceil(rows / TRACKER_ROWS);
-  const cell = (row) => row.cut ? { note: null, instrument: null, effectCode: 14, effectParam: 0 } : { note: row.note ?? null, instrument: row.instrument ?? null, effectCode: null, effectParam: null };
-  const patterns = [];
-  for (let block = 0; block < blocks; block++) {
-    for (const channel of CHANNELS) {
-      const slice = streams[channel].slice(block * TRACKER_ROWS, (block + 1) * TRACKER_ROWS);
-      patterns.push([...slice, ...Array.from({ length: TRACKER_ROWS - slice.length }, () => ({}))].map(cell));
-    }
-  }
-  let played = rows;
-  if (rows % TRACKER_ROWS !== 0) {
-    const lastBlock = patterns.slice(-4);
-    let last = (rows - 1) % TRACKER_ROWS;
-    if (lastBlock.every((pattern2) => pattern2[last].effectCode !== null)) {
-      last += 1;
-      played += 1;
-    }
-    if (last < TRACKER_ROWS - 1) {
-      const target = [...lastBlock].reverse().find((pattern2) => pattern2[last].effectCode === null);
-      target[last] = { ...target[last], effectCode: 13, effectParam: 1 };
-    }
-  }
-  const blank = {
-    name: "",
-    length: null,
-    dutyCycle: 0,
-    initialVolume: 0,
-    volumeSweepChange: 0,
-    volume: 0,
-    waveIndex: 0,
-    bitCount: 15,
-    subpatternEnabled: false,
-    subpattern: emptySubpattern()
-  };
-  const fill3 = (items) => Array.from({ length: 15 }, (_, index) => ({ ...blank, ...items[index] }));
-  const shapes = [...new Set(used.wave.map((preset) => WAVE_INSTRUMENTS[preset].shape))];
-  return {
-    name: spec.title ?? "",
-    ticksPerRow: spec.ticksPerRow ?? 7,
-    rows: played,
-    duty: fill3(used.duty.map((preset) => ({ name: preset, ...DUTY_INSTRUMENTS[preset] }))),
-    wave: fill3(
-      used.wave.map((preset) => ({
-        name: preset,
-        volume: WAVE_INSTRUMENTS[preset].volume,
-        waveIndex: shapes.indexOf(WAVE_INSTRUMENTS[preset].shape)
-      }))
-    ),
-    noise: fill3(Object.entries(DRUMS).map(([name3, drum]) => ({ name: name3, ...drum }))),
-    waves: Array.from({ length: 16 }, (_, index) => WAVE_SHAPES[shapes[index]] ?? Array(32).fill(0)),
-    patterns,
-    blocks
-  };
-}
-function encodeUge(song) {
-  const chunks = [];
-  const u8 = (value) => chunks.push(Buffer.from([value & 255]));
-  const u32 = (value) => {
-    const bytes2 = Buffer.alloc(4);
-    bytes2.writeUInt32LE(value >>> 0);
-    chunks.push(bytes2);
-  };
-  const text = (value) => {
-    const bytes2 = Buffer.alloc(256);
-    const encoded2 = Buffer.from(value, "utf8").subarray(0, 255);
-    bytes2[0] = encoded2.length;
-    encoded2.copy(bytes2, 1);
-    chunks.push(bytes2);
-  };
-  const envelope = (instrument2) => {
-    u8(instrument2.initialVolume);
-    u32(instrument2.volumeSweepChange < 0 ? 1 : 0);
-    u8(instrument2.volumeSweepChange ? 8 - Math.abs(instrument2.volumeSweepChange) : 0);
-  };
-  const instrument = (type, item) => {
-    u32(type);
-    text(item.name);
-    u32(item.length === null ? 0 : (type === 1 ? 256 : 64) - item.length);
-    u8(item.length === null ? 0 : 1);
-    if (type === 1) {
-      u8(0);
-      u32(0);
-      u8(0);
-    } else {
-      envelope(item);
-    }
-    u32(0);
-    u32(0);
-    u32(0);
-    u8(type === 0 ? item.dutyCycle : 0);
-    u32(type === 1 ? item.volume : 0);
-    u32(type === 1 ? item.waveIndex : 0);
-    u32(type === 2 && item.bitCount === 7 ? 1 : 0);
-    u8(item.subpatternEnabled ? 1 : 0);
-    for (const row of item.subpattern) {
-      u32(row.note ?? 90);
-      u32(0);
-      u32(row.jump);
-      u32(row.effectCode);
-      u8(row.effectParam);
-    }
-  };
-  u32(6);
-  text(song.name);
-  text("");
-  text("");
-  song.duty.forEach((item) => instrument(0, item));
-  song.wave.forEach((item) => instrument(1, item));
-  song.noise.forEach((item) => instrument(2, item));
-  song.waves.forEach((wave) => chunks.push(Buffer.from(wave)));
-  u32(song.ticksPerRow);
-  u8(0);
-  u32(0);
-  u32(song.patterns.length);
-  song.patterns.forEach((pattern2, index) => {
-    u32(index);
-    for (const row of pattern2) {
-      u32(row.note ?? 90);
-      u32(row.instrument === null ? 0 : row.instrument + 1);
-      u32(0);
-      u32(row.effectCode ?? 0);
-      u8(row.effectParam ?? 0);
-    }
-  });
-  for (let track = 0; track < 4; track++) {
-    u32(song.blocks + 1);
-    for (let block = 0; block < song.blocks; block++) u32(block * 4 + track);
-    u32(0);
-  }
-  for (let routine = 0; routine < 16; routine++) u32(0);
-  return Buffer.concat(chunks);
-}
-async function bundledTrack(name3) {
-  if (!BUNDLED_TRACKS.includes(name3))
-    composeError(`There is no bundled track "${name3}" (${BUNDLED_TRACKS.join(", ")}).`);
-  return JSON.parse(await readFile12(path57.join(BUNDLED_MUSIC, `${name3}.json`), "utf8"));
-}
-async function composeMusic(projectRoot, input2, access5) {
-  const root = await assertDistributedProject(projectRoot, access5);
-  if (input2.bundled !== void 0 && (input2.sections !== void 0 || input2.order !== void 0 || input2.instruments !== void 0 || input2.ticksPerRow !== void 0)) {
-    composeError("bundled writes a finished track; leave out sections, order, instruments and ticksPerRow.");
-  }
-  if (input2.bundled === void 0 && input2.sections === void 0)
-    composeError("Give sections (with an optional order), or a bundled track.");
-  const spec = input2.bundled === void 0 ? input2 : await bundledTrack(input2.bundled);
-  const assetPath = input2.assetPath ?? (input2.bundled ? `assets/music/${input2.bundled}.uge` : void 0);
-  const target = audioDestination(root, assetPath, "music");
-  if (target.type !== "uge") assetError("INVALID_ASSET_PATH", "A composed song is written as a .uge file.");
-  if (input2.id !== void 0 && !RESOURCE_ID.test(input2.id)) {
-    assetError("INVALID_RESOURCE_ID", "A song ID must be a valid UUID.");
-  }
-  const destination = await onDiskSpelling(root, target.folder, target.destination);
-  const relativeDestination = projectRelativePath(root, destination);
-  const sidecar = `${destination}.gbsres`;
-  await resolveProjectPath(root, sidecar);
-  const existing = await projectPathExists(root, destination) || await projectPathExists(root, sidecar);
-  if (existing && !input2.overwrite) {
-    assetError(
-      "ASSET_ALREADY_EXISTS",
-      `${relativeDestination} already exists; pass overwrite to replace the song and keep its ID.`,
-      destination
-    );
-  }
-  const previous = existing && await projectPathExists(root, sidecar) ? await readProjectJson(root, sidecar) : void 0;
-  if (previous !== void 0 && previous._resourceType !== "music") {
-    assetError("UNSUPPORTED_ASSET_KIND", `${relativeDestination}.gbsres is not music metadata.`, sidecar);
-  }
-  if (previous !== void 0 && input2.id !== void 0 && input2.id !== previous.id) {
-    assetError("INVALID_INPUT", "overwrite keeps the song's ID; leave id out or give the existing one.");
-  }
-  const song = buildSong({ ...spec, title: input2.name ?? spec.title });
-  const bytes2 = encodeUge(song);
-  const compiled2 = inspectUge(bytes2);
-  if (compiled2.romBytes > MAX_BANK_BYTES) composeError(`The song ${songTooLarge(compiled2)}`);
-  const filename2 = path57.relative(target.folder, destination).split(path57.sep).join("/");
-  const name3 = ensureName(input2.name ?? previous?.name ?? spec.title ?? path57.basename(filename2, ".uge"));
-  let metadata2;
-  if (previous !== void 0) {
-    metadata2 = { ...previous, name: name3, filename: filename2, type: "uge" };
-  } else {
-    const id3 = input2.id ?? stableResourceId("asset", "music", relativeDestination);
-    const symbol2 = await claimAudio(
-      root,
-      access5,
-      { claimedIds: /* @__PURE__ */ new Set(), claimedPaths: /* @__PURE__ */ new Set() },
-      { kind: "music", destination, id: id3, name: name3 }
-    );
-    metadata2 = audioMetadata("music", { id: id3, name: name3, symbol: symbol2, filename: filename2, type: "uge" });
-  }
-  const before = await projectPathExists(root, destination) ? await readBoundedAudio(root, destination) : void 0;
-  await writeProjectBytesAtomic(root, destination, bytes2);
-  try {
-    await writeProjectJsonAtomic(root, sidecar, metadata2);
-  } catch (error62) {
-    if (before === void 0) await rm6(destination, { force: true });
-    else await writeProjectBytesAtomic(root, destination, before);
-    throw error62;
-  }
-  return audioResult(metadata2, relativeDestination, {
-    ...input2.bundled === void 0 ? {} : { bundled: input2.bundled },
-    ...previous === void 0 ? {} : { replaced: true },
-    ticksPerRow: song.ticksPerRow,
-    rows: song.rows,
-    patterns: song.blocks * 4,
-    romBytes: compiled2.romBytes,
-    loopSeconds: Math.round(song.rows * song.ticksPerRow / GB_FRAMES_PER_SECOND * 10) / 10
-  });
-}
-
-// src/tool-domains/asset-schemas.js
-var spritePreviewColors = {
-  paletteId: identifier.optional().describe("Draw the frame in this palette's sprite colors (entries 0, 1 and 3) instead of the source shades."),
-  colorCorrection: colorCorrectionOption.optional()
-};
-var newAssetId = external_exports.guid().describe("A UUID for the new asset. Leave it out: one is made from its path, and it stays the same.");
-var replaceArt = external_exports.boolean().describe(
-  "Overwrite the background or sprite PNG already at assetPath with the same-size PNG at sourcePath, keeping its ID and record, so its scenes and actors keep using it. Leave name and sprite out. A sprite's redraw stays inside the tiles its frames already use."
-);
-var backgroundImportOptions = external_exports.object({ autoColor: external_exports.boolean().optional() }).strict();
-var simpleSpriteImport = external_exports.object({
-  profile: external_exports.enum([
-    "static",
-    "static16x16",
-    "directional",
-    "directional48x16",
-    "directional_animated",
-    "directional_animated96x16",
-    "metasprite",
-    "template"
-  ]),
-  templateAssetId: identifier.optional(),
-  paletteIndex: external_exports.number().int().min(0).max(7).optional().describe("Scene sprite palette slot (0-7) every tile uses in color mode; defaults to 0."),
-  frameWidth: external_exports.number().int().min(8).max(128).optional().describe("metasprite only: frame width, a multiple of 8."),
-  frameHeight: external_exports.number().int().min(16).max(128).optional().describe("metasprite only: frame height, a multiple of 16; the PNG is one row of frames this tall."),
-  sceneType: utf16Max(external_exports.string().trim().min(1), 64).optional().describe(
-    "Scene type the sprite is for, e.g. TOPDOWN or PLATFORM; defaults to the project's default scene type. TOPDOWN on a 16 px top-down grid gives the 16-pixel profiles a 16x16 collision box."
-  )
-}).strict();
-var assetLookup = {
-  assetId: identifier.optional(),
-  assetPath: boundedPath.optional()
-};
-var spriteLookup = {
-  ...assetLookup,
-  spriteId: identifier.optional(),
-  includeFrames: external_exports.boolean().optional()
-};
-var songRows = utf16Max(external_exports.string(), 8e3).describe(
-  "Rows separated by spaces: a note in scientific pitch (C4, F#3, Bb5), . to rest, - to hold; :N makes a row last N rows (C4:4)."
-);
-var songPulseInstrument = external_exports.enum(Object.keys(DUTY_INSTRUMENTS));
-var songWaveInstrument = external_exports.enum(Object.keys(WAVE_INSTRUMENTS));
-var songPulseChannel = external_exports.union([songRows, external_exports.object({ notes: songRows, instrument: songPulseInstrument.optional() }).strict()]).describe("A pulse channel's rows, C2\u2013B7, or {notes, instrument} with lead, soft, pluck, square or thin.");
-var songWaveChannel = external_exports.union([songRows, external_exports.object({ notes: songRows, instrument: songWaveInstrument.optional() }).strict()]).describe("The wave channel's rows, C1\u2013B6, or {notes, instrument} with bass, mellow, saw or hollow.");
-var assetSchemas = {
-  assetImport: external_exports.object({
-    assetPath: boundedPath.optional().describe(
-      "Destination: a PNG under assets/backgrounds or assets/sprites, a .uge or .mod under assets/music, or a .wav, .vgm or .vgz under assets/sounds. Required with kind unless assets is given."
-    ),
-    kind: external_exports.enum(["background", "sprite", "music", "sound"]).optional(),
-    sourcePath: boundedPath.optional(),
-    name: boundedName.optional(),
-    id: newAssetId.optional(),
-    replace: replaceArt.optional(),
-    background: backgroundImportOptions.optional(),
-    sprite: external_exports.discriminatedUnion("profile", [
-      simpleSpriteImport,
-      external_exports.object({
-        profile: external_exports.literal("native_metadata"),
-        metadataPath: boundedPath,
-        sourceSha256: external_exports.string().regex(/^[a-f0-9]{64}$/i),
-        metadataSha256: external_exports.string().regex(/^[a-f0-9]{64}$/i)
-      }).strict()
-    ]).optional(),
-    assets: external_exports.array(
-      external_exports.object({
-        assetPath: boundedPath,
-        kind: external_exports.enum(["background", "sprite", "music", "sound"]),
-        sourcePath: boundedPath.optional(),
-        name: boundedName.optional(),
-        id: newAssetId.optional(),
-        replace: replaceArt.optional(),
-        background: backgroundImportOptions.optional(),
-        sprite: simpleSpriteImport.optional()
-      }).strict()
-    ).min(1).max(32).optional().describe(
-      "Import several assets in one call instead of the single-asset fields; all are checked before any is written. native_metadata is not allowed here."
-    ),
-    expectedRevision: revision.optional().describe("Required whole-project revision for native_metadata only."),
-    dryRun: external_exports.boolean().optional().describe("Validate the complete native_metadata import without publishing; defaults false."),
-    detail: external_exports.enum(["compact", "full"]).optional().describe(
-      "compact (default) returns each asset's id, paths and analysis; full adds a native_metadata import's ID map and pattern accounting."
-    )
-    // A plain object: importAsset enforces the cross-field requirements before preparing any writes.
-  }).strict(),
-  assetInspect: external_exports.object(assetLookup).strict(),
-  musicCompose: external_exports.object({
-    assetPath: boundedPath.optional().describe("Destination .uge under assets/music. Defaults to assets/music/<bundled>.uge for a bundled track."),
-    name: boundedName.optional(),
-    id: newAssetId.optional(),
-    bundled: external_exports.enum(BUNDLED_TRACKS).optional().describe(
-      "Write a bundled original track instead of sections: bright-start (bouncy title), meadow-walk (easy overworld), cave-echo (slow minor dungeon), victory-lap (fanfare)."
-    ),
-    ticksPerRow: external_exports.number().int().min(2).max(20).optional().describe(
-      "Frames (1/60 s) each row lasts; with 4 rows to a beat 6 is 150 BPM, 7 about 128 (default), 8 about 112, 10 about 90."
-    ),
-    instruments: external_exports.object({
-      pulse1: songPulseInstrument.optional(),
-      pulse2: songPulseInstrument.optional(),
-      wave: songWaveInstrument.optional()
-    }).strict().optional().describe(
-      "The song's instrument per channel (default pulse1 lead, pulse2 soft, wave bass); a section's channel can override it."
-    ),
-    sections: external_exports.array(
-      external_exports.object({
-        name: utf16Max(external_exports.string().trim().min(1), 32),
-        pulse1: songPulseChannel.optional(),
-        pulse2: songPulseChannel.optional(),
-        wave: songWaveChannel.optional(),
-        noise: songRows.optional().describe("Drums: kick, snare, hat, . (rest) and - (hold), each with an optional :N.")
-      }).strict()
-    ).min(1).max(16).optional().describe("Named passages. A channel left out is silent; a shorter channel holds to the section's longest."),
-    order: external_exports.array(utf16Max(external_exports.string().trim().min(1), 32)).min(1).max(64).optional().describe(
-      "Section names in playing order, repeats allowed; defaults to each section once. The song loops back to the start."
-    ),
-    overwrite: external_exports.boolean().optional().describe("Replace the song already at assetPath, keeping its ID and every event that plays it.")
-  }).strict(),
-  assetUpdate: external_exports.object({
-    ...assetLookup,
-    name: boundedName.optional(),
-    autoColor: external_exports.boolean().optional(),
-    copyTileColorsFrom: identifier.optional(),
-    expectedRevision: revision.optional(),
-    dryRun: external_exports.boolean().optional()
-  }).strict(),
-  assetDelete: external_exports.object(assetLookup).strict(),
-  spriteInspect: external_exports.object(spriteLookup).strict(),
-  spriteUpdate: external_exports.object({
-    ...spriteLookup,
-    name: boundedName.optional(),
-    animSpeed: external_exports.number().int().min(0).max(255).optional(),
-    boundsX: external_exports.number().int().min(-128).max(127).optional(),
-    boundsY: external_exports.number().int().min(-128).max(127).optional(),
-    boundsWidth: external_exports.number().int().min(1).max(255).optional(),
-    boundsHeight: external_exports.number().int().min(1).max(255).optional(),
-    stateIndex: external_exports.number().int().min(0).max(31).optional().describe("Existing state to update when setting flipLeft or animationType; defaults to 0."),
-    flipLeft: external_exports.boolean().optional(),
-    animationType: external_exports.enum(["fixed", "multi", "multi_movement"]).optional()
-  }).strict(),
-  spritePreview: external_exports.object({
-    ...spriteLookup,
-    stateIndex: external_exports.number().int().min(0).max(31).optional(),
-    animationIndex: external_exports.number().int().min(0).max(7).optional(),
-    frameIndex: external_exports.number().int().min(0).max(31).optional(),
-    outputPath: boundedPath.optional(),
-    scale: external_exports.number().int().min(1).max(8).optional().describe("Integer enlargement; defaults to the largest that keeps the frame within 128 pixels."),
-    ...spritePreviewColors
-  }).strict(),
-  spriteContactSheet: external_exports.object({
-    ...spriteLookup,
-    outputPath: boundedPath,
-    columns: external_exports.number().int().min(1).max(8).optional(),
-    scale: external_exports.number().int().min(1).max(8).optional().describe("Integer enlargement; defaults to the largest that keeps each frame within 64 pixels."),
-    stateIndex: external_exports.number().int().min(0).max(31).optional(),
-    ...spritePreviewColors
-  }).strict()
-};
-
-// src/tool-domains/graphics-schemas.js
-var SOURCE_PNG_BASE64 = 32 * 1024 * 1024;
-var paletteColor = external_exports.string().regex(/^#?[\da-fA-F]{6}$/u);
-var paletteColors = external_exports.array(paletteColor).min(3).max(4).describe(
-  "Four colors, lightest to darkest; or three for a sprite palette (lightest, middle, darkest), stored as entries 0, 1 and 3 because sprites never show entry 2. Three colors in an update keep the palette's entry 2."
-);
-var graphicsSchemas = {
-  paletteCreate: external_exports.object({ name: boundedName, colors: paletteColors, id: identifier.optional() }).strict(),
-  paletteUpdate: external_exports.object({
-    paletteId: identifier,
-    name: boundedName.optional(),
-    colors: paletteColors.optional(),
-    updateDefaultColors: external_exports.boolean().optional()
-  }).strict(),
-  scenePaletteAssign: external_exports.object({
-    sceneId: identifier,
-    target: external_exports.enum(["background", "sprite"]),
-    slot: external_exports.number().int().min(0).max(7),
-    paletteId: identifier,
-    allowUiSlot: external_exports.boolean().optional()
-  }).strict(),
-  backgroundPalettePaint: external_exports.object({
-    backgroundId: identifier,
-    sceneId: identifier.optional(),
-    edits: external_exports.array(
-      external_exports.object({
-        x: tileCoordinate,
-        y: tileCoordinate,
-        width: external_exports.number().int().min(1).max(255).optional(),
-        height: external_exports.number().int().min(1).max(255).optional(),
-        slot: external_exports.number().int().min(0).max(7)
-      }).strict()
-    ).min(1).max(1024)
-  }).strict(),
-  graphicsReduce: external_exports.object({
-    sourcePath: boundedPath.optional().describe("The picture: a PNG in the project, at most 4096 pixels a side, 4194304 pixels and 24 MB."),
-    sourcePng: external_exports.string().max(SOURCE_PNG_BASE64).optional().describe(
-      "Instead of sourcePath, a picture from outside the project: the PNG's bytes in base64, within the same limits. It is kept in the project as <outputPath without .png>.source.png."
-    ),
-    outputPath: boundedPath.describe(
-      "A new PNG in the project, outside assets/, project/ and build/ (in a game written in C, outside src/ and build/)."
-    ),
-    width: external_exports.number().int().min(160).max(2040).optional().describe("Pixels, a multiple of 8; default 160."),
-    height: external_exports.number().int().min(144).max(2040).optional().describe("Pixels, a multiple of 8; default 144."),
-    palettes: external_exports.number().int().min(1).max(8).optional().describe(
-      "Default 7, which leaves the scene's eighth palette to text; 8 only for a scene that shows none. A game written in C defaults to 8."
-    ),
-    maxTiles: external_exports.number().int().min(8).max(384).optional().describe(
-      "Different tiles kept; default the project's background budget (384 in color, 192 in mixed, 256 in a game written in C)."
-    )
-  }).strict(),
-  graphicsToC: external_exports.object({
-    sourcePath: boundedPath.describe("The picture: a PNG in the game, such as assets/title.png."),
-    outputPath: boundedPath.describe(
-      "A .c file under src/, such as src/art/title.c. Its .h goes beside it, and its name (letters, digits and _) names the symbols: title_tiles, title_map and the rest."
-    ),
-    kind: external_exports.enum(["background", "sprite"]).describe(
-      "background: a picture shown as tiles (a screen, a title, a level's backdrop); sprite: a sheet of frames for moving objects."
-    ),
-    frameWidth: external_exports.number().int().min(8).max(128).optional().describe("sprite only: one frame's width in pixels, a multiple of 8; default the whole sheet."),
-    frameHeight: external_exports.number().int().min(8).max(128).optional().describe("sprite only: one frame's height in pixels, a multiple of 8 (16 for 8x16); default the whole sheet."),
-    spriteMode: external_exports.enum(["8x8", "8x16"]).optional().describe("sprite only: the hardware sprite size the game sets (SPRITES_8x8 or SPRITES_8x16); default 8x8."),
-    banked: external_exports.boolean().optional().describe(
-      "true puts the data in a switchable ROM bank, and use is then a function show_<name> in the fixed bank that switches to that bank and back, safe to call from banked code. Default false: the fixed bank, 16 KiB shared with the code."
-    )
-  }).strict(),
-  sceneGraphicsAnalyze: external_exports.object({
-    sceneId: identifier,
-    detail: external_exports.enum(["summary", "tiles"]).optional(),
-    tileOffset: external_exports.number().int().min(0).max(65535).optional(),
-    tileLimit: external_exports.number().int().min(1).max(512).optional(),
-    includeStaticOam: external_exports.boolean().optional()
-  }).strict(),
-  sceneGraphicsPreview: external_exports.object({
-    sceneId: identifier.optional(),
-    sceneIds: external_exports.array(identifier).min(1).max(16).optional(),
-    outputPath: boundedPath,
-    displayMode: external_exports.enum(["color", "mono"]).optional(),
-    colorCorrection: colorCorrectionOption.optional(),
-    columns: external_exports.number().int().min(1).max(8).optional(),
-    magnification: external_exports.number().int().min(1).max(4).optional().describe("Integer enlargement; defaults to 2, or 1 when the enlarged image would be too large.")
-  }).strict()
-};
-
 // src/tool-domains/script-schemas.js
 var variableId = external_exports.string().trim().regex(
   /^(?:0|[1-9]\d{0,14}|[1-8]\d{15}|900[0-6]\d{12}|90070\d{11}|90071[0-8]\d{10}|900719[0-8]\d{9}|9007199[0-1]\d{8}|90071992[0-4]\d{7}|900719925[0-3]\d{6}|9007199254[0-6]\d{5}|90071992547[0-3]\d{4}|9007199254740[0-8]\d{2}|90071992547409[0-8]\d|900719925474099[01])$/u
@@ -65783,945 +67067,7 @@ var scriptSchemas = {
   }).strict()
 };
 
-// src/tool-domains/annotations.js
-var readOnly = {
-  readOnlyHint: true,
-  destructiveHint: false,
-  idempotentHint: true,
-  openWorldHint: false
-};
-var createOnly = {
-  readOnlyHint: false,
-  destructiveHint: false,
-  idempotentHint: false,
-  openWorldHint: false
-};
-var updateExisting = {
-  readOnlyHint: false,
-  destructiveHint: true,
-  idempotentHint: false,
-  openWorldHint: false
-};
-var changeSession = {
-  readOnlyHint: false,
-  destructiveHint: false,
-  idempotentHint: false,
-  openWorldHint: false
-};
-var replaceSession = {
-  readOnlyHint: false,
-  destructiveHint: true,
-  idempotentHint: false,
-  openWorldHint: false
-};
-var closeSession = {
-  readOnlyHint: false,
-  destructiveHint: true,
-  idempotentHint: true,
-  openWorldHint: false
-};
-var reachOutside = {
-  readOnlyHint: false,
-  destructiveHint: false,
-  idempotentHint: false,
-  openWorldHint: true
-};
-var readsDevice = {
-  readOnlyHint: true,
-  destructiveHint: false,
-  idempotentHint: false,
-  openWorldHint: true
-};
-var changesDevice = {
-  readOnlyHint: false,
-  destructiveHint: true,
-  idempotentHint: false,
-  openWorldHint: true
-};
-
-// src/graphics/scene-render.js
-var import_pngjs8 = __toESM(require_png(), 1);
-import { readFile as readFile14, mkdir as mkdir13, open as open20 } from "node:fs/promises";
-import path59 from "node:path";
-
-// src/graphics/contact-sheet.js
-var import_pngjs6 = __toESM(require_png(), 1);
-import { createHash as createHash24 } from "node:crypto";
-var GAME_BOY_FRAME_WIDTH = 160;
-var MAX_CONTACT_SHEET_FRAMES = 64;
-var MAX_CONTACT_SHEET_MAGNIFICATION = 6;
-var MAX_CONTACT_SHEET_FRAME_BYTES = 2 * 1024 * 1024;
-var MAX_CONTACT_SHEET_LABEL_LENGTH = 160;
-var MAX_CONTACT_SHEET_PNG_BYTES = 8 * 1024 * 1024;
-var MAX_CANVAS_DIMENSION = 8192;
-var MAX_CANVAS_PIXELS = 32e6;
-var GUTTER = 12;
-var PADDING = 8;
-var FONT_WIDTH = 5;
-var FONT_HEIGHT = 7;
-var CANVAS_COLOR = [13, 17, 23, 255];
-var CARD_COLOR = [22, 27, 34, 255];
-var BORDER_COLOR = [48, 54, 61, 255];
-var PRIMARY_TEXT = [230, 237, 243, 255];
-var SECONDARY_TEXT = [139, 148, 158, 255];
-var FRAME_ACCENT = [88, 166, 255, 255];
-var CHANGE_ACCENT = [255, 184, 76, 255];
-var GLYPHS = {
-  " ": [0, 0, 0, 0, 0, 0, 0],
-  "!": [4, 4, 4, 4, 4, 0, 4],
-  '"': [10, 10, 10, 0, 0, 0, 0],
-  "#": [10, 10, 31, 10, 31, 10, 10],
-  $: [4, 15, 20, 14, 5, 30, 4],
-  "%": [24, 25, 2, 4, 8, 19, 3],
-  "&": [12, 18, 20, 8, 21, 18, 13],
-  "'": [4, 4, 8, 0, 0, 0, 0],
-  "(": [2, 4, 8, 8, 8, 4, 2],
-  ")": [8, 4, 2, 2, 2, 4, 8],
-  "*": [0, 4, 21, 14, 21, 4, 0],
-  "+": [0, 4, 4, 31, 4, 4, 0],
-  ",": [0, 0, 0, 0, 4, 4, 8],
-  "-": [0, 0, 0, 31, 0, 0, 0],
-  ".": [0, 0, 0, 0, 0, 12, 12],
-  "/": [1, 2, 4, 8, 16, 0, 0],
-  0: [14, 17, 19, 21, 25, 17, 14],
-  1: [4, 12, 4, 4, 4, 4, 14],
-  2: [14, 17, 1, 2, 4, 8, 31],
-  3: [30, 1, 1, 14, 1, 1, 30],
-  4: [2, 6, 10, 18, 31, 2, 2],
-  5: [31, 16, 30, 1, 1, 17, 14],
-  6: [6, 8, 16, 30, 17, 17, 14],
-  7: [31, 1, 2, 4, 8, 8, 8],
-  8: [14, 17, 17, 14, 17, 17, 14],
-  9: [14, 17, 17, 15, 1, 2, 12],
-  ":": [0, 12, 12, 0, 12, 12, 0],
-  ";": [0, 12, 12, 0, 12, 12, 8],
-  "<": [2, 4, 8, 16, 8, 4, 2],
-  "=": [0, 0, 31, 0, 31, 0, 0],
-  ">": [8, 4, 2, 1, 2, 4, 8],
-  "?": [14, 17, 1, 2, 4, 0, 4],
-  "@": [14, 17, 23, 21, 23, 16, 14],
-  A: [14, 17, 17, 31, 17, 17, 17],
-  B: [30, 17, 17, 30, 17, 17, 30],
-  C: [14, 17, 16, 16, 16, 17, 14],
-  D: [30, 17, 17, 17, 17, 17, 30],
-  E: [31, 16, 16, 30, 16, 16, 31],
-  F: [31, 16, 16, 30, 16, 16, 16],
-  G: [14, 17, 16, 23, 17, 17, 15],
-  H: [17, 17, 17, 31, 17, 17, 17],
-  I: [14, 4, 4, 4, 4, 4, 14],
-  J: [7, 2, 2, 2, 2, 18, 12],
-  K: [17, 18, 20, 24, 20, 18, 17],
-  L: [16, 16, 16, 16, 16, 16, 31],
-  M: [17, 27, 21, 21, 17, 17, 17],
-  N: [17, 25, 21, 19, 17, 17, 17],
-  O: [14, 17, 17, 17, 17, 17, 14],
-  P: [30, 17, 17, 30, 16, 16, 16],
-  Q: [14, 17, 17, 17, 21, 18, 13],
-  R: [30, 17, 17, 30, 20, 18, 17],
-  S: [15, 16, 16, 14, 1, 1, 30],
-  T: [31, 4, 4, 4, 4, 4, 4],
-  U: [17, 17, 17, 17, 17, 17, 14],
-  V: [17, 17, 17, 17, 17, 10, 4],
-  W: [17, 17, 17, 21, 21, 21, 10],
-  X: [17, 17, 10, 4, 10, 17, 17],
-  Y: [17, 17, 10, 4, 4, 4, 4],
-  Z: [31, 1, 2, 4, 8, 16, 31],
-  "[": [14, 8, 8, 8, 8, 8, 14],
-  "\\": [16, 8, 4, 2, 1, 0, 0],
-  "]": [14, 2, 2, 2, 2, 2, 14],
-  "^": [4, 10, 17, 0, 0, 0, 0],
-  _: [0, 0, 0, 0, 0, 0, 31],
-  "`": [8, 4, 0, 0, 0, 0, 0],
-  "{": [2, 4, 4, 8, 4, 4, 2],
-  "|": [4, 4, 4, 4, 4, 4, 4],
-  "}": [8, 4, 4, 2, 4, 4, 8],
-  "~": [0, 0, 9, 22, 0, 0, 0]
-};
-var ContactSheetError = class extends Error {
-  constructor(message2, options) {
-    super(message2, options);
-    this.name = "ContactSheetError";
-  }
-};
-function validateLabel(value, field) {
-  if (typeof value !== "string" || value.length > MAX_CONTACT_SHEET_LABEL_LENGTH || /[\u0000-\u001f\u007f]/u.test(value)) {
-    throw new ContactSheetError(
-      `The contact-sheet ${field} must be a string of at most ${MAX_CONTACT_SHEET_LABEL_LENGTH} printable characters`
-    );
-  }
-}
-function fillRectangle(image, x, y, width, height, color) {
-  for (let row = y; row < y + height; row += 1) {
-    for (let column = x; column < x + width; column += 1) {
-      const offset = (image.width * row + column) * 4;
-      image.data[offset] = color[0];
-      image.data[offset + 1] = color[1];
-      image.data[offset + 2] = color[2];
-      image.data[offset + 3] = color[3];
-    }
-  }
-}
-function drawText2(image, x, y, text, maxWidth, color, scale) {
-  const advance = (FONT_WIDTH + 1) * scale;
-  const maxCharacters = Math.max(0, Math.floor((maxWidth + scale) / advance));
-  const normalized = text.toUpperCase().normalize("NFKD").replace(/[\u0300-\u036f]/gu, "");
-  const clipped = normalized.length > maxCharacters && maxCharacters > 3 ? `${normalized.slice(0, maxCharacters - 3)}...` : normalized.slice(0, maxCharacters);
-  for (let index = 0; index < clipped.length; index += 1) {
-    const glyph = GLYPHS[clipped[index] ?? "?"] ?? GLYPHS["?"];
-    for (let row = 0; row < FONT_HEIGHT; row += 1) {
-      const bits = glyph[row] ?? 0;
-      for (let column = 0; column < FONT_WIDTH; column += 1) {
-        if ((bits & 1 << FONT_WIDTH - column - 1) !== 0) {
-          fillRectangle(image, x + index * advance + column * scale, y + row * scale, scale, scale, color);
-        }
-      }
-    }
-  }
-  return normalized.length > maxCharacters;
-}
-function compositeFrame(canvas, source, previous, left, top, magnification, highlightChanges) {
-  let changedPixels = 0;
-  for (let sourceY = 0; sourceY < source.height; sourceY += 1) {
-    for (let sourceX = 0; sourceX < source.width; sourceX += 1) {
-      const offset = (source.width * sourceY + sourceX) * 4;
-      const changed = previous !== void 0 && (source.data[offset] !== previous.data[offset] || source.data[offset + 1] !== previous.data[offset + 1] || source.data[offset + 2] !== previous.data[offset + 2] || source.data[offset + 3] !== previous.data[offset + 3]);
-      if (changed) changedPixels += 1;
-      const alpha = (source.data[offset + 3] ?? 255) / 255;
-      const red = Math.round((source.data[offset] ?? 0) * alpha + CARD_COLOR[0] * (1 - alpha));
-      const green = Math.round((source.data[offset + 1] ?? 0) * alpha + CARD_COLOR[1] * (1 - alpha));
-      const blue = Math.round((source.data[offset + 2] ?? 0) * alpha + CARD_COLOR[2] * (1 - alpha));
-      const color = changed && highlightChanges ? [
-        Math.round(red * 0.45 + CHANGE_ACCENT[0] * 0.55),
-        Math.round(green * 0.45 + CHANGE_ACCENT[1] * 0.55),
-        Math.round(blue * 0.45 + CHANGE_ACCENT[2] * 0.55),
-        255
-      ] : [red, green, blue, 255];
-      fillRectangle(
-        canvas,
-        left + sourceX * magnification,
-        top + sourceY * magnification,
-        magnification,
-        magnification,
-        color
-      );
-    }
-  }
-  return changedPixels;
-}
-function chromaticCorrectImage(image) {
-  for (let offset = 0; offset < image.data.length; offset += 4) {
-    image.data.set(chromaticDisplayColor(image.data[offset], image.data[offset + 1], image.data[offset + 2]), offset);
-  }
-  return image;
-}
-function displayPng(bytes2, { colorCorrection = "none", magnification = 1 }) {
-  if (!Number.isSafeInteger(magnification) || magnification < 1 || magnification > MAX_CONTACT_SHEET_MAGNIFICATION) {
-    throw new ContactSheetError(
-      `Image magnification must be an integer between 1 and ${MAX_CONTACT_SHEET_MAGNIFICATION}`
-    );
-  }
-  if (colorCorrection !== "chromatic" && magnification === 1) return bytes2;
-  const source = import_pngjs6.PNG.sync.read(bytes2, { checkCRC: true });
-  if (colorCorrection === "chromatic") chromaticCorrectImage(source);
-  if (magnification === 1) return import_pngjs6.PNG.sync.write(source, { colorType: 6, inputColorType: 6, inputHasAlpha: true });
-  const canvas = new import_pngjs6.PNG({ width: source.width * magnification, height: source.height * magnification });
-  compositeFrame(canvas, source, void 0, 0, 0, magnification, false);
-  return import_pngjs6.PNG.sync.write(canvas, { colorType: 6, inputColorType: 6, inputHasAlpha: true });
-}
-function contactSheetLayout(dimensions3, columns, magnification) {
-  const rows = Math.ceil(dimensions3.length / columns);
-  const fontScale = magnification >= 3 ? 2 : 1;
-  const lineHeight = (FONT_HEIGHT + 3) * fontScale;
-  const imageWidth = Math.max(GAME_BOY_FRAME_WIDTH, ...dimensions3.map((entry) => entry.width)) * magnification;
-  const imageHeight = Math.max(...dimensions3.map((entry) => entry.height)) * magnification;
-  const cardWidth = imageWidth + PADDING * 2;
-  const cardHeight = imageHeight + PADDING * 3 + lineHeight * 2;
-  const headerHeight = PADDING + lineHeight * 2;
-  const width = GUTTER + columns * (cardWidth + GUTTER);
-  const height = headerHeight + GUTTER + rows * (cardHeight + GUTTER);
-  const fits = width <= MAX_CANVAS_DIMENSION && height <= MAX_CANVAS_DIMENSION && width * height <= MAX_CANVAS_PIXELS;
-  return {
-    rows,
-    fontScale,
-    lineHeight,
-    imageWidth,
-    imageHeight,
-    cardWidth,
-    cardHeight,
-    headerHeight,
-    width,
-    height,
-    fits
-  };
-}
-function renderContactSheetPng(options) {
-  options.signal?.throwIfAborted();
-  if (!Array.isArray(options.images) || options.images.length < 1 || options.images.length > MAX_CONTACT_SHEET_FRAMES) {
-    throw new ContactSheetError(`Contact sheets require between 1 and ${MAX_CONTACT_SHEET_FRAMES} images`);
-  }
-  validateLabel(options.title, "title");
-  validateLabel(options.subtitle, "subtitle");
-  const magnification = options.magnification ?? 2;
-  const columns = options.columns ?? Math.min(3, options.images.length);
-  if (!Number.isSafeInteger(magnification) || magnification < 1 || magnification > MAX_CONTACT_SHEET_MAGNIFICATION) {
-    throw new ContactSheetError(
-      `Contact-sheet magnification must be an integer between 1 and ${MAX_CONTACT_SHEET_MAGNIFICATION}`
-    );
-  }
-  if (!Number.isSafeInteger(columns) || columns < 1 || columns > MAX_CONTACT_SHEET_FRAMES) {
-    throw new ContactSheetError(`Contact-sheet columns must be an integer between 1 and ${MAX_CONTACT_SHEET_FRAMES}`);
-  }
-  let totalPixels = 0;
-  const dimensions3 = Array.from(options.images, (entry) => {
-    options.signal?.throwIfAborted();
-    if (typeof entry !== "object" || entry === null)
-      throw new ContactSheetError("Each contact-sheet image must contain PNG bytes and labels");
-    validateLabel(entry.label, "label");
-    validateLabel(entry.caption, "caption");
-    const bytes2 = entry.png;
-    if (!Buffer.isBuffer(bytes2) || bytes2.length < 33 || bytes2.length > MAX_CONTACT_SHEET_FRAME_BYTES || !bytes2.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE) || bytes2.readUInt32BE(8) !== 13 || bytes2.toString("ascii", 12, 16) !== "IHDR") {
-      throw new ContactSheetError("Contact-sheet images must be bounded PNG bytes");
-    }
-    if (typeof entry.sha256 !== "string" || !/^[a-f\d]{64}$/u.test(entry.sha256) || createHash24("sha256").update(bytes2).digest("hex") !== entry.sha256) {
-      throw new ContactSheetError("The contact-sheet image SHA-256 does not match its PNG bytes");
-    }
-    const width2 = bytes2.readUInt32BE(16);
-    const height2 = bytes2.readUInt32BE(20);
-    totalPixels += width2 * height2;
-    if (width2 < 1 || height2 < 1 || width2 > MAX_CANVAS_DIMENSION || height2 > MAX_CANVAS_DIMENSION || totalPixels > MAX_CANVAS_PIXELS) {
-      throw new ContactSheetError("The contact-sheet input dimensions exceed the safe pixel budget");
-    }
-    return { width: width2, height: height2 };
-  });
-  const {
-    rows,
-    fontScale,
-    lineHeight,
-    imageWidth,
-    imageHeight,
-    cardWidth,
-    cardHeight,
-    headerHeight,
-    width,
-    height,
-    fits
-  } = contactSheetLayout(dimensions3, columns, magnification);
-  if (!fits) {
-    throw new ContactSheetError("The contact-sheet dimensions exceed the maximum safe canvas size");
-  }
-  const images = options.images.map(({ png: png2 }) => {
-    options.signal?.throwIfAborted();
-    let image;
-    try {
-      image = import_pngjs6.PNG.sync.read(png2, { checkCRC: true });
-    } catch (error62) {
-      throw new ContactSheetError("The contact-sheet image is not a valid PNG", { cause: error62 });
-    }
-    return options.colorCorrection === "chromatic" ? chromaticCorrectImage(image) : image;
-  });
-  const canvas = new import_pngjs6.PNG({ width, height });
-  fillRectangle(canvas, 0, 0, width, height, CANVAS_COLOR);
-  const headerClipped = [
-    drawText2(canvas, GUTTER, PADDING, options.title, width - GUTTER * 2, PRIMARY_TEXT, fontScale),
-    drawText2(canvas, GUTTER, PADDING + lineHeight, options.subtitle, width - GUTTER * 2, SECONDARY_TEXT, fontScale)
-  ];
-  const tiles = images.map((image, index) => {
-    options.signal?.throwIfAborted();
-    const entry = options.images[index];
-    const cardX = GUTTER + index % columns * (cardWidth + GUTTER);
-    const cardY = headerHeight + GUTTER + Math.floor(index / columns) * (cardHeight + GUTTER);
-    const x = cardX + PADDING;
-    const y = cardY + PADDING;
-    fillRectangle(canvas, cardX, cardY, cardWidth, cardHeight, BORDER_COLOR);
-    fillRectangle(canvas, cardX + 1, cardY + 1, cardWidth - 2, cardHeight - 2, CARD_COLOR);
-    compositeFrame(canvas, image, void 0, x, y, magnification, false);
-    const labelY = y + imageHeight + PADDING;
-    const labelsClipped = [
-      drawText2(canvas, x, labelY, entry.label, imageWidth, FRAME_ACCENT, fontScale),
-      drawText2(canvas, x, labelY + lineHeight, entry.caption, imageWidth, PRIMARY_TEXT, fontScale)
-    ];
-    return {
-      index,
-      sha256: entry.sha256,
-      sourceWidth: image.width,
-      sourceHeight: image.height,
-      x,
-      y,
-      width: image.width * magnification,
-      height: image.height * magnification,
-      label: entry.label,
-      caption: entry.caption,
-      labelsClipped
-    };
-  });
-  const png = import_pngjs6.PNG.sync.write(canvas, { colorType: 6, inputColorType: 6, inputHasAlpha: true });
-  options.signal?.throwIfAborted();
-  if (png.length > MAX_CONTACT_SHEET_PNG_BYTES)
-    throw new ContactSheetError("The contact-sheet PNG exceeds its byte limit");
-  return {
-    png,
-    sha256: createHash24("sha256").update(png).digest("hex"),
-    width,
-    height,
-    columns,
-    rows,
-    magnification,
-    imageCount: images.length,
-    title: options.title,
-    subtitle: options.subtitle,
-    headerClipped,
-    tiles
-  };
-}
-
-// src/graphics/scene-render.js
-import { createHash as createHash26 } from "node:crypto";
-
-// src/graphics/sprite-preview.js
-var import_pngjs7 = __toESM(require_png(), 1);
-import path58 from "node:path";
-import { mkdir as mkdir12, open as open19, readFile as readFile13 } from "node:fs/promises";
-import { createHash as createHash25, randomUUID as randomUUID7 } from "node:crypto";
-function compositeFrame2(source, metadata2, frame3) {
-  const width = integer3(asNumber2(metadata2.canvasWidth, 16), "sprite canvasWidth", 1, 256);
-  const height = integer3(asNumber2(metadata2.canvasHeight, 16), "sprite canvasHeight", 1, 256);
-  const originX = width < 16 ? 0 : width / 2 - SPRITE_TILE_WIDTH;
-  const originY = height - SPRITE_TILE_HEIGHT;
-  const image = new import_pngjs7.PNG({ width, height, colorType: 6 });
-  for (const tileEntry of asArray(frame3.tiles, "frame tiles")) {
-    const tile2 = asObject(tileEntry, "tile");
-    for (let y = 0; y < SPRITE_TILE_HEIGHT; y += 1) {
-      for (let x = 0; x < SPRITE_TILE_WIDTH; x += 1) {
-        const sourceX = asNumber2(tile2.sliceX) + (tile2.flipX === true ? SPRITE_TILE_WIDTH - x - 1 : x);
-        const sourceY = asNumber2(tile2.sliceY) + (tile2.flipY === true ? SPRITE_TILE_HEIGHT - y - 1 : y);
-        const destinationX = originX + asNumber2(tile2.x) + x;
-        const destinationY = originY - asNumber2(tile2.y) + y;
-        if (sourceX < 0 || sourceY < 0 || sourceX >= source.width || sourceY >= source.height || destinationX < 0 || destinationY < 0 || destinationX >= width || destinationY >= height) {
-          continue;
-        }
-        const readIndex = (source.width * sourceY + sourceX) * 4;
-        const red = source.data[readIndex] ?? 0;
-        const green = source.data[readIndex + 1] ?? 0;
-        const blue = source.data[readIndex + 2] ?? 0;
-        const alpha = source.data[readIndex + 3] ?? 0;
-        if (alpha === 0 || red === CHROMA_RED && green === CHROMA_GREEN && blue === CHROMA_BLUE) continue;
-        const writeIndex = (width * destinationY + destinationX) * 4;
-        image.data[writeIndex] = red;
-        image.data[writeIndex + 1] = green;
-        image.data[writeIndex + 2] = blue;
-        image.data[writeIndex + 3] = alpha;
-      }
-    }
-  }
-  return image;
-}
-function scaledImage(source, scale) {
-  if (scale === 1) return source;
-  const image = new import_pngjs7.PNG({ width: source.width * scale, height: source.height * scale, colorType: 6 });
-  for (let y = 0; y < image.height; y += 1) {
-    for (let x = 0; x < image.width; x += 1) {
-      const from = (source.width * Math.floor(y / scale) + Math.floor(x / scale)) * 4;
-      const to = (image.width * y + x) * 4;
-      source.data.copy(image.data, to, from, from + 4);
-    }
-  }
-  return image;
-}
-async function writePreview(root, relativeOutput, image) {
-  if (!relativeOutput || path58.extname(relativeOutput).toLowerCase() !== ".png") {
-    spriteError("INVALID_INPUT", "Sprite previews require a project-local .png outputPath.");
-  }
-  const output2 = await resolveProjectPath(root, relativeOutput);
-  await mkdir12(path58.dirname(output2), { recursive: true });
-  await resolveProjectPath(root, path58.dirname(output2), { mustExist: true });
-  const bytes2 = import_pngjs7.PNG.sync.write(image);
-  const handle = await open19(output2, "wx", 384).catch((error62) => {
-    if (error62 instanceof Error && "code" in error62 && error62.code === "EEXIST") {
-      spriteError(
-        "SPRITE_PREVIEW_OUTPUT_EXISTS",
-        "The sprite preview output already exists and was preserved. Choose a new project-local .png outputPath."
-      );
-    }
-    throw error62;
-  });
-  try {
-    await handle.writeFile(bytes2);
-    await handle.sync();
-  } finally {
-    await handle.close();
-  }
-  return {
-    outputPath: projectRelativePath(root, output2),
-    width: image.width,
-    height: image.height,
-    sha256: createHash25("sha256").update(bytes2).digest("hex"),
-    provenance: "authored-source-composite",
-    emulatorFrame: false,
-    label: SOURCE_PREVIEW_LABEL
-  };
-}
-function selectedFrame(metadata2, stateIndex, animationIndex, frameIndex) {
-  const state3 = asObject(asArray(metadata2.states, "states")[stateIndex], `state ${stateIndex}`);
-  const animation2 = asObject(
-    asArray(state3.animations, `state ${stateIndex} animations`)[animationIndex],
-    `animation ${animationIndex}`
-  );
-  return asObject(asArray(animation2.frames, `animation ${animationIndex} frames`)[frameIndex], `frame ${frameIndex}`);
-}
-function enlargedScale(metadata2, side) {
-  const largest = Math.max(asNumber2(metadata2.canvasWidth, 16), asNumber2(metadata2.canvasHeight, 16));
-  return Math.min(8, Math.max(1, Math.floor(side / largest)));
-}
-async function spriteDisplay(projectRoot, input2, access5) {
-  let shades;
-  if (input2.paletteId !== void 0) {
-    const palette = requirePalette(await paletteProject(projectRoot, access5), input2.paletteId, access5);
-    const colors = validColors(palette.colors);
-    if (colors === void 0)
-      spriteError("INVALID_PALETTE_COLORS", `Palette ${input2.paletteId} does not hold four RGB colors.`);
-    shades = /* @__PURE__ */ new Map([
-      ["e0f8cf", colors[0]],
-      ["86c06c", colors[1]],
-      ["071821", colors[3]]
-    ]);
-  }
-  const corrected = input2.colorCorrection === "chromatic";
-  return {
-    paint(image) {
-      if (shades === void 0 && !corrected) return image;
-      for (let offset = 0; offset < image.data.length; offset += 4) {
-        if (image.data[offset + 3] === 0) continue;
-        let rgb = [image.data[offset], image.data[offset + 1], image.data[offset + 2]];
-        const mapped = shades?.get(rgb.map((channel) => channel.toString(16).padStart(2, "0")).join(""));
-        if (mapped !== void 0) rgb = [0, 2, 4].map((at) => Number.parseInt(mapped.slice(at, at + 2), 16));
-        if (corrected) rgb = chromaticDisplayColor(...rgb);
-        image.data.set(rgb, offset);
-      }
-      return image;
-    },
-    details: {
-      ...input2.paletteId === void 0 ? {} : { paletteId: input2.paletteId },
-      colorCorrection: corrected ? "chromatic" : "none"
-    }
-  };
-}
-async function previewSprite(projectRoot, input2, access5) {
-  const loaded = await loadSprite(projectRoot, input2, access5);
-  const stateIndex = integer3(input2.stateIndex ?? 0, "stateIndex", 0, 31);
-  const animationIndex = integer3(input2.animationIndex ?? 0, "animationIndex", 0, 7);
-  const frameIndex = integer3(input2.frameIndex ?? 0, "frameIndex", 0, 31);
-  const scale = integer3(input2.scale ?? enlargedScale(loaded.metadata, PREVIEW_FRAME_SIDE), "scale", 1, 8);
-  const display = await spriteDisplay(loaded.projectRoot, input2, access5);
-  const frame3 = selectedFrame(loaded.metadata, stateIndex, animationIndex, frameIndex);
-  const source = import_pngjs7.PNG.sync.read(
-    await readFile13(await resolveProjectPath(loaded.projectRoot, loaded.assetPath, { mustExist: true })),
-    {
-      checkCRC: true
-    }
-  );
-  const outputPath = input2.outputPath ?? `artifacts/sprite-previews/${resourceSlug(String(loaded.metadata.name), "sprite")}-s${stateIndex}-a${animationIndex}-f${frameIndex}-x${scale}-${randomUUID7()}.png`;
-  return {
-    id: String(loaded.metadata.id),
-    scale,
-    ...display.details,
-    ...await writePreview(
-      loaded.projectRoot,
-      outputPath,
-      scaledImage(display.paint(compositeFrame2(source, loaded.metadata, frame3)), scale)
-    )
-  };
-}
-var FONT = {
-  A: ["010", "101", "111", "101", "101"],
-  C: ["111", "100", "100", "100", "111"],
-  E: ["111", "100", "110", "100", "111"],
-  F: ["111", "100", "110", "100", "100"],
-  I: ["111", "010", "010", "010", "111"],
-  M: ["101", "111", "111", "101", "101"],
-  N: ["101", "111", "111", "111", "101"],
-  O: ["111", "101", "101", "101", "111"],
-  P: ["110", "101", "110", "100", "100"],
-  R: ["110", "101", "110", "101", "101"],
-  S: ["111", "100", "111", "001", "111"],
-  T: ["111", "010", "010", "010", "010"],
-  U: ["101", "101", "101", "101", "111"],
-  V: ["101", "101", "101", "101", "010"],
-  W: ["101", "101", "111", "111", "101"],
-  0: ["111", "101", "101", "101", "111"],
-  1: ["010", "110", "010", "010", "111"],
-  2: ["111", "001", "111", "100", "111"],
-  3: ["111", "001", "111", "001", "111"],
-  4: ["101", "101", "111", "001", "001"],
-  5: ["111", "100", "111", "001", "111"],
-  6: ["111", "100", "111", "101", "111"],
-  7: ["111", "001", "001", "001", "001"],
-  8: ["111", "101", "111", "101", "111"],
-  9: ["111", "101", "111", "001", "111"]
-};
-function fill2(image, red, green, blue) {
-  for (let offset = 0; offset < image.data.length; offset += 4) {
-    image.data[offset] = red;
-    image.data[offset + 1] = green;
-    image.data[offset + 2] = blue;
-    image.data[offset + 3] = 255;
-  }
-}
-function drawText3(image, text, originX, originY) {
-  let cursor = originX;
-  for (const character of text.toUpperCase()) {
-    const glyph = FONT[character];
-    if (glyph) {
-      for (let row = 0; row < glyph.length; row += 1) {
-        for (let column = 0; column < 3; column += 1) {
-          if (glyph[row]?.[column] !== "1") continue;
-          const x = cursor + column;
-          const y = originY + row;
-          if (x < 0 || y < 0 || x >= image.width || y >= image.height) continue;
-          const offset = (image.width * y + x) * 4;
-          image.data[offset] = 224;
-          image.data[offset + 1] = 248;
-          image.data[offset + 2] = 207;
-          image.data[offset + 3] = 255;
-        }
-      }
-    }
-    cursor += 4;
-  }
-}
-function blit(source, target, originX, originY) {
-  for (let y = 0; y < source.height; y += 1) {
-    for (let x = 0; x < source.width; x += 1) {
-      const from = (source.width * y + x) * 4;
-      if ((source.data[from + 3] ?? 0) === 0) continue;
-      const to = (target.width * (originY + y) + originX + x) * 4;
-      source.data.copy(target.data, to, from, from + 4);
-    }
-  }
-}
-async function spriteContactSheet(projectRoot, input2, access5) {
-  const loaded = await loadSprite(projectRoot, input2, access5);
-  const stateIndex = integer3(input2.stateIndex ?? 0, "stateIndex", 0, 31);
-  const columns = integer3(input2.columns ?? 4, "columns", 1, 8);
-  const scale = integer3(input2.scale ?? enlargedScale(loaded.metadata, SHEET_FRAME_SIDE), "scale", 1, 8);
-  const display = await spriteDisplay(loaded.projectRoot, input2, access5);
-  const state3 = asObject(asArray(loaded.metadata.states, "states")[stateIndex], `state ${stateIndex}`);
-  const frames = [];
-  for (const [animationIndex, animationEntry] of asArray(state3.animations, "animations").entries()) {
-    const animation2 = asObject(animationEntry, `animation ${animationIndex}`);
-    const animationFrames = asArray(animation2.frames, `animation ${animationIndex} frames`).map(
-      (frameEntry, frameIndex) => asObject(frameEntry, `frame ${frameIndex}`)
-    );
-    if (animationFrames.every((frame3, frameIndex) => asArray(frame3.tiles, `frame ${frameIndex} tiles`).length === 0))
-      continue;
-    for (const [frameIndex, frame3] of animationFrames.entries()) {
-      if (frames.length >= MAX_PREVIEW_FRAMES) {
-        spriteError(
-          "SPRITE_PREVIEW_LIMIT",
-          `Sprite contact sheets are limited to ${MAX_PREVIEW_FRAMES} authored frames.`
-        );
-      }
-      frames.push({ animationIndex, frameIndex, frame: frame3 });
-    }
-  }
-  if (frames.length === 0)
-    spriteError("SPRITE_PREVIEW_EMPTY", "The selected sprite state contains no visible authored frames.");
-  const source = import_pngjs7.PNG.sync.read(
-    await readFile13(await resolveProjectPath(loaded.projectRoot, loaded.assetPath, { mustExist: true })),
-    {
-      checkCRC: true
-    }
-  );
-  const frameWidth = integer3(asNumber2(loaded.metadata.canvasWidth, 16), "sprite canvasWidth", 1, 256) * scale;
-  const frameHeight = integer3(asNumber2(loaded.metadata.canvasHeight, 16), "sprite canvasHeight", 1, 256) * scale;
-  const cellWidth = Math.max(frameWidth + 8, 52);
-  const cellHeight = frameHeight + 15;
-  const rows = Math.ceil(frames.length / columns);
-  const image = new import_pngjs7.PNG({ width: Math.max(cellWidth * columns + 8, 92), height: rows * cellHeight + 20 });
-  fill2(image, 7, 24, 33);
-  drawText3(image, "SOURCE SPRITE PREVIEW", 4, 5);
-  frames.forEach(({ animationIndex, frameIndex, frame: frame3 }, index) => {
-    const x = index % columns * cellWidth + 5;
-    const y = Math.floor(index / columns) * cellHeight + 16;
-    blit(scaledImage(display.paint(compositeFrame2(source, loaded.metadata, frame3)), scale), image, x, y);
-    drawText3(image, `A${animationIndex} F${frameIndex}`, x, y + frameHeight + 3);
-  });
-  return {
-    id: String(loaded.metadata.id),
-    scale,
-    ...display.details,
-    ...await writePreview(loaded.projectRoot, input2.outputPath, image),
-    frameCount: frames.length,
-    frames: frames.map(({ animationIndex, frameIndex }) => ({ animationIndex, frameIndex }))
-  };
-}
-
-// src/graphics/scene-render.js
-var AUTOMATIC_COLOR_LIMITS = [
-  "BACKGROUND_TILE_COLOR_LIMIT",
-  "PALETTE_FAMILY_LIMIT",
-  "BACKGROUND_TRANSPARENCY",
-  "PARTIAL_TRANSPARENCY"
-];
-function automaticColorFit(context, source) {
-  const analysis = analyzeGraphicsImage(source, context.background.resourcePath, {
-    kind: "background",
-    colorMode: context.colorMode
-  });
-  return AUTOMATIC_COLOR_LIMITS.filter((code) => analysis.violationCounts[code] > 0).map(
-    (code) => `${code} (${analysis.violationCounts[code]})`
-  );
-}
-function monoColors(settings) {
-  return validColors([
-    settings.customColorsWhite,
-    settings.customColorsLight,
-    settings.customColorsDark,
-    settings.customColorsBlack
-  ]) ?? [...FALLBACK_PALETTE_COLORS];
-}
-async function renderSceneGraphics(context, sourcePath, displayMode, colorCorrection = "none") {
-  let source;
-  try {
-    source = import_pngjs8.PNG.sync.read(await readFile14(sourcePath));
-  } catch (error62) {
-    throw new GameStudioProjectError(
-      "INVALID_BACKGROUND_IMAGE",
-      `Could not decode the authored background PNG: ${error62 instanceof Error ? error62.message : String(error62)}`
-    );
-  }
-  if (source.width < 1 || source.height < 1 || source.width * source.height > MAX_PREVIEW_PIXELS) {
-    throw new GameStudioProjectError(
-      "INVALID_BACKGROUND_IMAGE",
-      "The authored background exceeds the safe preview pixel budget."
-    );
-  }
-  if (source.width !== context.width * 8 || source.height !== context.height * 8) {
-    throw new GameStudioProjectError(
-      "INVALID_BACKGROUND_IMAGE",
-      "The authored background PNG dimensions do not match its native tile metadata."
-    );
-  }
-  const output2 = new import_pngjs8.PNG({ width: source.width, height: source.height });
-  const limitations = /* @__PURE__ */ new Set([
-    "Static authored-source projection; not an emulator frame or gameplay capture.",
-    colorCorrection === "chromatic" ? "Does not reconstruct actors, overlays, UI, camera motion, or runtime palette changes; colors approximate the Chromatic's display with the hermretro player's color correction." : "Does not reconstruct actors, overlays, UI, camera motion, runtime palette changes, or hardware color correction."
-  ]);
-  const automatic = context.metadata.autoColor === true && displayMode === "color";
-  const unfit = automatic ? automaticColorFit(context, source) : [];
-  if (automatic && unfit.length === 0) {
-    limitations.add("Automatic colors: each pixel is its own color as the Game Boy Color holds it (RGB555).");
-  } else if (automatic) {
-    limitations.add(
-      `Automatic colors cannot keep this background's own colors (${unfit.join(", ")}): GB Studio gives those tiles the closest colors of a palette, which this preview does not show.`
-    );
-  } else if (context.metadata.autoColor === true) {
-    limitations.add("Automatic background colorization is not reconstructed from authored source.");
-  }
-  let unsupportedSourcePixels = 0;
-  let unresolvedPalettePixels = 0;
-  let opaqueAttributePixels = 0;
-  const monoPalette = monoColors(context.inventory.settings);
-  for (let y = 0; y < source.height; y += 1) {
-    for (let x = 0; x < source.width; x += 1) {
-      const pixelIndex = (y * source.width + x) * 4;
-      let rgb;
-      if (automatic) {
-        rgb = [0, 1, 2].map((offset) => quantizeChannel(source.data[pixelIndex + offset]));
-      } else {
-        const shade = `${source.data[pixelIndex].toString(16).padStart(2, "0")}${source.data[pixelIndex + 1].toString(16).padStart(2, "0")}${source.data[pixelIndex + 2].toString(16).padStart(2, "0")}`.toUpperCase();
-        const shadeIndex = FIXED_SOURCE_SHADES2.get(shade);
-        const tileIndex = Math.floor(y / 8) * context.width + Math.floor(x / 8);
-        const slot2 = context.tileColors[tileIndex];
-        const authoredPalette = slot2 < HARDWARE_PALETTE_SLOTS ? context.backgroundPalettes[slot2] : null;
-        const paletteColors2 = displayMode === "mono" ? monoPalette : validColors(authoredPalette?.colors);
-        const displayColor = shadeIndex === void 0 || paletteColors2 === void 0 ? shade : paletteColors2[shadeIndex];
-        if (shadeIndex === void 0) unsupportedSourcePixels += 1;
-        if (paletteColors2 === void 0 && displayMode === "color") unresolvedPalettePixels += 1;
-        if (slot2 >= HARDWARE_PALETTE_SLOTS) opaqueAttributePixels += 1;
-        rgb = [0, 2, 4].map((offset) => Number.parseInt(displayColor.slice(offset, offset + 2), 16));
-      }
-      const [red, green, blue] = colorCorrection === "chromatic" ? chromaticDisplayColor(...rgb) : rgb;
-      output2.data[pixelIndex] = red;
-      output2.data[pixelIndex + 1] = green;
-      output2.data[pixelIndex + 2] = blue;
-      output2.data[pixelIndex + 3] = source.data[pixelIndex + 3];
-    }
-  }
-  if (unsupportedSourcePixels > 0)
-    limitations.add(`${unsupportedSourcePixels} pixels do not use a verified native fixed source shade.`);
-  if (unresolvedPalettePixels > 0)
-    limitations.add(`${unresolvedPalettePixels} pixels reference an unresolved authored background palette.`);
-  if (opaqueAttributePixels > 0)
-    limitations.add(`${opaqueAttributePixels} pixels belong to tiles with opaque unverified attribute bits.`);
-  return {
-    image: output2,
-    metadata: {
-      projectPath: context.inventory.projectPath,
-      projectRoot: context.inventory.projectRoot,
-      sceneId: context.scene.id,
-      width: source.width,
-      height: source.height,
-      displayMode,
-      colorCorrection,
-      provenance: "authored-source-projection",
-      emulatorFrame: false,
-      confidence: automatic ? unfit.length === 0 ? "automatic-color-projection" : "limited" : unsupportedSourcePixels === 0 && unresolvedPalettePixels === 0 && opaqueAttributePixels === 0 && context.metadata.autoColor !== true ? "authored-palette-projection" : "limited",
-      unsupportedSourcePixels,
-      unresolvedPalettePixels,
-      opaqueAttributePixels,
-      limitations: Array.from(limitations)
-    }
-  };
-}
-async function previewSceneGraphics(projectPath, input2, access5) {
-  if (input2.displayMode !== void 0 && input2.displayMode !== "color" && input2.displayMode !== "mono") {
-    throw new GameStudioProjectError("INVALID_DISPLAY_MODE", "Display mode must be color or mono.");
-  }
-  if (path59.extname(input2.outputPath).toLowerCase() !== ".png") {
-    throw new GameStudioProjectError("INVALID_PREVIEW_PATH", "Scene graphics previews must use the .png extension.");
-  }
-  const context = await loadSceneGraphicsContext(projectPath, input2.sceneId, access5);
-  const pixels = context.width * context.height * 64;
-  const magnification = input2.magnification ?? (pixels * 4 <= MAX_PREVIEW_PIXELS ? 2 : 1);
-  if (!Number.isSafeInteger(magnification) || magnification < 1 || magnification > 4 || pixels * magnification * magnification > MAX_PREVIEW_PIXELS * 4) {
-    throw new GameStudioProjectError(
-      "INVALID_PREVIEW_OPTIONS",
-      "Scene previews take integer magnification 1\u20134 within the preview pixel budget."
-    );
-  }
-  const outputPath = await resolveProjectPath(context.inventory.projectRoot, input2.outputPath, { allowRoot: false });
-  const sourcePath = await resolveProjectPath(context.inventory.projectRoot, context.background.resourcePath, {
-    mustExist: true
-  });
-  if (outputPath === sourcePath) {
-    throw new GameStudioProjectError(
-      "INVALID_PREVIEW_PATH",
-      "Scene previews must not overwrite authored background source artwork."
-    );
-  }
-  const rendered = await renderSceneGraphics(context, sourcePath, input2.displayMode ?? "color", input2.colorCorrection);
-  await mkdir13(path59.dirname(outputPath), { recursive: true });
-  const confirmedOutput = await resolveProjectPath(context.inventory.projectRoot, outputPath, { allowRoot: false });
-  const png = import_pngjs8.PNG.sync.write(scaledImage(rendered.image, magnification));
-  const file3 = await open20(confirmedOutput, "wx", 384).catch((error62) => {
-    if (error62 instanceof Error && "code" in error62 && error62.code === "EEXIST") {
-      throw new GameStudioProjectError(
-        "PREVIEW_OUTPUT_EXISTS",
-        "The scene preview output already exists and was preserved. Choose a new project-local .png outputPath."
-      );
-    }
-    throw error62;
-  });
-  try {
-    await file3.writeFile(png);
-    await file3.sync();
-  } finally {
-    await file3.close();
-  }
-  return { ...rendered.metadata, magnification, outputPath: confirmedOutput };
-}
-async function previewSceneContactSheet(projectPath, input2, access5) {
-  if (!Array.isArray(input2.sceneIds) || input2.sceneIds.length < 1 || input2.sceneIds.length > 16 || new Set(input2.sceneIds).size !== input2.sceneIds.length || Array.from(input2.sceneIds).some((id3) => typeof id3 !== "string" || id3.trim().length === 0 || id3.length > 256)) {
-    throw new GameStudioProjectError(
-      "INVALID_PREVIEW_OPTIONS",
-      "Scene contact sheets require 1\u201316 distinct explicit scene IDs."
-    );
-  }
-  if (input2.displayMode !== void 0 && input2.displayMode !== "color" && input2.displayMode !== "mono") {
-    throw new GameStudioProjectError("INVALID_DISPLAY_MODE", "Display mode must be color or mono.");
-  }
-  if (typeof input2.outputPath !== "string" || path59.extname(input2.outputPath).toLowerCase() !== ".png") {
-    throw new GameStudioProjectError(
-      "INVALID_PREVIEW_PATH",
-      "Scene contact sheets require a new project-local .png output."
-    );
-  }
-  const columns = input2.columns ?? Math.min(3, input2.sceneIds.length);
-  let magnification = input2.magnification ?? 1;
-  if (!Number.isSafeInteger(columns) || columns < 1 || columns > 8 || !Number.isSafeInteger(magnification) || magnification < 1 || magnification > 4) {
-    throw new GameStudioProjectError(
-      "INVALID_PREVIEW_OPTIONS",
-      "Scene sheets require 1\u20138 columns and integer magnification 1\u20134."
-    );
-  }
-  const selected = [];
-  let totalPixels = 0;
-  for (const sceneId of input2.sceneIds) {
-    const context = await loadSceneGraphicsContext(projectPath, sceneId, access5);
-    totalPixels += context.width * context.height * 64;
-    if (totalPixels > MAX_PREVIEW_PIXELS) {
-      throw new GameStudioProjectError(
-        "INVALID_PREVIEW_OPTIONS",
-        "The selected scenes exceed the aggregate preview pixel budget."
-      );
-    }
-    const sourcePath = await resolveProjectPath(context.inventory.projectRoot, context.background.resourcePath, {
-      mustExist: true
-    });
-    selected.push({ context, sourcePath });
-  }
-  if (input2.magnification === void 0) {
-    const dimensions3 = selected.map(({ context }) => ({ width: context.width * 8, height: context.height * 8 }));
-    magnification = contactSheetLayout(dimensions3, columns, 2).fits ? 2 : 1;
-  }
-  const root = selected[0].context.inventory.projectRoot;
-  const outputPath = await resolveProjectPath(root, input2.outputPath, { allowRoot: false });
-  if (selected.some(({ context, sourcePath }) => context.inventory.projectRoot !== root || sourcePath === outputPath)) {
-    throw new GameStudioProjectError(
-      "INVALID_PREVIEW_PATH",
-      "Scene sheets must preserve authored sources in the same project."
-    );
-  }
-  const images = [];
-  const scenes = [];
-  for (const [index, { context, sourcePath }] of selected.entries()) {
-    const { image, metadata: metadata2 } = await renderSceneGraphics(
-      context,
-      sourcePath,
-      input2.displayMode ?? "color",
-      input2.colorCorrection
-    );
-    const png2 = import_pngjs8.PNG.sync.write(image);
-    const sha2562 = createHash26("sha256").update(png2).digest("hex");
-    images.push({
-      png: png2,
-      sha256: sha2562,
-      label: `SCENE ${index + 1} / ${metadata2.displayMode.toUpperCase()}`,
-      caption: "STATIC / NOT GAMEPLAY"
-    });
-    const { projectRoot: _root, projectPath: _project, ...details } = metadata2;
-    scenes.push({ ...details, sha256: sha2562 });
-  }
-  const { png, ...sheet } = renderContactSheetPng({
-    images,
-    columns,
-    magnification,
-    title: "STATIC SCENE CONTACT SHEET",
-    subtitle: "BACKGROUND ONLY / NOT RUNTIME"
-  });
-  await mkdir13(path59.dirname(outputPath), { recursive: true });
-  const confirmedOutput = await resolveProjectPath(root, outputPath, { allowRoot: false });
-  const file3 = await open20(confirmedOutput, "wx", 384);
-  try {
-    await file3.writeFile(png);
-    await file3.sync();
-  } finally {
-    await file3.close();
-  }
-  return {
-    ...sheet,
-    outputPath: confirmedOutput,
-    provenance: "authored-scene-contact-sheet",
-    emulatorFrame: false,
-    runtimeVerified: false,
-    sceneCount: scenes.length,
-    scenes,
-    selection: "explicit-scene-ids-in-request-order",
-    otherScenesIncluded: false
-  };
-}
-
-// src/tool-domains/register.js
+// src/tool-domains/scripts.js
 function inspectedScriptTarget({ target, eventId: _eventId, ...flat }) {
   if (target !== void 0 && Object.keys(flat).length > 0) {
     throw new GameStudioProjectError(
@@ -66737,337 +67083,8 @@ function inspectedScriptTarget({ target, eventId: _eventId, ...flat }) {
   }
   return target ?? flat;
 }
-function registerProjectDomains(server, context) {
-  function inspect(operation) {
-    return context.safely(() => context.runRead(operation));
-  }
-  function mutate(operation, committedPaths) {
-    return context.safely(
-      () => context.runMutation(async (project, access5) => {
-        const result = await operation(project, access5);
-        const paths = committedPaths?.(result, project) ?? [];
-        if (paths.length > 0) await access5.noteCommittedPaths(paths);
-        return result;
-      })
-    );
-  }
-  function transact(operation) {
-    return context.safely(() => context.runTransaction(operation));
-  }
-  function authoredOutput(result, project) {
-    const outputPath = "outputPath" in result ? result.outputPath : result.path;
-    const relative6 = path60.relative(project.projectRoot, path60.resolve(project.projectRoot, outputPath));
-    const normalized = relative6.split(path60.sep).join("/");
-    return normalized.startsWith("project/") || normalized.startsWith("assets/") ? [relative6] : [];
-  }
-  server.registerTool(
-    "scene_inspect",
-    {
-      title: "Inspect one scene",
-      description: "Read a scene and up to 25 actors and 25 triggers. Returns project revision for scene_apply/delete and exact sceneRevision for trigger_create or scene-owned script edits. Scripts are omitted by default; use script_inspect for one event or branch. Check truncated for omissions.",
-      inputSchema: worldSchemas.sceneInspect,
-      annotations: readOnly
-    },
-    async (input2) => inspect((project, access5) => inspectScene(project.projectPath, input2, access5))
-  );
-  server.registerTool(
-    "scene_delete",
-    {
-      title: "Delete a scene",
-      description: "Delete an unreferenced scene, or use dryRun to preview. Guard with scene_inspect.revision (the whole-project revision).",
-      inputSchema: worldSchemas.sceneDelete,
-      annotations: updateExisting
-    },
-    async (input2) => transact((project, access5) => deleteScene(project.projectPath, input2, access5))
-  );
-  server.registerTool(
-    "scene_apply",
-    {
-      title: "Apply a bounded scene transaction",
-      description: "Apply 1\u2013100 ordered scene, actor, trigger, event, collision, or variable edits. Guard with scene_inspect.revision; dryRun previews without writing. Distributed projects have best-effort rollback, not cross-file atomicity.",
-      inputSchema: worldSchemas.sceneApply,
-      annotations: updateExisting
-    },
-    async (input2) => transact((project, access5) => applySceneBatch(project.projectPath, input2, access5))
-  );
-  server.registerTool(
-    "actor_inspect",
-    {
-      title: "Inspect actor",
-      description: "Read one scene actor and its current resource revision without modifying the project.",
-      inputSchema: worldSchemas.actorInspect,
-      annotations: readOnly
-    },
-    async (input2) => inspect((project, access5) => inspectActor(project.projectPath, input2, access5))
-  );
-  server.registerTool(
-    "actor_update",
-    {
-      title: "Update actor",
-      description: "Update one existing actor's position, sprite, facing direction, or editable metadata.",
-      inputSchema: worldSchemas.actorUpdate,
-      annotations: updateExisting
-    },
-    async (input2) => mutate((project, access5) => updateActor(project.projectPath, input2, access5))
-  );
-  server.registerTool(
-    "actor_delete",
-    {
-      title: "Delete actor",
-      description: "Delete one unreferenced actor without changing unrelated scene or script resources.",
-      inputSchema: worldSchemas.actorDelete,
-      annotations: updateExisting
-    },
-    async (input2) => mutate((project, access5) => deleteActor(project.projectPath, input2, access5))
-  );
-  server.registerTool(
-    "trigger_inspect",
-    {
-      title: "Inspect trigger",
-      description: "Read one scene trigger, its bounds, scripts, and stable resource revision.",
-      inputSchema: worldSchemas.triggerInspect,
-      annotations: readOnly
-    },
-    async (input2) => inspect((project, access5) => inspectTrigger(project.projectPath, input2, access5))
-  );
-  server.registerTool(
-    "trigger_create",
-    {
-      title: "Create trigger",
-      description: "Create a bounded native scene trigger without replacing existing resources. Guard with scene_inspect.sceneRevision.",
-      inputSchema: worldSchemas.triggerCreate,
-      annotations: createOnly
-    },
-    async (input2) => mutate((project, access5) => createTrigger(project.projectPath, input2, access5))
-  );
-  server.registerTool(
-    "trigger_update",
-    {
-      title: "Update trigger",
-      description: "Update an existing trigger's name, position, dimensions, or editable properties.",
-      inputSchema: worldSchemas.triggerUpdate,
-      annotations: updateExisting
-    },
-    async (input2) => mutate((project, access5) => updateTrigger(project.projectPath, input2, access5))
-  );
-  server.registerTool(
-    "trigger_delete",
-    {
-      title: "Delete trigger",
-      description: "Delete one unreferenced trigger while preserving unrelated gameplay resources.",
-      inputSchema: worldSchemas.triggerDelete,
-      annotations: updateExisting
-    },
-    async (input2) => mutate((project, access5) => deleteTrigger(project.projectPath, input2, access5))
-  );
-  server.registerTool(
-    "asset_import",
-    {
-      title: "Import an image or audio asset",
-      description: "Register project-local PNGs, music and sound effects as native assets: one with assetPath and kind, or up to 32 in assets (all or none). Music is a hUGETracker .uge or a four-channel .mod; a sound is a .wav (up to about 3.6 s) or a Game Boy .vgm/.vgz. The tool checks an audio file, writes its sidecar with an ID that stays the same, and returns a playEvent (EVENT_MUSIC_PLAY or EVENT_SOUND_PLAY_EFFECT) to add to a script; to write music from notes, use music_compose. Sprite profiles: static 16x16, directional 48x16, directional_animated 96x16, metasprite (a row of frameWidth x frameHeight frames, e.g. 32x32, built from 8x16 tiles), template. sprite.paletteIndex picks the scene sprite palette slot (0-7) for every tile. Generated profiles need the project's 8x16 sprite mode. A metasprite's collision box covers its whole frame; TOPDOWN sprites (sprite.sceneType, default the project's default scene type) on a 16 px top-down grid get a 16x16 box from the 16-pixel profiles. Each result includes the graphics analysis (status, tile budget as GB Studio compiles it, violations). replace:true with sourcePath overwrites an imported background or sprite PNG with one of the same size and keeps its ID and record, so nothing is repointed; art of another size goes to a new assetPath. native_metadata imports a complete sprite PNG/JSON pair: requires sourcePath, sprite.metadataPath, sourceSha256, metadataSha256 and a fresh whole-project expectedRevision. It creates only new outputs, supports dryRun, and returns the complete deterministic ID map with detail:'full'. Source paths stay inside the selected project. Actor rebinding is a separate guarded operation; do not replay an uncertain import.",
-      inputSchema: assetSchemas.assetImport,
-      annotations: updateExisting
-    },
-    async (input2) => input2.sprite?.profile === "native_metadata" ? transact((project, access5) => importAsset(project.projectRoot, input2, access5)) : mutate(
-      (project, access5) => importAsset(project.projectRoot, input2, access5),
-      (result) => (result.imported ?? [result]).flatMap((asset) => [asset.assetPath, asset.metadataPath])
-    )
-  );
-  server.registerTool(
-    "asset_inspect",
-    {
-      title: "Inspect an asset",
-      description: "Read a native background, sprite, song or sound and its sidecar metadata. Provide assetId or assetPath; if both are supplied, they must identify the same asset.",
-      inputSchema: assetSchemas.assetInspect,
-      annotations: readOnly
-    },
-    async (input2) => inspect((project, access5) => inspectAsset(project.projectRoot, input2, access5))
-  );
-  server.registerTool(
-    "music_compose",
-    {
-      title: "Write a song",
-      description: "Write an original song from note lists as a hUGETracker .uge under assets/music and register it with an ID that stays the same; returns the ID, the loop length and a playEvent (EVENT_MUSIC_PLAY) to add to a script. Give sections and an order, or bundled for a ready track. Channels: pulse1 (melody), pulse2 (harmony), wave (bass) and noise (drums). Each channel is a list of rows; a note rings until the next note or rest. Example section: {name:'A', pulse1:'C5:2 E5:2 G5:4 . -:3', wave:'C3:4 G2:4', noise:'kick:2 hat:2 snare:2 hat:2'}. Songs loop.",
-      inputSchema: assetSchemas.musicCompose,
-      annotations: updateExisting
-    },
-    async (input2) => mutate(
-      (project, access5) => composeMusic(project.projectRoot, input2, access5),
-      (result) => [result.assetPath, result.metadataPath]
-    )
-  );
-  server.registerTool(
-    "asset_update",
-    {
-      title: "Update image asset",
-      description: "Update native sidecar properties, or initialize replacement background palette assignments with copyTileColorsFrom and expectedRevision. Palette transfer preserves existing UI cells, requires equal dimensions, and supports dryRun.",
-      inputSchema: assetSchemas.assetUpdate,
-      annotations: updateExisting
-    },
-    async (input2) => input2.copyTileColorsFrom !== void 0 ? transact((project, access5) => updateAsset(project.projectPath, input2, access5)) : mutate(
-      (project, access5) => updateAsset(project.projectRoot, input2, access5),
-      (result) => [result.metadataPath]
-    )
-  );
-  server.registerTool(
-    "asset_delete",
-    {
-      title: "Delete image asset",
-      description: "Delete one unreferenced native image and its sidecar. Provide assetId or assetPath; if both are supplied, they must identify the same asset.",
-      inputSchema: assetSchemas.assetDelete,
-      annotations: updateExisting
-    },
-    async (input2) => mutate(
-      (project, access5) => deleteAsset(project.projectRoot, input2, access5),
-      (result) => [result.assetPath, result.metadataPath]
-    )
-  );
-  server.registerTool(
-    "sprite_inspect",
-    {
-      title: "Inspect sprite animation",
-      description: "Inspect genuine sprite states, animation slots, frame counts, object bounds, and optional bounded frame metadata.",
-      inputSchema: assetSchemas.spriteInspect,
-      annotations: readOnly
-    },
-    async (input2) => inspect((project, access5) => inspectSprite(project.projectRoot, input2, access5))
-  );
-  server.registerTool(
-    "sprite_edit",
-    {
-      title: "Update sprite metadata",
-      description: "Update native sprite animation speed, collision bounds, state settings, or displayed name.",
-      inputSchema: assetSchemas.spriteUpdate,
-      annotations: updateExisting
-    },
-    async (input2) => mutate(
-      (project, access5) => updateSprite(project.projectRoot, input2, access5),
-      (result) => [result.metadataPath]
-    )
-  );
-  server.registerTool(
-    "sprite_preview",
-    {
-      title: "Preview authored sprite",
-      description: "Write one labeled authored sprite frame, enlarged by default and optionally in a palette's sprite colors; this is not an emulator framebuffer. Omit outputPath for a unique capture, or supply a new PNG path.",
-      inputSchema: assetSchemas.spritePreview,
-      annotations: updateExisting
-    },
-    async (input2) => mutate((project, access5) => previewSprite(project.projectRoot, input2, access5), authoredOutput)
-  );
-  server.registerTool(
-    "sprite_contact_sheet",
-    {
-      title: "Preview sprite animation frames",
-      description: "Write a labeled bounded sprite-source animation sheet, enlarged by default and optionally in a palette's sprite colors, without claiming genuine gameplay-frame provenance.",
-      inputSchema: assetSchemas.spriteContactSheet,
-      annotations: updateExisting
-    },
-    async (input2) => mutate((project, access5) => spriteContactSheet(project.projectRoot, input2, access5), authoredOutput)
-  );
-  server.registerTool(
-    "palette_inspect",
-    {
-      title: "Inspect project palettes",
-      description: "Read one project-global four-color palette by paletteId, or list a bounded page. Returns the reserved UI palette and affected scene counts. Follow nextCursor to continue; if the project changes, restart without cursor.",
-      inputSchema: external_exports.object({
-        paletteId: utf16Max(external_exports.string().trim().min(1), 256).optional().describe("Exact palette ID. Returns one item in palettes; omit limit and cursor."),
-        limit: external_exports.number().int().min(1).max(250).optional().describe(
-          "Maximum palettes to list per page (default 250); the response byte limit can return fewer. Omit with paletteId."
-        ),
-        cursor: utf16Max(external_exports.string().min(1), 2048).optional().describe(
-          "Use the prior nextCursor to continue the same project listing. Omit with paletteId; restart without cursor after a project change."
-        )
-      }).strict(),
-      annotations: readOnly
-    },
-    async (input2) => inspect((project, access5) => inspectPalettes(project.projectPath, access5, input2))
-  );
-  server.registerTool(
-    "palette_create",
-    {
-      title: "Create a color palette",
-      description: "Create one genuine project-global Game Boy Color palette: four RGB colors, or three for a sprite palette.",
-      inputSchema: graphicsSchemas.paletteCreate,
-      annotations: createOnly
-    },
-    async (input2) => mutate(
-      (project, access5) => createPalette(project.projectPath, input2, access5),
-      (result) => [result.resourcePath]
-    )
-  );
-  server.registerTool(
-    "palette_update",
-    {
-      title: "Update a color palette",
-      description: "Update an existing shared palette while preserving authored default colors unless explicitly requested.",
-      inputSchema: graphicsSchemas.paletteUpdate,
-      annotations: updateExisting
-    },
-    async (input2) => mutate(
-      (project, access5) => updatePalette(project.projectPath, input2, access5),
-      (result) => [result.resourcePath]
-    )
-  );
-  server.registerTool(
-    "palette_assign",
-    {
-      title: "Assign scene palette",
-      description: "Assign one actual background or object palette slot while protecting the reserved UI slot by default. A sprite slot returns the three colors sprites show and warns when entry 2 holds a color they never draw.",
-      inputSchema: graphicsSchemas.scenePaletteAssign,
-      annotations: updateExisting
-    },
-    async (input2) => mutate(
-      (project, access5) => assignScenePalette(project.projectPath, input2, access5),
-      (result) => [result.resourcePath]
-    )
-  );
-  server.registerTool(
-    "palette_paint",
-    {
-      title: "Paint background palette tiles",
-      description: "Change native tile-color assignments on an unbound background without rewriting PNG pixels. For a background bound to a tilemap recipe, use tilemap_inspect then tilemap_edit replace_cells with unchanged pixel hashes; this direct tool does not update the recipe.",
-      inputSchema: graphicsSchemas.backgroundPalettePaint,
-      annotations: updateExisting
-    },
-    async (input2) => mutate(
-      (project, access5) => paintBackgroundPalette(project.projectPath, input2, access5),
-      (result) => [result.resourcePath]
-    )
-  );
-  server.registerTool(
-    "graphics_analyze_scene",
-    {
-      title: "Analyze scene graphics budgets",
-      description: "Analyze authored background tiles, palette slots, sprite metadata, and engine/hardware budgets. Sprite usage estimates do not establish compiled allocation. Static actor scanline estimates exclude the player and do not establish simultaneous visibility; use emulator frames for runtime evidence.",
-      inputSchema: graphicsSchemas.sceneGraphicsAnalyze,
-      annotations: readOnly
-    },
-    async (input2) => inspect((project, access5) => analyzeSceneGraphics(project.projectPath, input2, access5))
-  );
-  server.registerTool(
-    "graphics_preview_scene",
-    {
-      title: "Preview authored scene colors",
-      description: "Write a static background color projection for sceneId, or an ordered contact sheet for 1\u201316 distinct sceneIds. Supply one form and a new PNG path; neither mode overwrites files. Output is enlarged 2x by default (magnification 1\u20134); columns apply only to sheets. colorCorrection chromatic approximates the Chromatic's display. Actors, UI, camera motion, and runtime gameplay are not shown.",
-      inputSchema: graphicsSchemas.sceneGraphicsPreview,
-      annotations: updateExisting
-    },
-    async (input2) => mutate(
-      (project, access5) => {
-        const { sceneId, sceneIds, columns, ...options } = input2;
-        if (sceneIds !== void 0) {
-          if (sceneId !== void 0) throw new Error("Supply sceneId or sceneIds, not both.");
-          return previewSceneContactSheet(project.projectPath, { ...options, sceneIds, columns }, access5);
-        }
-        if (sceneId === void 0 || columns !== void 0) {
-          throw new Error("Supply sceneId for a single preview, or sceneIds for contact-sheet layout options.");
-        }
-        return previewSceneGraphics(project.projectPath, { ...options, sceneId }, access5);
-      },
-      (result, project) => typeof result.outputPath === "string" ? authoredOutput({ outputPath: result.outputPath }, project) : []
-    )
-  );
+function registerScriptTools(server, context) {
+  const { inspect, mutate, authoredOutput } = makeDomainHelpers(context);
   server.registerTool(
     "script_inspect",
     {
@@ -69910,8 +69927,8 @@ function registerGraphicsTools(server, context) {
         kind: external_exports.enum(["background", "sprite", "tileset"]).optional(),
         colorMode: external_exports.enum(["mono", "mixed", "color"]).optional(),
         allowFlipDeduplication: external_exports.boolean().optional(),
-        viewportWidth: dimension2.optional(),
-        viewportHeight: dimension2.optional()
+        viewportWidth: dimension.optional(),
+        viewportHeight: dimension.optional()
       }).strict(),
       annotations: readOnly
     },
@@ -73005,7 +73022,7 @@ function registerBuildTools(server, context) {
           "Standalone .c source inside the authorized workspace; incompatible with projectPath and debug artifact capture."
         ),
         outputPath: boundedPath.optional().describe(
-          "Optional .gb or .gbc output, relative to the selected project for project builds (a .gbc for a C game, build/game.gbc by default) or to the authorized workspace for standalone C."
+          "Leave it out for a project build: hermretro writes every build of a game to its one ROM, build/game.gbc (build/game.gb for a monochrome project), and refuses any other path. Only for standalone C (sourcePath)."
         ),
         colorMode: external_exports.enum(["dmg", "gbc", "gbc-only"]).optional().describe("Not for a game written in C: its gbdk.json sets its color mode."),
         timeoutMs: external_exports.number().int().min(1e3).max(6e5).optional(),
@@ -86977,7 +86994,10 @@ var TOOL_DOMAINS = [
   registerEmulatorSmokeTools,
   registerPlaytestTools,
   registerTilemapTools,
-  registerProjectDomains,
+  registerWorldTools,
+  registerAssetTools,
+  registerPaletteSceneTools,
+  registerScriptTools,
   registerChromaticTools
 ];
 function createGbStudioServer(options = {}) {
