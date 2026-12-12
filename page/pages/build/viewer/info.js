@@ -3,7 +3,7 @@ import { AssetGame, subscribeAsset, usePutBack } from '#pages/build/assets/cache
 import { callStudioOnly } from '#app/backend.js'
 import { RPC_ASSET_INFO } from '#app/rpc.js'
 
-export function useAssetInfo(path, refresh, edit) {
+export function useAssetInfo(path, refresh) {
   const root = useContext(AssetGame)
   const [result, setResult] = useState(null)
 
@@ -17,15 +17,15 @@ export function useAssetInfo(path, refresh, edit) {
     let live = true
 
     callStudioOnly(RPC_ASSET_INFO, { path, root }, 20_000)
-      .then(answer => live && setResult(answer?.ok ? { path, root, answer } : null))
+      .then(answer => live && setResult(answer?.ok ? { path, root, refresh, answer } : null))
       .catch(() => live && setResult(null))
 
     return () => {
       live = false
     }
-  }, [path, root, refresh, edit])
+  }, [path, root, refresh])
 
-  return result && result.path === path && result.root === root ? result.answer : null
+  return result && result.path === path && result.root === root && result.refresh === refresh ? result.answer : null
 }
 
 export function useImages(paths, version) {

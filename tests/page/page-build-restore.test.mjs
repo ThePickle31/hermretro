@@ -19,7 +19,7 @@ await runScenario(async ({ act, buildScenario, dom, scenario, page, click, key, 
     { role: 'tool', tool_call_id: 'r1', content: JSON.stringify({ ok: true, report: { title: 'Frame and cover',
       changes: [{ kind: 'added', text: 'Cover', asset: cover }] } }), timestamp: 1014 },
     { role: 'assistant', content: `Drawn.\nMEDIA:${art}\nMEDIA:${art}`, timestamp: 1020 }] })
-  // The file on disk is v2 until v1 is put back.
+  // The file on disk is v2 until Undo puts back v1, the one from before the turn.
   const look = { v1: 'data:image/png;base64,djE=', v2: 'data:image/png;base64,djI=' }
   let onDisk = 'v2'
   let finishReload
@@ -30,9 +30,9 @@ await runScenario(async ({ act, buildScenario, dom, scenario, page, click, key, 
       return { ok: true, path: cover, name: 'cover.png', kind: 'cover', width: 16, height: 16, versionId: '1', dataUrl: look.v1 }
     }
 
-    const shown = params.version === '1' ? 'v1' : params.version === '2' ? 'v2' : onDisk
+    const shown = params.at && params.at < 1_010_000 ? 'v1' : onDisk
     const answer = { ok: true, path: art, name: 'frame.png', relative: 'assets/ui/frame.png', kind: 'ui', width: 16, height: 16, bytes: 4,
-      earlier: Boolean(params.version) && shown !== onDisk, versionId: shown === 'v1' ? '1' : '2', dataUrl: look[shown] }
+      earlier: shown !== onDisk, versionId: shown === 'v1' ? '1' : '2', dataUrl: look[shown] }
     if (onDisk === 'v1') {
       reloads += 1
 
@@ -56,22 +56,20 @@ await runScenario(async ({ act, buildScenario, dom, scenario, page, click, key, 
   assert.ok(opener)
   await act(async () => opener.click())
   await settle(50)
-  await act(async () => { view.node.querySelector('.cs-v button[aria-label="Version 1"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
-  await settle(30)
-  await click('Restore v1', view.node.querySelector('.cs-v'))
-  check('Restore puts v1 back for this game', () => { assert.deepEqual(restores, [{ path: art, root: '/home/u/games/FrogPost', version: '1' }]) })
-  check('the opener stays mounted while Restore reloads its image', () => {
+  await key('keydown', 'Escape', view.node.querySelector('[role="dialog"]'))
+  check('Escape closes the popup and focuses the button that opened it', () => {
+    assert.ok(view.node.querySelector('[role="dialog"]') === null)
+    assert.ok(dom.window.document.activeElement === opener)
+  })
+  await click('Undo', view.node.querySelector('.cs-b-bc'))
+  check('Undo puts v1 back for this game', () => { assert.deepEqual(restores, [{ path: art, root: '/home/u/games/FrogPost', version: '1' }]) })
+  check('the opener stays mounted while Undo reloads its image', () => {
     assert.ok(reloads > 0)
     assert.ok(opener.isConnected)
     assert.ok(openers()[1] === opener)
   })
-  await key('keydown', 'Escape', view.node.querySelector('[role="dialog"]'))
-  check('Escape while the image is reloading focuses the original button', () => {
-    assert.ok(view.node.querySelector('[role="dialog"]') === null, 'the dialog closes after restore')
-    assert.ok(dom.window.document.activeElement === opener)
-  })
   await act(async () => finishReload())
   check('the pictures already in the conversation redraw as v1, whichever path they asked for', () => { assert.deepEqual(stacked(), [look.v1, look.v1]) })
-  check('the original button keeps focus once the image has reloaded', () => assert.ok(dom.window.document.activeElement === opener))
+  check('the opener keeps focus once the image has reloaded', () => assert.ok(dom.window.document.activeElement === opener))
   await view.close()
 })

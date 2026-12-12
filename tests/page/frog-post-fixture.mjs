@@ -40,7 +40,7 @@ export const reportedRobinBuild = (reply, report = robinBuildReport()) => [
 
 export const frogSprite = path => ({
   ok: true, path, name: path.split('/').pop(), relative: 'assets/sprites/frog.png',
-  kind: 'sprite', width: 32, height: 16, bytes: 90, dataUrl: 'data:image/png;base64,iVBORw0KGgo=',
+  kind: 'sprite', width: 32, height: 16, bytes: 90, versionId: '1', dataUrl: 'data:image/png;base64,iVBORw0KGgo=',
   sprite: { name: 'Frog', frameWidth: 16, frameHeight: 16, animSpeed: 15 }
 })
 

@@ -127,7 +127,7 @@ const assetRpc = params => {
     versionId: params?.version ?? '2000', dataUrl: known.data, ...(known.w > 16 && known.h === 16 ? { sprite: { name: known.name, frameWidth: 16, frameHeight: 16, animSpeed: 15, canvasWidth: 16, canvasHeight: 16, palette: null,
       standing: { tiles: frameTiles(0), flip: false }, moving: { frames: Array.from({ length: known.w / 16 }, (_, column) => frameTiles(column)), flip: false } } } : {}) }
 }
-// The viewer's details: versions, a sprite's animations and palette, and the scene that uses it.
+// The popup's details: a sprite's animations and palette, and the scene that uses it.
 const frameTiles = column => [{ x: 0, y: 0, sliceX: column * 16, sliceY: 0 }, { x: 8, y: 0, sliceX: column * 16 + 8, sliceY: 0 }]
 const BELT = { id: 'belt', name: 'Asteroid Belt', width: 20, height: 18, background: `${ROOT}/assets/backgrounds/asteroid_belt.png`, actors: [
   { name: 'Player', spriteId: 'ship', sprite: `${ROOT}/assets/sprites/ship.png`, x: 9, y: 14, player: true, canvasWidth: 16, canvasHeight: 16, tiles: frameTiles(0), flip: false, palette: null },

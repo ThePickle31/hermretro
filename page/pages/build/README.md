@@ -2,7 +2,7 @@
 
 **Shows:** one game, one conversation with the agent (`build-page.js`): the game switcher in the header, the
 transcript (`transcript/`), the message box (`composer/`), the game playing inside the reply (`player/`), the
-picture viewer (`viewer/`), the image cache (`assets/`) and the `platformer` background behind New Game (`page/backgrounds/platformer/`, shown with `jsx(Background, { id: 'platformer' })`) with the shelf of games being worked on standing on its floor (`cart-shelf.js`) and the form as frosted glass over it (`new-game-glass.css.js`). `chat/` holds the conversations, the gateway events
+art popup (`viewer/`), the image cache (`assets/`) and the `platformer` background behind New Game (`page/backgrounds/platformer/`, shown with `jsx(Background, { id: 'platformer' })`) with the shelf of games being worked on standing on its floor (`cart-shelf.js`) and the form as frosted glass over it (`new-game-glass.css.js`). `chat/` holds the conversations, the gateway events
 and the actions. While the hermretro profile is missing it shows `studio-needed.js` instead (the choice is the page's
 `Page`, `build-entry.js`). Descriptor: `index.js` (padding `build`, no footer, its stylesheet last). Its games are the `games` RPC's game
 objects ([the game object](../../../.agents/skills/hermretro-dev-architecture/references/game-data.md#the-game-object)). A game's conversation is
@@ -71,8 +71,9 @@ turn's key is its place among the turns (`deriveTurns`). A trace that opens or c
 `tests/page/page-build-model-picker.test.mjs` (model and effort picks, plus questions in other games),
 `tests/page/page-build-builds.test.mjs` (the Builds menu),
 `tests/page/page-build-history-restore.test.mjs` (exact and dated restores), `tests/page/page-build-saved-snapshot.test.mjs` (legacy snapshots for an unbound game),
-`tests/page/page-build-restore.test.mjs` (the viewer's Restore redraws the file's pictures),
-`tests/page/page-build-viewer.test.mjs` (focus while a sprite animates and scene image loading),
+`tests/page/page-build-restore.test.mjs` (a build card's Undo redraws the file's pictures),
+`tests/page/page-build-viewer.test.mjs` (the art popup: its pieces, a sprite's states, views and keys, focus),
+`tests/page/page-build-viewer-change.test.mjs` (asking for a change from the art popup),
 `tests/page/page-build-speed.test.mjs` (the model panel's rail, stars and Standard / Fast),
 `tests/page/build-model-catalog.test.mjs` (the read of `model.options`: asked again, twice when the second answer leaves out models, the models kept until then, and what is saved of a settled answer),
 `tests/page/page-build-model-gateway.test.mjs` (New Game's models follow the gateway the app is on, and a read for the one it left is not sent),
@@ -110,14 +111,18 @@ what it was.
 
 Every one of these calls failing (an older Hermes) leaves today's step row and no panel transcript.
 
-## The image viewer
+## The art popup
 
-`viewer/asset-viewer.js` coordinates the dialog, the stage and the selected view. It focuses the dialog on open
-and returns focus to the opening button on close when the button is still present. `viewer/asset-details.js` shows
-Details and `viewer/change-form.js` owns the draft and focuses the text area when it opens.
-`viewer/version-history.js` handles selecting, showing and restoring kept versions.
-`viewer/stage-viewport.js` draws the stage controls. `viewer/in-game.js` requests the
-background and actor images for the selected scene when its canvas is shown.
+| Part | File |
+|---|---|
+| The dialog, the piece shown, its views and keys | `viewer/asset-popup.js` (opened through `OpenAsset`, `viewer/open-asset.js`; `build-page.js` draws it over `.cs-b-body`) |
+| The pieces and a sprite's states | `viewer/pieces.js`, `viewer/piece-list.js` |
+| The stage: zoom, pan, arrows, the working overlay | `viewer/stage.js`, `viewer/stage-viewport.js` |
+| Playback, On a background, In game | `viewer/playback-bar.js`, `viewer/on-background.js`, `viewer/in-game.js` |
+| The note or change bar, the key hints, the keys | `viewer/note-bar.js`, `viewer/hint-bar.js`, `viewer/popup-keys.js` |
+
+It focuses the dialog on open and returns focus to the opening button on close when the button is still present.
+`viewer/in-game.js` requests the background and actor images for the selected scene when its canvas is shown.
 
 ## The planning session
 
@@ -132,7 +137,7 @@ gains a step) and approves with its `approve` action, then sends `Approved: <sta
 | The plan panel | `plan/plan-sheet.js` `PlanSheet` | beside the chat (`.cs-b-plan`) |
 | The questions, one at a time | `plan/question-form.js` `QuestionForm` | the composer's `ask` (replaces the message box) |
 | Approve, Skip the rest and its confirm, Send notes | `plan/review-bar.js` `ReviewBar` | the composer's `review` |
-| The stage's card (brief, options, art, tuning) | `plan/stage-card.js`, `plan/brief-card.js`, `plan/options-card.js`, `plan/art-card.js` | the end of the transcript (`PlanView.tail`) |
+| The stage's card (brief, options, art, tuning; an art piece opens the art popup to note it) | `plan/stage-card.js`, `plan/brief-card.js`, `plan/options-card.js`, `plan/art-card.js` | the end of the transcript (`PlanView.tail`) |
 | The build's progress and the finished card | `plan/build-progress.js` | the end of the transcript |
 
 `PlanView` (`plan/plan-view.js`) is the context the transcript and the player read: `quiet` hides each finished turn's
