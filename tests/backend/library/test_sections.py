@@ -4,11 +4,11 @@ from pathlib import Path
 from unittest import mock
 
 from backend.hermes import host as hermes_host
-from backend.library import layout
+from backend.catalog import layout
 from backend.library import rpcs as library_rpcs
 from backend.player import rpcs as player_rpcs
-from backend.library.bindings import BindingError
-from backend.library import play
+from backend.catalog.bindings import BindingError
+from backend.catalog import play
 from tests.support import make_project
 from tests.support import bind_before, isolated_home, make_installed_game, make_library_game
 
@@ -32,7 +32,7 @@ class Sections(unittest.TestCase):
         self.addCleanup(patch.stop)
         self.ctx = mock.Mock()
         self.ctx.get_config = lambda key, default=None: {"hardware_enabled": True}.get(key, default)
-        self.registry = hermes_host._registry()
+        self.registry = hermes_host.registry()
 
     def games(self) -> dict:
         answer = library_rpcs.rpc_games(self.ctx)({})
@@ -102,7 +102,7 @@ class Sections(unittest.TestCase):
     def test_bind_refuses_a_game_without_its_source(self):
         identifier, _ = make_installed_game(self.home)
         with self.assertRaises(BindingError) as refused:
-            self.registry.bind(identifier, "new-chat", hermes_host._profile_identity())
+            self.registry.bind(identifier, "new-chat", hermes_host.profile_identity())
         self.assertEqual(refused.exception.code, "NO_SOURCE")
         answer = library_rpcs.rpc_build(self.ctx)({"action": "bind", "game": identifier, "stored": "new-chat"})
         self.assertEqual(answer["code"], "NO_SOURCE")
@@ -110,7 +110,7 @@ class Sections(unittest.TestCase):
 
     def test_no_chat_claims_a_game_without_its_source(self):
         identifier, root = make_installed_game(self.home)
-        profile = hermes_host._profile_identity()
+        profile = hermes_host.profile_identity()
         self.registry.build_start("pending-chat", profile)
         self.assertIsNone(self.registry.claim_pending(identifier, profile, ["pending-chat"]))
         self.registry.upsert(str(root), chat={"sessionId": "c", "conversationId": "c"}, claim=(profile, "c", ()))
@@ -139,7 +139,7 @@ class Sections(unittest.TestCase):
         second = registry.present(str(root), note=None)["presentation"]
         rpc = library_rpcs.rpc_presentations(self.ctx)
         with mock.patch.object(
-            hermes_host, "_registry", side_effect=AssertionError("cursor should not read the library")
+            hermes_host, "registry", side_effect=AssertionError("cursor should not read the library")
         ):
             cursor = rpc({"cursorOnly": True})
         self.assertTrue(cursor["ok"])

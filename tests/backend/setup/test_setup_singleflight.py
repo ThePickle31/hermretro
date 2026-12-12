@@ -4,7 +4,7 @@ import unittest
 import unittest.mock
 from pathlib import Path
 
-from backend.setup import studio_profile as sp
+from backend.setup.profile import studio_profile as sp
 
 
 class SingleFlight(unittest.TestCase):

@@ -1,7 +1,7 @@
 import { Button, Codicon, jsx, jsxs, Tip, useEffect, useRef, useState } from '#sdk'
 import { AGENT } from '#app/ids.js'
 import { timeOfDay } from '#shared/ui/time.js'
-import { Elapsed } from '#shared/ui/elapsed.js'
+import { Elapsed } from '#shared/ui/time.js'
 import { requestBuildSnapshots, snapshotFor } from './build-snapshots.js'
 
 export function BuildPill({ builds, chat, game }) {

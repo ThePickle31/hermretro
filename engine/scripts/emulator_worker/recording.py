@@ -904,4 +904,3 @@ def read_recording(root: Path, resolve_path: Any, *, prefix_pin: dict[str, Any] 
                            **({"checkpointId": branch["checkpointId"]} if "checkpointId" in branch else {})}
                           for name, branch in branches.items()]
     return result
-

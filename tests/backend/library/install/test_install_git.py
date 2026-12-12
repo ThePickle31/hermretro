@@ -3,8 +3,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from backend.library.install import install_git
-from backend.library.install.install_source import Source, SourceError, resolve
+from backend.catalog.install import install_git
+from backend.catalog.install.install_source import Source, SourceError, resolve
 from tests.support import commit_all, git, isolated_home, make_game_repo
 
 GH = "https://github.com/"

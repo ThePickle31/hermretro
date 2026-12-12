@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 from backend.hermes import host as hermes_host
-from backend.library import games
+from backend.catalog import games
 from backend.library import rpcs as library_rpcs
 from backend.system import paths
 from tests.support import isolated_home, make_project
@@ -19,12 +19,12 @@ class PresentationHistory(unittest.TestCase):
     def setUp(self):
         self.home = isolated_home(self)  # Registry.present runs for real; the RPC reads the same temp library
         self.cap = games.MAX_PRESENTATIONS
-        self.here = hermes_host._profile_identity()
+        self.here = hermes_host.profile_identity()
         self.elsewhere = str(self.home.base / "hermes" / "profiles" / "studio" / "plugin-data" / "hermretro")
         games_dir = paths.games_dir(create=True)
         self.roots = [make_project(games_dir, name) for name in ("Alpha Game", "Beta Game", "Gamma Game")]
         self.titles = ["Alpha Game", "Beta Game", "Gamma Game"]
-        self.registry = hermes_host._registry()
+        self.registry = hermes_host.registry()
         self.count = 0
         clock = SimpleNamespace(time=lambda: START + self.count)
         patch = mock.patch.object(games, "time", clock)  # only games.py's clock: one known instant per record

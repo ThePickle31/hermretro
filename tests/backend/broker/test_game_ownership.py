@@ -9,7 +9,7 @@ from backend.broker.broker import Denied, Lane
 from backend.broker.engine import EngineError
 from backend.broker.lane import canonical_hash
 from backend import toolchain
-from backend.library import games
+from backend.catalog import games
 from tests.backend.broker.bare import EngineStub, bare_broker
 from tests.support import isolated_home, make_project
 
@@ -71,7 +71,6 @@ class Ownership(unittest.TestCase):
             games=self.registry,
             tools={"variable_set", "variable_inspect", "project_select"},
             read_only=frozenset({"variable_inspect"}),
-            hardware_lock=None,
         )
         self.broker.owner_of = lambda request: (PROFILE, request["conversation"])
 
@@ -81,7 +80,7 @@ class Ownership(unittest.TestCase):
         lane.selected_project_path = str(games.project_file(Path(root))) if root else None
         lane.engine = engine or Engine(root or self.base)
         lane.observer = self.broker.record_game  # as lane_for gives every lane: the library hears of selections
-        self.broker.lanes[lane.owner] = lane
+        self.broker.lanes.by_owner[lane.owner] = lane
         return lane
 
     def call(self, conversation, tool, arguments=None):
@@ -89,13 +88,13 @@ class Ownership(unittest.TestCase):
 
     def test_stop_editing_leaves_the_old_chat_unable_to_change_the_game(self):
         lane = self.lane("st-frog", self.frog)
-        self.broker.writer_leases[lane.selected_root] = lane.owner
+        self.broker.lanes.writer_leases[lane.selected_root] = lane.owner
         self.assertTrue(self.call("st-frog", "variable_set", {"name": "x"})["ok"])
         self.registry.unbind(self.frog_id, "st-frog", PROFILE)
         with self.assertRaises(Denied) as refused:
             self.call("st-frog", "variable_set", {"name": "y"})
         self.assertEqual(refused.exception.code, "GAME_CHAT_ONLY")
-        self.assertNotIn(lane.selected_root, self.broker.writer_leases, "the old chat lets go of the game")
+        self.assertNotIn(lane.selected_root, self.broker.lanes.writer_leases, "the old chat lets go of the game")
         self.assertEqual([call[0] for call in lane.engine.calls], ["variable_set"], "the refused write never ran")
         self.call("st-frog", "variable_inspect")  # reading is still fine
 
@@ -103,10 +102,10 @@ class Ownership(unittest.TestCase):
         lane = self.lane("st-frog", self.frog)
         lane.engine.closed = True  # the worker died
         fresh = Engine(self.frog)
-        self.broker.new_engine = lambda _name, _workspace=None: fresh
+        self.broker.lanes.new_engine = lambda _name, _workspace=None: fresh
         self.broker.pinned_hash = canonical_hash([])
         self.registry.unbind(self.frog_id, "st-frog", PROFILE)
-        self.broker.ensure_engine(lane)
+        self.broker.lanes.ensure_engine(lane)
         self.assertEqual(fresh.calls, [], "nothing was reselected")
         self.assertIsNone(lane.selected_root)
         self.assertIn("no longer selected", lane.pending_notice)
@@ -115,9 +114,9 @@ class Ownership(unittest.TestCase):
         lane = self.lane("st-frog", self.frog)
         lane.engine.closed = True
         fresh = Engine(self.frog)
-        self.broker.new_engine = lambda _name, _workspace=None: fresh
+        self.broker.lanes.new_engine = lambda _name, _workspace=None: fresh
         self.broker.pinned_hash = canonical_hash([])
-        self.broker.ensure_engine(lane)
+        self.broker.lanes.ensure_engine(lane)
         self.assertEqual(fresh.calls[0][0], "project_select")
         self.assertIn("restored", lane.pending_notice)
 
@@ -127,11 +126,11 @@ class Ownership(unittest.TestCase):
         other = make_project(self.base, "Second")
         lane.selected_project_path = str(games.project_file(other))
         fresh = Engine(self.frog)
-        self.broker.new_engine = lambda _name, _workspace=None: fresh
+        self.broker.lanes.new_engine = lambda _name, _workspace=None: fresh
         self.broker.pinned_hash = canonical_hash([])
 
         with self.assertRaises(Denied) as refused:
-            self.broker.ensure_engine(lane)
+            self.broker.lanes.ensure_engine(lane)
         self.assertEqual(refused.exception.code, "PROJECT_RESELECT_REQUIRED")
         self.assertEqual(fresh.calls, [])
         self.assertTrue(fresh.closed)
@@ -142,11 +141,11 @@ class Ownership(unittest.TestCase):
         previous = lane.engine
         previous.closed = True
         fresh = Engine(self.frog, selects=make_project(self.base, "Second"))
-        self.broker.new_engine = lambda _name, _workspace=None: fresh
+        self.broker.lanes.new_engine = lambda _name, _workspace=None: fresh
         self.broker.pinned_hash = canonical_hash([])
 
         with self.assertRaises(Denied) as refused:
-            self.broker.ensure_engine(lane)
+            self.broker.lanes.ensure_engine(lane)
         self.assertEqual(refused.exception.code, "PROJECT_RESELECT_FAILED")
         self.assertTrue(fresh.closed)
         self.assertIs(lane.engine, previous)
@@ -161,7 +160,7 @@ class Ownership(unittest.TestCase):
         lane.engine.closed = True
         timed_out, recovered = Engine(self.frog), Engine(self.frog)
         self.broker.tools.add("rom_build")
-        self.broker.new_engine = mock.Mock(side_effect=[timed_out, recovered])
+        self.broker.lanes.new_engine = mock.Mock(side_effect=[timed_out, recovered])
         self.broker.pinned_hash = canonical_hash([])
 
         with mock.patch.object(timed_out, "call_tool", side_effect=EngineError("timeout")) as failed:
@@ -182,7 +181,7 @@ class Ownership(unittest.TestCase):
         lane.selected_project_path = str(self.frog / "missing.gbsproj")
         lane.engine.closed = True
         blocked, rejected, recovered = (Engine(self.frog) for _ in range(3))
-        self.broker.new_engine = mock.Mock(side_effect=[blocked, rejected, recovered])
+        self.broker.lanes.new_engine = mock.Mock(side_effect=[blocked, rejected, recovered])
         self.broker.pinned_hash = canonical_hash([])
 
         with self.assertRaises(Denied) as refused:
@@ -203,7 +202,7 @@ class Ownership(unittest.TestCase):
         previous = lane.engine
         previous.closed = True
         wrong = Engine(self.frog, selects=make_project(self.base, "Second"))
-        self.broker.new_engine = lambda _name, _workspace=None: wrong
+        self.broker.lanes.new_engine = lambda _name, _workspace=None: wrong
         self.broker.pinned_hash = canonical_hash([])
 
         with self.assertRaises(Denied) as refused:
@@ -222,9 +221,8 @@ class Ownership(unittest.TestCase):
         diagnostic.project_path = None
         self.broker.tools.update({"session_status", "toolchain_doctor", "toolchain_prepare"})
         self.broker.read_only |= {"session_status", "toolchain_doctor"}
-        self.broker.install_worker_left = lambda: False
-        self.broker.prepare_lock = threading.Lock()
-        self.broker.new_engine = mock.Mock(side_effect=[blocked, diagnostic, still_missing])
+        self.broker.installer.install_worker_left = lambda: False
+        self.broker.lanes.new_engine = mock.Mock(side_effect=[blocked, diagnostic, still_missing])
         self.broker.pinned_hash = canonical_hash([])
 
         with self.assertRaises(Denied) as refused:
@@ -252,7 +250,7 @@ class Ownership(unittest.TestCase):
         lane.engine.closed = True
         lane.observer = mock.Mock()
         wrong = Engine(self.frog, selects=make_project(self.base, "Other"))
-        self.broker.new_engine = lambda _name, _workspace=None: wrong
+        self.broker.lanes.new_engine = lambda _name, _workspace=None: wrong
         self.broker.pinned_hash = canonical_hash([])
 
         with self.assertRaises(Denied) as refused:
@@ -301,8 +299,7 @@ class Ownership(unittest.TestCase):
         engine.project_path = None
         self.broker.tools.update({"session_status", "toolchain_prepare"})
         self.broker.read_only |= {"session_status"}
-        self.broker.install_worker_left = lambda: False
-        self.broker.prepare_lock = threading.Lock()
+        self.broker.installer.install_worker_left = lambda: False
         preparing, finish = threading.Event(), threading.Event()
         original = engine.call_tool
 
@@ -341,7 +338,9 @@ class Ownership(unittest.TestCase):
         claimed = self.registry.upsert(str(loose), claim=(PROFILE, "first", ()))
         self.assertEqual(claimed["session"]["storedId"], "first")
         lane = self.lane("second", engine=Engine(self.base, selects=loose))
-        self.broker.guard_selection = lambda *_args: None  # it passed the guard before the other chat claimed it
+        self.broker.selection.guard_selection = lambda *_args: (
+            None
+        )  # it passed the guard before the other chat claimed it
         with self.assertRaises(Denied) as refused:
             self.call("second", "project_select", {"projectPath": str(loose)})
         self.assertEqual(refused.exception.code, "GAME_CHAT_ONLY")
@@ -377,7 +376,7 @@ class Ownership(unittest.TestCase):
         # <base>/hop -> <frog>/deep: "<base>/hop/../Loose" is <base>/Loose to the engine, not <frog>/Loose.
         (self.frog / "deep").mkdir()
         (self.base / "hop").symlink_to(self.frog / "deep", target_is_directory=True)
-        target = self.broker._selection_target(
+        target = self.broker.selection.selection_target(
             Lane((PROFILE, "x")), "project_select", {"projectPath": f"{self.base}/hop/../Loose"}
         )
         self.assertEqual(target, str(self.base / "Loose"))
@@ -385,7 +384,7 @@ class Ownership(unittest.TestCase):
         (self.base / "out").mkdir()
         (self.frog / "away").symlink_to(self.base / "out", target_is_directory=True)
         with self.assertRaises(Denied) as refused:
-            self.broker.guard_selection(
+            self.broker.selection.guard_selection(
                 (PROFILE, "x"), Lane((PROFILE, "x")), "project_select", {"projectPath": f"{self.frog}/away/../sub"}
             )
         self.assertEqual(refused.exception.code, "GAME_CHAT_ONLY")

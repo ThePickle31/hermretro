@@ -1,6 +1,6 @@
 import unittest
 
-from backend.library.install.install_source import Source, SourceError, from_record, resolve, within
+from backend.catalog.install.install_source import Source, SourceError, from_record, resolve, within
 from tests.support import isolated_home
 
 GH = "https://github.com/"

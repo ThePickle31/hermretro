@@ -5,8 +5,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from backend import library
-from backend.benchmark import batches, report, results, store
+from backend import catalog
+from backend.benchmark import report, results
+from backend.runs import batches, store
 from backend.system import paths
 from tests.support import isolated_home, make_game_folder
 
@@ -196,7 +197,7 @@ class Report(unittest.TestCase):
         self.end(self.first)
         self.assertFalse(self.run_of(self.first)["kept"])
         game = results.keep(self.id, self.first)["game"]
-        entry = library.Registry(paths.library_dir()).get(game)
+        entry = catalog.Registry(paths.library_dir()).get(game)
         root = Path(entry["projectRoot"])
         self.assertEqual((root.parent, root.name), (Path(os.path.realpath(paths.games_dir())), "Bolt"))
         self.assertEqual(
@@ -218,7 +219,7 @@ class Report(unittest.TestCase):
         self.assertTrue(self.run_of(self.first)["kept"])
         games = Path(os.path.realpath(paths.games_dir()))
         self.assertEqual(sorted(name for name in os.listdir(games) if not name.startswith(".")), ["Bolt"])
-        self.assertEqual(library.Registry(paths.library_dir()).get(game)["projectRoot"], str(games / "Bolt"))
+        self.assertEqual(catalog.Registry(paths.library_dir()).get(game)["projectRoot"], str(games / "Bolt"))
 
     def test_two_runs_whose_games_share_a_game_id_are_not_each_others_copies(self):
         self.end(self.first)
@@ -231,7 +232,7 @@ class Report(unittest.TestCase):
         self.end(self.first)
         self.end(self.second)  # the same title and game id
         game = results.keep(self.id, self.first)["game"]
-        registry = library.Registry(paths.library_dir())
+        registry = catalog.Registry(paths.library_dir())
         root = Path(registry.get(game)["projectRoot"])
         shutil.rmtree(root)  # the owner deletes the copy
         registry.remove(game)

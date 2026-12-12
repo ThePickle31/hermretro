@@ -15,9 +15,9 @@ from backend.broker.selection import OTHER_KIND
 from backend.features import FEATURES
 from backend.hermes import declare, workflow
 from backend.hermes import host as hermes_host
-from backend.library import bindings
+from backend.catalog import bindings
 from backend.library import hooks as library_hooks
-from backend.library import plan_stages
+from backend.catalog import plan_stages
 from backend.library import rpcs as library_rpcs
 from tests.backend.library.kind_words import foreign
 from tests.support import isolated_home, make_c_game, make_project
@@ -119,14 +119,14 @@ class Context(unittest.TestCase):
         self.settings["flag_custom_games"] = on
         ctx = mock.Mock(get_config=lambda key, default=None: self.settings.get(key, default))
         self.assertTrue(library_rpcs.rpc_build(ctx)({"action": "start", "stored": chat, "name": name})["ok"])
-        return hermes_host._registry().binding_for(hermes_host._profile_identity(), [chat])[1]
+        return hermes_host.registry().binding_for(hermes_host.profile_identity(), [chat])[1]
 
     def context(self, kind: str, entry: dict, first: bool) -> str:
         registry = mock.Mock()
         registry.binding_for.return_value = (kind, entry)
         with (
-            mock.patch.object(hermes_host, "_registry", return_value=registry),
-            mock.patch.object(hermes_host, "_profile_identity", return_value=None),
+            mock.patch.object(hermes_host, "registry", return_value=registry),
+            mock.patch.object(hermes_host, "profile_identity", return_value=None),
             mock.patch.object(plan_stages, "answered"),
         ):
             return library_hooks.build_context(session_id="s", is_first_turn=first)["context"]
@@ -208,12 +208,12 @@ class SwitchOn(Context):
         build = library_rpcs.rpc_build(mock.Mock(get_config=read))
         self.settings["flag_custom_games"] = True
         first = build({"action": "start", "stored": "again", "name": "Lily Run", "plan": True})
-        before = hermes_host._registry().binding_for(hermes_host._profile_identity(), ["again"])[1]
+        before = hermes_host.registry().binding_for(hermes_host.profile_identity(), ["again"])[1]
         self.settings["flag_custom_games"] = False
         read.reset_mock()
         second = build({"action": "start", "stored": "again", "name": "Bee Garden", "plan": False})
         read.assert_not_called()
-        after = hermes_host._registry().binding_for(hermes_host._profile_identity(), ["again"])[1]
+        after = hermes_host.registry().binding_for(hermes_host.profile_identity(), ["again"])[1]
         self.assertEqual(second, first)
         self.assertEqual(after, before)
         self.assertEqual((after["kind"], after["plan"]), ("gbdk", True))

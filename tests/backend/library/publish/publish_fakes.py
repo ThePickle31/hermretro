@@ -10,9 +10,10 @@ from pathlib import Path
 from unittest import mock
 
 from backend.hermes import host as hermes_host
-from backend.library import build_record, game_card, layout
-from backend.library.publish import publish_git, publish_github, publish_tools
-from backend.library.project import file_sha256
+from backend.catalog import build_record, game_card, layout
+from backend.library.publish import publish_git, publish_tools
+from backend.catalog.publish import publish_github
+from backend.catalog.project import file_sha256
 from tests.support import git, isolated_home, make_library_game, make_rom, recorded_build
 
 CHAT = "chat-publish"
@@ -77,7 +78,7 @@ class PublishBase(unittest.TestCase):
         stand."""
         rom = self.root / "build" / "game.gbc"
         build_record.record_build(self.root, str(rom), file_sha256(rom), None)
-        hermes_host._registry().upsert(str(self.root), build=recorded_build(self.root))
+        hermes_host.registry().upsert(str(self.root), build=recorded_build(self.root))
 
     def folder_bytes(self) -> dict:
         """Every file of the game folder and its bytes, its records but the folder lock included."""

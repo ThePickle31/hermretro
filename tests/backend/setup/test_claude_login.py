@@ -6,7 +6,7 @@ import unittest.mock
 from pathlib import Path
 from types import SimpleNamespace
 
-from backend.setup import claude_login
+from backend.setup.providers import claude_login
 from tests.support import isolated_home
 
 

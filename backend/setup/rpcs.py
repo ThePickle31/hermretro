@@ -13,16 +13,9 @@ from ..toolchain import (
     provision,
     recovery,
 )
-from . import (
-    claude_login,
-    downloads,
-    first_run,
-    page_art,
-    plugin_settings,
-    releases,
-    studio_profile,
-    studio_providers,
-)
+from . import downloads, first_run, page_art, plugin_settings, releases
+from .profile import studio_profile
+from .providers import claude_login, studio_providers
 from .broker_stop import broker_stopped
 
 logger = host.logger

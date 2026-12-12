@@ -132,7 +132,7 @@ export function registerBuildTools(server, context) {
           outputPath: boundedPath
             .optional()
             .describe(
-              "Leave it out for a project build: hermretro writes every build of a game to its one ROM, build/game.gbc (build/game.gb for a monochrome project), and refuses any other path. Only for standalone C (sourcePath).",
+              "Optional .gb or .gbc output, relative to the selected project for project builds (a .gbc for a C game, build/game.gbc by default) or to the authorized workspace for standalone C.",
             ),
           colorMode: z
             .enum(["dmg", "gbc", "gbc-only"])

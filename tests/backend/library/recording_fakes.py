@@ -5,7 +5,7 @@ from pathlib import Path
 
 from backend.broker import leases
 from backend.hermes import host as hermes_host
-from backend.library import layout
+from backend.catalog import layout
 from tests.backend.library.playtest_fakes import write_recording
 from tests.support import make_library_game
 
@@ -17,7 +17,7 @@ def identified_game(home, name="Lantern") -> Path:
     """A library game with the identity a game gets when hermretro first keeps it."""
     _identifier, root = make_library_game(home, name)
     layout.new_identity(root)
-    hermes_host._registry().upsert(str(root))
+    hermes_host.registry().upsert(str(root))
     return root
 
 

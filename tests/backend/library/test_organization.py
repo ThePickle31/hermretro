@@ -3,7 +3,7 @@ import stat
 import unittest
 from pathlib import Path
 
-from backend.library import layout, organization
+from backend.catalog import layout, organization
 from tests.support import isolated_home, make_project
 
 

@@ -11,8 +11,8 @@ import threading
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 
-from . import batches, deletions, store
-from .store import StoreError
+from ..runs import batches, deletions, store
+from ..runs import StoreError
 
 RETRY_SECONDS = 30
 

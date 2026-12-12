@@ -12,8 +12,6 @@ import contextlib
 import functools
 import importlib
 import os
-import shutil
-import sys
 import threading
 from pathlib import Path
 
@@ -26,6 +24,7 @@ from .api_chats import (  # noqa: F401 - re-exported
     chat_usage,
     delete_chat,
     existing_sessions,
+    hermes_command,
     lineage_tool_messages,
     listed_chat_count,
     root_chat_ids,
@@ -447,11 +446,6 @@ def broadcast(event: str, payload: dict) -> None:
         broadcast_plugin_event(PLUGIN_ID, event, payload)
     except Exception:  # an event is a prompt to read again, never the outcome itself
         pass
-
-
-def hermes_command() -> list[str]:
-    found = shutil.which("hermes")
-    return [found] if found else [sys.executable, "-m", "hermes_cli.main"]
 
 
 class GatewayError(Exception):

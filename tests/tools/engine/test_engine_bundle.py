@@ -324,20 +324,30 @@ class EnginePackagesTests(unittest.TestCase):
     def test_the_pinned_packages_are_the_engines_locked_versions(self):
         engine = json.loads(ENGINE_LOCK.read_text())["packages"]
         pinned = json.loads((NPM / "package-lock.json").read_text())["packages"]
-        # Every package bundled into engine/dist/server.js is pinned in tools/npm/package-lock.json at the same
-        # version and integrity (either hoisted or nested under @modelcontextprotocol/sdk when eslint hoists another major).
-        by_name: dict[str, list[dict]] = {}
-        for key, pkg in pinned.items():
-            if not key:
+
+        # ESLint needs ajv 6. npm nests ajv 8 below the SDK and ajv-formats, so compare
+        # each runtime dependency at the location Node actually resolves from its importer.
+        def resolve(packages, parent, name):
+            while True:
+                key = f"{parent}/node_modules/{name}" if parent else f"node_modules/{name}"
+                if key in packages:
+                    return key
+                self.assertTrue(parent, f"no installed entry for {name}")
+                parent = parent.rpartition("node_modules/")[0].rstrip("/")
+
+        seen = set()
+        todo = [("", "")]
+        while todo:
+            runtime, installed = todo.pop()
+            if (runtime, installed) in seen:
                 continue
-            pkg_name = key.rsplit("node_modules/", 1)[-1]
-            by_name.setdefault(pkg_name, []).append(pkg)
-        for direct in ("@modelcontextprotocol/sdk", "pngjs", "zod", "ajv", "json-schema-traverse"):
-            expected = engine.get(f"node_modules/{direct}")
-            self.assertIsNotNone(expected, f"missing {direct} in engine lock")
-            matches = [
-                p
-                for p in by_name.get(direct, [])
-                if all(p.get(f) == expected.get(f) for f in ("version", "resolved", "integrity"))
-            ]
-            self.assertTrue(matches, f"tools/npm/package-lock.json does not match {direct}@{expected.get('version')}")
+            seen.add((runtime, installed))
+            if runtime:
+                for field in ("version", "resolved", "integrity"):
+                    self.assertEqual(
+                        engine[runtime].get(field), pinned[installed].get(field), (runtime, installed, field)
+                    )
+            for field in ("dependencies", "optionalDependencies"):
+                for name in engine[runtime].get(field, {}):
+                    todo.append((resolve(engine, runtime, name), resolve(pinned, installed, name)))
+        self.assertEqual(set(engine), {runtime for runtime, _ in seen})

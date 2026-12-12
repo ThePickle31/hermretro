@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from backend.broker import broker as broker_module, install as control
+from backend.broker import install as control
 from backend.broker.broker import Denied
 from backend.broker.engine import EngineCancelled, EngineProcess
 from backend.toolchain import recovery
@@ -65,11 +65,7 @@ class QuietEngine:
 
 def bare_broker(engine, generation="this-broker"):
     return make_broker(
-        install={"state": "idle"},
-        install_lock=threading.Lock(),
-        prepare_lock=threading.Lock(),
         new_engine=lambda name: engine,
-        install_engine=None,
         last_activity=0,
         generation=generation,
     )
@@ -82,10 +78,10 @@ class Recovery(unittest.TestCase):
         self.base = Path(scratch.name)
         self.root = self.base / ".cache" / "toolchain"
         for item in (
-            mock.patch.object(broker_module.paths, "setup_root", return_value=self.root),
-            mock.patch.object(broker_module.paths, "DEPS_ROOT", self.base / ".cache"),
-            mock.patch.object(broker_module.toolchain, "seed_toolchain_cache", return_value={"seeded": False}),
-            mock.patch.object(broker_module.toolchain, "free_space", return_value={"enough": True}),
+            mock.patch.object(control.paths, "setup_root", return_value=self.root),
+            mock.patch.object(control.paths, "DEPS_ROOT", self.base / ".cache"),
+            mock.patch.object(control.toolchain, "seed_toolchain_cache", return_value={"seeded": False}),
+            mock.patch.object(control.toolchain, "free_space", return_value={"enough": True}),
             mock.patch.object(control, "CANCEL_SETTLE", 5.0),
             mock.patch.object(control, "WATCH_EVERY", 0.05),
             mock.patch.object(control, "SETTLE_QUIET", 0.1),
@@ -95,7 +91,7 @@ class Recovery(unittest.TestCase):
 
     def wait_finished(self, broker):
         for _ in range(400):
-            if not broker.install_running():
+            if not broker.installer.install_running():
                 return
             time.sleep(0.02)
         self.fail("install did not finish")
@@ -117,8 +113,8 @@ class Recovery(unittest.TestCase):
                 broker.control(request)
 
         self.assertEqual(rejected.exception.code, "START_EXPIRED")
-        self.assertEqual(broker.install["state"], "idle")
-        self.assertFalse(broker.prepare_lock.locked())
+        self.assertEqual(broker.installer.state["state"], "idle")
+        self.assertFalse(broker.installer.prepare_lock.locked())
         self.assertIsNone(recovery.read_journal())
 
     def test_start_checks_its_deadline_again_after_preflight(self):
@@ -131,15 +127,17 @@ class Recovery(unittest.TestCase):
                 broker.control({"op": "install_start", "admit_until": 2})
 
         self.assertEqual(rejected.exception.code, "START_EXPIRED")
-        self.assertEqual(broker.install["state"], "idle")
-        self.assertFalse(broker.prepare_lock.locked())
+        self.assertEqual(broker.installer.state["state"], "idle")
+        self.assertFalse(broker.installer.prepare_lock.locked())
         self.assertIsNone(recovery.read_journal())
 
     def test_start_acknowledges_the_admitted_snapshot_without_scanning_for_status(self):
         engine = CancellableEngine(self.root)
         broker = bare_broker(engine)
         with (
-            mock.patch.object(broker, "install_status", side_effect=AssertionError("Status called during Start")),
+            mock.patch.object(
+                broker.installer, "install_status", side_effect=AssertionError("Status called during Start")
+            ),
             mock.patch.object(control.toolchain, "download_bytes", return_value=10) as scan,
             mock.patch.object(control.time, "time", return_value=9_999_999_999),
         ):
@@ -147,9 +145,9 @@ class Recovery(unittest.TestCase):
             scan.assert_called_once_with(self.root)
         self.assertTrue(answer["ok"])
         self.assertEqual(answer["install"]["state"], "running")
-        self.assertEqual(answer["install"]["run_id"], broker.install["run_id"])
+        self.assertEqual(answer["install"]["run_id"], broker.installer.state["run_id"])
         self.wait_called(engine)
-        broker.cancel_install(answer["install"]["run_id"])
+        broker.installer.cancel_install(answer["install"]["run_id"])
         self.wait_finished(broker)
 
     def test_a_start_without_a_monotonic_deadline_is_denied(self):
@@ -158,45 +156,45 @@ class Recovery(unittest.TestCase):
             with self.subTest(request=request), self.assertRaises(Denied) as rejected:
                 broker.control(request)
             self.assertEqual(rejected.exception.code, "START_EXPIRED")
-        self.assertEqual(broker.install["state"], "idle")
+        self.assertEqual(broker.installer.state["state"], "idle")
 
     def test_cancel_uses_the_engine_cancellation_and_waits_for_its_lock(self):
         engine = CancellableEngine(self.root)
         broker = bare_broker(engine)
-        broker.start_install()
+        broker.installer.start_install()
         self.wait_called(engine)
-        answer = broker.control({"op": "install_cancel", "run_id": broker.install["run_id"]})["install"]
+        answer = broker.control({"op": "install_cancel", "run_id": broker.installer.state["run_id"]})["install"]
         self.assertTrue(answer["cancelling"], "the page shows it is stopping, not that it stopped")
         self.wait_finished(broker)
         self.assertTrue(engine.cancel.is_set(), "the request was cancelled through the event the engine call watches")
-        self.assertEqual(broker.install["state"], "cancelled")
-        self.assertEqual(broker.install["code"], "CANCELLED")
+        self.assertEqual(broker.installer.state["state"], "cancelled")
+        self.assertEqual(broker.installer.state["code"], "CANCELLED")
         self.assertTrue(engine.closed)
         self.assertFalse(recovery.lock_path(self.root).exists())
-        self.assertFalse(broker.prepare_lock.locked(), "retry is possible: the setup lock is free")
+        self.assertFalse(broker.installer.prepare_lock.locked(), "retry is possible: the setup lock is free")
         self.assertEqual(recovery.read_journal()["state"], "cancelled", "the end is recorded for a reload")
 
     def test_a_lock_the_engine_keeps_is_reported_never_removed(self):
         engine = CancellableEngine(self.root, release_lock=False)
         broker = bare_broker(engine)
         with mock.patch.object(control, "CANCEL_SETTLE", 0.5):
-            broker.start_install()
+            broker.installer.start_install()
             self.wait_called(engine)
-            broker.cancel_install(broker.install["run_id"])
+            broker.installer.cancel_install(broker.installer.state["run_id"])
             self.wait_finished(broker)
-        self.assertEqual(broker.install["state"], "failed")
-        self.assertEqual(broker.install["code"], "SETUP_LOCK_KEPT")
-        self.assertIn(str(recovery.lock_path(self.root)), broker.install["hint"])
+        self.assertEqual(broker.installer.state["state"], "failed")
+        self.assertEqual(broker.installer.state["code"], "SETUP_LOCK_KEPT")
+        self.assertIn(str(recovery.lock_path(self.root)), broker.installer.state["hint"])
         self.assertTrue(recovery.lock_path(self.root).exists(), "the engine's lock is left alone")
 
     def test_a_quiet_install_stops_only_after_nothing_changed(self):
         engine = QuietEngine()
         broker = bare_broker(engine)
         with mock.patch.object(control, "STALL_AFTER", 0.3):
-            broker.start_install()
+            broker.installer.start_install()
             self.wait_finished(broker)
-        self.assertEqual(broker.install["code"], "STALLED")
-        self.assertEqual(broker.install["state"], "failed")
+        self.assertEqual(broker.installer.state["code"], "STALLED")
+        self.assertEqual(broker.installer.state["state"], "failed")
 
     def test_activity_in_the_toolchain_folder_keeps_it_going(self):
         self.root.mkdir(parents=True)
@@ -215,16 +213,16 @@ class Recovery(unittest.TestCase):
             mock.patch.object(control, "STALL_AFTER", 0.4),
             mock.patch.object(control.toolchain, "activity_mark", busy),
         ):
-            broker.start_install()
+            broker.installer.start_install()
             self.assertTrue(outlasted.wait(60), "the install was not watched for longer than a stall takes")
-            self.assertTrue(broker.install_running(), "a folder that keeps changing is not a stall")
-            broker.cancel_install(broker.install["run_id"])
+            self.assertTrue(broker.installer.install_running(), "a folder that keeps changing is not a stall")
+            broker.installer.cancel_install(broker.installer.state["run_id"])
             self.wait_finished(broker)
-        self.assertEqual(broker.install["state"], "cancelled")
+        self.assertEqual(broker.installer.state["state"], "cancelled")
 
     def test_a_running_install_from_a_broker_that_ended_reads_as_interrupted(self):
         recovery.write_journal({"state": "running", "started_at": 100.0, "broker": "old-broker"})
-        status = bare_broker(None, generation="new-broker").install_status()
+        status = bare_broker(None, generation="new-broker").installer.install_status()
         self.assertEqual(status["state"], "interrupted")
         self.assertIn("Finished parts are kept", status["hint"])
         self.assertEqual(recovery.read_journal()["state"], "running", "status must not overwrite the broker's journal")
@@ -238,13 +236,13 @@ class Recovery(unittest.TestCase):
         engine.call_tool = mock.Mock(return_value={"structuredContent": {"success": True}})
         engine.close = mock.Mock(side_effect=OSError("worker did not exit"))
         broker = bare_broker(engine)
-        broker.start_install()
+        broker.installer.start_install()
         self.wait_finished(broker)
-        self.assertEqual(broker.install["code"], "WORKER_STILL_RUNNING")
-        self.assertFalse(broker.prepare_lock.locked())
-        self.assertIs(broker.install_engine, engine)
+        self.assertEqual(broker.installer.state["code"], "WORKER_STILL_RUNNING")
+        self.assertFalse(broker.installer.prepare_lock.locked())
+        self.assertIs(broker.installer.engine, engine)
         with self.assertRaises(Denied) as refused:
-            broker.start_install()
+            broker.installer.start_install()
         self.assertEqual(refused.exception.code, "WORKER_STILL_RUNNING")
 
     def test_the_hint_names_a_lock_left_by_an_interrupted_install(self):
@@ -256,7 +254,7 @@ class Recovery(unittest.TestCase):
 
     def test_the_last_failure_is_shown_after_the_broker_restarts(self):
         recovery.write_journal({"state": "failed", "code": "NETWORK", "error": "cli: ENOTFOUND", "hint": "x"})
-        status = bare_broker(None).install_status()
+        status = bare_broker(None).installer.install_status()
         self.assertEqual((status["state"], status["error"]), ("failed", "cli: ENOTFOUND"))
 
     def test_the_broker_own_running_install_is_not_called_interrupted(self):
@@ -265,25 +263,25 @@ class Recovery(unittest.TestCase):
 
     def test_a_chat_preparing_the_tools_is_reported_as_elsewhere(self):
         broker = bare_broker(None)
-        broker.prepare_lock.acquire()
-        self.assertTrue(broker.install_status()["elsewhere"])
+        broker.installer.prepare_lock.acquire()
+        self.assertTrue(broker.installer.install_status()["elsewhere"])
         with self.assertRaises(Denied) as refused:
             broker.control({"op": "shutdown"})
         self.assertEqual(refused.exception.code, "BUSY")
-        self.assertFalse(broker.stopping.is_set())
-        broker.prepare_lock.release()
-        self.assertFalse(broker.install_status()["elsewhere"])
+        self.assertFalse(broker.lifecycle.stopping.is_set())
+        broker.installer.prepare_lock.release()
+        self.assertFalse(broker.installer.install_status()["elsewhere"])
 
     def test_too_little_disk_space_refuses_before_any_download(self):
         broker = bare_broker(None)
         short = {"enough": False, "free_bytes": 100_000_000, "needed_bytes": 2_300_000_000}
-        with mock.patch.object(broker_module.toolchain, "free_space", return_value=short):
+        with mock.patch.object(control.toolchain, "free_space", return_value=short):
             with self.assertRaises(Denied) as refused:
-                broker.start_install()
+                broker.installer.start_install()
         self.assertEqual(refused.exception.code, "NO_SPACE")
         self.assertIn("2,300 MB", str(refused.exception))
-        self.assertFalse(broker.prepare_lock.locked())
-        self.assertEqual(broker.install["state"], "idle")
+        self.assertFalse(broker.installer.prepare_lock.locked())
+        self.assertEqual(broker.installer.state["state"], "idle")
 
 
 class Explain(unittest.TestCase):

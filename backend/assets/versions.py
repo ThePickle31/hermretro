@@ -10,11 +10,13 @@ import tempfile
 import unicodedata
 from contextlib import ExitStack, contextmanager
 from pathlib import Path
-from stat import S_ISDIR, S_ISREG
+from stat import S_ISDIR
 
 from ..hermes import host
-from ..library import valid_id
+from ..catalog import valid_id
+from ..system.locks import history_lock
 from ..system.paths import write_json_atomic
+from ..system.safe_io import FileTooLarge, read_nofollow, same_folder as _same_folder
 from . import fence
 from .writer_lock import RestoreConflict, project_writer_lock
 
@@ -85,7 +87,7 @@ _MEDIA_LINE = re.compile(
 
 def _frames_dir() -> Path:
     """The frames Hermes saved from tool results (content-addressed, shared by every game's chat)."""
-    return (host._data_dir() / "frames").resolve()
+    return (host.data_dir() / "frames").resolve()
 
 
 def _folder_id(folder: Path) -> tuple[int, int] | None:
@@ -94,9 +96,6 @@ def _folder_id(folder: Path) -> tuple[int, int] | None:
         return (stat.st_dev, stat.st_ino) if S_ISDIR(stat.st_mode) else None
     except (OSError, ValueError):
         return None
-
-
-from ..system.safe_io import same_folder as _same_folder
 
 
 def _is_frames(root: Path) -> bool:
@@ -108,7 +107,7 @@ class AssetOwners:
         self.games = {}
         self.game_folders = set()
         self.frames_folder = _folder_id(_frames_dir())
-        for game, entry in host._registry().load()["games"].items():
+        for game, entry in host.registry().load()["games"].items():
             if not isinstance(entry, dict) or not isinstance(entry.get("projectRoot"), str):
                 continue
             try:
@@ -185,19 +184,21 @@ def _digest(text: str) -> str:
 @contextmanager
 def _version_lock(real: Path):
     """Serialize all keep, adoption and restore operations for one asset across Hermes processes."""
-    locks = host._data_dir() / "asset-version-locks"
-    locks.mkdir(parents=True, exist_ok=True)
-    # Alternate case spellings on macOS can point to the same live file, even after os.replace changes its inode.
-    name = _digest(unicodedata.normalize("NFC", str(real).casefold()))
-    with (locks / name).open("ab") as handle:
-        fcntl.flock(handle, fcntl.LOCK_EX)
-        yield
+    data = host.data_dir()
+    with history_lock(data):
+        locks = data / "asset-version-locks"
+        locks.mkdir(parents=True, exist_ok=True)
+        # A different spelling on macOS can name the same file, even after os.replace changes its inode.
+        name = _digest(unicodedata.normalize("NFC", str(real).casefold()))
+        with (locks / name).open("ab") as handle:
+            fcntl.flock(handle, fcntl.LOCK_EX)
+            yield
 
 
 def _versions_dir(real: Path, root: Path) -> Path:
     """Filed under the game that owns the image, so a folder that later becomes a game of its own starts with none of
     the outer game's; a fenced folder that cannot be removed is an ``OSError``, never shown."""
-    base = host._data_dir() / "asset-versions"
+    base = host.data_dir() / "asset-versions"
     folder = base / _digest(f"{root}\0{real}")
     if folder.is_dir() and fence.stale(folder, root):
         shutil.rmtree(folder)
@@ -247,16 +248,10 @@ class ImageTooLarge(OSError):
 
 
 def _read_image(path: Path, limit: int = ASSET_MAX_BYTES) -> tuple[bytes, os.stat_result]:
-    """Bound the read even if the file grows after fstat."""
-    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as source:
-        stat = os.fstat(source.fileno())
-        if not S_ISREG(stat.st_mode):
-            raise OSError("The image is no longer a regular file.")
-        if stat.st_size <= limit:
-            data = source.read(limit + 1)
-            if len(data) <= limit:
-                return data, stat
-    raise ImageTooLarge(f"The image is larger than {size_text(limit)}.")
+    try:
+        return read_nofollow(path, max_bytes=limit)
+    except FileTooLarge as error:
+        raise ImageTooLarge(f"The image is larger than {size_text(limit)}.") from error
 
 
 def _same_image_bytes(path: Path, data: bytes) -> bool:
@@ -460,7 +455,7 @@ def _imported_images(result, conversation_id, session_id) -> list[str]:
     structured = (host.tool_result_payload(result) or {}).get("structuredContent")
     if not isinstance(structured, dict):
         return []
-    root = host._chat_project(str(conversation_id or ""), str(session_id or ""))
+    root = host.chat_project(str(conversation_id or ""), str(session_id or ""))
     imported = structured.get("imported")
     if not root:
         return []

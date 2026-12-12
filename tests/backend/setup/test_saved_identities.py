@@ -6,7 +6,8 @@ from types import SimpleNamespace
 from unittest import mock
 
 from backend import toolchain
-from backend.setup import first_run, studio_profile
+from backend.setup import first_run
+from backend.setup.profile import studio_profile
 from backend.toolchain import first_run_store as store
 from backend.system import paths
 from tests.backend.setup.studio_fixture import StudioFixture

@@ -7,9 +7,9 @@ import secrets
 import threading
 import time
 
-from .. import library
+from .. import catalog
 from .engine import EngineError
-from .flash_receipts import TERMINAL, FlashReceipts, device_error, location, structured_of
+from .flash_receipts import TERMINAL, device_error, location, structured_of
 
 POLL_EVERY = 1.0
 
@@ -17,9 +17,10 @@ POLL_EVERY = 1.0
 class FlashFollower:
     """Dispatches a confirmed page flash and follows its engine operation to a terminal outcome."""
 
-    def __init__(self, broker, receipts: FlashReceipts):
-        self.broker = broker
-        self.receipts = receipts
+    def __init__(self, page):
+        self.page = page
+        self.broker = page.broker
+        self.receipts = page.receipts
 
     def dispatch(self, session: dict, bound: dict) -> dict:
         broker = self.broker
@@ -52,7 +53,7 @@ class FlashFollower:
             "confirm": True,
         }
         try:
-            answer = structured_of(broker.page_engine.call_tool("flash", arguments, timeout=60))
+            answer = structured_of(self.page.engine.call_tool("flash", arguments, timeout=60))
         except EngineError:
             answer = {}
         if answer.get("state") == "running":
@@ -61,10 +62,10 @@ class FlashFollower:
             facts = {key: record[key] for key in ("title", "commit", "romSha256", "sizeBytes")}
             facts.update(identity=bound["identity"], gameVersion=bound["version"], via="page")
             try:
-                library.device_records.bind(broker.device_dir, request_id, facts, answer, dispatched)
+                catalog.device_records.bind(self.page.device_dir, request_id, facts, answer, dispatched)
             except OSError as error:  # the write goes on: only its receipt is missing
                 broker.trace(event="flash_receipt_failed", error=str(error)[:200])
-            with broker.page_lock:
+            with self.page.lock:
                 session["state"] = "flashing"
             admitted = dict(record)
             threading.Thread(
@@ -79,7 +80,7 @@ class FlashFollower:
 
     def _follow(self, session: dict, identity: str, record: dict) -> None:
         broker = self.broker
-        engine, snapshot, outcome = broker.page_engine, {}, "unknown"
+        engine, snapshot, outcome = self.page.engine, {}, "unknown"
         try:
             while engine is not None and engine.alive():
                 time.sleep(POLL_EVERY)
@@ -107,14 +108,14 @@ class FlashFollower:
     def _settle(self, session: dict, identity: str, record: dict, outcome: str, snapshot: dict) -> None:
         broker = self.broker
         try:
-            record.update(phase=library.device_records.SETTLED, outcome=outcome, stage=None, t=time.time())
+            record.update(phase=catalog.device_records.SETTLED, outcome=outcome, stage=None, t=time.time())
             if outcome == "failed":
                 record["error"] = device_error(snapshot, "The install failed.")[1]
             self.receipts.write_record(identity, record)
             if snapshot:
-                library.device_records.settle(broker.device_dir, snapshot, self.receipts.known)
+                catalog.device_records.settle(self.page.device_dir, snapshot, self.receipts.known)
         except OSError as error:  # the receipt is missing; the outcome is the engine's, as recorded
             broker.trace(event="flash_receipt_failed", error=str(error)[:200])
         finally:
             broker.trace(event="page_flash_settled", outcome=outcome)
-            broker._end_session(session)
+            self.page.end_session(session)

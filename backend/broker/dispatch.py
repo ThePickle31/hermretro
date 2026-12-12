@@ -7,7 +7,7 @@ import sys
 import time
 from pathlib import Path
 
-from .. import library, toolchain
+from .. import catalog, toolchain
 from . import leases
 from .engine import EngineError
 from .lane import DEFAULT_CALL_TIMEOUT, Denied, Lane, confirmed_selection, take_build_meta
@@ -16,7 +16,7 @@ from .operations_file import scene_apply_arguments
 HARDWARE = frozenset({"device", "setup", "flash", "play", "device_capture"})
 PREPARE = frozenset({"toolchain_prepare"})
 PROJECT_DIAGNOSTICS = frozenset({"session_status", "toolchain_doctor", "toolchain_prepare"})
-SELECTORS = library.SELECTORS
+SELECTORS = catalog.games.SELECTORS
 PARENT_ONLY = frozenset({"emulator_close", "web_preview_close"}) | SELECTORS | PREPARE | HARDWARE
 RUNTIME_PREFIXES = ("emulator_", "web_preview")
 
@@ -28,13 +28,13 @@ def selects_project(tool: str, arguments: dict) -> bool:
 
 
 def game_rom_arguments(root: str, arguments: dict) -> dict:
-    """A project build writes the game's one ROM (``library.canonical_rom``) from the game's own project file (its
+    """A project build writes the game's one ROM (``catalog.project.canonical_rom``) from the game's own project file (its
     ``.gbsproj`` or ``gbdk.json``): its ``outputPath`` is set here, and a build naming another ROM or another project
     file is refused, so ``build/`` never collects ROMs nobody knows to be the game."""
-    rom = library.canonical_rom(Path(root))
+    rom = catalog.project.canonical_rom(Path(root))
     if "sourcePath" in arguments:
         return standalone_rom_arguments(root, arguments)
-    descriptor = library.game_project_file(Path(root))
+    descriptor = catalog.game_project_file(Path(root))
     for key, wanted, retry in (
         ("outputPath", Path(root, rom), f"Every build of a hermretro game writes its one ROM, {rom}."),
         ("projectPath", descriptor, "A hermretro game builds only from its own project file."),
@@ -51,10 +51,10 @@ def standalone_rom_arguments(root: str, arguments: dict) -> dict:
     stem = Path(str(arguments["sourcePath"])).stem
     default = f"build/{stem}.{'gbc' if arguments.get('colorMode') in ('gbc', 'gbc-only') else 'gb'}"
     output = arguments.get("outputPath", default)
-    if any(_same_path(Path(root), output, Path(root, library.ROM_STEM + suffix)) for suffix in (".gb", ".gbc")):
+    if any(_same_path(Path(root), output, Path(root, catalog.project.ROM_STEM + suffix)) for suffix in (".gb", ".gbc")):
         raise Denied(
             "ROM_PATH",
-            f"{library.ROM_STEM}.gb and .gbc are the game's ROM. Give the standalone C build another outputPath.",
+            f"{catalog.project.ROM_STEM}.gb and .gbc are the game's ROM. Give the standalone C build another outputPath.",
         )
     return arguments
 
@@ -89,7 +89,7 @@ class CallDispatcher:
             raise Denied("INVALID_ARGUMENTS", "Tool arguments must be an object.")
         kind = broker.classify(tool)
         delegated = bool(origin.get("delegated"))
-        if kind == "prepare" and broker.install_worker_left():
+        if kind == "prepare" and broker.installer.install_worker_left():
             raise Denied(
                 "WORKER_STILL_RUNNING",
                 "The page's last toolchain installer did not confirm it stopped. Quit and reopen Hermes, then "
@@ -101,8 +101,8 @@ class CallDispatcher:
                 "Chromatic hardware tools are turned off. The user can turn them on in "
                 "Settings > Plugins > hermretro (hardware_enabled). Do not retry until they do.",
             )
-        with broker.table_lock:
-            lane = broker.lane_for(owner, create=not delegated)
+        with broker.lanes.lock:
+            lane = broker.lanes.lane_for(owner, create=not delegated)
             if lane is None:
                 raise Denied("NO_PARENT_LANE", "A delegated subagent cannot start Chromatic work for a conversation.")
             if delegated:
@@ -123,13 +123,13 @@ class CallDispatcher:
         try:
             if tool == "session_status":
                 with lane.start_lock:
-                    return broker._call_reserved(lane, tool, arguments, kind, delegated, origin, policy, request)
+                    return self.call_reserved(lane, tool, arguments, kind, delegated, origin, policy, request)
             if tool != "project_select":
-                return broker._call_reserved(lane, tool, arguments, kind, delegated, origin, policy, request)
+                return self.call_reserved(lane, tool, arguments, kind, delegated, origin, policy, request)
             with lane.start_lock:
                 previous_engine, confirmed = lane.engine, False
                 try:
-                    answer = broker._call_reserved(lane, tool, arguments, kind, delegated, origin, policy, request)
+                    answer = self.call_reserved(lane, tool, arguments, kind, delegated, origin, policy, request)
                     result = answer.get("result") or {}
                     confirmed = (
                         answer["ok"]
@@ -144,13 +144,13 @@ class CallDispatcher:
                         and lane.engine is not previous_engine
                         and lane.engine.alive()
                     ):
-                        broker.close_lane_engine(lane, "explicit_selection_unconfirmed")
+                        broker.lanes.close_lane_engine(lane, "explicit_selection_unconfirmed")
         finally:
-            with broker.table_lock:
+            with broker.lanes.lock:
                 lane.inflight -= 1
                 lane.diagnostics_inflight -= int(tool in PROJECT_DIAGNOSTICS)
                 lane.last_used = time.monotonic()
-                broker.game_used(lane, request.get("recordingsLock") is True)
+                broker.controller.game_used(lane, request.get("recordingsLock") is True)
                 if lane.inflight == 0:
                     lane.current_tool = None
 
@@ -172,32 +172,36 @@ class CallDispatcher:
             lane.sessions_seen.append(session_id)
             del lane.sessions_seen[:-16]
         # A game without its source: its folder, checked on every call (delegated ones too) against the chat's binding.
-        lane.rom_workspace = broker.rom_only_root(lane)
+        lane.rom_workspace = broker.installed.rom_only_root(lane)
         expected_descriptor = None
         if tool == "project_select" and lane.selected_root:
             requested = arguments.get("projectPath")
             relative = isinstance(requested, str) and not os.path.isabs(requested.strip())
             if relative or lane.selection_pending or lane.engine is None or not lane.engine.alive():
-                expected_descriptor = broker.resolve_explicit_descriptor(lane, arguments)
+                expected_descriptor = broker.selection.resolve_explicit_descriptor(lane, arguments)
                 arguments = {**arguments, "projectPath": expected_descriptor}
-        broker.refuse_held(lane, broker._selection_target(lane, tool, arguments) if tool in SELECTORS else None)
+        broker.holds.refuse_held(
+            lane, broker.selection.selection_target(lane, tool, arguments) if tool in SELECTORS else None
+        )
         if tool in SELECTORS:
-            broker.guard_selection(lane.owner, lane, tool, arguments)
+            broker.selection.guard_selection(lane.owner, lane, tool, arguments)
 
-        broker.guard_installed(lane, tool, kind, arguments)
+        broker.installed.guard_installed(lane, tool, kind, arguments)
         select_bound = not delegated and kind in ("read", "project-write", "runtime")
-        engine = broker.ensure_engine(
+        engine = broker.lanes.ensure_engine(
             lane,
             select_bound=select_bound,
             explicit_selection=tool == "project_select",
             allow_unselected=tool in PROJECT_DIAGNOSTICS,
         )
-        broker.wait_for_prune(lane)
+        broker.controller.wait_for_prune(lane)
         if select_bound:
-            broker.refuse_held(lane, None)  # the game it selects for this conversation may be held
-        broker.guard_installed(lane, tool, kind, arguments)  # again: the game may only now be selected (or reselected)
+            broker.holds.refuse_held(lane, None)  # the game it selects for this conversation may be held
+        broker.installed.guard_installed(
+            lane, tool, kind, arguments
+        )  # again: the game may only now be selected (or reselected)
         if kind in ("project-write", "runtime"):
-            broker.guard_ownership(lane, arguments)  # only a game's own conversation changes it or runs it
+            broker.selection.guard_ownership(lane, arguments)  # only a game's own conversation changes it or runs it
         if tool == "rom_build" and lane.selected_root:
             arguments = game_rom_arguments(lane.selected_root, arguments)
         if tool == "scene_apply":
@@ -207,8 +211,14 @@ class CallDispatcher:
             )
         writes = kind == "project-write"
         if writes:
-            broker.acquire_writer(lane)
-        guard = broker.hardware_lock if kind == "hardware" else broker.prepare_lock if kind == "prepare" else None
+            broker.lanes.acquire_writer(lane)
+        guard = (
+            broker.device_flash.hardware_lock
+            if kind == "hardware"
+            else broker.installer.prepare_lock
+            if kind == "prepare"
+            else None
+        )
         if guard is not None and not guard.acquire(blocking=False):
             raise Denied(
                 "OPERATION_IN_PROGRESS",
@@ -232,7 +242,7 @@ class CallDispatcher:
                 seeded = {"seeded": False, "reason": f"{type(error).__name__}: {error}"}
             broker.trace(event="toolchain_cache_seed", **seeded)
         started = time.time()
-        with broker.table_lock:
+        with broker.lanes.lock:
             lane.inflight_writes += int(writes)
             if writes:
                 lane.last_write = time.monotonic()
@@ -241,7 +251,9 @@ class CallDispatcher:
         # What a build reads, before it starts: the library pairs the ROM with these sources only if they still
         # are when it ends.
         sources_before = (
-            library.source_digest(Path(lane.selected_root)) if tool == "rom_build" and lane.selected_root else None
+            catalog.freshness.source_digest(Path(lane.selected_root))
+            if tool == "rom_build" and lane.selected_root
+            else None
         )
         try:
             try:
@@ -249,12 +261,12 @@ class CallDispatcher:
                     tool, arguments, timeout=float(request.get("timeout") or DEFAULT_CALL_TIMEOUT)
                 )
                 if tool in ("flash", "device"):  # the flash receipts the Games page's Install dialog reads
-                    broker.note_device_call(lane, tool, arguments, result, started)
+                    broker.device_flash.receipts.note_device_call(lane, tool, arguments, result, started)
                 game = lane.selected_root or lane.engine_workspace
                 if leases.is_lease_conflict(result) and game:
                     # The engine refused before starting anything. If the lease's owner is provably
                     # gone (killed without releasing it), clear it and run the call once more.
-                    reclaimed = leases.reclaim_stale(game, broker.own_process_groups())
+                    reclaimed = leases.reclaim_stale(game, broker.controller.own_process_groups())
                     broker.trace(event="stale_lease_check", **reclaimed, **base)
                     if reclaimed.get("cleared"):
                         result = engine.call_tool(
@@ -283,26 +295,26 @@ class CallDispatcher:
             if selection_succeeded and expected_descriptor:
                 selected = confirmed_selection(result, os.path.dirname(expected_descriptor), expected_descriptor)
                 if selected is None:
-                    broker.close_lane_engine(lane, "explicit_selection_unconfirmed")
+                    broker.lanes.close_lane_engine(lane, "explicit_selection_unconfirmed")
                     raise Denied("PROJECT_RESELECT_FAILED", "The worker could not verify the selected project.")
-                broker._apply_selection(lane, selected)
-                broker.confirm_selection(lane)
+                broker.lanes.apply_selection(lane, selected)
+                broker.selection.confirm_selection(lane)
             elif selection_succeeded:
                 try:
-                    broker._sync_selection(lane)
+                    broker.lanes.sync_selection(lane)
                 except Exception as error:
                     # The selection itself succeeded. Do not report it as failed, and do not leave
                     # this conversation writing without a lease: take the root from the result.
                     broker.trace(event="selection_sync_failed", error=str(error)[:200], **base)
                     selected = result.get("structuredContent")
                     if selects_project(tool, arguments) and isinstance(selected, dict) and selected.get("projectRoot"):
-                        broker._apply_selection(lane, selected)
+                        broker.lanes.apply_selection(lane, selected)
             if not result.get("isError") and (result.get("structuredContent") or {}).get("closed") is not False:
                 lane.note_surface(tool, arguments)
         finally:
             if guard is not None:
                 guard.release()
-            with broker.table_lock:
+            with broker.lanes.lock:
                 lane.inflight_writes -= int(writes)
                 if writes:
                     lane.last_write = time.monotonic()
@@ -311,7 +323,7 @@ class CallDispatcher:
             and policy.get("live_player")
             and not delegated
             and "sourcePath" not in arguments
-            and not (lane.selected_root and library.plays_in_shell(Path(lane.selected_root)))
+            and not (lane.selected_root and catalog.play.plays_in_shell(Path(lane.selected_root)))
             and not result.get("isError")
             and (result.get("structuredContent") or {}).get("success") is not False
         )
@@ -330,10 +342,12 @@ class CallDispatcher:
         except Exception as error:  # display bookkeeping must never fail a call
             broker.trace(event="activity_record_failed", error=str(error)[:200])
         if selection_succeeded:
-            broker.confirm_selection(lane)  # the root really opened is this chat's own game (or the library's none)
+            broker.selection.confirm_selection(
+                lane
+            )  # the root really opened is this chat's own game (or the library's none)
         player = None
         if live_player:
-            player = broker.refresh_build_player(lane, engine, direct_receipt)
+            player = broker.lanes.refresh_build_player(lane, engine, direct_receipt)
         images = sum(1 for block in result.get("content", []) if block.get("type") == "image")
         broker.trace(
             event="completed",
@@ -343,7 +357,13 @@ class CallDispatcher:
             **base,
         )
         notice, lane.pending_notice = lane.pending_notice, None
-        answer = {"ok": True, "dispatched": True, "result": result, "notice": notice, "lane": broker.lane_info(lane)}
+        answer = {
+            "ok": True,
+            "dispatched": True,
+            "result": result,
+            "notice": notice,
+            "lane": broker.lanes.lane_info(lane),
+        }
         if player is not None:
             answer["player"] = player
         return answer

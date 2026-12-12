@@ -35,7 +35,6 @@ def live_contracts(root: Path) -> dict:
             "initialize": initialize,
             "tools": tools,
             "pages": pages,
-            "ready_seconds": engine.ready_seconds,
         }
     finally:
         engine.close()
@@ -45,12 +44,12 @@ def pinned_document(live: dict) -> dict:
     init = dict(live["initialize"])
     server_info = {k: v for k, v in (init.get("serverInfo") or {}).items() if k != "version"}
     init["serverInfo"] = server_info
-    return {"initialize": init, "tools": live["tools"]}
+    return {"initialize": init, "tools": live["tools"], "pages": live["pages"]}
 
 
 def compare(pinned_doc: dict, live: dict, pinned_path: Path) -> dict:
     pinned = pinned_doc["tools"]
-    live_tools, server_info, ready = live["tools"], live["initialize"].get("serverInfo") or {}, live["ready_seconds"]
+    live_tools, server_info = live["tools"], live["initialize"].get("serverInfo") or {}
     pinned_names = [t["name"] for t in pinned]
     live_names = [t["name"] for t in live_tools]
     pinned_by = {t["name"]: t for t in pinned}
@@ -72,7 +71,6 @@ def compare(pinned_doc: dict, live: dict, pinned_path: Path) -> dict:
         "live_tools_canonical_sha256": canonical_hash(live_tools),
         "live_server_info": {key: value for key, value in server_info.items() if key != "version"},
         "pinned_server_info": pinned_doc.get("initialize", {}).get("serverInfo"),
-        "engine_ready_seconds": round(ready, 3) if ready else None,
         "pages": live["pages"],
         "pinned_count": len(pinned_names),
         "live_count": len(live_names),
@@ -104,12 +102,16 @@ def main() -> int:
     report_path = (
         Path(argv[1])
         if len(argv) == 2
-        else (paths.ENGINE_ROOT / "contract" / "schema-reconcile.json" if write_mode else None)
+        else (paths.ENGINE_ROOT / "contract" / "schema-reconcile.json" if write_mode and not argv else None)
     )
     live = live_contracts(paths.ENGINE_ROOT)
     if write_mode:
+        names = [tool["name"] for tool in live["tools"]]
+        if not names or len(set(names)) != len(names):
+            print("Refusing to pin an empty or duplicate tool list", file=sys.stderr)
+            return 1
         doc = pinned_document(live)
-        pinned_path.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
+        pinned_path.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     report = compare(json.loads(pinned_path.read_text()), live, pinned_path)
     text = json.dumps(report, indent=2)
     print(text)

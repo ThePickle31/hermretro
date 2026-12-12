@@ -12,7 +12,7 @@ import secrets
 import time
 from pathlib import Path
 
-from .. import library
+from .. import catalog
 from .engine import EngineError
 from .lane import Denied
 
@@ -43,8 +43,9 @@ def location(place) -> str | None:
 class FlashReceipts:
     """Device scanning, flash receipt bookkeeping, and unknown-outcome verification for the Broker."""
 
-    def __init__(self, broker):
-        self.broker = broker
+    def __init__(self, page):
+        self.page = page
+        self.broker = page.broker
 
     def device(self, engine, arguments: dict) -> dict:
         try:
@@ -70,20 +71,25 @@ class FlashReceipts:
         return result if isinstance(result, dict) else {}
 
     def status(self) -> dict:
-        broker = self.broker
-        with broker.page_lock:
-            session = broker.page_session
+        with self.page.lock:
+            session = self.page.session
             shown = {"game": session["game"], "state": session["state"]} if session else None
-        return {"ok": True, "session": shown, "records": library.device_records.page_records(broker.device_dir)}
+        return {
+            "ok": True,
+            "session": shown,
+            "records": catalog.device_records.page_records(self.page.device_dir),
+        }
 
     def check(self, request: dict) -> dict:
         broker = self.broker
         identity = request.get("identity")
-        record = library.device_records.page_record(broker.device_dir, identity if isinstance(identity, str) else None)
+        record = catalog.device_records.page_record(
+            self.page.device_dir, identity if isinstance(identity, str) else None
+        )
         if record is None or record.get("outcome") != "unknown":
             return {"ok": True, "record": record}
         try:
-            engine = broker.new_engine(WORKER)
+            engine = broker.lanes.new_engine(WORKER)
         except (Denied, EngineError):  # no worker: the outcome stays unknown, and Check stays offered
             return {"ok": True, "record": record}
         try:
@@ -92,14 +98,17 @@ class FlashReceipts:
             snapshot = {}
         finally:
             engine.close()
-        if snapshot.get("state") in TERMINAL and snapshot.get("operationId") == library.device_records.operation_id(
+        if snapshot.get("state") in TERMINAL and snapshot.get("operationId") == catalog.device_records.operation_id(
             record["requestId"]
         ):
             ended = {**record, "outcome": snapshot["state"], "t": time.time()}
             if not self.write_record(identity, ended, replacing=record["requestId"]):  # deleted or replaced meanwhile
-                return {"ok": True, "record": library.device_records.page_record(broker.device_dir, identity)}
+                return {
+                    "ok": True,
+                    "record": catalog.device_records.page_record(self.page.device_dir, identity),
+                }
             record = ended
-            library.device_records.settle(broker.device_dir, snapshot, self.known)
+            catalog.device_records.settle(self.page.device_dir, snapshot, self.known)
         return {"ok": True, "record": record}
 
     def known(self, identity: str) -> bool:
@@ -109,15 +118,15 @@ class FlashReceipts:
             recorded = entry.get("identity")
             root = entry.get("projectRoot")
             if recorded == identity or (
-                recorded is None and isinstance(root, str) and library.game_identity(Path(root)) == identity
+                recorded is None and isinstance(root, str) and catalog.layout.game_identity(Path(root)) == identity
             ):
                 return True
         return False
 
     def write_record(self, identity: str, record: dict, *, replacing: str | None = None) -> bool:
         try:
-            return library.device_records.write_page(
-                self.broker.device_dir, identity, dict(record), self.known, replacing=replacing
+            return catalog.device_records.write_page(
+                self.page.device_dir, identity, dict(record), self.known, replacing=replacing
             )
         except OSError as error:
             self.broker.trace(event="page_flash_record_failed", error=str(error)[:200])
@@ -125,25 +134,24 @@ class FlashReceipts:
 
     def settle_pending(self, engine) -> None:
         """A chat's flash nobody followed."""
-        broker = self.broker
-        for request_id in library.device_records.pending(broker.device_dir):
+        for request_id in catalog.device_records.pending(self.page.device_dir):
             try:
                 snapshot = self.device(engine, {"command": "operation_status", "requestId": request_id})
             except Denied:
                 continue
-            library.device_records.settle(broker.device_dir, snapshot, self.known)
+            catalog.device_records.settle(self.page.device_dir, snapshot, self.known)
 
     def note_device_call(self, lane, tool: str, arguments: dict, result: dict, dispatched: float) -> None:
         broker = self.broker
         structured = structured_of(result)
         try:
             if tool == "device" and arguments.get("command") == "operation_status":
-                library.device_records.settle(broker.device_dir, structured, self.known)
+                catalog.device_records.settle(self.page.device_dir, structured, self.known)
             elif tool == "flash" and structured.get("state") == "running":
                 facts = self._chat_flash_facts(lane, arguments)
                 if facts is not None:
-                    library.device_records.bind(
-                        broker.device_dir, arguments.get("requestId"), facts, structured, dispatched
+                    catalog.device_records.bind(
+                        self.page.device_dir, arguments.get("requestId"), facts, structured, dispatched
                     )
         except OSError as error:
             broker.trace(event="flash_receipt_failed", error=str(error)[:200])
@@ -153,15 +161,17 @@ class FlashReceipts:
         rom = arguments.get("romPath")
         if not isinstance(root, str) or not isinstance(rom, str) or not isinstance(arguments.get("requestId"), str):
             return None
-        if os.path.realpath(Path(root, rom)) not in {os.path.realpath(Path(root, name)) for name in library.GAME_ROMS}:
+        if os.path.realpath(Path(root, rom)) not in {
+            os.path.realpath(Path(root, name)) for name in catalog.layout.GAME_ROMS
+        }:
             return None
-        identity = library.game_identity(Path(root))
+        identity = catalog.layout.game_identity(Path(root))
         if identity is None:
             return None
-        record = library.install_record(Path(root)) or {}
+        record = catalog.release.installed(Path(root)) or {}
         return {
             "identity": identity,
-            "gameVersion": library.game_version(Path(root)),
+            "gameVersion": catalog.layout.game_version(Path(root)),
             "commit": record.get("commit"),
             "title": Path(root).name,
             "via": "chat",

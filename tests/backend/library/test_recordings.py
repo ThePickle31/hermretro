@@ -10,8 +10,8 @@ from pathlib import Path
 from unittest import mock
 
 from backend.hermes import host as hermes_host
-from backend.library import finish_run, layout, play, project, recordings
-from backend.library.install.install_locks import STATE
+from backend.catalog import finish_run, layout, play, project, recordings
+from backend.catalog.install.install_locks import STATE
 from backend.system import paths
 from tests.backend.library.recording_fakes import (
     CHECKPOINT,
@@ -52,7 +52,7 @@ class Prune(unittest.TestCase):
         self.runs = self.root / "artifacts" / "playtest-runs"
 
     def prune(self, exclusive=engine_lease):
-        return recordings.prune(hermes_host._registry(), str(self.root), exclusive)
+        return recordings.prune(hermes_host.registry(), str(self.root), exclusive)
 
     def left(self) -> set[str]:
         return {
@@ -107,7 +107,7 @@ class Prune(unittest.TestCase):
         kept = self.kept_and_loose()
         moved = self.root.with_name("Lantern remix")
         os.rename(self.root, moved)  # Keep both: the edited game to a new folder, its library entry with it
-        hermes_host._registry().move(str(self.root), str(moved))
+        hermes_host.registry().move(str(self.root), str(moved))
         self.root, self.playtests, self.runs = (moved, *(moved / "artifacts" / name for name in recordings.FOLDERS))
         self.assertEqual(self.prune(), {"outcome": "done", "removed": 2})
         self.assertEqual(self.left(), kept)
@@ -139,7 +139,7 @@ class Prune(unittest.TestCase):
         kept = self.odd_references()
         moved = self.root.with_name("Lantern remix")
         os.rename(self.root, moved)
-        hermes_host._registry().move(str(self.root), str(moved))
+        hermes_host.registry().move(str(self.root), str(moved))
         self.root, self.playtests, self.runs = (moved, *(moved / "artifacts" / name for name in recordings.FOLDERS))
         self.assertEqual(self.prune(), {"outcome": "done", "removed": 1})
         self.assertEqual(self.left(), kept)
@@ -211,10 +211,8 @@ class Prune(unittest.TestCase):
         attempt(self.playtests / "loose")
         elsewhere = Path(tempfile.mkdtemp(dir=self.home.base)) / "game"
         attempt(elsewhere / "artifacts" / "playtests" / "loose")
-        self.assertEqual(
-            recordings.prune(hermes_host._registry(), str(elsewhere), engine_lease), {"outcome": "refused"}
-        )
-        with mock.patch.object(paths, "in_benchmark", return_value=True):
+        self.assertEqual(recordings.prune(hermes_host.registry(), str(elsewhere), engine_lease), {"outcome": "refused"})
+        with mock.patch.object(recordings.runs, "in_benchmark", return_value=True):
             self.assertEqual(self.prune(), {"outcome": "refused"})
         layout.new_identity(self.root)  # another game now in the folder the library knows
         self.assertEqual(self.prune(), {"outcome": "refused"})

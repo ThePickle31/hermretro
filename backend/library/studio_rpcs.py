@@ -7,12 +7,13 @@ page chose.
 from __future__ import annotations
 
 import re
+from functools import wraps
 from pathlib import Path
 
 from ..hermes import api, host
 from .install import install_steps
 from . import jobs
-from .games import valid_id
+from ..catalog import valid_id
 from .install.installs import InstallError
 
 REQUEST_ID = re.compile(r"^[A-Za-z0-9_-]{8,80}$")
@@ -36,6 +37,7 @@ def answered_with_ctx(handler):
 
 
 def _answer(handler, *, with_ctx: bool):
+    @wraps(handler)
     def answer(ctx):
         def rpc(params, **_kwargs):
             if not host.serves_studio(ctx):
@@ -72,11 +74,11 @@ def game_param(params: dict, key: str = "id") -> str:
 
 def game_root(game: str) -> Path:
     """The folder of the library game ``game``: ``NO_GAME`` when the library has none, or its folder is gone."""
-    return install_steps.registered_root(host._registry().get(game))
+    return install_steps.registered_root(host.registry().get(game))
 
 
 def title_of(game: str) -> str | None:
-    entry = host._registry().get(game) or {}
+    entry = host.registry().get(game) or {}
     return entry.get("title") if isinstance(entry.get("title"), str) else None
 
 

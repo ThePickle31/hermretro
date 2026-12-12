@@ -277,4 +277,3 @@ def native_accounting_error(error: BaseException) -> NativeFrameAccountingError 
         seen.add(id(cause))
         cause = cause.__cause__ if cause.__cause__ is not None else cause.__context__
     return None
-

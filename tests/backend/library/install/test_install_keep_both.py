@@ -2,7 +2,7 @@ import os
 from pathlib import Path
 from unittest import mock
 
-from backend.library import game_card, layout, play, release
+from backend.catalog import game_card, layout, play, release
 from backend.library.install import install_swap
 from backend.library.install.install_swap import SwapError
 from backend.system import paths
@@ -13,6 +13,19 @@ class KeepBoth(SwapCase):
     def keep_both(self, registry=None, **options):
         options = {"staged": self.staged, **options} if "build" not in options else options
         return install_swap.keep_both(self.root, registry or FakeRegistry(), **options)
+
+    def test_listener_preflight_preserves_both_the_staged_download_and_the_slot(self):
+        slot = self.make_slot()
+        registry = FakeRegistry()
+        with mock.patch.object(install_swap, "listeners_ready", return_value=False):
+            for options in ({}, {"build": lambda root: None}):
+                with self.assertRaises(SwapError) as failed:
+                    self.keep_both(registry, **options)
+                self.assertEqual(failed.exception.code, "SWAP_FAILED")
+                self.assertTrue(self.staged.is_dir())
+                self.assertTrue(slot.is_dir())
+                self.assertTrue(self.root.is_dir())
+                self.assertEqual(registry.calls, [])
 
     def test_the_remix_moves_with_its_library_entry_and_tells_history(self):
         registry = FakeRegistry()
@@ -29,6 +42,7 @@ class KeepBoth(SwapCase):
             new="new-id",
             old_root=str(self.root),
             new_root=str(remix),
+            on_undo=mock.ANY,
             identity="ab" * 16,  # the game id it had, which its snapshots name
         )
         self.assertNotEqual(layout.game_identity(remix), "ab" * 16)
@@ -38,25 +52,33 @@ class KeepBoth(SwapCase):
 
     def test_history_that_could_not_follow_the_remix_moves_everything_back(self):
         registry = FakeRegistry()
-        with mock.patch.object(install_swap, "emit", side_effect=[1, 0]) as emitted:  # a listener failed, then not
+        undone = []
+
+        def emit(name, *, on_undo, **payload):
+            on_undo(lambda: undone.append(("first", self.root.is_dir())))
+            on_undo(lambda: undone.append(("second", self.root.is_dir())))
+            return 1
+
+        with mock.patch.object(install_swap, "emit", side_effect=emit) as emitted:
             with self.assertRaises(SwapError) as failed:
                 self.keep_both(registry)
         self.assertEqual(failed.exception.code, "SWAP_FAILED")
         remix = self.games / "Space Game (edited)"
         self.assertEqual([call[0] for call in registry.calls], ["move", "move"])
         self.assertEqual(registry.calls[1][1:], (str(remix), str(self.root)))  # its library entry back with it
-        self.assertEqual(
-            emitted.call_args_list[1].kwargs,
-            {"old": "new-id", "new": "old-id", "old_root": str(remix), "new_root": str(self.root), "identity": emitted.call_args_list[1].kwargs["identity"]},
-        )  # fmt: skip
-        self.assertNotEqual(emitted.call_args_list[1].kwargs["identity"], "ab" * 16)  # the remix's, which it labelled
+        emitted.assert_called_once()
+        self.assertEqual(undone, [("second", True), ("first", True)])
         self.assertEqual((self.root / "docs" / "plan.md").read_text(), "plan")
         self.assertEqual(layout.game_identity(self.root), "ab" * 16)
         self.assertIsNotNone(release.installed(self.root))
         self.assertEqual(os.listdir(self.recovered), [])
 
     def test_history_that_cannot_go_back_either_keeps_the_other_version_out_of_the_old_place(self):
-        with mock.patch.object(install_swap, "emit", return_value=1), self.assertRaises(SwapError) as failed:
+        def emit(name, *, on_undo, **payload):
+            on_undo(mock.Mock(side_effect=OSError("cannot return history")))
+            return 1
+
+        with mock.patch.object(install_swap, "emit", side_effect=emit), self.assertRaises(SwapError) as failed:
             self.keep_both()
         self.assertEqual(failed.exception.code, "RECOVERY_NEEDED")
         self.assertIn(str(self.games / "Space Game (edited)"), failed.exception.message)

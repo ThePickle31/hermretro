@@ -87,7 +87,7 @@ class CGameBuildHook(unittest.TestCase):
         self.assertEqual(build["reason"], "build")
 
     def test_a_c_build_is_snapshotted_from_the_chats_project(self):
-        with mock.patch.object(hermes_host, "_chat_project", lambda *_ids: str(self.root)):
+        with mock.patch.object(hermes_host, "chat_project", lambda *_ids: str(self.root)):
             self.hook({"builder": "gbdk"}, conversation_id="c1", session_id="s1")
         self.assertEqual(len(self.builds()), 1)
         answer = history_rpcs.rpc_build_restore(None)

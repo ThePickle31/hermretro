@@ -3,7 +3,8 @@ import json
 from types import SimpleNamespace
 from unittest import mock
 
-from backend.setup import first_run, maintenance, studio_profile
+from backend.setup import first_run, maintenance
+from backend.setup.profile import studio_profile
 from backend.toolchain import first_run_store as store
 from backend.system import paths
 from tests.backend.setup.studio_fixture import read_profile_env
@@ -144,7 +145,7 @@ class VisitImport(ProviderImportFixture):
             self.reopened = self.open_providers()
             return "old-browser-key"
 
-        with mock.patch("backend.setup.provider_signin.login", side_effect=sign_in):
+        with mock.patch("backend.setup.providers.provider_signin.login", side_effect=sign_in):
             answer = self.action("provider_sign_in", sources=[choice], source=choice)
         self.assertEqual(answer["code"], "PROVIDERS_REOPENED")
         self.assertEqual(read_profile_env(self.target), {})

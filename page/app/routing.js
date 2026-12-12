@@ -1,7 +1,9 @@
 import { atom, host } from '#sdk'
+import { createRegistration } from './events.js'
 import { STUDIO_PROFILE } from './ids.js'
 import { RPC_STATUS } from './rpc.js'
 
+const registerRouting = createRegistration()
 let visit
 let visits = 0
 let cancelStatus
@@ -61,12 +63,7 @@ export const activeVisit = {
 
 export function watchRouting(ctx, cancel) {
   cancelStatus = cancel
-  const stopConnection = host.state.connectionId?.listen?.(routingVisit)
-  const stopProfile = host.state.profile?.listen?.(routingVisit)
-
-  ctx.onDispose?.(() => {
-    stopConnection?.()
-    stopProfile?.()
+  const registration = registerRouting(ctx, () => {
     const previous = visit
     visit = undefined
     cancelStatus = undefined
@@ -77,6 +74,8 @@ export function watchRouting(ctx, cancel) {
     routeReads.clear()
     if (previous) cancel(previous)
   })
+  registration.add(host.state.connectionId?.listen?.(routingVisit))
+  registration.add(host.state.profile?.listen?.(routingVisit))
 }
 
 export const currentRouting = () => routingVisit().discovery

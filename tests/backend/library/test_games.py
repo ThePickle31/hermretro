@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest import mock
 
 from backend.hermes import tools as hermes_tools
-from backend.library import games
+from backend.catalog import games
 from backend.hermes import host as hermes_host
 from backend.system import paths
 from tests.backend.broker.bare import bare_broker
@@ -204,7 +204,7 @@ class BrokerHook(unittest.TestCase):
 
     def test_a_failed_builds_error_reaches_the_page_whole_up_to_its_limit(self):
         broker = bare_broker(games=games.Registry(self.base / "lib"))
-        lane = broker.lane_for(("profile", "conv"), create=True)
+        lane = broker.lanes.lane_for(("profile", "conv"), create=True)
         lane.selected_root = str(make_project(self.base))
         for message, expected in (("e" * 200, "e" * 200), ("x" * (games.ERROR_CHARS + 60), "x" * games.ERROR_CHARS)):
             lane.remember(
@@ -236,7 +236,7 @@ class GamesRpc(unittest.TestCase):
         data = self.base / "hermes" / "profiles" / "studio" / "plugin-data" / "hermretro"  # a profile named studio
         data.mkdir(parents=True)
         for patch in (
-            mock.patch.object(hermes_host, "_data_dir", lambda: data),
+            mock.patch.object(hermes_host, "data_dir", lambda: data),
             mock.patch.object(hermes_host, "try_connect", lambda _dir: (None, None)),
         ):
             patch.start()
@@ -289,7 +289,7 @@ class GamesRpc(unittest.TestCase):
                 "flash",
                 "deviceOp",
             },
-            "the games RPC's keys changed: change describe (backend/library/shelf.py), this set, the "
+            "the games RPC's keys changed: change describe (backend/catalog/shelf.py), this set, the "
             ".agents/skills/hermretro-dev-architecture/references/contract.md games row and the .agents/skills/hermretro-dev-page/references/player.md games JSON together "
             "(backend/library/README.md, 'Adding here')",
         )

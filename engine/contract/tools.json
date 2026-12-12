@@ -1449,7 +1449,7 @@
             "maxLength": 4096
           },
           "outputPath": {
-            "description": "Leave it out for a project build: hermretro writes every build of a game to its one ROM, build/game.gbc (build/game.gb for a monochrome project), and refuses any other path. Only for standalone C (sourcePath).",
+            "description": "Optional .gb or .gbc output, relative to the selected project for project builds (a .gbc for a C game, build/game.gbc by default) or to the authorized workspace for standalone C.",
             "type": "string",
             "minLength": 1,
             "maxLength": 4096
@@ -1855,7 +1855,7 @@
             "type": "boolean"
           },
           "scale": {
-            "description": "Enlarge returned images 1\u20134\u00d7 with square pixels; image hashes stay those of the native frames.",
+            "description": "Enlarge returned images 1–4× with square pixels; image hashes stay those of the native frames.",
             "type": "integer",
             "minimum": 1,
             "maximum": 4
@@ -2102,7 +2102,7 @@
             ]
           },
           "scale": {
-            "description": "Enlarge returned images 1\u20134\u00d7 with square pixels (contact sheets default to 2\u00d7); the sample hashes detail:'full' returns stay those of the native frames.",
+            "description": "Enlarge returned images 1–4× with square pixels (contact sheets default to 2×); the sample hashes detail:'full' returns stay those of the native frames.",
             "type": "integer",
             "minimum": 1,
             "maximum": 4
@@ -2139,7 +2139,7 @@
     {
       "name": "emulator_observe",
       "title": "Observe the current genuine framebuffer",
-      "description": "Return the current real 160\u00d7144 framebuffer and frame/input metadata without advancing frames, changing controller state, writing files, or appending recording events. Optional scale enlarges the image; imageLayout:'contact-sheet' labels that same image in memory; the individual PNG remains the default. The result is compact unless detail:'full'. It accepts no actions. Applied input and last-sampled input are reported separately. colorCorrection:'chromatic' shows color-hardware frames as the Chromatic does. Use emulator_step to play.",
+      "description": "Return the current real 160×144 framebuffer and frame/input metadata without advancing frames, changing controller state, writing files, or appending recording events. Optional scale enlarges the image; imageLayout:'contact-sheet' labels that same image in memory; the individual PNG remains the default. The result is compact unless detail:'full'. It accepts no actions. Applied input and last-sampled input are reported separately. colorCorrection:'chromatic' shows color-hardware frames as the Chromatic does. Use emulator_step to play.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
@@ -2155,7 +2155,7 @@
             ]
           },
           "scale": {
-            "description": "Enlarge returned images 1\u20134\u00d7 with square pixels (contact sheets default to 2\u00d7); the sample hashes detail:'full' returns stay those of the native frames.",
+            "description": "Enlarge returned images 1–4× with square pixels (contact sheets default to 2×); the sample hashes detail:'full' returns stay those of the native frames.",
             "type": "integer",
             "minimum": 1,
             "maximum": 4
@@ -2243,7 +2243,7 @@
             "maximum": 2048
           },
           "bank": {
-            "description": "memory/vram only: optional for VRAM (0\u20131) or WRAM (0\u20137). A banked WRAM range must fit within 4 KiB.",
+            "description": "memory/vram only: optional for VRAM (0–1) or WRAM (0–7). A banked WRAM range must fit within 4 KiB.",
             "type": "integer",
             "minimum": 0,
             "maximum": 7
@@ -2272,7 +2272,7 @@
     {
       "name": "emulator_audio",
       "title": "Check which sound channels the game drives",
-      "description": "Read the Game Boy sound hardware's registers on the current frame without advancing. active is true when the sound hardware is on and a channel (pulse1, pulse2, wave, noise) is enabled, its DAC on and sent to a speaker; each channel reports active, enabled, dac, panned, and startVolume (pulse and noise envelope start, 0\u201315) or outputLevel (wave). Registers show what the game drives, not what comes out: a pulse or noise note whose envelope has faded stays active until the next note or cut. This is one frame: check a short sound effect on the frames just after it starts. A song keeps its channels active between notes.",
+      "description": "Read the Game Boy sound hardware's registers on the current frame without advancing. active is true when the sound hardware is on and a channel (pulse1, pulse2, wave, noise) is enabled, its DAC on and sent to a speaker; each channel reports active, enabled, dac, panned, and startVolume (pulse and noise envelope start, 0–15) or outputLevel (wave). Registers show what the game drives, not what comes out: a pulse or noise note whose envelope has faded stays active until the next note or cut. This is one frame: check a short sound effect on the frames just after it starts. A song keeps its channels active between notes.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
@@ -3753,7 +3753,7 @@
     {
       "name": "scene_apply",
       "title": "Apply a bounded scene transaction",
-      "description": "Apply 1\u2013100 ordered scene, actor, trigger, event, collision, or variable edits. Guard with scene_inspect.revision; dryRun previews without writing. Distributed projects have best-effort rollback, not cross-file atomicity.",
+      "description": "Apply 1–100 ordered scene, actor, trigger, event, collision, or variable edits. Guard with scene_inspect.revision; dryRun previews without writing. Distributed projects have best-effort rollback, not cross-file atomicity.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
@@ -4915,7 +4915,7 @@
                       "additionalProperties": false
                     }
                   ],
-                  "description": "A pulse channel's rows, C2\u2013B7, or {notes, instrument} with lead, soft, pluck, square or thin."
+                  "description": "A pulse channel's rows, C2–B7, or {notes, instrument} with lead, soft, pluck, square or thin."
                 },
                 "pulse2": {
                   "anyOf": [
@@ -4949,7 +4949,7 @@
                       "additionalProperties": false
                     }
                   ],
-                  "description": "A pulse channel's rows, C2\u2013B7, or {notes, instrument} with lead, soft, pluck, square or thin."
+                  "description": "A pulse channel's rows, C2–B7, or {notes, instrument} with lead, soft, pluck, square or thin."
                 },
                 "wave": {
                   "anyOf": [
@@ -4982,7 +4982,7 @@
                       "additionalProperties": false
                     }
                   ],
-                  "description": "The wave channel's rows, C1\u2013B6, or {notes, instrument} with bass, mellow, saw or hollow."
+                  "description": "The wave channel's rows, C1–B6, or {notes, instrument} with bass, mellow, saw or hollow."
                 },
                 "noise": {
                   "description": "Drums: kick, snare, hat, . (rest) and - (hold), each with an optional :N.",
@@ -5699,7 +5699,7 @@
     {
       "name": "graphics_preview_scene",
       "title": "Preview authored scene colors",
-      "description": "Write a static background color projection for sceneId, or an ordered contact sheet for 1\u201316 distinct sceneIds. Supply one form and a new PNG path; neither mode overwrites files. Output is enlarged 2x by default (magnification 1\u20134); columns apply only to sheets. colorCorrection chromatic approximates the Chromatic's display. Actors, UI, camera motion, and runtime gameplay are not shown.",
+      "description": "Write a static background color projection for sceneId, or an ordered contact sheet for 1–16 distinct sceneIds. Supply one form and a new PNG path; neither mode overwrites files. Output is enlarged 2x by default (magnification 1–4); columns apply only to sheets. colorCorrection chromatic approximates the Chromatic's display. Actors, UI, camera motion, and runtime gameplay are not shown.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
@@ -7159,5 +7159,6 @@
         "taskSupport": "forbidden"
       }
     }
-  ]
+  ],
+  "pages": 1
 }

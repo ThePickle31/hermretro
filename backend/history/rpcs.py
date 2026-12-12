@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from .. import library
+from .. import catalog
 from ..hermes import host
 from ..hermes.declare import rpc
 from . import snapshots
@@ -12,7 +12,7 @@ logger = host.logger
 
 
 def _snapshots_dir() -> Path:
-    return host._data_dir() / "snapshots"
+    return host.data_dir() / "snapshots"
 
 
 @rpc("builds")
@@ -21,13 +21,13 @@ def rpc_builds(ctx):
         try:
             params = params if isinstance(params, dict) else {}
             game = str(params.get("game") or "")
-            if host._game_root(game) is None:
+            if host.game_root(game) is None:
                 return {"ok": False, "code": "NO_GAME", "error": "Only a game in your library has builds."}
             stored = params.get("stored")
-            bound = host._bound_game(stored, None) if isinstance(stored, str) and stored else None
+            bound = host.bound_game(stored, None) if isinstance(stored, str) and stored else None
             if not bound or bound["id"] != game or bound["session"]["storedId"] != stored:
                 stored = None
-            identity = library.game_identity(host._game_root(game))
+            identity = catalog.layout.game_identity(host.game_root(game))
             listed = snapshots.list_snapshots(_snapshots_dir(), game, stored=stored, identity=identity)
             if stored:
                 confirm_build_calls(host.profile_home() / "state.db", stored, listed)
@@ -45,13 +45,13 @@ def rpc_build_restore(ctx):
         try:
             params = params if isinstance(params, dict) else {}
             game = str(params.get("game") or "")
-            root = host._game_root(game)
+            root = host.game_root(game)
             if root is None:
                 return {"ok": False, "code": "NO_GAME", "error": "Only a game in your library can be restored."}
             identifier = str(params.get("id") or "")
-            if not library.chat_allowed(root):
+            if not catalog.ownership.chat_allowed(root):
                 return {"ok": False, "code": "NO_SOURCE", "error": "This game has no source to restore."}
-            with library.folder_lock(root):  # never while an installed game's update replaces its files
+            with catalog.game_card.folder_lock(root):  # never while an installed game's update replaces its files
                 restored = snapshots.restore(
                     _snapshots_dir(),
                     game,
@@ -59,7 +59,7 @@ def rpc_build_restore(ctx):
                     identifier,
                     build_ref=params.get("buildRef"),
                     build_at=params.get("buildAt"),
-                    identity=library.game_identity(root),
+                    identity=catalog.layout.game_identity(root),
                 )
             if restored.get("problems"):
                 return {"ok": False, "code": "PARTIAL", "error": "Some files could not be restored.", **restored}

@@ -21,7 +21,7 @@ def rebind_studio(profile: Path) -> None:
     """The plugin owns its studio by the profile folder's device and inode, and trusts its last tool check by the tools'
     stamps; unpacking a snapshot makes new ones, so without this the page refuses the studio or repairs a toolchain it
     already checked."""
-    from backend.setup import studio_settings
+    from backend.setup.profile import studio_settings
     from backend.toolchain import first_run_store as store
     from backend.system import paths
 
@@ -65,7 +65,7 @@ if __name__ == "__main__":
     home = Path(os.environ["HERMES_HOME"])
     profile = home / "profiles" / hermes.STUDIO
     if sys.argv[1:] == ["--finish-profile"]:
-        from backend.setup import studio_profile
+        from backend.setup.profile import studio_profile
 
         studio_profile.finish(home, target=profile, enabled=[], create=True)
     elif sys.argv[1:] == ["--rebind-studio"]:

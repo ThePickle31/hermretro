@@ -1,6 +1,6 @@
 import unittest
 
-from backend.library import game_card, layout, release
+from backend.catalog import game_card, layout, release
 from tests.support import isolated_home, make_project
 
 REPO = "https://example.invalid/space-game"

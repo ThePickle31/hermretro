@@ -15,7 +15,7 @@ from unittest import mock
 
 from backend.hermes import api as hermes_api
 from backend.hermes import host as hermes_host
-from backend.library import direct_play, freshness
+from backend.catalog import direct_play, freshness
 from backend.system import paths
 
 
@@ -52,7 +52,7 @@ def throwaway_profile(base: Path):
     """The plugin data folder inside ``base``; its profile home ``base/profile`` holds the session database, so
     session lookups read nothing real either. Hermes itself need not be importable."""
     data = Path(base) / "profile" / "plugin-data" / "hermretro"
-    return mock.patch.object(hermes_host, "_data_dir", lambda: data)
+    return mock.patch.object(hermes_host, "data_dir", lambda: data)
 
 
 def fake_profile_config(test, api=hermes_api) -> list[tuple[str, object]]:
@@ -89,14 +89,10 @@ def fake_profile_config(test, api=hermes_api) -> list[tuple[str, object]]:
 
 @contextmanager
 def throwaway_deps(base: Path):
-    """The downloads are fixed at import, so ``HERMRETRO_HOME`` does not move them."""
+    """Keep every download and its derived path inside the test folder."""
     cache = Path(base) / ".cache"
     with ExitStack() as stack:
         stack.enter_context(mock.patch.object(paths, "DEPS_ROOT", cache))
-        stack.enter_context(mock.patch.object(paths, "PREPARED_ENGINE", cache / f"engine-{paths.ENGINE_IDENTITY}"))
-        stack.enter_context(
-            mock.patch.object(paths, "DEVICE_CLI_RECEIPT", cache / f"device-cli-{paths.ENGINE_IDENTITY}.json")
-        )
         stack.enter_context(mock.patch.object(paths, "setup_root", lambda: cache / "toolchain"))
         yield cache
 
@@ -260,7 +256,7 @@ def recorded_build(root: Path, **fields) -> dict:
 
 
 def record_build(root: Path, **fields) -> dict:
-    return hermes_host._registry().upsert(str(root), build=recorded_build(root, **fields))
+    return hermes_host.registry().upsert(str(root), build=recorded_build(root, **fields))
 
 
 def direct_receipt(root: Path) -> dict:
@@ -301,10 +297,10 @@ def make_library_game(
         assert Path(folder).is_relative_to(home.base), f"call isolated_home(self) first, unpatched: {folder}"
     games = paths.games_dir(create=True)
     root = make_c_game(games, name, built=built) if c else make_project(games, name, web=web, built=built, card=card)
-    entry = hermes_host._registry().upsert(str(root), build=recorded_build(root) if built and recorded else None)
+    entry = hermes_host.registry().upsert(str(root), build=recorded_build(root) if built and recorded else None)
     assert entry is not None and entry.get("id"), f"the library did not register {root}"
     if chat is not None:
-        hermes_host._registry().bind(entry["id"], chat, hermes_host._profile_identity())
+        hermes_host.registry().bind(entry["id"], chat, hermes_host.profile_identity())
     return entry["id"], root
 
 
@@ -419,7 +415,7 @@ def make_installed_game(
     (``bind_before``), since no chat may bind one now."""
     from backend.library.install import installs
 
-    registry = hermes_host._registry()
+    registry = hermes_host.registry()
     repo, link = make_game_repo(home.base / "repos" / secrets.token_hex(4), source=source, **game)
     found = installs.inspect(link, registry=registry, allow_local=True)
     done = installs.install(
@@ -434,7 +430,7 @@ def make_installed_game(
     root = Path(done["root"])
     identifier = registry.game_for_root(str(root))["id"]
     if chat is not None and source:
-        registry.bind(identifier, chat, hermes_host._profile_identity())
+        registry.bind(identifier, chat, hermes_host.profile_identity())
     elif chat is not None:
         bind_before(registry, identifier, chat)
     return identifier, root
@@ -443,10 +439,10 @@ def make_installed_game(
 def bind_before(registry, identifier: str, stored: str, profile: str | None = None) -> None:
     """A binding an earlier hermretro made, written straight into the library: a game installed without its source
     kept one that ``bindings.bind`` now refuses."""
-    profile = profile or hermes_host._profile_identity()
-    with registry._locked():
+    profile = profile or hermes_host.profile_identity()
+    with registry.locked():
         data = registry.load()
         entry = data["games"][identifier]
         entry["session"] = {"storedId": stored, "profile": profile, "createdAt": 1.0, "aliases": []}
         entry["chat"] = {"conversationId": stored, "sessionId": stored, "profile": profile}
-        registry._save(data)
+        registry.save(data)

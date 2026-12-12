@@ -2,7 +2,7 @@
 
 import unittest
 
-from backend.library import game_card, game_cover
+from backend.catalog import game_card, game_cover
 from backend.library import tools as library_tools
 
 

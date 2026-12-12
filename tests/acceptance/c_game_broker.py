@@ -6,8 +6,8 @@ import base64
 import hashlib
 from pathlib import Path
 
-from backend import library
-from backend.library.game_cover import decode_png
+from backend import catalog
+from backend.catalog.game_cover import decode_png
 from tests.acceptance.fixture import structured
 
 OWNER_D = {"profile": "s01-profile", "conversation_id": "conv-dot"}
@@ -70,11 +70,11 @@ def check(suite, client):
     built = call(client, "rom_build")
     rom = built.get("outputPath")
     start, end, before, after = play(client, rom)
-    registry = library.Registry(suite.state)
-    as_built = library.source_digest(root)
+    registry = catalog.Registry(suite.state)
+    as_built = catalog.freshness.source_digest(root)
     source = root / "src" / "main.c"
     source.write_text(source.read_text().replace("int16_t x = 24, y = 72;", "int16_t x = 40, y = 72;"))
-    recorded = ((registry.get(library.game_id(root)) or {}).get("lastBuild") or {}).get("sources")
+    recorded = ((registry.get(catalog.game_id(root)) or {}).get("lastBuild") or {}).get("sources")
     suite.check(
         "CB1",
         "A game written in C is made from the C template, selected and built through the broker (its build record "
@@ -88,7 +88,7 @@ def check(suite, client):
         and "hermretro/build-sources" not in built["meta"]
         and isinstance(as_built, str)
         and recorded == as_built
-        and library.source_digest(root) != as_built
+        and catalog.freshness.source_digest(root) != as_built
         and start is not None
         and end is not None
         and end[0] > start[0]

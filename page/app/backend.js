@@ -1,4 +1,5 @@
 import { atom, createContext, host, useEffect, useQuery, useQueryClient, useValue } from '#sdk'
+import { createRegistration } from './events.js'
 import { ID, STUDIO_PROFILE } from './ids.js'
 import {
   activeProfile, ambientConnection, currentRouting, findRoute, readRouteStatus, readStudioRoute,
@@ -162,6 +163,7 @@ async function fetchStatus(owner, discovery, current) {
 export const STATUS_QUERY = [ID, 'status']
 export const DOCTOR_QUERY = [ID, 'doctor']
 
+const registerStatus = createRegistration()
 let statusClient
 
 function statusTargetPresent(owner, data) {
@@ -186,16 +188,13 @@ export function startBackend(ctx) {
       predicate: ({ queryKey }) => queryKey[3] === owner.profile && queryKey[4] === owner.connectionId
     })
   })
-  const stopRevising = routeRevisions.listen(() => {
+  const registration = registerStatus(ctx, () => { statusClient = undefined })
+  registration.add(routeRevisions.listen(() => {
     void statusClient?.invalidateQueries({
       queryKey: STATUS_QUERY,
       predicate: ({ queryKey, state }) => !statusTargetPresent({ profile: queryKey[3], connectionId: queryKey[4] }, state?.data)
     }, { cancelRefetch: false })
-  })
-  ctx.onDispose?.(() => {
-    stopRevising()
-    statusClient = undefined
-  })
+  }))
 }
 
 function cancelQuery({ client, queryKey, signal }) {

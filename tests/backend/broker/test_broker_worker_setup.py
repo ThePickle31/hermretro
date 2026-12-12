@@ -10,14 +10,15 @@ import sys
 import tempfile
 import time
 import unittest
+from contextlib import closing
 from pathlib import Path
 from unittest import mock
 
 from backend.broker import client, lane, lifecycle, server
 from backend.broker.lane import Denied
 from backend.system import engine_check, node_discovery, paths
-from backend.toolchain import copy_lease
-from tests.support import isolated_home
+from backend.toolchain import cli_cache, copy_lease
+from tests.support import isolated_home, throwaway_deps
 from tests.backend.broker.test_broker_fingerprint import Running, launched
 
 
@@ -92,13 +93,13 @@ class StaleWorkerSetup(unittest.TestCase):
     def test_a_busy_broker_finishes_its_work_first_and_its_next_worker_says_what_to_do(self):
         old = self.start(self.old_node)
         shutil.rmtree(self.old_node.parent.parent)
-        with old.broker.install_lock:
-            old.broker.install["state"] = "running"  # busy: it is not stopped under the install
+        with old.broker.installer.lock:
+            old.broker.installer.state["state"] = "running"  # busy: it is not stopped under the install
         with self.assertRaisesRegex(client.BrokerRestarting, "toolchain install"):
             self.connect()
         self.assertEqual(self.started, [])
         self.assertFalse(old.stopped.is_set())
-        self.assertTrue(old.broker.retiring)  # it admits no new call meanwhile
+        self.assertTrue(old.broker.lifecycle.retiring)  # it admits no new call meanwhile
         # A client of older code still uses it (it never asks it to make way): a new worker says what to do.
         with (
             mock.patch.object(
@@ -106,12 +107,12 @@ class StaleWorkerSetup(unittest.TestCase):
             ),
             self.assertRaises(Denied) as denied,
         ):
-            old.broker.new_engine("chromatic-studio-dev")
+            old.broker.lanes.new_engine("chromatic-studio-dev")
         self.assertEqual(denied.exception.code, "NODE_MISSING")
         self.assertIn(str(self.old_node), str(denied.exception))
         self.assertIn("close the chats that are running games", str(denied.exception))
-        with old.broker.install_lock:
-            old.broker.install["state"] = "done"
+        with old.broker.installer.lock:
+            old.broker.installer.state["state"] = "done"
         self.assertTrue(old.stopped.wait(5), "it did not stop once the install had ended")
 
     def test_an_idle_broker_whose_temp_folder_cannot_work_is_replaced_once_the_clients_can(self):
@@ -147,6 +148,17 @@ class ChoosingTheEngine(unittest.TestCase):
                 lane._chosen_engine(sys.executable)
         self.assertEqual(raised.exception.code, "ENGINE_NOT_VERIFIED")
 
+    def test_retry_after_cli_removal_releases_the_first_runtime_lease(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder) / "runtime"
+            root.mkdir()
+            missing = Path(folder) / "removed-cli"
+            selection = {"root": root, "cli": missing, "prepared": True, "check": {"verified": True}}
+            with mock.patch.object(lane.toolchain, "select_engine", return_value=selection), self.assertRaises(Denied):
+                lane._chosen_engine(sys.executable)
+            with copy_lease.unused(root) as unused:
+                self.assertTrue(unused)
+
     def test_a_copy_that_keeps_going_says_so(self):
         copy = {"root": Path("/x/engine-2.0.2-a"), "prepared": True, "check": {"verified": True}}
         with (
@@ -164,31 +176,42 @@ class AWorkerHoldsItsCopy(unittest.TestCase):
     until it exits, after the broker has let go of its own descriptor."""
 
     def test_the_copy_is_in_use_until_the_worker_exits(self):
-        isolated_home(self)
-        with tempfile.TemporaryDirectory() as folder:
-            copy = Path(folder) / "engine-2.0.2-0123456789ab"  # the bundled engine stands in for a prepared copy
-            shutil.copytree(paths.ENGINE_ROOT, copy, ignore=shutil.ignore_patterns("contract", "CHANGES.md"))
-            copy_lease.create(copy)
-            chosen = {"root": copy, "prepared": True, "check": {"verified": True}}
-            broker = mock.Mock(node=node_discovery.find_node()["path"])
-            with mock.patch.object(lane.toolchain, "select_engine", return_value=chosen):
-                engine = lane.LaneManager(broker).new_engine("lease-test")
-            try:
-                with copy_lease.unused(copy) as unused:
-                    self.assertFalse(unused, "the running worker holds the lease")
-                launcher = engine._proc
-                os.kill(launcher.pid, signal.SIGKILL)  # the launcher alone: its server lives on
-                launcher.wait(10)
-                with copy_lease.unused(copy) as unused:
-                    self.assertFalse(unused, "the server the launcher started holds it too")
-            finally:
-                engine.close()  # reaps the whole session, the server with it
-            # The lease goes when the last process's descriptors close. An Intel Mac has been seen to do that a
-            # moment after the process group is gone, which is all close() can wait for.
-            released = time.monotonic() + 10
-            while True:
-                with copy_lease.unused(copy) as unused:
-                    if unused or time.monotonic() >= released:
-                        break
-                time.sleep(0.05)
-            self.assertTrue(unused, "released once the worker has exited")
+        home = isolated_home(self)
+        cache = self.enterContext(throwaway_deps(home.home))
+        copy = paths.PREPARED_ENGINE
+        cli = cache / "engine-cli-test"
+        cli.mkdir(parents=True)
+        copy_lease.create(cli)
+        broker = mock.Mock(node=node_discovery.find_node()["path"])
+        manager = lane.LaneManager(broker)
+        with (
+            mock.patch.object(cli_cache, "choose", return_value=cli),
+            closing(manager.new_engine("lease-test")) as engine,
+        ):
+            with closing(manager.new_engine("second-lease-test")) as second:
+                self.assertEqual(second.engine_root, copy)
+                self.assertEqual(
+                    second._env["HERMRETRO_CHROMATIC_CLI_DIR"], str(cli / lane.toolchain.provision.CLI_DIR)
+                )
+            self.assertEqual(engine._env["HERMRETRO_CHROMATIC_CLI_DIR"], str(cli / lane.toolchain.provision.CLI_DIR))
+            with copy_lease.unused(cli) as unused:
+                self.assertFalse(unused, "the first worker still holds the shared CLI")
+            with copy_lease.unused(copy) as unused:
+                self.assertFalse(unused, "the running worker holds the lease")
+            launcher = engine._proc
+            self.assertEqual(launcher.args, [broker.node, str(copy.resolve() / "scripts/start-mcp.mjs")])
+            os.kill(launcher.pid, signal.SIGKILL)  # the launcher alone: its server lives on
+            launcher.wait(10)
+            with copy_lease.unused(copy) as unused:
+                self.assertFalse(unused, "the server the launcher started holds it too")
+            with copy_lease.unused(cli) as unused:
+                self.assertFalse(unused, "the server holds the CLI lease after the launcher exits")
+        # The lease goes when the last process's descriptors close. An Intel Mac has been seen to do that a
+        # moment after the process group is gone, which is all close() can wait for.
+        released = time.monotonic() + 10
+        while True:
+            with copy_lease.unused(copy) as unused, copy_lease.unused(cli) as cli_unused:
+                if (unused and cli_unused) or time.monotonic() >= released:
+                    break
+            time.sleep(0.05)
+        self.assertTrue(unused and cli_unused, "both released once the worker has exited")

@@ -15,7 +15,7 @@ import threading
 import time
 from pathlib import Path
 
-from .. import benchmark, library
+from .. import runs, catalog
 from ..system import paths, profiles
 from . import api as hermes_api, chat_state, contracts, results
 
@@ -41,48 +41,20 @@ _child_sessions: dict[str, float] = {}
 _child_lock = threading.Lock()
 
 
-def _data_dir() -> Path:
-    return hermes_api.plugin_data_dir(paths.PLUGIN_ID)
-
-
 def data_dir() -> Path:
     """The active profile's plugin data directory (``<profile_home>/plugin-data/hermretro``)."""
-    return _data_dir()
+    return hermes_api.plugin_data_dir(paths.PLUGIN_ID)
 
 
 def profile_home(identity: str | Path | None = None) -> Path:
     """The Hermes profile home directory containing ``plugin-data/hermretro``."""
-    base = Path(identity) if identity is not None else _data_dir()
+    base = Path(identity) if identity is not None else data_dir()
     return base.parents[1]
 
 
-def _profile_identity() -> str:
-    """The active profile's plugin data directory."""
-    return str(_data_dir().resolve())
-
-
 def profile_identity() -> str:
-    return _profile_identity()
-
-
-def is_child(session_id: str) -> bool:
-    return _is_child(session_id)
-
-
-def registry() -> library.Registry:
-    return _registry()
-
-
-def game_root(identifier) -> Path | None:
-    return _game_root(identifier)
-
-
-def bound_game(conversation_id: str, session_id: str) -> dict | None:
-    return _bound_game(conversation_id, session_id)
-
-
-def chat_project(conversation_id: str, session_id: str) -> str | None:
-    return _chat_project(conversation_id, session_id)
+    """The active profile's plugin data directory."""
+    return str(data_dir().resolve())
 
 
 def serves_studio(ctx) -> bool:
@@ -94,7 +66,7 @@ def _attach_images() -> bool:
     return hermes_api.tool_results_take_images()
 
 
-def _is_child(session_id: str) -> bool:
+def is_child(session_id: str) -> bool:
     with _child_lock:
         return bool(session_id) and session_id in _child_sessions
 
@@ -117,7 +89,7 @@ def _deliver(response: dict, name: str, context: str | None = None, extra: dict 
     """By now the tool has already run, so a failure here (the frames folder cannot be written, say) must not read as
     "the tool did not run"."""
     try:
-        return results.encode(response, name, _data_dir() / "frames", _attach_images(), context, extra)
+        return results.encode(response, name, data_dir() / "frames", _attach_images(), context, extra)
     except Exception as error:
         logger.exception("Chromatic tool %s ran but its result could not be fully delivered", name)
         problem = f"{type(error).__name__}: {error}"
@@ -206,7 +178,7 @@ def _broker_activity(ids: list[str]) -> dict:
         return {}
     try:
         with client:
-            return client.request({"op": "activity", "profile": _profile_identity(), "ids": ids, "limit": 1})
+            return client.request({"op": "activity", "profile": profile_identity(), "ids": ids, "limit": 1})
     except (BrokerUnavailable, ValueError):
         return {}
 
@@ -251,18 +223,18 @@ def engine_call(tool: str, args: dict, kwargs: dict, policy: dict | None = None)
     (hardware, the live player, the scratch folder). Raises OtherCopyBusy, BrokerRestarting and BrokerUnavailable."""
     conversation_id = str(kwargs.get("conversation_id") or "")
     session_id = str(kwargs.get("session_id") or "")
-    owner = {"profile": _profile_identity(), "conversation_id": conversation_id} if conversation_id else None
+    owner = {"profile": profile_identity(), "conversation_id": conversation_id} if conversation_id else None
     origin = {
         "session_id": session_id,
         "task_id": str(kwargs.get("task_id") or ""),
-        "delegated": _is_child(session_id),
+        "delegated": is_child(session_id),
     }
     ids = [conversation_id, session_id]
-    refused = benchmark.hardware_refusal(ids, tool)
+    refused = runs.hardware_refusal(ids, tool)
     if refused is not None:
         return {"denied": {"code": refused[0], "message": refused[1]}}, None
     # A benchmark run's game is made in its run's folder, whatever the model asked for.
-    run_game = benchmark.destination(ids) if tool in contracts.CREATORS else None
+    run_game = runs.destination(ids) if tool in contracts.CREATORS else None
     if run_game is not None:
         args = {**args, "destinationPath": run_game}
     # New games live in the Studio's games folder unless the user asked for another place.
@@ -279,7 +251,7 @@ def engine_call(tool: str, args: dict, kwargs: dict, policy: dict | None = None)
                 break
     if conversation_id and session_id and session_id != conversation_id and not origin["delegated"]:
         try:  # a game's conversation keeps its game when compression rotates the session id
-            _registry().note_alias(_profile_identity(), conversation_id, session_id)
+            registry().note_alias(profile_identity(), conversation_id, session_id)
         except Exception:
             logger.debug("hermretro: could not record the session alias", exc_info=True)
     context = chat_state.engine_result(
@@ -288,7 +260,7 @@ def engine_call(tool: str, args: dict, kwargs: dict, policy: dict | None = None)
         response,
         session_id=session_id,
         conversation_id=conversation_id,
-        project=lambda: _chat_project(conversation_id, session_id),
+        project=lambda: chat_project(conversation_id, session_id),
     )
     return response, context
 
@@ -340,9 +312,9 @@ def _build_extra(response: dict, args: dict, conversation_id: str, session_id: s
         structured = (result or {}).get("structuredContent")
         if not isinstance(structured, dict) or result.get("isError") or structured.get("success") is not True:
             return None
-        root = structured.get("projectRoot") or _chat_project(conversation_id, session_id)
-        built = library.built_rom_sha256(structured)
-        left = library.after_build(Path(root), args, built) if isinstance(root, str) and root else None
+        root = structured.get("projectRoot") or chat_project(conversation_id, session_id)
+        built = catalog.project.built_rom_sha256(structured)
+        left = catalog.pipeline.after_build(Path(root), args, built) if isinstance(root, str) and root else None
         return {"testPlan": left} if left else None
     except Exception:
         logger.debug("hermretro: could not read the test plan after a build", exc_info=True)
@@ -369,12 +341,12 @@ def broker_unavailable(error: BrokerUnavailable) -> dict:
     }
 
 
-def _registry() -> library.Registry:
-    return library.Registry(paths.library_dir())
+def registry() -> catalog.Registry:
+    return catalog.Registry(paths.library_dir())
 
 
-def _game_root(identifier) -> Path | None:
-    entry = _registry().get(identifier) if library.valid_id(identifier) else None
+def game_root(identifier) -> Path | None:
+    entry = registry().get(identifier) if catalog.valid_id(identifier) else None
     root = Path(entry["projectRoot"]) if entry else None
     return root if root is not None and root.is_dir() else None
 
@@ -383,22 +355,22 @@ def _chat_binding(conversation_id: str, session_id: str) -> tuple[str | None, di
     """What this chat is on the Build page: ``("game", entry)``, ``("pending", record)`` (a New Game conversation
     whose project does not exist yet) or ``(None, None)``."""
     ids = [value for value in (conversation_id, session_id) if value]
-    return _registry().binding_for(_profile_identity(), ids) if ids else (None, None)
+    return registry().binding_for(profile_identity(), ids) if ids else (None, None)
 
 
-def _bound_game(conversation_id: str, session_id: str) -> dict | None:
+def bound_game(conversation_id: str, session_id: str) -> dict | None:
     kind, entry = _chat_binding(conversation_id, session_id)
     return entry if kind == "game" and isinstance(entry, dict) else None
 
 
-def _chat_project(conversation_id: str, session_id: str) -> str | None:
+def chat_project(conversation_id: str, session_id: str) -> str | None:
     """The project this chat works on: the game whose Build conversation it is, else its broker lane's
     selection (memory only, never starts the broker or a worker), else the library game whose chat link is
     this conversation. A game's own chat always answers its game, so no other game can stand in for it."""
     ids = [value for value in (conversation_id, session_id) if value]
     if not ids:
         return None
-    bound = _bound_game(conversation_id, session_id)
+    bound = bound_game(conversation_id, session_id)
     if bound is not None and isinstance(bound.get("projectRoot"), str):
         return bound["projectRoot"]
     answer = _broker_activity(ids)
@@ -406,10 +378,10 @@ def _chat_project(conversation_id: str, session_id: str) -> str | None:
         root = (answer.get("lane") or {}).get("project_root")
         if isinstance(root, str) and root:
             return root
-    here = _profile_identity()
+    here = profile_identity()
     linked = [
         entry
-        for entry in _registry().load()["games"].values()
+        for entry in registry().load()["games"].values()
         if isinstance(entry, dict)
         and isinstance(entry.get("chat"), dict)
         and entry["chat"].get("profile") in (None, here)
@@ -436,7 +408,7 @@ def library_game_for(candidates) -> tuple[str, Path] | None:
     """For the first of ``candidates`` inside a library game. The deepest root wins, so a project inside another game's
     folder is never taken for that game."""
     roots = []
-    for entry in _registry().load()["games"].values():
+    for entry in registry().load()["games"].values():
         if isinstance(entry, dict) and isinstance(entry.get("projectRoot"), str):
             try:
                 roots.append(Path(os.path.realpath(entry["projectRoot"])))
@@ -452,7 +424,7 @@ def library_game_for(candidates) -> tuple[str, Path] | None:
         holding = [root for root in roots if (real == root or root in real.parents) and root.is_dir()]
         if holding:
             root = max(holding, key=lambda path: len(path.parts))
-            return library.game_id(root), root
+            return catalog.game_id(root), root
     return None
 
 

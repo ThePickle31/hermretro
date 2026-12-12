@@ -8,8 +8,9 @@ import urllib.error
 from pathlib import Path
 from unittest import mock
 
-from backend.library.install import install_git, install_locks, install_updates, installs
-from backend.library.install.install_source import Source
+from backend.catalog.install import install_git, install_locks, install_updates
+from backend.library.install import installs
+from backend.catalog.install.install_source import Source
 from backend.system import paths
 from tests.backend.library.install.test_installs import Base
 from tests.support import git, make_game_repo

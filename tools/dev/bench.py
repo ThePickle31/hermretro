@@ -26,7 +26,7 @@ sys.path.append(str(Path(__file__).resolve().parents[2]))
 import bench_chat
 import bench_usage
 import local_hermes as hermes
-from backend.library import started_kind
+from backend.catalog import started_kind
 from backend.system import paths
 from bench_sessions import BenchError, calls, decoded, family, made_kind, snapshot, spent, tool_result, unique
 
@@ -43,7 +43,7 @@ ENGINE_PATH = re.compile(
     r"(?=$|[/\s\"'&;|)])"
 )
 SOURCE_READERS = {"read_file", "search_files"}
-FINISH_CHECK = "F1"  # a test plan's check that plays the game to its end (backend/library/plan_checks.py)
+FINISH_CHECK = "F1"  # a test plan's check that plays the game to its end (backend/catalog/plan_checks.py)
 
 
 def reads_source(arguments: dict) -> bool:

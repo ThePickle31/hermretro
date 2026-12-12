@@ -3,6 +3,7 @@ server in-process, fake engine workers). The old broker's pinned tool contracts 
 so it makes way: at once when nothing runs in it, otherwise once its work has ended, admitting nothing new meanwhile.
 """
 
+import io
 import json
 import os
 import queue
@@ -59,13 +60,13 @@ class Worker:
 
 
 def with_worker(broker, owner: dict, worker: Worker) -> Lane:
-    lane = broker.lane_for((owner["profile"], owner["conversation_id"]), create=True)
+    lane = broker.lanes.lane_for((owner["profile"], owner["conversation_id"]), create=True)
     lane.engine = worker
     return lane
 
 
 def stopped(broker, seconds=5.0) -> bool:
-    return broker.stopping.wait(seconds)
+    return broker.lifecycle.stopping.wait(seconds)
 
 
 class BrokerOfOlderCode(unittest.TestCase):
@@ -109,14 +110,14 @@ class BrokerOfOlderCode(unittest.TestCase):
                 self.assertEqual(len(self.started), 1, "the broker of the older code was kept")
                 self.assertEqual(connection.hello["broker_generation"], self.started[0].broker.generation)
         self.assertTrue(old.stopped.wait(5))
-        self.assertEqual(self.started[0].broker.notices.get(lane.key), UPDATE_NOTICE)  # for its next call
+        self.assertEqual(self.started[0].broker.lifecycle.notices.get(lane.key), UPDATE_NOTICE)  # for its next call
         self.assertIn({"event": "broker_retired", "workers": 1}, self.trace(old.broker.generation))
 
     def test_a_notice_is_kept_across_brokers_until_a_call_has_carried_it(self):
         key = Lane((CHAT["profile"], CHAT["conversation_id"])).key
         (self.state / "notices.json").write_text(json.dumps({key: UPDATE_NOTICE, "other": "Told later."}))
         first = self.start()
-        first.broker.stopping.set()  # it stops (idle) before the conversation calls again
+        first.broker.lifecycle.stopping.set()  # it stops (idle) before the conversation calls again
         self.assertTrue(first.stopped.wait(5))
         second = self.start()
         with_worker(second.broker, CHAT, Worker())
@@ -186,7 +187,7 @@ class BrokerOfOlderCode(unittest.TestCase):
             running.start()
             self.assertTrue(writing.wait(5))
             with self.assertRaises(Denied) as retiring:
-                old.broker.retire()
+                old.broker.lifecycle.retire()
             self.assertEqual(retiring.exception.code, "RETIRING")
             self.assertFalse(stopped(old.broker, 0.3), "it stopped while a finished call's answer was unwritten")
             release.set()
@@ -203,7 +204,7 @@ class BrokerOfOlderCode(unittest.TestCase):
         def stops_mid_answer(connection, *, replace=False):  # it stopped before its answer reached the client
             if not lost:
                 lost.append(True)
-                old.broker.stopping.set()
+                old.broker.lifecycle.stopping.set()
                 raise client.ConnectionLost("Broker closed the connection")
             return real(connection, replace=replace)
 
@@ -224,7 +225,7 @@ class BrokerOfOlderCode(unittest.TestCase):
         self.assertFalse(refused.exception.waits)
         self.assertEqual(str(refused.exception), client.LEGACY_BUSY)
         self.assertEqual(self.started, [])
-        self.assertFalse(old.broker.stopping.is_set())
+        self.assertFalse(old.broker.lifecycle.stopping.is_set())
         self.assertNotIn("dispatch", [record["event"] for record in self.trace(old.broker.generation)])
 
     def test_a_plain_shutdown_still_refuses_a_live_worker(self):
@@ -232,8 +233,8 @@ class BrokerOfOlderCode(unittest.TestCase):
         with_worker(old.broker, CHAT, Worker())
         with client.BrokerClient(self.state) as connection:
             self.assertFalse(client.request_shutdown(connection))
-        self.assertFalse(old.broker.stopping.is_set())
-        self.assertFalse(old.broker.retiring)
+        self.assertFalse(old.broker.lifecycle.stopping.is_set())
+        self.assertFalse(old.broker.lifecycle.retiring)
 
     def trace(self, generation: str) -> list[dict]:
         records = [json.loads(line) for line in (self.state / "trace.jsonl").read_text().splitlines()]
@@ -260,16 +261,16 @@ class Retirement(unittest.TestCase):
 
     def test_with_nothing_to_finish_it_stops_at_once(self):
         broker = self.broker()
-        self.assertEqual(broker.retire(), {"ok": True})
-        self.assertTrue(broker.stopping.is_set())
+        self.assertEqual(broker.lifecycle.retire(), {"ok": True})
+        self.assertTrue(broker.lifecycle.stopping.is_set())
 
     def test_the_page_install_is_waited_for_and_none_starts_meanwhile(self):
         broker = self.broker()
         self.installing = True
         with self.assertRaises(Denied):
-            broker.retire()
+            broker.lifecycle.retire()
         with self.assertRaises(Denied) as refused:
-            broker.admit({"op": "install_start"})
+            broker.lifecycle.admit({"op": "install_start"})
         self.assertEqual(refused.exception.code, "RESTARTING")
         self.assertFalse(stopped(broker, 0.2))
         self.installing = False
@@ -277,25 +278,25 @@ class Retirement(unittest.TestCase):
 
     def test_an_install_start_admitted_before_counts_until_answered(self):
         broker = self.broker()
-        self.assertTrue(broker.admit({"op": "install_start"}))
+        self.assertTrue(broker.lifecycle.admit({"op": "install_start"}))
         with self.assertRaises(Denied):
-            broker.retire()
+            broker.lifecycle.retire()
         self.installing = True  # the start went through: the install now runs
-        broker.answered({"ok": True}, delivered=True)
+        broker.lifecycle.answered({"ok": True}, delivered=True)
         self.assertFalse(stopped(broker, 0.2), "it stopped under the install it had admitted")
         self.installing = False
         self.assertTrue(stopped(broker))
 
     def test_a_plain_shutdown_refuses_while_admitted_work_has_no_worker_yet(self):
         broker = self.broker()
-        broker.admit({"op": "call"})  # admitted, still starting its worker
+        broker.lifecycle.admit({"op": "call"})  # admitted, still starting its worker
         with self.assertRaises(Denied) as refused:
-            broker.shutdown(force=False)
+            broker.lifecycle.shutdown(force=False)
         self.assertEqual(refused.exception.code, "BUSY")
-        broker.answered({"ok": True}, delivered=True)
-        self.assertEqual(broker.shutdown(force=False), {"ok": True})
+        broker.lifecycle.answered({"ok": True}, delivered=True)
+        self.assertEqual(broker.lifecycle.shutdown(force=False), {"ok": True})
         with self.assertRaises(Denied) as late:
-            broker.admit({"op": "call"})
+            broker.lifecycle.admit({"op": "call"})
         self.assertEqual(late.exception.code, "BROKER_STOPPING")
 
     def test_engine_work_whose_outcome_is_unknown_is_waited_for(self):
@@ -304,7 +305,7 @@ class Retirement(unittest.TestCase):
         worker.waiting = True  # a call timed out; the engine has not answered it yet
         with_worker(broker, CHAT, worker)
         with self.assertRaises(Denied):
-            broker.retire()
+            broker.lifecycle.retire()
         self.assertFalse(stopped(broker, 0.2), "it stopped under a compiler that may still run")
         worker.waiting = False  # the engine answered at last
         self.assertTrue(stopped(broker))
@@ -314,7 +315,7 @@ class Retirement(unittest.TestCase):
         lane = with_worker(broker, CHAT, Worker())
         lane.note_surface("web_preview", {"action": "start_recording", "recordingDurationMs": 60_000})
         with self.assertRaises(Denied):
-            broker.retire()
+            broker.lifecycle.retire()
         self.assertFalse(stopped(broker, 0.2))
         lane.recording_until = time.monotonic()  # its time is up
         self.assertTrue(stopped(broker))
@@ -325,7 +326,7 @@ class Retirement(unittest.TestCase):
         lane = with_worker(broker, CHAT, worker)
         lane.preview_url = "http://127.0.0.1:1/"
         with self.assertRaises(Denied):
-            broker.retire()
+            broker.lifecycle.retire()
         self.assertTrue(stopped(broker))
         self.assertEqual(worker.asked, ["web_preview_close"] * 3)
         self.assertIsNone(lane.preview_url)
@@ -339,16 +340,16 @@ class Retirement(unittest.TestCase):
         lane.preview_url = "http://127.0.0.1:1/"
         with mock.patch.object(lifecycle, "RETIRE_PATIENCE", 0.3):
             with self.assertRaises(Denied):
-                broker.retire()
+                broker.lifecycle.retire()
             self.assertTrue(stopped(broker))
 
     def test_its_conversations_keep_their_notices_with_what_they_were_not_told_yet(self):
         broker = self.broker()
         idle = with_worker(broker, CHAT, Worker())
-        untold = broker.lane_for(("p", "chat-b"), create=True)
+        untold = broker.lanes.lane_for(("p", "chat-b"), create=True)
         untold.pending_notice = "The project is no longer selected."
-        broker.notices.keep({"chat-c": "Told later."})
-        self.assertEqual(broker.retire(), {"ok": True})
+        broker.lifecycle.notices.keep({"chat-c": "Told later."})
+        self.assertEqual(broker.lifecycle.retire(), {"ok": True})
         self.assertEqual(
             json.loads((self.state / "notices.json").read_text()),
             {"chat-c": "Told later.", idle.key: UPDATE_NOTICE, untold.key: "The project is no longer selected."},
@@ -356,14 +357,16 @@ class Retirement(unittest.TestCase):
 
     def test_a_notice_whose_answer_never_reached_the_chat_is_told_again(self):
         broker = self.broker()
-        broker.notices.keep({Lane(("p", "chat-a")).key: UPDATE_NOTICE})
-        lane = broker.lane_for(("p", "chat-a"), create=True)
+        broker.lifecycle.notices.keep({Lane(("p", "chat-a")).key: UPDATE_NOTICE})
+        lane = broker.lanes.lane_for(("p", "chat-a"), create=True)
         lane.pending_notice = None  # taken into an answer
-        broker.admit({"op": "call"})
-        broker.answered({"ok": True, "notice": UPDATE_NOTICE, "lane": {"owner_key": lane.key}}, delivered=False)
+        broker.lifecycle.admit({"op": "call"})
+        broker.lifecycle.answered(
+            {"ok": True, "notice": UPDATE_NOTICE, "lane": {"owner_key": lane.key}}, delivered=False
+        )
         self.assertEqual(lane.pending_notice, UPDATE_NOTICE)
         self.assertEqual(Notices(self.state).get(lane.key), UPDATE_NOTICE)
-        self.assertEqual(broker.running, 0)
+        self.assertEqual(broker.lifecycle.running, 0)
 
     def test_unreadable_notices_are_dropped(self):
         self.assertEqual(Notices(self.state).kept, {})
@@ -373,9 +376,9 @@ class Retirement(unittest.TestCase):
 
     def test_a_broker_nobody_asked_never_stops_this_way(self):
         broker = self.broker()
-        broker.admit({"op": "call"})
-        broker.answered({"ok": True}, delivered=True)
-        self.assertFalse(broker.stopping.is_set())
+        broker.lifecycle.admit({"op": "call"})
+        broker.lifecycle.answered({"ok": True}, delivered=True)
+        self.assertFalse(broker.lifecycle.stopping.is_set())
 
 
 class Recordings(unittest.TestCase):
@@ -407,7 +410,7 @@ class UnconfirmedEngineWork(unittest.TestCase):
         with self.assertRaisesRegex(EngineError, "outcome unknown"):
             engine.call_tool("rom_build", {}, timeout=0.05)
         self.assertTrue(engine.unconfirmed())
-        engine._proc.stdout = [json.dumps({"jsonrpc": "2.0", "id": 1, "result": {}}) + "\n"]
+        engine._proc.stdout = io.StringIO(json.dumps({"jsonrpc": "2.0", "id": 1, "result": {}}) + "\n")
         engine._read_stdout()
         self.assertFalse(engine.unconfirmed())
 
@@ -420,7 +423,7 @@ class UnconfirmedEngineWork(unittest.TestCase):
 
     def test_an_answer_already_claimed_by_the_reader_cannot_leave_an_unanswered_id(self):
         engine = self.engine()
-        engine._proc.stdout = [json.dumps({"jsonrpc": "2.0", "id": 1, "result": {}}) + "\n"]
+        engine._proc.stdout = io.StringIO(json.dumps({"jsonrpc": "2.0", "id": 1, "result": {}}) + "\n")
 
         def waiter_timed_out(*args):
             engine._read_stdout()
@@ -441,7 +444,9 @@ class UnconfirmedEngineWork(unittest.TestCase):
         result = []
         thread = threading.Thread(target=lambda: result.append(engine.request("tools/call", {}, timeout=5)))
         thread.start()
-        engine._proc.stdout = [json.dumps({"jsonrpc": "2.0", "id": answers.get(timeout=5), "result": {"ok": 1}}) + "\n"]
+        engine._proc.stdout = io.StringIO(
+            json.dumps({"jsonrpc": "2.0", "id": answers.get(timeout=5), "result": {"ok": 1}}) + "\n"
+        )
         engine._read_stdout()
         thread.join(5)
         self.assertEqual(result, [{"ok": 1}])

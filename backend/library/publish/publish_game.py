@@ -28,10 +28,11 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
-from .. import game_card, layout, licence, release
-from ..install import install_locks
-from . import publish_copy, publish_git, publish_github, publish_settle
-from ..game_cover import cover_path
+from ... import catalog
+from ...catalog import game_card, layout, licence, release
+from ...catalog import install_locks
+from . import publish_copy, publish_git, publish_settle
+from ...catalog import publish_github
 
 LOCK_WAIT = 10
 FALLBACK_NAME = "chromatic-game"
@@ -125,7 +126,7 @@ def check(root: Path, game, options: Options) -> dict:
                 blocking.append(_finding(error.code, "", error.message, **error.details))
     card = game_card.public(root) or {}
     card.pop("missing", None)
-    cover = cover_path(root)
+    cover = catalog.game_card.cover_path(root)
     return {
         "ok": not blocking,
         "github": github,

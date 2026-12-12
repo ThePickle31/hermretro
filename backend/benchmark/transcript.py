@@ -4,7 +4,7 @@ import json
 import re
 from collections import Counter
 
-from . import batches, store
+from ..runs import batches, store
 
 MAX_PART = 2_000
 MAX_SHOWN = 8_000

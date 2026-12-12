@@ -1,6 +1,6 @@
-"""Every worker running in a copy holds its lease shared for as long as it runs. The engine process inherits the
-descriptor (EngineProcess's ``keep_fds``) and its launcher passes it on to the server (``HERMRETRO_COPY_LEASE_FD``),
-so a broker killed before its workers leaves them holding it.
+"""A worker holds shared leases on its runtime and any separate CLI installation. EngineProcess passes descriptors
+to the launcher (keep_fds), which passes them to the server (HERMRETRO_COPY_LEASE_FD and HERMRETRO_CLI_LEASE_FD).
+The server holds both even when the broker and launcher die.
 
 A copy is published with its lease file. One without was made before leases: workers of that code hold none, so it
 counts as in use unless the caller knows that no worker runs (Setup's removal, with the broker stopped)."""

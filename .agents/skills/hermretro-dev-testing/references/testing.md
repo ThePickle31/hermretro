@@ -15,7 +15,7 @@ One test module: `python -m unittest tests.backend.<feature>.test_<name>` (unitt
 |---|---|---|
 | unit | `python tools/check.py unit` | The Python tests, run with an empty home folder, an empty `TMPDIR` and no Hermes; fails if a test writes into the home or leaves anything in `TMPDIR`. Several processes at once (`tools/check/unit_shards.py`): the modules dealt into up to four by their times from the last run (`.dev/unit-times.json`; in the CI jobs that run `.github/actions/unit`, the times a passing run of that system on `dev` recorded, from a cache that each week's first such run renews. Only `dev` and pull requests into it read that cache: a run started by hand on another branch or a tag, and the night's Linux job, which runs `check.py` itself, deal by file size), each with its own home and `TMPDIR`. `--unit-part K/N` runs machine K's part where N machines share the tests (the parts are dealt by file size alone, so every machine deals the same). When five tests or fewer failed, each runs once more alone, 30 seconds at most: one that then passes (and is not skipped) is named `flaky:` above the `FIX:` line, and the check still fails |
 | bundle | `python tools/check.py bundle` | `desktop/plugin.js` and `player/frame-shim.js` match `page/` (each banner's `sources: sha256` covers whole folders: all of `page/` for the bundle, `page/frame/` and `page/shared/player/` for the shim, so an edit in `page/shared/player/` changes the shim's `sources` line even when the shim bundles none of it; commit that line with the edit) |
-| engine | `python tools/check.py engine` | The engine's `dist/server.js` is byte for byte what `node tools/engine/bundle.mjs` builds from its `src/` modules (`src/entry.js` is the server's own), with the esbuild and packages pinned in `tools/engine/npm/`; then the engine's own tests (below) |
+| engine | `python tools/check.py engine` | The engine's `dist/server.js` is byte for byte what `node tools/engine/bundle.mjs` builds from its `src/` modules (`src/entry.js` is the server's own), with the esbuild and packages pinned in `tools/npm/`; then the engine's own tests (below) |
 | lint | `python tools/check.py lint` | ESLint over `page/` (`tools/bundle/lint-page.mjs`): the boundaries between pages, the shell, `shared/` and the frame (`tools/bundle/lint-rules.mjs`), and a few correctness rules (undefined names, hooks order, duplicate keys…; unused names warn). ESLint over the engine's `src/` and `.mjs` scripts (`tools/engine/lint.mjs`): ESLint's recommended correctness rules but `no-control-regex` (the engine matches control characters on purpose), unused names failing, browser globals for the scripts the player's and capture pages run, and Prettier's format for layout (`tools/engine/prettier.json`: its defaults at 120 columns; `node tools/engine/lint.mjs --fix` applies it); fixing a report is an engine change (its bundle and manifest again). Both use `tools/bundle/eslint-run.mjs`, so both take `// hermretro: allow <rule> — <reason>`; `node tools/bundle/lint-page.mjs` and `node tools/engine/lint.mjs` list every exception in use with its reason (the lint row counts them), and exit 3 when ESLint is not installed. At the same time ruff over the Python (`tools/py/ruff.toml`): `ruff check` (syntax errors, unused or undefined names, likely bugs, older syntax) and `ruff format --check` (one formatting for everyone). `python tools/check.py fix` applies ruff's and the page lint's automatic fixes and the formatting, and the engine's format |
 | page | `python tools/check.py page` | Every `tests/page/**/*test*.mjs` with `node --test --test-reporter=spec`; it reports `N files, M checks passed, K failed` (each scenario file's checks, from its last line, plus each `node:test` test; TAP output is read too, and output it cannot count says `N files passed (check count unavailable)`). The built page in jsdom (`tests/page/page-*.test.mjs`, the files run in parallel), the inline player, and the page registry, events, slots and tabs from the sources (`tests/page/registry.test.mjs`) |
 | scan | `python tools/check.py scan` | Hermes's install scanner on exactly what a commit ships says `safe` |
@@ -62,7 +62,7 @@ never install anything themselves.
 the whole server in-process over an in-memory MCP connection), with Node's own runner:
 `node --import ./tests/engine/register.mjs --test 'tests/engine/**/*.test.mjs'` (what `python tools/check.py engine` runs
 after its bundle check, with the spec reporter and two minutes for each test), or one file in place of the pattern. `register.mjs` makes every package an engine module (or
-a test) imports by name come from `tools/engine/npm/`, the very ones the bundle holds, so `python tools/dev setup` is all
+a test) imports by name come from `tools/npm/`, the very ones the bundle holds, so `python tools/dev setup` is all
 they need. A test that edits a project works on its own copy of an example (`copyStarter` in `support.mjs`, removed
 after it) and compares files with `projectFiles`. A test that compares what a module returns with an expected copy does
 it through `expected.mjs` and keeps the copies in a folder named after it (`world-script-graph/`,
@@ -70,7 +70,7 @@ it through `expected.mjs` and keeps the copies in a folder named after it (`worl
 output is meant to show and only then. `crafted-project.mjs` makes the project those tests read: the starter with
 variables, reusable scripts, an actor prefab, scenes, actors and a trigger whose scripts use the events the script graph
 reads, well formed and not, and a reviewed plugin event. The capture page's client runs in jsdom
-(`native-client-browser.mjs`: jsdom comes from `tools/engine/npm/` too, with stand-ins for what it leaves out) against
+(`native-client-browser.mjs`: jsdom comes from `tools/npm/` too, with stand-ins for what it leaves out) against
 a capture service whose native helper is a stand-in (`native-capture-fixture.mjs`). A C game's build runs a stand-in
 for GBDK's `lcc` (`lcc-stand-in.mjs`, through `c-game-fixture.mjs`): it records each call and does what the real one
 would, steered by words in the sources; its picture tool runs a stand-in for `png2asset` (`png2asset-stand-in.mjs`),
@@ -87,7 +87,7 @@ build each piece of the `c-game-development` skill and its sample game from the 
 (`c-skill-support.mjs`; `pyboy-save-sessions.py` powers a ROM off and on to show a save survives, which the engine's
 emulator cannot), while `tests/backend/hermes/test_c_game_skill.py` checks the skill's text against them without a toolchain;
 the acceptance run's stage CG1 (`tests/acceptance/c_games.py`, in its `author` part) runs them with the suite's
-toolchain and the engine's packages from `tools/engine/npm` (without them its fix line is `python tools/dev setup`).
+toolchain and the engine's packages from `tools/npm` (without them its fix line is `python tools/dev setup`).
 These tests are not engine files: adding one changes no manifest.
 
 ## Linting and formatting the Python
@@ -145,7 +145,7 @@ for the whole account), and waiting for one was most of a run's time.
   fork's patch comes from the change's own tools, so a fork's green run is the contributor's to read and never
   proof for the maintainer; `dev`'s run after the merge is. The patch is kept 30 days, as long as a failed job can
   be run again.
-- **Integration** (`integration.yml`): toolchain install (cached), the engine's pinned packages (`tools/engine/npm`,
+- **Integration** (`integration.yml`): toolchain install (cached), the engine's pinned packages (`tools/npm`,
   for the engine test CG1 runs) and acceptance on Linux, for pull requests that
   touch the backend, engine, player or toolchain (`ENGINE` in `tools/ci/changes.py`), though not for one that
   changes only `plugin.yaml`'s `version:` line, and for every push to `dev`, whatever it changed. `ci.yml` runs
@@ -535,7 +535,7 @@ it.
   entire jsdom and React object graph on failure.
 
 - Never the real Hermes home. In `setUp`, `isolated_home(self)` from `tests/support.py` points both
-  `HERMRETRO_HOME` (games, library, broker) and Hermes's plugin data folder (`backend.hermes.host._data_dir()`:
+  `HERMRETRO_HOME` (games, library, broker) and Hermes's plugin data folder (`backend.hermes.host.data_dir()`:
   history snapshots, asset versions, frames; `HERMRETRO_HOME` does not move it) at one new temp folder, undone
   by the test's cleanups; use it rather than patching `_data_dir` by hand. `throwaway_profile` moves only the
   plugin data folder, `throwaway_deps` the downloads; `HERMRETRO_*_DIR` move single folders. `check.py unit` gives
@@ -556,7 +556,7 @@ it.
 - Names that must change together are checked by `tests/repo/test_lockstep.py`; the version by `tests/repo/test_version.py`.
   After adding or renaming a tool or an RPC, run just that check with `python -m unittest tests.repo.test_lockstep`
   (its opening comment lists every place to edit). For an RPC, `python tools/bundle/rpc_names.py` rewrites only
-  the generated `page/app/rpc-names.js` from the backend's `@rpc` declarations (and only when it changes; `--check`
+  `page/app/rpc-names.js` and `page/app/tool-words.js` from backend RPCs and tool declarations (and only when it changes; `--check`
   writes nothing and exits 1 when it is stale); `node tools/bundle/bundle.mjs` runs it too, before rebuilding the
   page. Commit the generated file with the backend change.
 - `tests/engine/test_tool_shapes.py` checks that fields of one name and meaning in the pinned engine tools have one

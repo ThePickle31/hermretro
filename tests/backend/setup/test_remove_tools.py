@@ -48,6 +48,16 @@ class RemoveDownloads(unittest.TestCase):
         self.assertTrue((self.cache / "toolchain" / "bin" / "gbdk").is_file())
         self.assertTrue((self.cache / f"engine-{paths.ENGINE_IDENTITY}").is_dir())
 
+    def test_an_active_standalone_cli_alone_blocks_removal(self):
+        cli = paths.cli_installation("linux-x64-gnu", "d" * 64)
+        cli.mkdir()
+        self.addCleanup(os.close, copy_lease.hold(cli))
+        with self.assertRaises(provision.ProvisionError) as raised:
+            downloads.remove_downloads()
+        self.assertEqual(raised.exception.code, "IN_USE")
+        self.assertTrue(cli.is_dir())
+        self.assertTrue((self.cache / "toolchain/bin/gbdk").is_file())
+
     def test_the_copies_go_before_their_lease_files(self):
         # Moved while their leases are held: a worker starting meanwhile waits, then finds its copy gone.
         copy = self.cache / f"engine-{paths.ENGINE_IDENTITY}"
@@ -72,7 +82,7 @@ class RemoveDownloads(unittest.TestCase):
         self.assertEqual(sorted(p.name for p in self.home.iterdir()), [".cache", "games", "library"])
 
     def test_toolchain_only_factory_reset_pauses_repair_of_the_completed_studio(self):
-        from backend.setup import reset
+        from backend.setup.reset import parts as reset
         from backend.toolchain import first_run_store as store
 
         with store.locked():

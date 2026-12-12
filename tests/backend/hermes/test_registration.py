@@ -36,7 +36,7 @@ def plugin_storage(plugin, base: Path):
     """Patch the loaded copy's view of Hermes storage into ``base`` (its profile home): tests.support's isolated_home
     patches the repository's own host module, not this copy's. Use it around every register()."""
     host_mod = plugin_module(plugin, "backend.hermes.host")
-    return mock.patch.object(host_mod, "_data_dir", lambda: base / "plugin-data" / "hermretro")
+    return mock.patch.object(host_mod, "data_dir", lambda: base / "plugin-data" / "hermretro")
 
 
 MEMORY_OFF = {"memory": {"memory_enabled": False, "user_profile_enabled": False}}
@@ -84,7 +84,7 @@ class Registration(unittest.TestCase):
         patch.start()
         self.addCleanup(patch.stop)
         # Registering never writes a config through a Hermes these tests may run beside.
-        studio = plugin_module(self.plugin, "backend.setup.studio_profile")
+        studio = plugin_module(self.plugin, "backend.setup.profile.studio_profile")
         patch = mock.patch.object(studio.hermes_api, "write_profile_config_key")
         patch.start()
         self.addCleanup(patch.stop)
@@ -141,7 +141,7 @@ class Registration(unittest.TestCase):
     def test_the_studio_profile_gets_this_releases_soul_in_place_of_an_older_one(self):
         soul = self.profile_home / "SOUL.md"
         older = b"the SOUL an earlier release shipped"
-        studio = plugin_module(self.plugin, "backend.setup.studio_profile")
+        studio = plugin_module(self.plugin, "backend.setup.profile.studio_profile")
         with mock.patch.object(studio, "OLDER_SOULS", frozenset({hashlib.sha256(older).hexdigest()})):
             soul.write_bytes(older)
             self.register("default")
@@ -160,7 +160,7 @@ class Registration(unittest.TestCase):
         return json.loads((self.profile_home / "config.yaml").read_text())
 
     def test_the_studio_profile_gets_this_releases_compaction_cap_in_place_of_an_older_one(self):
-        studio = plugin_module(self.plugin, "backend.setup.studio_profile")
+        studio = plugin_module(self.plugin, "backend.setup.profile.studio_profile")
         written = fake_profile_config(self, api=studio.hermes_api)
         self.configure({"compression": {"threshold_tokens": 200000}, **MEMORY_OFF})
         self.register("default")
@@ -175,7 +175,7 @@ class Registration(unittest.TestCase):
             self.assertEqual(len(self.register("hermretro")["tool"]), len(DECLARED_TOOLS))
 
     def test_the_studio_profile_gets_this_releases_disabled_toolsets_in_place_of_an_older_one(self):
-        studio = plugin_module(self.plugin, "backend.setup.studio_profile")
+        studio = plugin_module(self.plugin, "backend.setup.profile.studio_profile")
         older = ["tts", "connections", "computer_use", "cronjob"]
         (self.profile_home / studio.MARKER).parent.mkdir(parents=True, exist_ok=True)
         (self.profile_home / studio.MARKER).write_text(json.dumps({"made_by": "hermretro"}))
@@ -190,7 +190,7 @@ class Registration(unittest.TestCase):
         self.assertEqual(self.config()["agent"]["disabled_toolsets"], older, "once: the user took code_execution off")
 
     def test_the_studio_profile_gets_hermes_memory_turned_off(self):
-        studio = plugin_module(self.plugin, "backend.setup.studio_profile")
+        studio = plugin_module(self.plugin, "backend.setup.profile.studio_profile")
         written = fake_profile_config(self, api=studio.hermes_api)
         self.configure({"compression": {"threshold_tokens": None}})
         self.register("default")
@@ -205,7 +205,7 @@ class Registration(unittest.TestCase):
         def no_storage():
             raise ImportError("no plugins.plugin_storage")
 
-        with mock.patch.object(plugin_module(self.plugin, "backend.hermes.host"), "_data_dir", no_storage):
+        with mock.patch.object(plugin_module(self.plugin, "backend.hermes.host"), "data_dir", no_storage):
             calls = self.register("hermretro")
         self.assertEqual(len(calls["tool"]), len(DECLARED_TOOLS))
 

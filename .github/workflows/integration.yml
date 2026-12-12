@@ -66,7 +66,7 @@ jobs:
       - name: Toolchain cache key
         id: key
         run: |
-          installer="toolchain-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('engine/scripts/**', 'backend/setup/provision.py', 'backend/setup/progress.py') }}-"
+          installer="toolchain-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('engine/scripts/**', 'backend/toolchain/**/*.py') }}-"
           echo "installer=$installer" >> "$GITHUB_OUTPUT"
           echo "key=${installer}${{ hashFiles('engine/contract/**') }}" >> "$GITHUB_OUTPUT"
       - id: toolchain

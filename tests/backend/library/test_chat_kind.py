@@ -5,13 +5,15 @@ they add nothing to the system prompt's GB Studio rules, and the switch turned o
 import os
 import sqlite3
 import unittest
+from contextlib import closing
 from unittest import mock
 
 from backend.hermes import host, workflow
-from backend.library import games
+from backend.catalog import games
 from backend.library import hooks as library_hooks
 from backend.library import rpcs as library_rpcs
-from backend.setup import reset, studio_profile
+from backend.setup.profile import studio_profile
+from backend.setup.reset import parts as reset
 from tests.support import isolated_home, make_library_game, registered_hook
 
 IN_C = (
@@ -34,15 +36,15 @@ class ChatKind(unittest.TestCase):
         return (self.hook(session_id=chat, is_first_turn=True) or {}).get("context")
 
     def kept(self) -> dict:
-        return host._registry().load().get("chatKinds", {})
+        return host.registry().load().get("chatKinds", {})
 
     def test_switch_on_a_chat_is_told_to_make_its_game_in_c(self):
         self.assertEqual(self.turn("plain", on=True), IN_C)
-        self.assertEqual(host._registry().kept_kind(host._profile_identity(), ["plain"]), "gbdk")
+        self.assertEqual(host.registry().kept_kind(host.profile_identity(), ["plain"]), "gbdk")
 
     def test_switch_off_a_chat_hears_only_the_system_prompts_gb_studio_rules(self):
         self.assertIsNone(self.turn("plain", on=False))
-        self.assertEqual(host._registry().kept_kind(host._profile_identity(), ["plain"]), "gbstudio")
+        self.assertEqual(host.registry().kept_kind(host.profile_identity(), ["plain"]), "gbstudio")
         self.assertIn(workflow.GAME_RULES, workflow.SYSTEM_PROMPT_SECTION)
 
     def test_the_environment_turns_it_on(self):
@@ -97,7 +99,7 @@ class ChatKind(unittest.TestCase):
         host.on_subagent_start(child_session_id="child")
         self.addCleanup(host.on_subagent_stop, child_session_id="child")
         with mock.patch.object(
-            library_hooks.benchmark, "session_of", side_effect=lambda ids: object() if "run" in ids else None
+            library_hooks.runs, "session_of", side_effect=lambda ids: object() if "run" in ids else None
         ):
             self.assertIsNone(self.turn("run", on=True))
             self.assertIsNone(self.turn("child"))
@@ -105,24 +107,24 @@ class ChatKind(unittest.TestCase):
 
     def test_the_newest_kinds_are_kept_and_the_factory_reset_forgets_gone_chats(self):
         for number in range(games.MAX_CHAT_KINDS + 2):
-            with mock.patch("backend.library.bindings.time.time", return_value=1000.0 + number):
+            with mock.patch("backend.catalog.bindings.time.time", return_value=1000.0 + number):
                 self.turn(f"chat-{number}", on=True)
         self.assertEqual(sorted(self.kept()), sorted(f"chat-{n}" for n in range(2, games.MAX_CHAT_KINDS + 2)))
-        host._registry().forget_chats({"chat-5"})
+        host.registry().forget_chats({"chat-5"})
         self.assertEqual(list(self.kept()), ["chat-5"])
 
     def test_deleting_games_keeps_the_kind_of_each_chat_the_user_keeps(self):
         make_library_game(self.home, "Bee Run", chat="game-chat")
         self.turn("plain", on=True)
         self.assertTrue(reset.clear("games", self.home.data, [])["ok"])
-        self.assertEqual(host._registry().load()["games"], {})
+        self.assertEqual(host.registry().load()["games"], {})
         self.assertEqual(list(self.kept()), ["plain"])
         self.assertEqual(self.turn("plain", on=False), IN_C)
 
     def test_a_chat_that_made_a_game_and_compacted_keeps_its_kind_after_games_are_deleted(self):
         self.assertIsNone(self.turn("plain", on=False))
         _, root = make_library_game(self.home, "Bee Run")
-        host._registry().upsert(str(root), claim=(host._profile_identity(), "plain", ()))
+        host.registry().upsert(str(root), claim=(host.profile_identity(), "plain", ()))
         registered_hook("post_compaction")(session_id="plain-next", old_session_id="plain", kind="summarize")
         self.settings["flag_custom_games"] = True
         self.assertTrue(reset.clear("games", self.home.data, [])["ok"])
@@ -132,7 +134,7 @@ class ChatKind(unittest.TestCase):
     def test_deleting_chats_drops_the_kinds_of_the_chats_that_went(self):
         studio = self.home.base / "studio"
         studio.mkdir()
-        with sqlite3.connect(studio / "state.db") as db:
+        with closing(sqlite3.connect(studio / "state.db")) as db, db:
             db.execute("CREATE TABLE sessions (id TEXT, parent_session_id TEXT, model_config TEXT)")
             db.executemany("INSERT INTO sessions VALUES (?, NULL, '{}')", [("gone",), ("refused",)])
         for chat in ("gone", "refused"):
@@ -140,7 +142,7 @@ class ChatKind(unittest.TestCase):
 
         def delete(home, *arguments):
             if arguments[2] == "gone":
-                with sqlite3.connect(home / "state.db") as db:
+                with closing(sqlite3.connect(home / "state.db")) as db, db:
                     db.execute("DELETE FROM sessions WHERE id = 'gone'")
 
         self.enterContext(mock.patch.object(studio_profile, "studio_dir", lambda: studio))

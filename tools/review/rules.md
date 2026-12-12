@@ -1,7 +1,7 @@
 # Review rules
 
 What a review of a hermretro change holds it to, by the paths each rule covers. Skip the generated files
-(`desktop/plugin.js`, `player/frame-shim.js`, `page/app/rpc-names.js`,
+(`desktop/plugin.js`, `player/frame-shim.js`, `page/app/rpc-names.js`, `page/app/tool-words.js`,
 `engine/dist/server.js`), `engine/contract/manifest.json` and lockfiles: CI checks that they match their
 sources.
 
@@ -81,10 +81,11 @@ applies only where its paths cover the file. Don't report:
 - A broker of other code is replaced: at once when idle, after its running work otherwise. Never two brokers
   for one run folder.
 
-## `backend/setup/**`, `backend/broker/lane.py`
+## `backend/setup/**`, `backend/toolchain/**`, `backend/broker/lane.py`
 
-- A prepared engine copy (`.cache/engine-<identity>/`) is named by the engine its process loaded, and holds
-  exactly that engine: it is checked against that engine's manifest before it is published.
+- Each worker runs from a manifest-verified `.cache/engine-runtime-<identity>/`, including its Python modules.
+  The standalone device CLI and receipt are published together under `.cache/engine-cli-<target>-<archive_sha256>/`.
+  Older paired installations remain available for rollback. Workers lease both locations through server exit.
 - No copy is removed or replaced while a worker holds its lease (`copy_lease.py`). A copy without a lease file
   was made before leases and counts as in use, except for Setup's removal with the broker stopped.
 - Making, replacing or removing a prepared copy, installing the device CLI, and moving the download folder's

@@ -4,8 +4,8 @@ import threading
 import unittest
 from pathlib import Path
 
-from backend.library.install import install_locks, install_previous
-from backend.library import layout, release
+from backend.catalog.install import install_locks, install_previous
+from backend.catalog import layout, release
 from backend.system import paths
 from tests.support import isolated_home, make_game_folder, make_rom
 

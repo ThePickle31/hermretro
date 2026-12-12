@@ -55,8 +55,8 @@ function layoutProblems(source, aliases, inputs, onDisk) {
       }
 
       if (external) {
-        if (file !== `${source}/sdk.js` && !(file.endsWith('.jsx') && original === 'react/jsx-runtime')) {
-          problems.push(`${file} imports ${original}: only sdk.js imports packages`)
+        if (file !== `${source}/sdk.js`) {
+          problems.push(`${file} imports ${target}: only sdk.js imports packages`)
         }
       } else if (!allowedImport(source, aliases, file, original, target)) {
         problems.push(`${file} imports ${original}: use ./file.js, ./folder/file.js or an alias (${Object.entries(aliases).map(([alias, to]) => (to.endsWith('.js') ? alias : `${alias}/`)).join(', ')}), never ${CLIMBS}`)
@@ -112,6 +112,7 @@ function nameProblems(ts, root, aliases, files) {
     allowJs: true,
     checkJs: true,
     jsx: ts.JsxEmit.ReactJSX,
+    jsxImportSource: '#sdk',
     noEmit: true,
     target: ts.ScriptTarget.ESNext,
     module: ts.ModuleKind.ESNext,

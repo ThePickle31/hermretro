@@ -1,14 +1,12 @@
-"""ModRetro's Chromatic CLI is fetched for this computer from ModRetro's own npm packages; the plugin never
-redistributes it.
+"""Install the platform CLI independently of worker runtimes, behind explicit acceptance of ModRetro's terms.
 
-The engine supports two layouts for the vendor CLI: one packed archive with all six platforms (how
-the original distribution ships) and one plain directory for a single declared platform. The prepared
-copy uses the second, so no engine code is changed: the engine still checks owner, modes, size and
-SHA-256 of the executable before every vendor command, against the digests compiled into it.
+The receipt and five pinned files are published as one directory. A worker holds that installation's lease
+until its server exits. The engine checks the files itself before each vendor command.
 """
 
 from __future__ import annotations
 
+import fcntl
 import hashlib
 import io
 import json
@@ -18,6 +16,7 @@ import shutil
 import stat
 import subprocess
 import tarfile
+import tempfile
 import time
 import urllib.request
 from contextlib import contextmanager
@@ -41,7 +40,7 @@ _RUST_TARGETS = {
 
 _RESOLVE = """
 import { resolveChromaticRuntime } from %(runtime)s;
-const found = resolveChromaticRuntime();
+const found = resolveChromaticRuntime({ cliDir: process.argv[1] });
 process.stdout.write(JSON.stringify({ version: found.version, platform: found.platform, executable: found.executable }));
 """
 
@@ -99,7 +98,10 @@ def host_target(node_path: str | None = None) -> dict:
 
 
 def _pins(target: str) -> dict:
-    record = json.loads((paths.ENGINE_ROOT / CLI_DIR / "PROVENANCE.json").read_text())
+    raw = (paths.ENGINE_ROOT / CLI_DIR / "PROVENANCE.json").read_bytes()
+    if hashlib.sha256(raw).hexdigest() != _common_files()["PROVENANCE.json"]:
+        raise ProvisionError("PIN_INVALID", "The CLI provenance does not match the loaded engine.")
+    record = json.loads(raw)
     files = [f for f in record["files"] if f["target"] == _RUST_TARGETS[target]]
     executable = next(f for f in files if f["kind"] == "executable")
     notice = next(f for f in files if f["kind"] == "notice")
@@ -109,56 +111,76 @@ def _pins(target: str) -> dict:
     return {"version": record["version"], "package": package, "executable": executable, "notice": notice}
 
 
-def read_receipt() -> dict | None:
+def _common_files() -> dict[str, str]:
+    expected = {e["path"]: e["sha256"] for e in engine_check.loaded_entries()}
+    return {name: expected[f"{CLI_DIR}/{name}"] for name in ("NOTICE.md", "PROVENANCE.json", "SBOM.json")}
+
+
+def cli_root(target: str, pins: dict) -> Path:
+    return paths.cli_installation(target, pins["package"]["sha256"])
+
+
+def read_receipt(root: Path) -> dict:
     try:
-        receipt = json.loads(paths.DEVICE_CLI_RECEIPT.read_text())
-        return receipt if isinstance(receipt, dict) else None
+        path = root / "receipt.json"
+        if path.is_symlink() or not path.is_file():
+            return {}
+        receipt = json.loads(path.read_text())
+        return receipt if isinstance(receipt, dict) else {}
     except (OSError, ValueError):
-        return None
+        return {}
 
 
-def device_cli_status(selection: dict) -> dict:
-    """Never downloads, never runs the vendor executable. ``selection``: the engine copy the caller chose
-    (``prepared_copies.select_engine``, which may rebuild the prepared copy from files it holds already)."""
-    host = host_target()
-    answer = {
-        "state": "missing",
-        "target": host["target"],
-        "version": None,
-        "location": None,
-        "source": "ModRetro npm packages (@modretro/chromatic-cli-*)",
-        "terms": VENDOR_TERMS_URL,
-        "needed_for": "device discovery, streaming, capture and cartridge flashing only",
-    }
-    if host["target"] is None:
-        answer.update(state="unsupported", detail=host["reason"])
-        return answer
-    if selection["prepared"]:
-        receipt = read_receipt() or {}
-        answer.update(
-            state="installed",
-            version=receipt.get("cli_version"),
-            location=str(selection["root"] / CLI_DIR / receipt.get("executable", "")),
-            installed_at=receipt.get("installed_at"),
-        )
-    elif all((paths.ENGINE_ROOT / rel).is_file() for rel in paths.VENDOR_ARCHIVES):
-        answer.update(state="bundled", detail="This copy of the plugin still carries the packed vendor archive.")
-    elif selection.get("prepared_problem"):
-        answer.update(detail="An earlier install no longer verifies and is ignored: " + selection["prepared_problem"])
-    return answer
+def verified_cli(target: str, pins: dict) -> bool:
+    root = cli_root(target, pins)
+    if root.is_symlink() or not root.is_dir():
+        return False
+    receipt = read_receipt(root)
+    if (
+        receipt.get("schema") != 2
+        or receipt.get("target") != target
+        or receipt.get("cli_version") != pins["version"]
+        or receipt.get("archive_sha256") != pins["package"]["sha256"]
+        or receipt.get("executable") != pins["executable"]["path"]
+        or receipt.get("vendor_terms") != VENDOR_TERMS_URL
+        or receipt.get("vendor_terms_accepted") is not True
+    ):
+        return False
+    try:
+        return not _cli_problems(root / CLI_DIR, pins)
+    except OSError:
+        return False
+
+
+def _cli_problems(folder: Path, pins: dict) -> list[str]:
+    if folder.is_symlink() or folder.parent.is_symlink():
+        return ["the CLI directory is a link"]
+    expected = _common_files()
+    for kind in ("executable", "notice"):
+        expected[pins[kind]["path"]] = pins[kind]["sha256"]
+    # Match the engine resolver's native-file checks before exposing the installation to a worker.
+    for path in (folder, *folder.rglob("*")):
+        info = path.lstat()
+        name = path.relative_to(folder).as_posix()
+        if info.st_uid != os.getuid() or info.st_mode & 0o022:
+            return [f"unexpected access to {name}"]
+        if stat.S_ISDIR(info.st_mode):
+            if path != folder and not any(member.startswith(name + "/") for member in expected):
+                return [f"unexpected directory {name}"]
+            continue
+        mode = 0o755 if name == pins["executable"]["path"] else 0o644
+        if name not in expected or not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_mode & 0o777 != mode:
+            return [f"unexpected CLI member {name}"]
+    return engine_tree.compare_tree(folder, expected, engine_folder=False)
 
 
 @contextmanager
-def lock():
+def lock(*, wait: bool = False):
     """One setup at a time changes the download folder: an install, a refresh, a pruning or emptying it."""
     paths.DEPS_ROOT.mkdir(mode=0o755, parents=True, exist_ok=True)
     with open(paths.DEPS_ROOT / ".provision.lock", "a+") as handle:
         try:
-            import fcntl
-
-            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except ImportError:
-            pass
+            fcntl.flock(handle, fcntl.LOCK_EX | (0 if wait else fcntl.LOCK_NB))
         except OSError:
             raise ProvisionError("BUSY", "Another hermretro setup is running. Wait for it to finish.")
         yield
@@ -248,14 +270,11 @@ def install_device_cli(accept_vendor_terms: bool, opener=urllib.request.urlopen)
     if host["target"] is None:
         raise ProvisionError("UNSUPPORTED_HOST", host["reason"])
     target = host["target"]
-    _require_loaded_engine()  # first, and before the download: a gateway an engine change left stale says so at once
+    require_loaded_engine()  # first, and before the download: a gateway an engine change left stale says so at once
     _require_bundled_engine()
     pins = _pins(target)
     with lock():  # held to the end: nothing removes or replaces the copy before its runtime has accepted it
-        receipt = read_receipt() or {}
-        if (receipt.get("target"), receipt.get("cli_version")) == (target, pins["version"]) and (
-            engine_check.verify_prepared_engine()["verified"]
-        ):  # a copy of this build, kept as it is (a worker may run in it) unless its runtime refuses it
+        if verified_cli(target, pins):
             try:
                 return _installed(target, pins)
             except ProvisionError as error:
@@ -269,18 +288,28 @@ def install_device_cli(accept_vendor_terms: bool, opener=urllib.request.urlopen)
         return _installed(target, pins)
 
 
-def _installed(target: str, pins: dict) -> dict:
-    selection = engine_check.select_engine()
-    if not selection["prepared"]:
-        _require_loaded_engine()  # it changed after the copy was made: the copy is right, this process is not
-        raise ProvisionError(
-            "VERIFY_FAILED",
-            "The prepared engine did not verify after install: " + str(selection.get("prepared_problem")),
+def _resolve(root: Path, node_path: str | None = None) -> dict:
+    # This module uses only Node builtins. Pin the bytes Node imports even during a plugin update.
+    script = "scripts/chromatic-runtime.mjs"
+    data = (paths.ENGINE_ROOT / script).read_bytes()
+    if hashlib.sha256(data).hexdigest() != next(
+        e["sha256"] for e in engine_check.loaded_entries() if e["path"] == script
+    ):
+        raise ProvisionError("ENGINE_NOT_VERIFIED", "The engine's CLI resolver changed during installation.")
+    with tempfile.TemporaryDirectory(prefix="resolver-", dir=paths.DEPS_ROOT) as folder:
+        runtime = Path(folder) / "chromatic-runtime.mjs"
+        runtime.write_bytes(data)
+        return _node(
+            _RESOLVE % {"runtime": json.dumps(runtime.as_uri())}, str(root / CLI_DIR), cwd=root, node_path=node_path
         )
-    resolved = _node(
-        _RESOLVE % {"runtime": json.dumps((paths.PREPARED_ENGINE / "scripts" / "chromatic-runtime.mjs").as_uri())},
-        cwd=paths.PREPARED_ENGINE,
-    )
+
+
+def _installed(target: str, pins: dict) -> dict:
+    require_loaded_engine()
+    if not verified_cli(target, pins):
+        raise ProvisionError("VERIFY_FAILED", "The installed device CLI did not verify.")
+    root = cli_root(target, pins)
+    resolved = _resolve(root)
     return {
         "installed": True,
         "target": target,
@@ -288,8 +317,8 @@ def _installed(target: str, pins: dict) -> dict:
         "executable": resolved["executable"],
         "executable_sha256": pins["executable"]["sha256"],
         "downloaded_from": pins["package"]["url"],
-        "engine_root": str(paths.PREPARED_ENGINE),
-        "receipt": str(paths.DEVICE_CLI_RECEIPT),
+        "engine_root": str(paths.ENGINE_ROOT),
+        "receipt": str(root / "receipt.json"),
     }
 
 
@@ -298,109 +327,80 @@ def _now() -> str:
 
 
 def _require_bundled_engine() -> None:
-    bundled = engine_check.verify_engine()
+    bundled = engine_check.check_bundled_engine()
     if not bundled["verified"]:
         raise ProvisionError(
             "ENGINE_NOT_VERIFIED", "The bundled engine does not match its manifest: " + bundled["detail"]
         )
 
 
-# A copy is named by the engine this process loaded (paths.PREPARED_ENGINE), so it holds that engine or none: after an
-# engine-only change, the process waits for Hermes's restart (the page asks for it) before it makes one.
 ENGINE_CHANGED = "hermretro's engine changed after Hermes started. Restart Hermes, then try again."
 
 
 IN_USE = "A game is running from hermretro's engine copy. Close the chats that are running games, then try again."
 
 
-def _require_loaded_engine() -> None:
+def require_loaded_engine() -> None:
     if paths.engine_identity() != paths.ENGINE_IDENTITY:
         raise ProvisionError("ENGINE_CHANGED", ENGINE_CHANGED)
+
+
+def publish(stage: Path, destination: Path) -> None:
+    """Publish under the provision lock. No live worker may see its files replaced during a repair."""
+    with copy_lease.unused(destination) as unused:
+        if not unused:
+            raise ProvisionError("IN_USE", IN_USE)
+        previous = stage.parent / "previous"
+        if destination.exists() or destination.is_symlink():
+            os.replace(destination, previous)
+        try:
+            os.replace(stage, destination)
+        except BaseException:
+            if previous.exists() or previous.is_symlink():
+                os.replace(previous, destination)
+            raise
 
 
 def _prepare(
     target: str, pins: dict, executable: bytes, notice: bytes, node_path: str | None = None, **dates: str | None
 ) -> None:
-    """The caller holds the provision lock. The staged copy must be exactly the engine this process loaded, checked
-    after copying, so an edit made meanwhile publishes nothing."""
-    _require_loaded_engine()
-    exe_rel, notice_rel = pins["executable"]["path"], pins["notice"]["path"]  # e.g. linux-x64-gnu/bin/chromatic-cli
-    stage = paths.DEPS_ROOT / f"engine.staging-{os.getpid()}"
-    shutil.rmtree(stage, ignore_errors=True)
-    skipped = {str(paths.ENGINE_ROOT / rel) for rel in paths.VENDOR_ARCHIVES}
-    try:
-        shutil.copytree(
-            paths.ENGINE_ROOT,
-            stage,
-            symlinks=False,
-            ignore=lambda folder, names: [
-                n
-                for n in names
-                if str(Path(folder) / n) in skipped
-                or engine_tree.is_left_beside(n)
-                or engine_tree.is_engine_record(paths.ENGINE_ROOT, Path(folder) / n)
-            ],
+    """The caller holds the provision lock. Neither the worker runtime nor an earlier install is edited."""
+    require_loaded_engine()
+    _require_bundled_engine()
+    with tempfile.TemporaryDirectory(prefix="cli.staging-", dir=paths.DEPS_ROOT) as folder:
+        stage = Path(folder) / "installation"
+        vendor = stage / CLI_DIR
+        vendor.mkdir(parents=True)
+        for name in _common_files():
+            shutil.copyfile(paths.ENGINE_ROOT / CLI_DIR / name, vendor / name)
+            (vendor / name).chmod(0o644)
+        for pin, data in ((pins["executable"], executable), (pins["notice"], notice)):
+            destination = vendor / pin["path"]
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.write_bytes(data)
+            destination.chmod(int(pin["mode"], 8))
+        paths.write_json_atomic(
+            stage / "receipt.json",
+            {
+                "schema": 2,
+                "target": target,
+                "cli_version": pins["version"],
+                "package": pins["package"]["name"],
+                "url": pins["package"]["url"],
+                "archive_sha256": pins["package"]["sha256"],
+                "executable": pins["executable"]["path"],
+                "vendor_terms": VENDOR_TERMS_URL,
+                "vendor_terms_accepted": True,
+                **{key: value for key, value in dates.items() if value},
+            },
         )
-        problems = engine_check.staged_engine_problems(stage)
-        if problems:
-            _require_loaded_engine()  # changed since this process loaded it: restart; otherwise it is just unverified
-            raise ProvisionError(
-                "ENGINE_NOT_VERIFIED",
-                "The bundled engine does not match its manifest: " + engine_tree.describe_problems(problems),
-            )
-        for rel, data, mode in (
-            (exe_rel, executable, int(pins["executable"]["mode"], 8)),
-            (notice_rel, notice, int(pins["notice"]["mode"], 8)),
-        ):
-            destination = stage / CLI_DIR / rel
-            destination.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
-            with open(destination, "xb") as handle:
-                handle.write(data)
-            os.chmod(destination, mode)
-
-        package_json = engine_check.prepared_package_json(target, stage / "package.json")  # the copied, checked one
-        (stage / "package.json").write_bytes(package_json)
-        os.chmod(stage / "package.json", 0o644)
-
-        runtime = json.dumps((stage / "scripts" / "chromatic-runtime.mjs").as_uri())
         _tighten(stage)
-        _node(
-            _RESOLVE % {"runtime": runtime}, cwd=stage, node_path=node_path
-        )  # the engine's admission, before the swap
-
-        _require_loaded_engine()  # Node's admission ran meanwhile: still the engine this copy is named for
-        previous = None
-        with copy_lease.unused(paths.PREPARED_ENGINE) as unused:  # no worker starts in it while it is swapped
-            if not unused:
-                raise ProvisionError("IN_USE", IN_USE)
-            if paths.PREPARED_ENGINE.exists():
-                previous = paths.DEPS_ROOT / f"engine.old-{int(time.time())}-{os.getpid()}"
-                os.replace(paths.PREPARED_ENGINE, previous)
-            copy_lease.create(paths.PREPARED_ENGINE)  # published with its lease file: its workers' leases count
-            os.replace(stage, paths.PREPARED_ENGINE)
-        if previous is not None:
-            shutil.rmtree(previous, ignore_errors=True)
-    finally:
-        shutil.rmtree(stage, ignore_errors=True)
-
-    receipt = {
-        "schema": 1,
-        "target": target,
-        "cli_version": pins["version"],
-        "package": pins["package"]["name"],
-        "url": pins["package"]["url"],
-        "archive_sha256": pins["package"]["sha256"],
-        "executable": exe_rel,
-        "package_json_sha256": hashlib.sha256(package_json).hexdigest(),
-        "added": {
-            f"{CLI_DIR}/{exe_rel}": pins["executable"]["sha256"],
-            f"{CLI_DIR}/{notice_rel}": pins["notice"]["sha256"],
-        },
-        "vendor_terms": VENDOR_TERMS_URL,
-        "vendor_terms_accepted": True,
-        **{key: value for key, value in dates.items() if value},
-    }
-    paths.write_json_atomic(paths.DEVICE_CLI_RECEIPT, receipt)
+        problems = _cli_problems(vendor, pins)
+        if problems:
+            raise ProvisionError("VERIFY_FAILED", engine_tree.describe_problems(problems))
+        _resolve(stage, node_path)
+        require_loaded_engine()
+        publish(stage, cli_root(target, pins))
 
 
 if __name__ == "__main__":

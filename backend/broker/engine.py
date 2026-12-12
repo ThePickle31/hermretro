@@ -69,7 +69,7 @@ class EngineProcess:
         keep_fds: tuple[int, ...] = (),
     ):
         self.engine_root = Path(engine_root).resolve(strict=True)
-        self._keep_fds = keep_fds  # inherited by the engine process: a prepared copy's lease (setup's copy_lease)
+        self._keep_fds = keep_fds  # inherited by the engine process: runtime and optional CLI leases
         launcher = self.engine_root / "scripts" / "start-mcp.mjs"
         if not launcher.is_file():
             raise EngineError(f"Engine launcher missing: {launcher}")
@@ -214,31 +214,32 @@ class EngineProcess:
 
     def _read_stdout(self) -> None:
         assert self._proc and self._proc.stdout
-        for line in self._proc.stdout:
-            self.output_lines += 1
-            try:
-                message = json.loads(line)
-            except json.JSONDecodeError:
-                self.stderr_tail.append("[unparsed stdout] " + line)
-                continue
-            if "id" in message and ("result" in message or "error" in message):
-                with self._lock:
-                    waiter = self._pending.pop(message["id"], None)
-                    self._unanswered.discard(message["id"])
-                if waiter is not None:
-                    waiter.put(message)
-            elif "id" in message and "method" in message:
-                # Server -> client request. We advertise no client capabilities,
-                # so refuse explicitly instead of leaving the server waiting.
-                self._send(
-                    {
-                        "jsonrpc": "2.0",
-                        "id": message["id"],
-                        "error": {"code": -32601, "message": "Client capability not supported"},
-                    }
-                )
-            else:
-                self.notifications.append(message)
+        with self._proc.stdout as stdout:
+            for line in stdout:
+                self.output_lines += 1
+                try:
+                    message = json.loads(line)
+                except json.JSONDecodeError:
+                    self.stderr_tail.append("[unparsed stdout] " + line)
+                    continue
+                if "id" in message and ("result" in message or "error" in message):
+                    with self._lock:
+                        waiter = self._pending.pop(message["id"], None)
+                        self._unanswered.discard(message["id"])
+                    if waiter is not None:
+                        waiter.put(message)
+                elif "id" in message and "method" in message:
+                    # Server -> client request. We advertise no client capabilities,
+                    # so refuse explicitly instead of leaving the server waiting.
+                    self._send(
+                        {
+                            "jsonrpc": "2.0",
+                            "id": message["id"],
+                            "error": {"code": -32601, "message": "Client capability not supported"},
+                        }
+                    )
+                else:
+                    self.notifications.append(message)
         with self._lock:
             waiters, self._pending = list(self._pending.values()), {}
         for waiter in waiters:
@@ -246,10 +247,11 @@ class EngineProcess:
 
     def _read_stderr(self) -> None:
         assert self._proc and self._proc.stderr
-        for line in self._proc.stderr:
-            self.output_lines += 1
-            self.stderr_tail.append(line)
-            del self.stderr_tail[:-400]
+        with self._proc.stderr as stderr:
+            for line in stderr:
+                self.output_lines += 1
+                self.stderr_tail.append(line)
+                del self.stderr_tail[:-400]
 
     def _send(self, obj: dict) -> None:
         if not self.alive():

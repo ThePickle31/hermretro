@@ -3,7 +3,7 @@ import stat
 import unittest
 import unittest.mock
 
-from backend.setup import studio_profile as sp
+from backend.setup.profile import studio_profile as sp
 from tests.backend.setup.studio_fixture import StudioFixture
 
 
@@ -17,7 +17,7 @@ class StudioSoul(StudioFixture):
             shipped,
             sp.SHIPPED_SOULS[-1],
             "profile/SOUL.md changed: profiles with the SOUL before it would keep it for good.\n"
-            f"FIX: add {shipped} at the end of SHIPPED_SOULS in backend/setup/studio_profile.py",
+            f"FIX: add {shipped} at the end of SHIPPED_SOULS in backend/setup/profile/studio_profile.py",
         )
         self.assertNotIn(shipped, sp.OLDER_SOULS, "the current SOUL is never replaced by itself")
         self.assertEqual(sp.OLDER_SOULS, frozenset(sp.SHIPPED_SOULS[:-1]))

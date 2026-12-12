@@ -27,12 +27,11 @@ class Handler(socketserver.StreamRequestHandler):
         # Kernel-reported; None when the system will not say (the run folder is private and the token secret).
         peer_pid, uid = host_os.peer_credentials(self.request)
         authenticated = False
-        with broker.connections_lock:
-            broker.connections += 1
+        broker.lifecycle.connected()
         try:
             for raw in self.rfile:
                 request, admitted = None, False
-                broker.last_activity = time.monotonic()
+                broker.lifecycle.last_activity = time.monotonic()
                 try:
                     request = json.loads(raw)
                     if uid is not None and uid != os.getuid():
@@ -67,7 +66,7 @@ class Handler(socketserver.StreamRequestHandler):
                             "temp_ok": host_os.engine_temp_ready(sanitized_environment()),
                         }
                     else:
-                        admitted = broker.admit(request)  # counted until its answer is written (below)
+                        admitted = broker.lifecycle.admit(request)  # counted until its answer is written (below)
                         if request.get("op") == "call":
                             request["_client_pid"] = peer_pid  # kernel-reported, for the trace only
                             response = broker.call(request)
@@ -94,15 +93,13 @@ class Handler(socketserver.StreamRequestHandler):
                     delivered = True
                 finally:
                     if admitted:
-                        broker.answered(response, delivered)
-                if not authenticated or broker.stopping.is_set():
+                        broker.lifecycle.answered(response, delivered)
+                if not authenticated or broker.lifecycle.stopping.is_set():
                     break
         except (BrokenPipeError, ConnectionResetError):
             pass  # the client went away; the engine may still finish its work
         finally:
-            with broker.connections_lock:
-                broker.connections -= 1
-            broker.last_activity = time.monotonic()
+            broker.lifecycle.disconnected()
 
 
 class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
@@ -147,17 +144,17 @@ def main() -> int:
     broker.trace(event="broker_started", pid=os.getpid(), engine_verified=broker.engine_check.get("verified"))
     # Stop cleanly on any polite signal, so workers close their emulators and release their leases.
     for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
-        signal.signal(sig, lambda *_: broker.stopping.set())
+        signal.signal(sig, lambda *_: broker.lifecycle.stopping.set())
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
         ticks = 0
-        while not broker.stopping.wait(0.25):
+        while not broker.lifecycle.stopping.wait(0.25):
             ticks += 1
             if ticks % 120 == 0:
-                broker.housekeeping()
+                broker.controller.housekeeping()
     finally:
         server.shutdown()
-        broker.close_all()
+        broker.controller.close_all()
         socket_path.unlink(missing_ok=True)
         (state_dir / "broker.token").unlink(missing_ok=True)
         broker.trace(event="broker_stopped", pid=os.getpid())

@@ -13,7 +13,7 @@ from pathlib import Path
 from threading import Barrier
 from unittest import mock
 
-from backend.library import game_id, project, shelf_reads
+from backend.catalog import game_id, project, shelf_reads
 from backend.player import captures, frame
 from backend.player.server import PlayerServer
 from tests.backend.player.http_client import fetch, multipart
@@ -122,7 +122,7 @@ class CaptureExportMetadataTest(unittest.TestCase):
                 record.write_bytes(initial)
 
     def test_record_and_directory_replacements_during_recheck_refuse_publication(self):
-        hash_file = frame.library.file_sha256
+        hash_file = frame.catalog.file_sha256
         rom = self.web / "rom/test.gbc"
         manifest = self.web / MANIFEST
 
@@ -150,7 +150,7 @@ class CaptureExportMetadataTest(unittest.TestCase):
                             replace()
                     return value
 
-                with mock.patch.object(frame.library, "file_sha256", side_effect=replace_after_hash):
+                with mock.patch.object(frame.catalog, "file_sha256", side_effect=replace_after_hash):
                     self.capture(self.root, generation, expected=409)
                 self.assertEqual(rom_hashes, 2)
                 self.assertFalse((self.root / "captures").exists())

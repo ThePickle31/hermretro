@@ -28,6 +28,8 @@ const SOURCE = 'page'
 // A module imports a file in its own folder (or a subfolder of it) as ./x.js and anything else through one of
 // these, so no source path climbs a folder (tools/bundle/lint.mjs).
 export const ALIASES = {
+  // Automatic JSX imports use the same re-exports as handwritten jsx() calls.
+  '#sdk/jsx-runtime': `${SOURCE}/sdk.js`,
   '#sdk': `${SOURCE}/sdk.js`,
   '#app': `${SOURCE}/app`,
   '#pages': `${SOURCE}/pages`,
@@ -92,7 +94,7 @@ const TARGETS = [
     ],
     // keepNames, so a stack's frames are named as in the source. The line limit keeps lines short for the install
     // scanner, which reads line by line.
-    esbuild: { format: 'esm', external: EXTERNAL, minify: true, keepNames: true, lineLimit: 200 },
+    esbuild: { format: 'esm', external: EXTERNAL, jsx: 'automatic', jsxImportSource: '#sdk', minify: true, keepNames: true, lineLimit: 200 },
     minifyCss: true,
     // Hermes's install scanner notes any single file over 1024 KB (MAX_PLUGIN_SINGLE_FILE_KB).
     maxBytes: 1_000_000,
@@ -310,7 +312,7 @@ async function check(tools, strict) {
 
 function report(results) {
   const rows = [...new Set(results.flatMap(result => Object.keys(result.metafile.inputs)))]
-    .filter(file => file.endsWith('.js'))
+    .filter(file => /\.jsx?$/.test(file))
     .map(file => [lineCount(readFileSync(abs(file), 'utf8')), file])
     .sort(([a], [b]) => b - a)
 

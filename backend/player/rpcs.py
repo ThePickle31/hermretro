@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .. import library
+from .. import catalog
 from ..hermes import host
 from ..hermes.declare import rpc
 from . import captures as player_captures
@@ -37,7 +37,7 @@ def rpc_player(ctx):
             identifier = str((params or {}).get("id") or "") or frame.DEMO_ID
             if frame.is_demo(identifier):
                 build = frame.demo_build()
-                srv = player_server.get_server(host._game_root)
+                srv = player_server.get_server(host.game_root)
                 return {
                     "ok": True,
                     "url": srv.url(identifier),
@@ -46,13 +46,13 @@ def rpc_player(ctx):
                     "demo": True,
                     **_skins(),
                 }
-            root = host._game_root(identifier)
+            root = host.game_root(identifier)
             if root is None:
                 return {"ok": False, "error": "Unknown game."}
-            title = library.project_title(root)
-            entry = host._registry().get(identifier) or {}
-            direct = library.playable_direct_player(root, entry.get("lastBuild"))
-            if direct is None and not library.plays_in_shell(root) and not library.has_web_export(root):
+            title = catalog.games.project_title(root)
+            entry = host.registry().get(identifier) or {}
+            direct = catalog.direct_play.playable(root, entry.get("lastBuild"))
+            if direct is None and not catalog.play.plays_in_shell(root) and not catalog.games.has_web_export(root):
                 return {
                     "ok": False,
                     "title": title,
@@ -63,7 +63,7 @@ def rpc_player(ctx):
                 build = frame.game_build(root, direct)
             except frame.PlayerError as error:
                 return {"ok": False, "title": title, "error": str(error)}
-            srv = player_server.get_server(host._game_root)
+            srv = player_server.get_server(host.game_root)
             return {
                 "ok": True,
                 "url": srv.direct_url(identifier, direct)
@@ -88,10 +88,10 @@ def rpc_captures(ctx):
     def captures(params, **_kwargs):
         try:
             identifier = str((params or {}).get("id") or "")
-            root = player_captures.capture_root(identifier, host._game_root)
+            root = player_captures.capture_root(identifier, host.game_root)
             if root is None:
                 return {"ok": False, "error": "Unknown game.", "captures": []}
-            srv = player_server.get_server(host._game_root)
+            srv = player_server.get_server(host.game_root)
             found = player_captures.list_captures(root, identifier)
             return {
                 "ok": True,
@@ -121,10 +121,10 @@ def rpc_capture_image(ctx):
         try:
             params = params or {}
             identifier = str(params.get("id") or "")
-            root = player_captures.capture_root(identifier, host._game_root)
+            root = player_captures.capture_root(identifier, host.game_root)
             if root is None:
                 return {"ok": False, "error": "Unknown game."}
-            png = library.decode_png(params.get("png"), 4 * 1024 * 1024)
+            png = catalog.games.decode_png(params.get("png"), 4 * 1024 * 1024)
             receipt = player_captures.save_capture(root, identifier, "annotation", png, "image/png", None)
             return {"ok": True, "path": receipt["path"]}
         except (ValueError, frame.PlayerError) as error:

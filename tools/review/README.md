@@ -18,7 +18,7 @@ A change's tier comes from the paths it changes, against `origin/dev` (a moved f
   - the broker and its handshake: `backend/broker/`, the protocol and the runtime folder in
     `backend/system/paths.py`, the code fingerprint in `backend/system/fingerprint.py`, the Node that starts the
     broker in `backend/system/node_discovery.py`;
-  - the prepared engine copy, setup, removal and the factory reset: `backend/setup/`,
+  - the prepared engine copy, setup, removal and the factory reset: `backend/setup/`, `backend/toolchain/`,
     `backend/system/engine_check.py`;
   - the hardware approvals: `backend/hermes/hooks.py`;
   - the player's loopback server: `backend/player/server.py`;

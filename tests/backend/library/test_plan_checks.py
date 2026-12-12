@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from backend.library import plan_checks
+from backend.catalog import plan_checks
 
 PLAN = """# Test plan
 

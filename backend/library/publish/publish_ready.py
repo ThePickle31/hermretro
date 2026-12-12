@@ -21,11 +21,12 @@ import tempfile
 from pathlib import Path, PurePosixPath
 from urllib.parse import unquote
 
-from .. import cartridge, game_card, layout, licence, pipeline, release
-from ..install import install_check, install_git
+from ... import catalog
+from ...catalog import cartridge, game_card, layout, licence, pipeline, release
+from ...catalog import install_check, install_git
 from . import publish_scan
-from ..descriptors import game_project_file, is_project_name
-from ..project import file_sha256, game_kind
+from ...catalog import game_project_file
+from ...catalog import file_sha256
 
 
 def readiness(root: Path, *, source: bool, last_build: dict | None = None, sources: str | None = None) -> dict:
@@ -120,10 +121,12 @@ def unused_assets(root: Path, names: list[str]) -> list[dict]:
     source but is not in the game (an earlier version of a picture, say). A game written in C uses an asset by
     including it from ``src/``, which no ID shows."""
     root = Path(root)
-    if game_kind(root) != "gbstudio":
+    if catalog.project.game_kind(root) != "gbstudio":
         return []
     sidecars = [name for name in names if name.startswith("assets/") and name.endswith(".gbsres")]
-    users = [name for name in names if name.startswith(("project/", "plugins/")) or is_project_name(name)]
+    users = [
+        name for name in names if name.startswith(("project/", "plugins/")) or catalog.descriptors.is_project_name(name)
+    ]
     if not sidecars:
         return []
     try:

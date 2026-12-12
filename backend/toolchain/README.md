@@ -1,13 +1,14 @@
 # backend/toolchain
 
-Standard-library-only toolchain provisioning, prepared-engine copy management, install progress/recovery, and
+Standard-library-only toolchain provisioning, worker runtime management, install progress/recovery, and
 first-run state storage. Shared by `backend/broker` (which runs without Hermes) and `backend/setup` (which owns
 the Hermes-side Setup page RPCs, tools, hooks, profile management, and factory reset).
 
 ## Modules
 
-- `provision.py` — ModRetro CLI installation and staging the prepared engine copy (one per engine identity).
-- `prepared_copies.py` — Choosing the engine copy a worker starts from, rebuilding stale copies without redownloading, and pruning unused copies.
+- `provision.py` — Install the ModRetro CLI with its receipt, independently of the worker runtime.
+- `cli_cache.py` — Verify a standalone CLI or adopt a previously accepted one while preserving rollback copies.
+- `prepared_copies.py` — Stage verified worker runtimes by manifest identity and prune obsolete, unused versions.
 - `copy_lease.py` — Per-copy lease file descriptors held by running workers so a copy is never pruned or replaced while in use.
 - `progress.py` — Computing toolchain install progress and `download_bytes(root)` from the engine's `downloads/` and `cache/`.
 - `recovery.py` — Install journal, failure classification and hints, free-space checks, and cancel settling.

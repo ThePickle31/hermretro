@@ -3,7 +3,8 @@ import shutil
 import unittest
 import unittest.mock
 
-from backend.setup import claude_login, studio_profile as sp, studio_providers
+from backend.setup.profile import studio_profile as sp
+from backend.setup.providers import claude_login, studio_providers
 from tests.support import isolated_home
 
 

@@ -88,7 +88,7 @@ LAYOUTS = {
     "fingerprint": (".backend.system.fingerprint", ".backend.system.paths"),
     "client": (".backend.broker.client",),
     "host": (".backend.hermes.host",),
-    "studio_profile": (".backend.setup.studio_profile",),
+    "studio_profile": (".backend.setup.profile.studio_profile", ".backend.setup.studio_profile"),
 }
 
 
@@ -164,7 +164,8 @@ def _use_the_plugin(phase: str, out: Path) -> dict:
         project = paths.games_dir(create=True) / "update-check"
         project.mkdir()
         (project / "update-check.gbsproj").write_text(json.dumps({"name": "Update Check"}))
-        entry = host._registry().upsert(str(project))
+        registry = host.registry if hasattr(host, "registry") else host._registry  # older releases
+        entry = registry().upsert(str(project))
         rpc("game_thumb", {"id": entry["id"], "png": PNG})
         rpc("build", {"action": "start", "stored": "update-check-chat", "name": "Second Game"})
         paths.DEPS_ROOT.mkdir(parents=True, exist_ok=True)
@@ -174,7 +175,7 @@ def _use_the_plugin(phase: str, out: Path) -> dict:
             result["problems"].append("the hermretro profile still has the SOUL.md the old version shipped")
             result["fix"] = (
                 "add the hash of the new profile/SOUL.md at the end of SHIPPED_SOULS in "
-                "backend/setup/studio_profile.py, keeping every hash before it"
+                "backend/setup/profile/studio_profile.py, keeping every hash before it"
             )
         for kept in (paths.library_dir() / "thumbs", paths.DEPS_ROOT / "update-check.txt"):
             if not (any(kept.iterdir()) if kept.is_dir() else kept.is_file()):

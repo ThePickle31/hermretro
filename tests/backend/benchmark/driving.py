@@ -1,7 +1,8 @@
 import unittest
 from unittest import mock
 
-from backend.benchmark import batches, driver
+from backend.benchmark import driver
+from backend.runs import batches
 from backend.hermes.workflow import ON_ITS_OWN
 from tests.support import isolated_home
 

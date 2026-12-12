@@ -7,16 +7,9 @@ from unittest import mock
 
 from backend.hermes import host as hermes_host
 from backend.hermes import results
-from backend.library import (
-    finish_run,
-    freshness,
-    pipeline,
-    playtest,
-    playtest_run,
-    playtest_tools,
-    report_tools,
-)
-from backend.library import games as library
+from backend.catalog import finish_run, freshness, pipeline, playtest
+from backend.library.workflow import playtest_run, playtest_tools, report_tools
+from backend.catalog import games as library
 from backend.library import tools as library_tools
 from tests.backend.library.playtest_fakes import (
     ROM,
@@ -249,7 +242,7 @@ class Tools(unittest.TestCase):
         self.plan("| T1 | the lamp lights | not run |\n")
         write_recording(self.root / "artifacts" / "playtests" / "t1")
         for patch in (
-            mock.patch.object(hermes_host, "_chat_project", lambda *_ids: str(self.root)),
+            mock.patch.object(hermes_host, "chat_project", lambda *_ids: str(self.root)),
             mock.patch.object(
                 library_tools.player_server, "get_server", **{"return_value.play_url.return_value": "http://x/"}
             ),
@@ -276,7 +269,7 @@ class Tools(unittest.TestCase):
         self.assertIsNone(playtest_run.run(self.root, engine, lambda result: [])[1])
 
     def presented(self):
-        return (hermes_host._registry().get(self.game) or {}).get("presented")
+        return (hermes_host.registry().get(self.game) or {}).get("presented")
 
     def test_present_waits_for_the_checks_unless_the_user_asked_for_it_unfinished(self):
         held = self.present()
@@ -288,7 +281,7 @@ class Tools(unittest.TestCase):
         self.assertEqual(shown["unfinished"], {"request": UNFINISHED, "notVerified": ["T1 has no result on this ROM."]})
         self.assertIn("marked unfinished", shown["message"])
         self.assertEqual(self.presented()["unfinished"], shown["unfinished"], "the library keeps it with the game")
-        listed = hermes_host._registry().presentations()
+        listed = hermes_host.registry().presentations()
         self.assertEqual(listed[-1]["unfinished"]["request"], UNFINISHED)
         self.assertEqual(self.present(unfinished="")["code"], "INVALID_ARGUMENTS")
         self.passed()

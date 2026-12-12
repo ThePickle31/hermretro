@@ -6,7 +6,7 @@ import base64
 import re
 from pathlib import Path
 
-from backend.library.game_cover import decode_png
+from backend.catalog.game_cover import decode_png
 from tests.acceptance.fixture import structured
 
 OWNER_O = {"profile": "s01-profile", "conversation_id": "conv-orbit"}

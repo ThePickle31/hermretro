@@ -2,11 +2,12 @@
 
 from pathlib import Path
 
-from backend.library import deletion, game_card, layout, release
+from backend.library import deletion
+from backend.catalog import game_card, layout, release
 from backend.library.install import install_conflict, installs
 from backend.library.install.install_conflict import Conflict
 from backend.library.install.installs import InstallError
-from backend.library.project import game_id
+from backend.catalog.project import game_id
 from backend.system import paths
 from tests.backend.library.delete_case import DeleteCase
 from tests.support import make_game_repo

@@ -5,10 +5,11 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from backend import library
+from backend import catalog
 from backend.hermes import host as hermes_host
-from backend.library.install import install_check
-from backend.library import finish_run, freshness, keep, layout, pipeline, plan_checks, playtest, playtest_tools
+from backend.catalog.install import install_check
+from backend.catalog import finish_run, freshness, keep, layout, pipeline, plan_checks, playtest
+from backend.library.workflow import playtest_tools
 from backend.system import paths
 from tests.backend.library.playtest_fakes import FakeEngine, answer, write_recording
 from tests.support import isolated_home, make_game_folder
@@ -23,12 +24,12 @@ class Keep(unittest.TestCase):
     def keep(self, title="Bolt", build=None, origin=None) -> dict:
         folder = os.open(self.source, os.O_RDONLY | os.O_DIRECTORY)
         try:
-            return library.keep_project(folder, str(self.source), title, build, origin)
+            return catalog.keep.keep_project(folder, str(self.source), title, build, origin)
         finally:
             os.close(folder)
 
     def refused(self) -> str:
-        with self.assertRaises(library.KeepError) as raised:
+        with self.assertRaises(catalog.keep.KeepError) as raised:
             self.keep()
         return raised.exception.code
 
@@ -43,7 +44,7 @@ class Keep(unittest.TestCase):
         entry = self.keep()
         root = Path(entry["projectRoot"])
         self.assertEqual((root.parent, root.name), (Path(os.path.realpath(paths.games_dir())), "Bolt"))
-        self.assertEqual(library.Registry(paths.library_dir()).get(entry["id"])["projectRoot"], str(root))
+        self.assertEqual(catalog.Registry(paths.library_dir()).get(entry["id"])["projectRoot"], str(root))
         for name in before - {"game.json"}:  # the card gains what a game of the library has (layout.ensure)
             self.assertEqual((root / name).read_bytes(), (self.source / name).read_bytes(), name)
             self.assertEqual((root / name).stat().st_mtime_ns, (self.source / name).stat().st_mtime_ns, name)
@@ -71,18 +72,18 @@ class Keep(unittest.TestCase):
         # The source claims an origin of its own: a model wrote that folder, and its word is not taken.
         layout.write_state(self.source, keep.ORIGIN_FILE, {"run": "two"})
         kept = self.keep(origin={"run": "one"})
-        self.assertEqual(library.kept_from(Path(kept["projectRoot"])), {"run": "one"})
+        self.assertEqual(catalog.keep.kept_from(Path(kept["projectRoot"])), {"run": "one"})
         self.assertEqual(self.keep(origin={"run": "one"})["id"], kept["id"])
         self.assertEqual(self.left(), ["Bolt"])
         for other in ({"run": "two"}, None):
-            with self.subTest(origin=other), self.assertRaises(library.KeepError) as raised:
+            with self.subTest(origin=other), self.assertRaises(catalog.keep.KeepError) as raised:
                 self.keep(origin=other)
             self.assertEqual(raised.exception.code, "ALREADY_KEPT")
         self.assertEqual(self.left(), ["Bolt"])
 
     def test_a_copy_the_library_could_not_register_is_taken_away_again(self):
         for name, fails in (("refused", {"return_value": None}), ("disk full", {"side_effect": OSError(28, "full")})):
-            with self.subTest(name), mock.patch.object(library.Registry, "upsert", **fails):
+            with self.subTest(name), mock.patch.object(catalog.Registry, "upsert", **fails):
                 self.assertEqual(self.refused(), "NOT_KEPT")
                 self.assertEqual(self.left(), [])
         self.assertEqual(Path(self.keep()["projectRoot"]).name, "Bolt")
@@ -92,7 +93,7 @@ class Keep(unittest.TestCase):
         entry = self.keep(build=build)
         root = entry["projectRoot"]
         self.assertEqual(
-            library.Registry(paths.library_dir()).entry_for(root)["lastBuild"],
+            catalog.Registry(paths.library_dir()).entry_for(root)["lastBuild"],
             {"t": 5.0, "rom": os.path.join(root, "build", "game.gbc"), "seen": [root, "/elsewhere"]},
         )
 
@@ -170,7 +171,7 @@ class KeepWithoutRecordings(unittest.TestCase):
     def keep(self) -> dict:
         folder = os.open(self.source, os.O_RDONLY | os.O_DIRECTORY)
         try:
-            return library.keep_project(folder, str(self.source), "Bolt", self.build)
+            return catalog.keep.keep_project(folder, str(self.source), "Bolt", self.build)
         finally:
             os.close(folder)
 
@@ -189,16 +190,16 @@ class KeepWithoutRecordings(unittest.TestCase):
     def test_the_kept_game_plays_and_its_checks_read_as_they_did(self):
         entry = self.keep()
         root = Path(entry["projectRoot"])
-        game = next(game for game in library.Registry(paths.library_dir()).library() if game["id"] == entry["id"])
+        game = next(game for game in catalog.Registry(paths.library_dir()).library() if game["id"] == entry["id"])
         self.assertEqual((game["state"], game["rom"]["path"]), ("ready", str(root / "build" / "game.gbc")))
-        last = library.Registry(paths.library_dir()).get(entry["id"])["lastBuild"]
+        last = catalog.Registry(paths.library_dir()).get(entry["id"])["lastBuild"]
         kept = pipeline.state(root, last)
         self.assertEqual(kept["rom"], {"path": str(root / "build" / "game.gbc"), "sha256": self.sha, "problem": None})
         self.assertEqual(kept["checks"], pipeline.state(self.source, self.build)["checks"])
         self.assertEqual(kept["checks"]["passed"], ["T1"])
         missing = answer({"error": "recordingPath must name an existing recording directory"}, error=True)
         engine = FakeEngine(emulator_replay=[missing])
-        library.Registry(paths.library_dir()).bind(entry["id"], "c1", hermes_host._profile_identity())
+        catalog.Registry(paths.library_dir()).bind(entry["id"], "c1", hermes_host.profile_identity())
         with mock.patch.object(
             hermes_host, "engine_call", lambda tool, arguments, _kw: (engine(tool, arguments), None)
         ):

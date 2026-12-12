@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from backend.broker import broker as broker_module
+from backend.broker import install as broker_install
 from backend.toolchain import progress as onboarding
 from tests.backend.broker.bare import bare_broker
 from backend.broker.broker import Denied
@@ -139,11 +139,7 @@ class FakeEngine:
 
 def install_broker(engine):
     return bare_broker(
-        install={"state": "idle"},
-        install_lock=threading.Lock(),
-        prepare_lock=threading.Lock(),
         new_engine=lambda name: engine,
-        install_engine=None,
         last_activity=0,
     )
 
@@ -153,11 +149,11 @@ class BrokerInstall(unittest.TestCase):
         self.root = Path(tempfile.mkdtemp()) / "toolchain"
         self.addCleanup(shutil.rmtree, self.root.parent, ignore_errors=True)
         patches = [
-            mock.patch.object(broker_module.paths, "setup_root", return_value=self.root),
-            mock.patch.object(broker_module.toolchain, "seed_toolchain_cache", return_value={"seeded": False}),
+            mock.patch.object(broker_install.paths, "setup_root", return_value=self.root),
+            mock.patch.object(broker_install.toolchain, "seed_toolchain_cache", return_value={"seeded": False}),
             # The journal (recovery.py) goes beside the toolchain, in this test's folder; any disk has room.
-            mock.patch.object(broker_module.paths, "DEPS_ROOT", self.root.parent / ".cache"),
-            mock.patch.object(broker_module.toolchain, "free_space", return_value={"enough": True}),
+            mock.patch.object(broker_install.paths, "DEPS_ROOT", self.root.parent / ".cache"),
+            mock.patch.object(broker_install.toolchain, "free_space", return_value={"enough": True}),
         ]
         for item in patches:
             item.start()
@@ -165,7 +161,7 @@ class BrokerInstall(unittest.TestCase):
 
     def wait_finished(self, broker):
         for _ in range(200):
-            if not broker.install_running():
+            if not broker.installer.install_running():
                 return
             time.sleep(0.01)
         self.fail("install did not finish")
@@ -174,15 +170,17 @@ class BrokerInstall(unittest.TestCase):
         gate = threading.Event()
         engine = FakeEngine({"structuredContent": {"success": True, "stage": "ready"}}, gate)
         broker = install_broker(engine)
-        self.assertEqual(broker.start_install()["state"], "running")
-        self.assertTrue(broker.install_running())
-        self.assertEqual(broker.start_install()["state"], "running", "a second start joins the running install")
+        self.assertEqual(broker.installer.start_install()["state"], "running")
+        self.assertTrue(broker.installer.install_running())
+        self.assertEqual(
+            broker.installer.start_install()["state"], "running", "a second start joins the running install"
+        )
         gate.set()
         self.wait_finished(broker)
         self.assertEqual(engine.calls, [("toolchain_prepare", {"components": ["build", "emulator"]})])
         self.assertTrue(engine.closed)
-        self.assertEqual(broker.install["state"], "done")
-        self.assertFalse(broker.prepare_lock.locked(), "the setup lock is released")
+        self.assertEqual(broker.installer.state["state"], "done")
+        self.assertFalse(broker.installer.prepare_lock.locked(), "the setup lock is released")
 
     def test_a_failed_prepare_reports_the_component_error(self):
         engine = FakeEngine(
@@ -205,55 +203,53 @@ class BrokerInstall(unittest.TestCase):
             }
         )
         broker = install_broker(engine)
-        broker.start_install()
+        broker.installer.start_install()
         self.wait_finished(broker)
-        self.assertEqual(broker.install["state"], "failed")
+        self.assertEqual(broker.installer.state["state"], "failed")
         # An unreachable download source is named as such, with what to do about it.
-        self.assertEqual(broker.install["code"], "NETWORK")
-        self.assertEqual(broker.install["error"], "cli: yarn: ENOTFOUND registry.npmjs.org")
-        self.assertIn("internet connection", broker.install["hint"])
+        self.assertEqual(broker.installer.state["code"], "NETWORK")
+        self.assertEqual(broker.installer.state["error"], "cli: yarn: ENOTFOUND registry.npmjs.org")
+        self.assertIn("internet connection", broker.installer.state["hint"])
 
     def test_refused_while_a_chat_is_preparing(self):
         broker = install_broker(FakeEngine({}))
-        broker.prepare_lock.acquire()
+        broker.installer.prepare_lock.acquire()
         with self.assertRaises(Denied) as refused:
-            broker.start_install()
+            broker.installer.start_install()
         self.assertEqual(refused.exception.code, "OPERATION_IN_PROGRESS")
-        self.assertEqual(broker.install["state"], "idle")
+        self.assertEqual(broker.installer.state["state"], "idle")
 
     def test_a_thread_that_cannot_start_releases_the_lock(self):
         broker = install_broker(FakeEngine({}))
-        with mock.patch.object(broker_module.threading, "Thread", side_effect=RuntimeError("can't start new thread")):
+        with mock.patch.object(broker_install.threading, "Thread", side_effect=RuntimeError("can't start new thread")):
             with self.assertRaises(RuntimeError):
-                broker.start_install()
-        self.assertFalse(broker.prepare_lock.locked())
-        self.assertFalse(broker.install_running())
-        self.assertEqual(broker.install["state"], "failed")
+                broker.installer.start_install()
+        self.assertFalse(broker.installer.prepare_lock.locked())
+        self.assertFalse(broker.installer.install_running())
+        self.assertEqual(broker.installer.state["state"], "failed")
 
     def test_a_stopping_broker_closes_the_install_worker(self):
         gate = threading.Event()
         engine = FakeEngine({"structuredContent": {"success": True}}, gate)
         broker = install_broker(engine)
-        broker.lanes, broker.table_lock, broker.install_engine = {}, threading.RLock(), None
-        broker.start_install()
+        broker.installer.start_install()
         for _ in range(200):
-            if broker.install_engine is not None:
+            if broker.installer.engine is not None:
                 break
             time.sleep(0.01)
-        broker.close_all()
+        broker.controller.close_all()
         self.assertTrue(engine.closed)
         gate.set()
         self.wait_finished(broker)
-        self.assertIsNone(broker.install_engine)
+        self.assertIsNone(broker.installer.engine)
 
     def test_a_running_install_keeps_the_broker_alive(self):
         gate = threading.Event()
         broker = install_broker(FakeEngine({"structuredContent": {"success": True}}, gate))
-        broker.lanes, broker.table_lock = {}, threading.RLock()
-        broker.stopping = threading.Event()
-        broker.start_install()
+        broker.lifecycle.stopping = threading.Event()
+        broker.installer.start_install()
         with self.assertRaises(Denied):
             broker.control({"op": "shutdown"})
-        self.assertFalse(broker.stopping.is_set())
+        self.assertFalse(broker.lifecycle.stopping.is_set())
         gate.set()
         self.wait_finished(broker)

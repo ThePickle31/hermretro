@@ -3,14 +3,16 @@ from __future__ import annotations
 import time
 from collections.abc import Sequence
 
+from .. import catalog
 from .. import player as player_server
 from ..hermes import api as hermes_api, host
 from ..hermes.declare import rpc
 from ..system import paths
-from . import games as library
+from ..catalog import games as library
 from .install import install_rpcs as _install_rpcs_mod
-from . import bindings, game_card, jobs, ownership, plan_cards, plan_stages, shelf, shelf_reads
-from .thumbnails import read_thumbnail
+from ..catalog import bindings, game_card, ownership, plan_stages, shelf, shelf_reads
+from . import jobs
+from .workflow import plan_cards
 
 logger = host.logger
 
@@ -84,7 +86,7 @@ def _route_games(
 ) -> None:
     """Resolve the page's chat links and Build conversations in the answering profile. A game without its source
     (``source`` false) has neither: no chat is ever opened for it."""
-    here = host._profile_identity()
+    here = host.profile_identity()
     links = [shelf.chat_link(game["chat"]) for game in listed]
     wanted = {value for link in links if link for key in ("sessionId", "conversationId") if (value := link.get(key))}
     titles = _chat_titles(wanted) if lookup_titles else {}
@@ -134,13 +136,13 @@ def _route_games(
 def rpc_games(ctx):
     def games(params, **_kwargs):
         try:
-            registry = host._registry()
+            registry = host.registry()
             snapshot = _seed_library(registry, registry.load())
             summary = isinstance(params, dict) and params.get("summary") is True
             catalog = summary and params.get("catalog") is True
             listed, unavailable = registry.library_listing(snapshot=snapshot, summary=summary, catalog=catalog)
             _install_rpcs_mod.with_jobs(listed, unavailable, snapshot["games"])
-            pending = registry.pending(host._profile_identity(), snapshot=snapshot)
+            pending = registry.pending(host.profile_identity(), snapshot=snapshot)
             _route_games(listed, snapshot["games"], pending, lookup_titles=True)
             for game in listed:
                 game.pop("updatedAt", None)
@@ -173,7 +175,7 @@ def rpc_game_build_status(ctx):
         summary = params.get("summary") is True
         missing = {"ok": False, "code": "NO_GAME", "error": "Unknown game.", **({"summary": True} if summary else {})}
         try:
-            registry = host._registry()
+            registry = host.registry()
             snapshot = registry.load()
             if summary and identifier not in snapshot["games"]:
                 snapshot = _seed_library(registry, snapshot, only=identifier)
@@ -224,7 +226,7 @@ def rpc_game_image(ctx):
         if not library.valid_id(identifier) or not isinstance(revision, str) or len(revision) != 24:
             return {"ok": False, "code": "INVALID", "error": "A game id and image version are required."}
         try:
-            registry = host._registry()
+            registry = host.registry()
             entries = registry.load()["games"]
             root = shelf.registered_root(entries[identifier]) if identifier in entries else None
             if root is None:
@@ -236,7 +238,9 @@ def rpc_game_image(ctx):
                 )
                 if before.version == revision:
                     cover = game_card.cover_data_url(root, required=True) if before.cover else None
-                    thumb = cover or (read_thumbnail(thumb_path, required=True) if before.thumbnail else None)
+                    thumb = cover or (
+                        catalog.thumbnails.read_thumbnail(thumb_path, required=True) if before.thumbnail else None
+                    )
                     after = shelf.image_version(
                         root, thumb_path, has_card=bool(game_card.load(root, required=True)), required=True
                     )
@@ -255,10 +259,10 @@ def rpc_game_thumb(ctx):
         try:
             params = params or {}
             identifier = str(params.get("id") or "")
-            if host._game_root(identifier) is None:
+            if host.game_root(identifier) is None:
                 return {"ok": False, "error": "Unknown game."}
             png = library.decode_png(params.get("png"), library.MAX_THUMB_BYTES)
-            host._registry().save_thumb(identifier, png)
+            host.registry().save_thumb(identifier, png)
             return {"ok": True}
         except ValueError as error:
             return {"ok": False, "error": str(error)}
@@ -280,9 +284,9 @@ def rpc_presentations(ctx):
                 return {"ok": True, "now": time.time(), "presentations": []}
             since = (params or {}).get("since")
             since = float(since) if isinstance(since, (int, float)) and not isinstance(since, bool) else None
-            here = host._profile_identity()
+            here = host.profile_identity()
             listed = []
-            registry = host._registry()
+            registry = host.registry()
             for item in registry.presentations(since)[-20:]:
                 owner = item.get("profile")
                 ids = [value for value in (item.get("sessionId"), item.get("conversationId")) if value]
@@ -311,7 +315,7 @@ def rpc_presentations(ctx):
 def _has_chat(identifier: str) -> bool:
     """Whether the library game ``identifier`` may have a chat (``ownership.chat_allowed``); a game that is gone has
     none."""
-    root = host._game_root(identifier)
+    root = host.game_root(identifier)
     return root is not None and ownership.chat_allowed(root)
 
 
@@ -330,9 +334,9 @@ def rpc_build(ctx):
         params = params if isinstance(params, dict) else {}
         action = params.get("action")
         stored = params.get("stored")
-        here = host._profile_identity()
+        here = host.profile_identity()
         try:
-            registry = host._registry()
+            registry = host.registry()
             if action == "start":
                 record = registry.build_start(
                     stored, here, params.get("name"), params.get("plan"), lambda: bindings.kind(ctx)

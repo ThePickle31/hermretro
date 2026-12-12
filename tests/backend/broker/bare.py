@@ -1,33 +1,49 @@
 """A Broker with no sockets and no engine: only the coordination state its tests drive. A missing attribute fails
 loudly in the test that forgot it."""
 
-import threading
 from pathlib import Path
 
 from backend.broker.broker import Broker
-from backend.broker.lifecycle import Notices
 
 
-def bare_broker(**fields):
+def bare_broker(
+    *,
+    state_dir=Path("/nonexistent-hermretro-run"),
+    device_dir=None,
+    games=None,
+    tools=(),
+    read_only=(),
+    pinned_hash=None,
+    generation=None,
+    new_engine=None,
+    install_busy=None,
+    writer_handoff_idle=45,
+    lane_idle=300,
+    broker_idle=600,
+    connections=0,
+    last_activity=0,
+):
     broker = Broker.__new__(Broker)
-    broker.stopping = threading.Event()
-    broker.lanes, broker.writer_leases = {}, {}
-    broker.retiring, broker.retire_started, broker.running = False, 0.0, 0
-    broker.preview_idle = 7200
-    broker.pressure_idle = 60
-    broker.table_lock = threading.RLock()
-    broker.settled = threading.Condition(broker.table_lock)
-    broker.idle_games, broker.pruning = {}, set()
-    broker.pruned = threading.Condition(broker.table_lock)
+    broker.state_dir = state_dir
+    broker.games = games
+    broker.tools = tools
+    broker.read_only = read_only
+    broker.pinned_hash = pinned_hash
+    broker.generation = generation
     broker.events = []
     broker.trace = lambda **record: broker.events.append(record)
-    # The Games page's Install on Chromatic (page_flash.py): no session, nothing flashing.
-    broker.page_lock, broker.page_session, broker.page_engine = threading.RLock(), None, None
-    broker.flashing_roots = set()
-    for name, value in fields.items():
-        setattr(broker, name, value)
-    # Kept notices are read from the run folder a test gives (state_dir); with none, there are none.
-    broker.notices = Notices(fields.get("state_dir", Path("/nonexistent-hermretro-run")))
+    broker._compose(device_dir or state_dir / "device")
+    broker.lanes.writer_handoff_idle = writer_handoff_idle
+    broker.controller.lane_idle = lane_idle
+    broker.controller.pressure_idle = 60
+    broker.controller.preview_idle = 7200
+    broker.controller.broker_idle = broker_idle
+    broker.lifecycle.connections = connections
+    broker.lifecycle.last_activity = last_activity
+    if new_engine is not None:
+        broker.lanes.new_engine = new_engine
+    if install_busy is not None:
+        broker.installer.install_busy = install_busy
     return broker
 
 

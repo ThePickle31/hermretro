@@ -1,6 +1,6 @@
 import { Button, host, jsx, jsxs, useState } from '#sdk'
 import { createStudioProfileOnce } from '#app/setup/index.js'
-import { Lede } from '#shared/ui/text.js'
+import { Lede } from '#shared/ui/text.jsx'
 import { Working } from '#shared/ui/working.js'
 
 export function StudioNeeded({ status }) {

@@ -8,9 +8,10 @@ import zipfile
 from pathlib import Path
 from unittest import mock
 
-from backend.library.install import install_check, install_git, install_stage, installs
-from backend.library import release
-from backend.setup import reset
+from backend.catalog.install import install_check, install_git, install_stage
+from backend.library.install import installs
+from backend.catalog import release
+from backend.setup.reset import parts as reset
 from backend.system import paths
 from tests.backend.library.install.test_installs import Base
 from tests.support import commit_all, git, make_game_folder, make_game_repo

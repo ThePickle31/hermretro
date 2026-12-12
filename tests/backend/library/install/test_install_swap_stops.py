@@ -7,7 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from backend.library import layout, release
+from backend.catalog import layout, release
 from tests.backend.library.install.swap_fixture import SwapCase, files_everywhere
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -17,7 +17,7 @@ import json, os, sys
 sys.path.insert(0, sys.argv[1])
 from pathlib import Path
 from unittest import mock
-from backend.library import layout
+from backend.catalog import layout
 from backend.library.install import install_swap
 root, staged, stop, kind = Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4], sys.argv[5]
 slot = json.loads(sys.argv[6])
@@ -56,13 +56,14 @@ def rename(source, target):
     return real_rename(source, target)
 
 patches = [
+    mock.patch.object(install_swap.host, "data_dir", return_value=Path(__file__).parent / "profile"),
     mock.patch.object(install_swap, "carry", side_effect=carry),
     mock.patch.object(install_swap.os, "replace", side_effect=replace),
     mock.patch.object(install_swap.os, "rename", side_effect=rename),
     mock.patch.object(install_swap, "emit", return_value=0),  # the listeners: test_install_keep_both_transfers
 ]
 named = {"keep_previous": (install_swap, "_keep_previous"), "drop": (install_swap.Change, "drop"),
-         "new_identity": (install_swap.layout, "new_identity"), "unique_folder": (install_swap, "unique_folder")}
+         "new_identity": (install_swap.layout, "new_identity"), "unique_folder": (install_swap.catalog.install_locks, "unique_folder")}
 if stop in named:
     patches.append(mock.patch.object(*named[stop], side_effect=die))
 for patch in patches:

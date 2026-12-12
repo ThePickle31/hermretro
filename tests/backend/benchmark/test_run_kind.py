@@ -4,8 +4,9 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
-from backend import benchmark
-from backend.benchmark import batches, driver, kinds, rpcs, store, told
+from backend import runs
+from backend.benchmark import driver, rpcs, told
+from backend.runs import batches, kinds, store
 from backend.hermes.workflow import C_GAME_RULES, ON_ITS_OWN
 from tests.backend.benchmark.driving import DONE, OPUS, SENT, SOL, Gateway
 from tests.backend.benchmark.test_kinds import MAKERS
@@ -29,7 +30,7 @@ class Watching(Gateway):
         self.kinds = []
 
     def receipt(self, session, admission):
-        self.kinds.append(benchmark.made_in([session]))
+        self.kinds.append(runs.made_in([session]))
         return super().receipt(session, admission)
 
 
@@ -149,7 +150,7 @@ class OldBatch(unittest.TestCase):
         body = batches.read(self.id)
         self.assertNotIn("kind", batches.record(self.id))
         self.assertEqual((kinds.made_in(body), told.sent(body)), ("gbstudio", SENT))
-        self.assertEqual(benchmark.made_in(["bench-chat"]), "gbstudio")
+        self.assertEqual(runs.made_in(["bench-chat"]), "gbstudio")
 
     def test_recovery_asks_hermes_for_the_text_it_was_sent(self):
         gateway = Gateway([DONE])
@@ -171,10 +172,10 @@ class MadeIn(unittest.TestCase):
         batches.set_active(self.id, "bench-chat", made["runs"][0]["folder"])
 
     def test_a_runs_chat_by_its_batch_and_no_other_chat(self):
-        self.assertEqual(benchmark.made_in(["", "bench-chat"]), "gbdk")
-        self.assertIsNone(benchmark.made_in(["plain-chat"]))
-        self.assertIsNone(benchmark.made_in([]))
+        self.assertEqual(runs.made_in(["", "bench-chat"]), "gbdk")
+        self.assertIsNone(runs.made_in(["plain-chat"]))
+        self.assertIsNone(runs.made_in([]))
 
     def test_a_batch_that_cannot_be_read_names_none(self):
         with mock.patch.object(batches, "record", side_effect=store.StoreError("BATCH_UNKNOWN", "gone")):
-            self.assertIsNone(benchmark.made_in(["bench-chat"]))
+            self.assertIsNone(runs.made_in(["bench-chat"]))

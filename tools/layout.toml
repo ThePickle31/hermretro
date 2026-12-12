@@ -29,13 +29,17 @@
 [size]
 warn = 400
 fail = 600
-extensions = [".py", ".js", ".mjs", ".cjs"]
+extensions = [".py", ".js", ".jsx", ".mjs", ".cjs"]
 # Generated, vendored, or the engine outside its modules ([size.engine] measures engine/src/).
-exempt = ["engine/", "desktop/plugin.js", "player/frame-shim.js", "page/app/rpc-names.js", "player/web/", "tests/"]
+exempt = ["engine/", "desktop/plugin.js", "player/frame-shim.js", "page/app/rpc-names.js", "page/app/tool-words.js", "player/web/", "tests/"]
 
 [size.engine]
 root = "engine/src/"
 fail = 600
+
+[size.scripts]
+root = "engine/scripts/"
+fail = 1300
 
 [exceptions]
 # Files allowed above the size limit, each with its reason. Split the file instead when you can.

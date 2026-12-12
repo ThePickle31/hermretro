@@ -64,7 +64,7 @@ The shell reads the passive first-run record before opening any page, behind a q
 - **My games** and **Downloaded**: two sections, each a plain heading over a shelf. My games holds the user's own games (a remix too) and the Blank cartridge; Downloaded the games installed from a link.
 - A game showing its title screen rather than a cover gets a small "No cover" tag on the label.
 - The hardware state is one chip beside New game ("Chromatic tools on", or the button "Emulator only · Set up my Chromatic"); the full strip stays only on the empty library.
-- The label shows the game card's cover art when it has one (`.agents/skills/hermretro-dev-architecture/references/contract.md`, "The game card (`game.json` + `cover.png`)"), else the captured title screen.
+- The label shows the game card's cover art when it has one (`.agents/skills/hermretro-dev-architecture/references/game-data.md`, "The game card (`game.json` + `cover.png`)"), else the captured title screen.
 - A game without a complete card offers **Make cover art** (or Finish card) in its menu, which opens that game on Build with the request in its message box, not sent.
 - **New game** (header and faded Blank cartridge, or the action in the empty or unreadable library) opens Build's
   New Game form with **Build it** and **Plan first**. Navigation alone does not start a chat.

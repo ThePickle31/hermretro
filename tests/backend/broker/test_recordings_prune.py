@@ -10,7 +10,7 @@ from unittest import mock
 from backend.broker import client
 from backend.broker.broker import Lane
 from backend.hermes import host as hermes_host
-from backend.library import recordings
+from backend.catalog import recordings
 from tests.backend.broker.bare import EngineStub, bare_broker
 from tests.backend.library.recording_fakes import attempt, identified_game
 from tests.support import isolated_home
@@ -46,13 +46,10 @@ class IdleGames(unittest.TestCase):
         self.root = identified_game(home)
         self.key = os.path.realpath(self.root)
         self.broker = bare_broker(
-            games=hermes_host._registry(),
+            games=hermes_host.registry(),
             lane_idle=IDLE,
             tools={"emulator_status"},
             read_only=frozenset({"emulator_status"}),
-            hardware_lock=None,
-            install_engine=None,
-            page_engine=None,
             connections=1,
             broker_idle=600,
             last_activity=time.monotonic(),
@@ -65,50 +62,50 @@ class IdleGames(unittest.TestCase):
         lane.selected_root = self.key
         lane.engine = Worker(self.root)
         lane.engine.closed = not live
-        self.broker.lanes[lane.owner] = lane
+        self.broker.lanes.by_owner[lane.owner] = lane
         return lane
 
     def call(self, chat="chat", **request):
         return self.broker.call({"conversation": chat, "tool": "emulator_status", "recordingsLock": True, **request})
 
     def used(self, seconds_ago: float) -> None:
-        self.broker.idle_games[self.key] = time.monotonic() - seconds_ago
+        self.broker.controller.idle_games[self.key] = time.monotonic() - seconds_ago
 
     def test_a_game_is_pruned_once_idle_for_lane_idle_and_not_before(self):
         self.lane()
         self.call()
-        self.broker.lanes[(PROFILE, "chat")].engine.close()
-        self.broker.housekeeping()
+        self.broker.lanes.by_owner[(PROFILE, "chat")].engine.close()
+        self.broker.controller.housekeeping()
         self.assertTrue(self.loose.is_dir(), "used a moment ago")
         self.used(IDLE + 1)
-        self.broker.housekeeping()
+        self.broker.controller.housekeeping()
         self.assertFalse(self.loose.exists())
-        self.assertNotIn(self.key, self.broker.idle_games)
+        self.assertNotIn(self.key, self.broker.controller.idle_games)
 
     def test_a_worker_or_a_call_on_the_game_keeps_it(self):
         lane = self.lane()
         self.used(IDLE + 1)
-        self.broker.prune_idle_games()
+        self.broker.controller.prune_idle_games()
         self.assertTrue(self.loose.is_dir(), "its worker is live")
         lane.engine.close()
         lane.inflight = 1
-        self.broker.prune_idle_games()
+        self.broker.controller.prune_idle_games()
         self.assertTrue(self.loose.is_dir(), "a call is in flight")
         lane.inflight = 0
-        self.broker.prune_idle_games()
+        self.broker.controller.prune_idle_games()
         self.assertFalse(self.loose.exists())
 
     def test_a_worker_closed_by_the_idle_cap_leaves_its_game_to_be_pruned_once_idle(self):
         lane = self.lane()
         self.call()
-        self.broker.pressure_idle = 60
+        self.broker.controller.pressure_idle = 60
         lane.last_used = time.monotonic() - 90
         self.used(90)
-        self.assertTrue(self.broker.close_lane_if_idle(lane, pressure=True))
-        self.broker.housekeeping()
+        self.assertTrue(self.broker.controller.close_lane_if_idle(lane, pressure=True))
+        self.broker.controller.housekeeping()
         self.assertTrue(self.loose.is_dir(), "an idle cap is no idle game")
         self.used(IDLE + 1)
-        self.broker.housekeeping()
+        self.broker.controller.housekeeping()
         self.assertFalse(self.loose.exists())
 
     def test_a_newer_call_from_another_chat_keeps_the_game_from_an_older_chats_idle_close(self):
@@ -117,7 +114,7 @@ class IdleGames(unittest.TestCase):
         new = self.lane("new")
         self.call("new")
         new.engine.close()  # its worker gone (a crash, an idle cap), its call a moment ago
-        self.broker.housekeeping()
+        self.broker.controller.housekeeping()
         self.assertTrue(old.engine.closed, "the older chat's worker went at its idle close")
         self.assertTrue(self.loose.is_dir())
 
@@ -125,29 +122,29 @@ class IdleGames(unittest.TestCase):
         self.lane(live=False)
         self.used(IDLE + 1)
         with recordings.lock(self.root):
-            self.broker.housekeeping()
+            self.broker.controller.housekeeping()
         self.assertTrue(self.loose.is_dir())
-        self.assertIn(self.key, self.broker.idle_games)
-        self.broker.housekeeping()
+        self.assertIn(self.key, self.broker.controller.idle_games)
+        self.broker.controller.housekeeping()
         self.assertFalse(self.loose.exists())
 
     def test_a_stopping_broker_prunes_only_games_already_idle(self):
         self.lane()
         self.call()
-        self.broker.close_install_worker = self.broker.close_page_worker = lambda: None
-        self.broker.close_all()
+        self.broker.installer.close_install_worker = self.broker.device_flash.close_worker = lambda: None
+        self.broker.controller.close_all()
         self.assertTrue(self.loose.is_dir(), "a stop between two calls of a turn")
         self.used(IDLE + 1)
-        self.broker.close_all()
+        self.broker.controller.close_all()
         self.assertFalse(self.loose.exists())
 
     def test_a_game_a_client_without_the_recordings_lock_used_is_never_pruned(self):
         self.lane()
         self.call(recordingsLock=None)
         self.call()
-        self.assertIsNone(self.broker.idle_games[self.key])
-        self.broker.lanes[(PROFILE, "chat")].engine.close()
-        self.broker.housekeeping()
+        self.assertIsNone(self.broker.controller.idle_games[self.key])
+        self.broker.lanes.by_owner[(PROFILE, "chat")].engine.close()
+        self.broker.controller.housekeeping()
         self.assertTrue(self.loose.is_dir())
 
     def test_a_call_on_a_game_being_pruned_waits_for_the_prune(self):
@@ -163,8 +160,8 @@ class IdleGames(unittest.TestCase):
             release.wait(10)
             return {"outcome": "done", "removed": 0}
 
-        with mock.patch("backend.library.prune_recordings", held_prune):
-            pruning = threading.Thread(target=self.broker.prune_idle_games)
+        with mock.patch.object(recordings, "prune", held_prune):
+            pruning = threading.Thread(target=self.broker.controller.prune_idle_games)
             pruning.start()
             self.assertTrue(started.wait(10))
             lane.engine.closed = False

@@ -250,11 +250,19 @@ function readStorageFile(filename, maximum, pin) {
   }
 }
 
-export function readChromaticNotices(target, { root = packageRoot } = {}) {
+function selectedCliDirectory(cliDir) {
+  return typeof cliDir === "string" && cliDir.trim() ? path.resolve(cliDir.trim()) : undefined;
+}
+
+export function readChromaticNotices(
+  target,
+  { root = packageRoot, cliDir = process.env.HERMRETRO_CHROMATIC_CLI_DIR } = {},
+) {
   validatedTarget(target);
   const name = `${target}/THIRD_PARTY_NOTICES.txt`;
   const pin = CHROMATIC_MEMBERS[name];
-  return readStorageFile(path.join(root, CHROMATIC_ROOT, name), pin.size, pin);
+  const base = selectedCliDirectory(cliDir) ?? path.join(root, CHROMATIC_ROOT);
+  return readStorageFile(path.join(base, name), pin.size, pin);
 }
 
 function inspectChromaticBundle(baseDirectory, target) {
@@ -322,8 +330,8 @@ export function resolveChromaticRuntime(options = {}) {
   const { root = packageRoot, cliDir = process.env.HERMRETRO_CHROMATIC_CLI_DIR, ...targetOptions } = options;
   // Preserve host/libc refusal before any package or native-file access.
   const hostTarget = selectChromaticTarget(targetOptions);
-  if (typeof cliDir === "string" && cliDir.trim()) {
-    const base = path.resolve(cliDir.trim());
+  const base = selectedCliDirectory(cliDir);
+  if (base) {
     const result = inspectChromaticBundle(base, hostTarget);
     const executable = path.join(base, CHROMATIC_TARGETS[hostTarget]);
     accessSync(executable, constants.X_OK);

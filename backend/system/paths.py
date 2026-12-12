@@ -106,24 +106,19 @@ def _identity(manifest) -> str:
         return "unknown"
 
 
-# Named by the engine it was made from, and never changed once made (backend/setup/provision.py): two plugin copies
+# Named by the engine it was made from, and never changed once made (backend/toolchain/prepared_copies.py): two plugin copies
 # (an installed one and a dev checkout) share this folder, and a running worker keeps reading the copy it started in.
 ENGINE_IDENTITY = _identity(_read_manifest())
 
 
 def prepared_engine() -> Path:
-    """Bundled engine + ModRetro's CLI for this computer, computed lazily so import order cannot freeze it."""
-    override = globals().get("PREPARED_ENGINE")
-    if override is not None:
-        return Path(override)
-    return deps_root() / f"engine-{ENGINE_IDENTITY}"
+    """Worker runtime, kept apart from the engine-<digest> copies made by previous releases."""
+    return deps_root() / f"engine-runtime-{ENGINE_IDENTITY}"
 
 
-def device_cli_receipt() -> Path:
-    override = globals().get("DEVICE_CLI_RECEIPT")
-    if override is not None:
-        return Path(override)
-    return deps_root() / f"device-cli-{ENGINE_IDENTITY}.json"
+def cli_installation(target: str, package_digest: str) -> Path:
+    """The engine-* prefix lets even older removers respect the worker's lease on this directory."""
+    return deps_root() / f"engine-cli-{target}-{package_digest}"
 
 
 def __getattr__(name: str):
@@ -131,8 +126,6 @@ def __getattr__(name: str):
         return deps_root()
     if name == "PREPARED_ENGINE":
         return prepared_engine()
-    if name == "DEVICE_CLI_RECEIPT":
-        return device_cli_receipt()
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
@@ -215,37 +208,6 @@ def games_dir(create: bool = False) -> Path:
 
 def benchmark_dir() -> Path:
     return hermretro_home() / "benchmark"
-
-
-def in_benchmark(path) -> bool:
-    """Decided by the folders' identity, not by spelling, so another case on a volume that ignores it, or a link into
-    the folder, is still inside."""
-    try:
-        home = os.stat(benchmark_dir())
-    except (OSError, ValueError):
-        return False
-    real = Path(os.path.realpath(path))
-    for folder in (real, *real.parents):
-        try:
-            info = os.stat(folder)
-        except (OSError, ValueError):
-            continue
-        if (info.st_dev, info.st_ino) == (home.st_dev, home.st_ino):
-            return True
-    return False
-
-
-def benchmark_run_records(game) -> Path | None:
-    """``records/`` beside the run's ``game/``; None for any other folder."""
-    real = Path(os.path.realpath(game))
-    try:
-        batches = real.parents[2]
-        run = real.name == "game" and batches.name == "batch" and os.path.samefile(batches.parent, benchmark_dir())
-    except (IndexError, OSError, ValueError):
-        return None
-    records = real.parent / "records"
-    # A link in its place would send the records somewhere else: then the game has none.
-    return records if run and not records.is_symlink() else None
 
 
 def install_review_dir() -> Path:

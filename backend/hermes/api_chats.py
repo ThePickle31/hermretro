@@ -12,15 +12,30 @@ import subprocess
 import time
 from pathlib import Path
 
-from . import api
+import shutil
+import sys
+
+
+def hermes_command() -> list[str]:
+    found = shutil.which("hermes")
+    return [found] if found else [sys.executable, "-m", "hermes_cli.main"]
 
 
 def _open_state_db_ro(profile_home: Path, *, reject_symlink: bool = False) -> sqlite3.Connection | None:
     """Open a profile's ``state.db`` read-only via proper file URI, or None when absent."""
     database = Path(profile_home) / "state.db"
-    if reject_symlink and database.is_symlink():
-        raise sqlite3.DatabaseError("its session database is a link to another")
-    if not database.is_file():
+    if reject_symlink:
+        try:
+            mode = database.lstat().st_mode
+        except FileNotFoundError:
+            return None
+        except OSError as error:
+            raise sqlite3.DatabaseError(str(error)) from error
+        if stat.S_ISLNK(mode):
+            raise sqlite3.DatabaseError("its session database is a link to another")
+        if not stat.S_ISREG(mode):
+            raise sqlite3.DatabaseError("its session database is not a regular file")
+    elif not database.is_file():
         return None
     return sqlite3.connect(f"{database.as_uri()}?mode=ro", uri=True, timeout=1.0)
 
@@ -114,11 +129,14 @@ def listed_chat_count(profile_home: Path) -> int:
 
 def all_session_ids(profile_home: Path) -> set[str]:
     """Every session ID still in ``profile_home``'s database (chats, delegates, forks)."""
-    database = Path(profile_home) / "state.db"
-    if database.is_symlink() or not database.is_file():
-        return set()
-    with contextlib.closing(sqlite3.connect(f"{database.as_uri()}?mode=ro", uri=True, timeout=1.0)) as db:
-        return {row[0] for row in db.execute("SELECT id FROM sessions")}
+    try:
+        connection = _open_state_db_ro(profile_home, reject_symlink=True)
+        if connection is None:
+            return set()
+        with contextlib.closing(connection):
+            return {row[0] for row in connection.execute("SELECT id FROM sessions")}
+    except sqlite3.Error as error:
+        raise ChatStoreError(str(error)) from error
 
 
 class ChatDeleteError(Exception):
@@ -225,7 +243,7 @@ def delete_chat(profile_home: Path, session_id: str) -> None:
     """Under Hermes's own refusal of a busy chat, as the factory reset does."""
     try:
         done = subprocess.run(
-            [*api.hermes_command(), "sessions", "delete", session_id, "--yes"],
+            [*hermes_command(), "sessions", "delete", session_id, "--yes"],
             env={**os.environ, "HERMES_HOME": str(profile_home)},
             stdin=subprocess.DEVNULL,
             capture_output=True,

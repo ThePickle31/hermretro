@@ -1,6 +1,6 @@
 import { atom, host, randomUuid } from '#sdk'
 import { describeRequestError } from '#app/backend.js'
-import { routeProfile, StudioProfileMissing, studioTarget } from '#app/routing.js'
+import { ambientConnection, routeProfile, StudioProfileMissing, studioTarget } from '#app/routing.js'
 import { HELPER_EVENTS } from './helpers.js'
 
 // The game the Build page is showing (its pane plays presentations), or null.
@@ -57,28 +57,28 @@ export async function retainChatRoute() {
     return
   }
 
-  const key = `${route.connectionId ?? ''}:${routeProfile(route) ?? 'default'}`
-
-  if (buildRetained.has(key)) {
+  const key = JSON.stringify([route.connectionId ?? ambientConnection(), routeProfile(route) ?? 'default'])
+  const retained = buildRetained.get(key)
+  if (retained) {
+    await retained
     return
   }
 
-  try {
-    buildRetained.set(key, await host.retainProfile(route, { spawnPriority: 'foreground' }))
-  } catch (error) {
-    console.warn('[hermretro] could not keep the studio profile connection open:', describeRequestError(error).message)
-  }
+  // Reserve the route before yielding. Concurrent opens share one acquisition and one release.
+  const pending = Promise.resolve().then(() => host.retainProfile(route, { spawnPriority: 'foreground' }))
+    .catch(error => {
+      if (buildRetained.get(key) === pending) buildRetained.delete(key)
+      console.warn('[hermretro] could not keep the studio profile connection open:', describeRequestError(error).message)
+    })
+  buildRetained.set(key, pending)
+  await pending
 }
 
 export function releaseRetainedChatRoutes() {
-  for (const release of buildRetained.values()) {
-    try {
-      release?.()
-    } catch {
-      // already released
-    }
+  // A handle can arrive after disposal. Release exactly the acquisition owned by this registration.
+  for (const pending of buildRetained.values()) {
+    void pending.then(release => release?.()).catch(() => {}) // already released
   }
-
   buildRetained.clear()
 }
 

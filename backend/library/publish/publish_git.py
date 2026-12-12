@@ -19,9 +19,9 @@ import shutil
 import tempfile
 from pathlib import Path
 
-from ..install import install_git
-from . import publish_github
-from ..install.install_source import GITHUB, SourceError
+from ... import catalog
+from ...catalog import install_git
+from ...catalog import publish_github
 from .publish_scan import read
 
 CONFIG = (
@@ -52,7 +52,7 @@ class PublishGitError(Exception):
 
 def remote_url(repo: str) -> str:
     """The HTTPS address git pushes ``owner/name`` to."""
-    return f"{GITHUB}{repo}.git"
+    return f"{catalog.install_source.GITHUB}{repo}.git"
 
 
 def remote_refs(url: str, token: str) -> dict[str, str]:
@@ -193,6 +193,6 @@ def _run(
         code, output, error = install_git.run_command(
             [git, *install_git.SAFE_CONFIG, *CONFIG, *args], cwd, environment, timeout, stdin
         )
-    except SourceError as failure:
+    except catalog.install_source.SourceError as failure:
         raise PublishGitError(failure.code, publish_github.scrub(failure.message, token)) from failure
     return code, output, error

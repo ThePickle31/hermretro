@@ -5,7 +5,7 @@ transcript (`transcript/`), the message box (`composer/`), the game playing insi
 picture viewer (`viewer/`), the image cache (`assets/`) and the `platformer` background behind New Game (`page/backgrounds/platformer/`, shown with `jsx(Background, { id: 'platformer' })`) with the shelf of games being worked on standing on its floor (`cart-shelf.js`) and the form as frosted glass over it (`new-game-glass.css.js`). `chat/` holds the conversations, the gateway events
 and the actions. While the hermretro profile is missing it shows `studio-needed.js` instead (the choice is the page's
 `Page`, `build-entry.js`). Descriptor: `index.js` (padding `build`, no footer, its stylesheet last). Its games are the `games` RPC's game
-objects ([.agents/skills/hermretro-dev-architecture/references/contract.md, "The game object"](../../../.agents/skills/hermretro-dev-architecture/references/contract.md#the-game-object)). A game's conversation is
+objects ([the game object](../../../.agents/skills/hermretro-dev-architecture/references/game-data.md#the-game-object)). A game's conversation is
 `BUILD_CHATS.get()[game.session.storedId]` (`chat/store.js`, inside this page); its `busy` is true while a turn runs.
 If the library read fails, the page shows the error and keeps the current selection (`selection.js`) and any cached
 games or conversations. The page also keeps a selected game listed as unavailable by the shelf. A successful
@@ -33,6 +33,10 @@ with `shell.go('build', game.id)`.
 
 **Starts with the plugin** (`register`): `watchBuildChats(ctx)`, the gateway listeners that keep a conversation
 streaming while the page is closed, and `restoreNewGameDraft(ctx)`, the New Game box's kept draft.
+Replacing the listeners preserves queued tokens and the retained profile connection. Final disposal cancels
+the queue and releases each connection, including handles still being acquired.
+`transcript/step-words.js` reads backend tool labels and hidden steps from `#app/tool-words.js`. Change
+`Tool.step_words` on the backend declaration and run `node tools/bundle/bundle.mjs` to update it.
 
 Build and Benchmark share `ModelBrowser`, starred models, provider logos and the model catalog in `page/app/models/`.
 The Benchmark page also draws a run's chat with the chat's own parts (`historyItems`, whose steps keep `sent`, `returned`

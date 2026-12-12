@@ -10,15 +10,9 @@ from ..hermes import api as hermes_api, host
 from ..system import file_identity, paths
 from ..system.profiles import STUDIO_PROFILE
 from ..toolchain import first_run_store as store, progress
-from . import (
-    first_run_adopt,
-    first_run_profile,
-    image_setup,
-    profile_publication,
-    maintenance,
-    provider_import,
-    studio_profile,
-)
+from . import maintenance
+from .profile import first_run_adopt, first_run_profile, profile_publication, studio_profile
+from .providers import image_setup, provider_import
 
 
 def _target() -> Path:

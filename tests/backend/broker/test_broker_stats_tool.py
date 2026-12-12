@@ -84,7 +84,7 @@ class WithBroker(unittest.TestCase):
         self.assertEqual(report["hello"]["broker_generation"], self.running.broker.generation)
         self.assertEqual(report["activity"], {"ok": True, "lane": None, "matched": None})
         self.assertEqual(report["engine_processes"], {})
-        self.assertFalse(self.running.broker.stopping.is_set(), "a read-only tool stopped the broker")
+        self.assertFalse(self.running.broker.lifecycle.stopping.is_set(), "a read-only tool stopped the broker")
 
 
 class SilentBroker(unittest.TestCase):

@@ -10,7 +10,7 @@ from contextlib import contextmanager
 from ..hermes import api
 from ..system import file_identity, paths
 from ..toolchain import first_run_store as store
-from . import studio_profile
+from .profile import studio_profile
 from .broker_stop import broker_stopped
 
 

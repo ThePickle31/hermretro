@@ -12,7 +12,7 @@ import { RULES } from './lint-rules.mjs'
 
 const FIX = 'node tools/bundle/lint-page.mjs --fix'
 const DOM_TESTS = ['tests/page/**/*.mjs', 'tests/engine/**/*.mjs']
-const GENERATED = ['page/app/rpc-names.js']
+const GENERATED = ['page/app/rpc-names.js', 'page/app/tool-words.js']
 
 const HELP = {
   'hermretro/boundaries': ['', ''],

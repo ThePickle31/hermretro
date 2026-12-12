@@ -2,7 +2,7 @@ import unittest
 from pathlib import Path
 
 from backend.hermes import host
-from backend.library import game_card, games
+from backend.catalog import game_card, games
 from tests.support import make_library_game, isolated_home
 
 
@@ -13,7 +13,7 @@ class LibraryGameFixture(unittest.TestCase):
     def state(self, *args, **switches):
         game, root = make_library_game(self.home, *args, **switches)
         self.assertTrue(games.valid_id(game), game)
-        self.assertEqual(Path(host._game_root(game)), root)
+        self.assertEqual(Path(host.game_root(game)), root)
         fresh, _why, _next = games.export_freshness(root)
         return root, fresh, game_card.status(root, strict=True)["complete"], game
 
@@ -22,7 +22,7 @@ class LibraryGameFixture(unittest.TestCase):
         self.assertEqual(root.name, "ready-game")
         self.assertEqual((fresh, complete), (True, True))
         self.assertTrue((root / "build" / "game.gbc").is_file())
-        self.assertEqual(host._registry().get(game)["title"], "Ready Game")
+        self.assertEqual(host.registry().get(game)["title"], "Ready Game")
 
     def test_the_switches_make_a_not_ready_game(self):
         self.assertEqual(self.state("No Copy", web=False)[1:3], (False, True))

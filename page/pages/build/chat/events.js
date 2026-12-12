@@ -1,4 +1,5 @@
 import { host } from '#sdk'
+import { createRegistration } from '#app/events.js'
 import { reopenBuildChat } from './actions.js'
 import { applyBuildPick } from './model-pick.js'
 import { reduceChat } from './reducer.js'
@@ -68,39 +69,24 @@ function queueChatEvent(stored, event) {
 }
 
 // The listeners of the last `register`: registering again replaces them, so no event is applied twice.
-let buildChatListeners = []
+const registerChats = createRegistration()
 
 /** From `register`, so a conversation keeps streaming while the page is closed. */
 export function watchBuildChats(ctx) {
   const listen = typeof ctx.onEvent === 'function' ? ctx.onEvent : typeof host.onEvent === 'function' ? host.onEvent : null
 
-  const stopAll = () => {
-    for (const stop of buildChatListeners) {
-      try {
-        stop?.()
-      } catch {
-        // already gone
-      }
-    }
-
-    buildChatListeners = []
-
-    if (queuedFlush) {
-      queuedFlush.cancel()
-      queuedFlush = null
-    }
-
+  const registration = registerChats(ctx, () => {
+    queuedFlush?.cancel()
+    queuedFlush = null
     queuedEvents.clear()
-  }
+    releaseRetainedChatRoutes()
+  })
 
-  stopAll()
-
-  if (!listen) {
-    return
-  }
+  if (!listen) return
 
   for (const type of BUILD_EVENTS) {
-    buildChatListeners.push(listen(type, event => {
+    registration.add(listen(type, event => {
+      if (!registration.active()) return
       const stored = buildRuntime.get(event?.session_id)
 
       if (!stored) {
@@ -118,9 +104,4 @@ export function watchBuildChats(ctx) {
       queueChatEvent(stored, event)
     }))
   }
-
-  ctx.onDispose?.(() => {
-    stopAll()
-    releaseRetainedChatRoutes()
-  })
 }

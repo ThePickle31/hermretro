@@ -4,9 +4,8 @@
 import unittest
 
 from backend.hermes import contracts, host
-from backend.library import hooks as library_hooks
-from backend.library import release
-from tests.support import isolated_home, make_library_game
+from backend.catalog import release
+from tests.support import isolated_home, make_library_game, registered_hook
 
 
 class _Ctx:
@@ -73,7 +72,7 @@ class PublishApproval(unittest.TestCase):
         _, self.root = make_library_game(self.home, "Space Game", chat="chat-1")
 
     def ask(self, args, call="call-1", hardware=False):
-        return library_hooks.approve_publish(
+        return registered_hook("pre_tool_call", _Ctx(hardware))(
             tool_name="chromatic_game_publish", args=args, conversation_id="chat-1", session_id="chat-1",
             tool_call_id=call,
         )  # fmt: skip
@@ -99,7 +98,7 @@ class PublishApproval(unittest.TestCase):
 
     def test_check_does_not_ask_and_another_chats_push_still_asks(self):
         self.assertIsNone(self.ask({"action": "check"}))
-        answer = library_hooks.approve_publish(
+        answer = registered_hook("pre_tool_call", _Ctx(False))(
             tool_name="chromatic_game_publish", args={"action": "push"}, conversation_id="other"
         )
         self.assertEqual(answer["action"], "approve")

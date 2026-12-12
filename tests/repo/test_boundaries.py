@@ -4,17 +4,18 @@ A feature lives in backend/<feature>/ and connects to others only through what t
 inside one feature cannot quietly break another:
 
 - A module may import the standard library, its own feature, backend.system and backend.hermes (the shared
-  layers), and another feature only through its front door: ``from .. import library`` or
-  ``from ..library import Registry``, using names in that front door's ``__all__``.
+  layers), and another feature only through its front door: ``from .. import catalog`` or
+  ``from ..catalog import Registry``, using names in that front door's ``__all__``.
 - backend.system imports nothing of ours outside itself; only backend.hermes imports backend.features.
 - A front door (``backend/<feature>/__init__.py``) has a literal ``__all__`` of names it binds, and never
   imports a private name except under a public alias listed in ``__all__``.
 - Events: each name is declared once, in its owner's front door ``EVENTS`` (``<owner>.<what happened>``),
   emitted only by the owner, listened to only from a feature's listeners.py, and always a literal.
-- backend/features.py lists every feature folder once.
+- backend/features.py lists every feature folder once. Feature imports are acyclic.
 """
 
 import ast
+from graphlib import CycleError, TopologicalSorter
 import shutil
 import tempfile
 import unittest
@@ -43,7 +44,8 @@ def imports(root: Path, path: Path):
                 yield node.lineno, alias.name, None, alias.asname
         elif isinstance(node, ast.ImportFrom):
             if node.level:
-                base = package.split(".")[: len(package.split(".")) - (node.level - 1)]
+                parts = package.split(".") if package else []
+                base = parts[: len(parts) - (node.level - 1)]
                 source = ".".join(base + ([node.module] if node.module else []))
             else:
                 source = node.module or ""
@@ -131,6 +133,7 @@ def check(root: Path) -> list[tuple[str, str, int, str]]:
     for event, owners in declared.items():
         if len(owners) > 1:
             problems.append(("event", f"backend/{owners[1]}/__init__.py", 1, f"{event!r} is declared by {owners}"))
+    dependencies = {feature: set() for feature in names}
     emitted = set()
     paths_to_check = sorted((root / "backend").rglob("*.py"))
     if (root / "__init__.py").is_file():
@@ -169,6 +172,8 @@ def check(root: Path) -> list[tuple[str, str, int, str]]:
                 continue
             if other is None:  # `import backend`
                 continue
+            if feature in dependencies and other in dependencies and other != feature:
+                dependencies[feature].add(other)
             if other == feature or other in SHARED or feature is None:
                 continue
             if len(pieces) > 2:
@@ -201,6 +206,10 @@ def check(root: Path) -> list[tuple[str, str, int, str]]:
         problems.append(
             ("event", f"backend/{declared[event][0]}/__init__.py", 1, f"declares {event!r}, which nothing emits")
         )
+    try:
+        TopologicalSorter(dependencies).prepare()
+    except CycleError as cycle:
+        problems.append(("layer", "backend/features.py", 1, "feature import cycle: " + " -> ".join(cycle.args[1])))
     listed = feature_list(root)
     expected = [name for name in names if name != "system"]
     if sorted(listed) != expected or len(listed) != len(set(listed)):
@@ -305,7 +314,7 @@ class Boundaries(unittest.TestCase):
             shutil.copytree(ROOT / "backend", copy / "backend", ignore=shutil.ignore_patterns("__pycache__"))
             assets = copy / "backend" / "assets" / "planted.py"
             assets.write_text(
-                "from ..library.games import _json\n"
+                "from ..catalog.games import _json\n"
                 "from .. import player\n"
                 "from ..system.events import emit, on\n"
                 "player.server\n"
@@ -319,9 +328,13 @@ class Boundaries(unittest.TestCase):
             (copy / "backend" / "setup" / "planted_alias.py").write_text(
                 "import backend.library as lib\nimport backend.library\n\nlib.games\nbackend.library.games\n"
             )
+            (copy / "__init__.py").write_text("from .backend.benchmark.rpcs import resume_deletions\n")
+            (copy / "backend" / "catalog" / "planted.py").write_text("from .. import library\n")
             text = report(check(copy))
             for expected in (
-                "planted.py:1: [front-door] imports backend.library.games",
+                "feature import cycle:",
+                "__init__.py:1: [front-door] imports backend.benchmark.rpcs",
+                "planted.py:1: [front-door] imports backend.catalog.games",
                 "planted.py:4: [front-door] uses player.server",
                 "planted.py:5: [event] emit('assets.not_declared')",
                 "planted.py:6: [event] emits 'library.build_reported', owned by library",

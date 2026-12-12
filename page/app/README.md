@@ -5,13 +5,15 @@ page shown (`page-view.js`, with a tab bar for a page that has tabs), the shared
 across pages (`player/`), the not-running and repair notices, the footer (`studio-page.js`). The shell builds
 the nav, the routing (the remembered page) and the stylesheet from the registry: `page/pages/index.js` lists
 the pages, `registry.js` checks each page's descriptor, declares their events and slots and starts them.
+A hidden page falls back to the first visible page with its own visit, selection and player.
 
-**Hubs other pages use:** `events.js` (`on`, `emit`), `slots.js` (`Slot`), `style.js` (`PageStyle`), `background.js`
+**Hubs other pages use:** `events.js` (`on`, `emit`, `createRegistration`), `slots.js` (`Slot`), `style.js` (`PageStyle`), `background.js`
 (`Background`: a background behind the page, drawn by the shell's `background-layer.js`), `art.js` (`usePageArt`, the
 pictures the backend sends once per session, `page_art`; `useProviderLogo`, a provider's logo from them).
-**Plumbing:** `backend.js` (RPC queries), `rpc.js` (RPC names, re-exported from the generated `rpc-names.js`; never edit that one), `routing.js`
+**Plumbing:** `backend.js` (RPC queries), `rpc.js` (RPC names from the generated `rpc-names.js`), `routing.js`
 (the hermretro profile), `chat-insert.js` and `prompt-block.js` (prompts into chats),
-`ids.js`, `tools.js` (agent tool names), `game-prompts.js`, `format.js`, `paths.js`. `update/`: updating hermretro
+`ids.js`, `tools.js` (agent tool names), `tool-words.js` (step labels generated from backend tool declarations), `game-prompts.js`, `format.js`, `paths.js`. `models/` holds the model browser, stars, catalog and provider logos for Build and Benchmark.
+`update/`: updating hermretro
 from the page (the header chip, the corner card, the update dialog and its steps, the release notes, the state pages
 read as `shell.pluginUpdate`). `options/`: the OPTIONS menu the header's Settings button opens
 (`.agents/skills/hermretro-dev-page/references/settings.md`). `look.js`: the

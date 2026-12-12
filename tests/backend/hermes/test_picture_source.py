@@ -20,7 +20,7 @@ class Game(unittest.TestCase):
         self.game, self.outside = self.base / "game", self.base / "generated"
         self.game.mkdir()
         self.outside.mkdir()
-        self.enterContext(mock.patch.object(hermes_host, "_chat_project", lambda *_ids: str(self.game)))
+        self.enterContext(mock.patch.object(hermes_host, "chat_project", lambda *_ids: str(self.game)))
         self.sent = []
         self.reduce = picture_source.bringing_in(lambda args, **_kwargs: self.sent.append(args) or "sent")
 
@@ -58,7 +58,7 @@ class APictureForTheEngine(Game):
         self.assertEqual(self.sent_png(), (PICTURE, REST))
 
     def test_a_chat_with_no_game_is_left_for_the_engine_to_refuse(self):
-        with mock.patch.object(hermes_host, "_chat_project", lambda *_ids: None):
+        with mock.patch.object(hermes_host, "chat_project", lambda *_ids: None):
             self.assertEqual(self.call(sourcePath="/nowhere/painting.png"), "sent")
         self.assertEqual(self.sent, [{**CALL, "sourcePath": "/nowhere/painting.png"}])
 

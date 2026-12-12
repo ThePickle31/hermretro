@@ -5,11 +5,12 @@ from __future__ import annotations
 import functools
 import hashlib
 import os
+import threading
 import time
 from contextlib import nullcontext
 from pathlib import Path
 
-from .. import library
+from .. import catalog
 from . import leases
 from .engine import EngineError, EngineProcess
 from .lane import Denied, Lane
@@ -25,58 +26,70 @@ IDLE_PREVIEW_CLOSE_SECONDS = 5
 class BrokerControl:
     """Routes control operations and runs periodic idle/recording housekeeping for the Broker."""
 
-    def __init__(self, broker):
+    def __init__(self, broker, *, lane_idle: float, pressure_idle: float, preview_idle: float, broker_idle: float):
         self.broker = broker
+        self.lane_idle = lane_idle
+        self.pressure_idle = pressure_idle
+        self.preview_idle = preview_idle
+        self.broker_idle = broker_idle
+        # A game's last call from any chat. None once a client without a recordings lock touched it.
+        self.idle_games: dict[str, float | None] = {}
+        self.pruning: set[str] = set()
+        self.pruned = threading.Condition(broker.lanes.lock)
 
     def control(self, request: dict) -> dict:
         broker = self.broker
         op = request.get("op")
         if op == "first_run_install":
-            return broker.first_run_install(request)
+            return broker.installer.first_run_install(request)
         if op == "install_start":
-            return {"ok": True, "install": broker.start_install(admit_until=request.get("admit_until") or 0)}
+            return {"ok": True, "install": broker.installer.start_install(admit_until=request.get("admit_until") or 0)}
         if op == "page_flash":
-            return broker.page_flash(request)
+            return broker.device_flash.handle(request)
         if op in ("hold_game", "release_game"):
-            return broker.game_hold(request)
+            return broker.holds.game_hold(request)
         if op == "test_build":
-            return broker.test_build(request)
+            return broker.installed.test_build(request)
         if op == "install_status":
-            return {"ok": True, "install": broker.install_status()}
+            return {"ok": True, "install": broker.installer.install_status()}
         if op == "install_cancel":
-            return {"ok": True, "install": broker.cancel_install(request.get("run_id"))}
+            return {"ok": True, "install": broker.installer.cancel_install(request.get("run_id"))}
         if op == "stats":
-            with broker.table_lock:
+            with broker.lanes.lock:
                 lanes = [
                     {
-                        **broker.lane_info(l),
+                        **broker.lanes.lane_info(l),
                         "alive": bool(l.engine and l.engine.alive()),
                         "inflight": l.inflight,
                         "child_leases": dict(l.child_leases),
                     }
-                    for l in broker.lanes.values()
+                    for l in broker.lanes.by_owner.values()
                 ]
                 active_leases = {
                     root: hashlib.sha256("\0".join(o).encode()).hexdigest()[:16]
-                    for root, o in broker.writer_leases.items()
+                    for root, o in broker.lanes.writer_leases.items()
                 }
             return {
                 "ok": True,
                 "pid": os.getpid(),
                 "broker_generation": broker.generation,
-                "retiring": broker.retiring,
+                "retiring": broker.lifecycle.retiring,
                 "lanes": lanes,
                 "writer_leases": active_leases,
             }
         if op == "shutdown":
             # A client of newer code asks with `replace` (retire); Remove downloaded tools and other copies do not.
-            return broker.retire() if request.get("replace") else broker.shutdown(bool(request.get("force")))
+            return (
+                broker.lifecycle.retire()
+                if request.get("replace")
+                else broker.lifecycle.shutdown(bool(request.get("force")))
+            )
         if op in ("doctor", "first_run_doctor"):
             arguments = {"tasks": ["authoring", "projectBuild", "cBuild", "play", "desktop"]}
             if request.get("probe"):
                 arguments["probes"] = ["cli-version", "gbdk-version", "emulator-import"]
-            with broker.verification_guard() if op == "first_run_doctor" else nullcontext():
-                engine = broker.new_engine("chromatic-studio-doctor")
+            with broker.installer.verification_guard() if op == "first_run_doctor" else nullcontext():
+                engine = broker.lanes.new_engine("chromatic-studio-doctor")
                 try:
                     result = engine.call_tool("toolchain_doctor", arguments, timeout=180)
                 finally:
@@ -84,7 +97,7 @@ class BrokerControl:
             return {"ok": True, "result": result}
         if op == "activity":
             # One chat's lane, for the player and for diagnostics. Memory only: no engine call, no worker start.
-            lane, matched = broker.view_lane(request.get("profile"), request.get("ids"))
+            lane, matched = broker.lanes.view_lane(request.get("profile"), request.get("ids"))
             if lane is None:
                 return {"ok": True, "lane": None, "matched": None}
             return {
@@ -103,7 +116,7 @@ class BrokerControl:
                 "build": lane.last_build,
             }
         owner = broker.owner_of(request)
-        lane = broker.lane_for(owner, create=False)
+        lane = broker.lanes.lane_for(owner, create=False)
         if lane is None:
             raise Denied("NO_LANE", "This conversation has no Chromatic worker.")
         if (request.get("origin") or {}).get("delegated"):
@@ -113,22 +126,22 @@ class BrokerControl:
         elif op == "revoke_lease":
             lane.child_leases.pop(str(request["task_id"]), None)
         elif op == "release_project":
-            broker._release_root(lane)
+            broker.lanes.release_root(lane)
         elif op == "close_lane":
             with lane.start_lock:
-                with broker.table_lock:
-                    if broker.lanes.get(owner) is not lane:
+                with broker.lanes.lock:
+                    if broker.lanes.by_owner.get(owner) is not lane:
                         raise Denied("NO_LANE", "This conversation has no Chromatic worker.")
                     if not request.get("force") and (lane.inflight or (lane.engine and lane.engine.unconfirmed())):
                         raise Denied("BUSY", "Operations are in flight for this conversation.")
-                broker.close_lane_engine(lane, "closed by owner")
-                with broker.table_lock:
-                    broker._release_root(lane)
-                    del broker.lanes[owner]
+                broker.lanes.close_lane_engine(lane, "closed by owner")
+                with broker.lanes.lock:
+                    broker.lanes.release_root(lane)
+                    del broker.lanes.by_owner[owner]
         else:
             raise Denied("UNKNOWN_OP", str(op))
         broker.trace(event=op, owner_key=lane.key)
-        return {"ok": True, "writer": broker.holds_writer(lane)}
+        return {"ok": True, "writer": broker.lanes.holds_writer(lane)}
 
     @staticmethod
     def worker_status(engine: EngineProcess, *, timeout: float) -> dict:
@@ -140,12 +153,12 @@ class BrokerControl:
         return status if isinstance(status, dict) and status.get("success") is not False else {}
 
     def _worker_can_be_probed(self, lane: Lane, engine: EngineProcess | None, now: float) -> bool:
-        """Decide under table_lock, with start_lock keeping the worker in place."""
+        """Decide under broker.lanes.lock, with start_lock keeping the worker in place."""
         broker = self.broker
         return (
-            not broker.retiring
-            and not broker.stopping.is_set()
-            and broker.lanes.get(lane.owner) is lane
+            not broker.lifecycle.retiring
+            and not broker.lifecycle.stopping.is_set()
+            and broker.lanes.by_owner.get(lane.owner) is lane
             and not lane.inflight
             and lane.recording_until <= now
             and engine is not None
@@ -164,11 +177,11 @@ class BrokerControl:
         if not lane.start_lock.acquire(blocking=False):
             return False
         try:
-            with broker.table_lock:
+            with broker.lanes.lock:
                 now = time.monotonic()
                 engine, last_used = lane.engine, lane.last_used
                 age = now - last_used
-                threshold = min(broker.lane_idle, broker.pressure_idle) if pressure else broker.lane_idle
+                threshold = min(self.lane_idle, self.pressure_idle) if pressure else self.lane_idle
                 if age < threshold or not self._worker_can_be_probed(lane, engine, now):
                     return False
             status = self.worker_status(engine, timeout=IDLE_PROBE_SECONDS)
@@ -178,9 +191,9 @@ class BrokerControl:
             ):
                 return False
             preview = status.get("webPreviewActive")
-            if preview is not False and (preview is not True or age < max(broker.lane_idle, broker.preview_idle)):
+            if preview is not False and (preview is not True or age < max(self.lane_idle, self.preview_idle)):
                 return False
-            with broker.table_lock:
+            with broker.lanes.lock:
                 if lane.last_used != last_used or not self._worker_can_be_probed(lane, engine, time.monotonic()):
                     return False
             if preview:
@@ -195,9 +208,9 @@ class BrokerControl:
                 )
                 if not isinstance(receipt, dict) or receipt.get("idleClosed") is not True:
                     return False
-            broker.close_lane_engine(lane, "idle" if age >= broker.lane_idle else "idle cap")
-            with broker.table_lock:
-                broker._release_root(lane)
+            broker.lanes.close_lane_engine(lane, "idle" if age >= self.lane_idle else "idle cap")
+            with broker.lanes.lock:
+                broker.lanes.release_root(lane)
                 lane.preview_url = None
             return True
         finally:
@@ -207,61 +220,61 @@ class BrokerControl:
         """Evict old workers first. Live or unconfirmed activity can keep the count above the soft cap."""
         broker = self.broker
         now = time.monotonic()
-        with broker.table_lock:
+        with broker.lanes.lock:
             candidates = sorted(
-                (lane for lane in broker.lanes.values() if lane.engine and lane.engine.alive()),
+                (lane for lane in broker.lanes.by_owner.values() if lane.engine and lane.engine.alive()),
                 key=lambda l: l.last_used,
             )
-        broker.page_housekeeping()
+        broker.device_flash.housekeeping()
         live = len(candidates)
         for lane in candidates:
-            if broker.close_lane_if_idle(lane, pressure=live > WORKER_SOFT_CAP):
+            if self.close_lane_if_idle(lane, pressure=live > WORKER_SOFT_CAP):
                 live -= 1
-        broker.prune_idle_games()
-        with broker.table_lock:
-            retention = max(broker.lane_idle * 4, broker.preview_idle, LANE_RESUME_SECONDS * 4)
+        self.prune_idle_games()
+        with broker.lanes.lock:
+            retention = max(self.lane_idle * 4, self.preview_idle, LANE_RESUME_SECONDS * 4)
             dead = [
                 o
-                for o, l in broker.lanes.items()
+                for o, l in broker.lanes.by_owner.items()
                 if (l.engine is None or not l.engine.alive()) and l.inflight == 0 and now - l.last_used >= retention
             ]
             for owner in dead:
-                lane = broker.lanes[owner]
+                lane = broker.lanes.by_owner[owner]
                 if lane.start_lock.acquire(blocking=False):
                     try:
-                        broker._release_root(lane)
-                        del broker.lanes[owner]
+                        broker.lanes.release_root(lane)
+                        del broker.lanes.by_owner[owner]
                     finally:
                         lane.start_lock.release()
             if (
-                broker.connections == 0
-                and not broker.running
-                and now - broker.last_activity >= broker.broker_idle
+                broker.lifecycle.connections == 0
+                and not broker.lifecycle.running
+                and now - broker.lifecycle.last_activity >= self.broker_idle
                 and not any(
                     lane.engine and (lane.engine.alive() or now - lane.last_used < LANE_RESUME_SECONDS)
-                    for lane in broker.lanes.values()
+                    for lane in broker.lanes.by_owner.values()
                 )
-                and not broker._live_holds()
-                and not broker.install_busy()
-                and not broker.page_flash_busy()
-                and broker.page_session is None
+                and not broker.holds.live_holds()
+                and not broker.installer.install_busy()
+                and not broker.device_flash.busy()
+                and broker.device_flash.session is None
             ):
                 broker.trace(event="broker_idle_exit")
-                broker.stopping.set()
+                broker.lifecycle.stopping.set()
 
     def game_used(self, lane: Lane, takes_lock: bool) -> None:
-        """Under table_lock, at each call's end: the time its game was last used, or None for good once a client that
+        """Under broker.lanes.lock, at each call's end: the time its game was last used, or None for good once a client that
         takes no recordings lock (a gateway of an older release) used it."""
         root = lane.selected_root or lane.engine_workspace
         if root:
-            used = self.broker.idle_games.get(root, 0.0)
-            self.broker.idle_games[root] = time.monotonic() if takes_lock and used is not None else None
+            used = self.idle_games.get(root, 0.0)
+            self.idle_games[root] = time.monotonic() if takes_lock and used is not None else None
 
     def _game_in_use(self, root: str) -> bool:
         return any(
             root in (lane.selected_root, lane.engine_workspace)
             and (lane.inflight or (lane.engine is not None and lane.engine.alive()))
-            for lane in self.broker.lanes.values()
+            for lane in self.broker.lanes.by_owner.values()
         )
 
     def prune_idle_games(self) -> None:
@@ -269,53 +282,53 @@ class BrokerControl:
         that skipped stays to be tried again; one pruned, or no library game, leaves the table."""
         broker = self.broker
         now = time.monotonic()
-        with broker.table_lock:
+        with broker.lanes.lock:
             due = [
                 (root, used)
-                for root, used in broker.idle_games.items()
-                if used is not None and now - used >= broker.lane_idle and not self._game_in_use(root)
+                for root, used in self.idle_games.items()
+                if used is not None and now - used >= self.lane_idle and not self._game_in_use(root)
             ]
-            broker.pruning.update(root for root, _used in due)
+            self.pruning.update(root for root, _used in due)
         if not due:
             return
-        exclusive = functools.partial(leases.exclusive, own_groups=broker.own_process_groups())
+        exclusive = functools.partial(leases.exclusive, own_groups=self.own_process_groups())
         for root, used in due:
             outcome = {"outcome": "skipped"}
             try:
-                outcome = library.prune_recordings(broker.games, root, exclusive)
+                outcome = catalog.recordings.prune(broker.games, root, exclusive)
             except Exception as error:  # the prune is housekeeping; it must never stop the broker
                 broker.trace(event="recordings_prune_failed", error=f"{type(error).__name__}: {error}"[:200])
             finally:
-                with broker.table_lock:
-                    broker.pruning.discard(root)
-                    broker.pruned.notify_all()
-                    if outcome["outcome"] != "skipped" and broker.idle_games.get(root) == used:
-                        del broker.idle_games[root]
+                with broker.lanes.lock:
+                    self.pruning.discard(root)
+                    self.pruned.notify_all()
+                    if outcome["outcome"] != "skipped" and self.idle_games.get(root) == used:
+                        del self.idle_games[root]
             if outcome.get("removed"):
                 broker.trace(event="recordings_pruned", removed=outcome["removed"])
 
     def wait_for_prune(self, lane: Lane) -> None:
         """A call on a game whose recordings are being pruned waits for the prune to end before its engine call."""
         broker = self.broker
-        with broker.table_lock:
-            while (lane.selected_root or lane.engine_workspace) in broker.pruning:
-                broker.pruned.wait()
+        with broker.lanes.lock:
+            while (lane.selected_root or lane.engine_workspace) in self.pruning:
+                self.pruned.wait()
 
     def own_process_groups(self) -> set[int]:
         """Process groups of this broker's live engine workers (each worker is its own session)."""
         broker = self.broker
-        with broker.table_lock:
-            engines = [lane.engine for lane in broker.lanes.values() if lane.engine is not None]
-        engines += [engine for engine in (broker.install_engine, broker.page_engine) if engine is not None]
+        with broker.lanes.lock:
+            engines = [lane.engine for lane in broker.lanes.by_owner.values() if lane.engine is not None]
+        engines += [engine for engine in (broker.installer.engine, broker.device_flash.engine) if engine is not None]
         return {engine.pid for engine in engines if engine.pid and engine.alive()}
 
     def close_all(self) -> None:
         broker = self.broker
-        with broker.table_lock:
-            lanes = list(broker.lanes.values())
+        with broker.lanes.lock:
+            lanes = list(broker.lanes.by_owner.values())
         for lane in lanes:
             if lane.engine:
                 lane.engine.close()
-        broker.close_install_worker()  # an install cut short by a stopping broker
-        broker.close_page_worker()  # a page flash's worker (a stopping broker waited for its flash)
-        broker.prune_idle_games()  # only games already idle: a stop between two calls of a turn prunes nothing of it
+        broker.installer.close_install_worker()  # an install cut short by a stopping broker
+        broker.device_flash.close_worker()  # a page flash's worker (a stopping broker waited for its flash)
+        self.prune_idle_games()  # only games already idle: a stop between two calls of a turn prunes nothing of it

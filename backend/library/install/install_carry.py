@@ -11,7 +11,7 @@ import unicodedata
 from pathlib import Path
 
 from ...system import capture_staging
-from .. import game_card, layout, play
+from ...catalog import game_card, layout, play
 
 # Records a change never carries: each belongs to the files it was made for (the LICENSE hermretro wrote, too).
 RECORDS = (

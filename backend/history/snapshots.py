@@ -4,7 +4,6 @@ never change that one), and symbolic links are skipped everywhere (never followe
 
 from __future__ import annotations
 
-import fcntl
 import hashlib
 import json
 import os
@@ -16,9 +15,10 @@ from dataclasses import dataclass
 from itertools import islice
 from pathlib import Path
 
+from .. import catalog
+from ..system.locks import file_lock, history_lock
 from ..system.host import clone_file, ignores_case, supports_file_clone
 from .build_refs import build_history, public_snapshot, record_build
-from ..library import is_project_name
 from .restore_files import (
     Digest,
     DirectoryId,
@@ -86,7 +86,8 @@ def walk(root: Path, *, stored: bool = False, live: LiveTree | None = None) -> d
             not stored
             and prefix
             and any(
-                is_project_name(entry.name) and (stat.S_ISREG(mode) or stat.S_ISLNK(mode)) for entry, mode in entries
+                catalog.descriptors.is_project_name(entry.name) and (stat.S_ISREG(mode) or stat.S_ISLNK(mode))
+                for entry, mode in entries
             )
         ):
             if live is not None:
@@ -139,13 +140,9 @@ def _read_meta(folder: Path) -> dict | None:
 
 @contextmanager
 def _locked(folder: Path):
-    folder.mkdir(parents=True, exist_ok=True)
-    with open(folder / ".lock", "a+") as handle:
-        fcntl.flock(handle, fcntl.LOCK_EX)
-        try:
-            yield
-        finally:
-            fcntl.flock(handle, fcntl.LOCK_UN)
+    # Keep the per-game lock compatible with earlier gateways while excluding this profile's reset.
+    with history_lock(folder.parent.parent), file_lock(folder / ".lock"):
+        yield
 
 
 def _ids(folder: Path) -> list[str]:

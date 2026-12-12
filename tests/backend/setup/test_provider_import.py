@@ -5,7 +5,8 @@ from types import SimpleNamespace
 from unittest import mock
 
 from backend.hermes import api
-from backend.setup import first_run, first_run_profile, studio_profile
+from backend.setup import first_run
+from backend.setup.profile import first_run_profile, studio_profile
 from backend.toolchain import first_run_store as store
 from tests.backend.setup.studio_fixture import StudioFixture, read_profile_env
 
@@ -164,7 +165,7 @@ class ProviderImport(ProviderImportFixture):
         )
         (row,) = self.action("discover_providers")["providers"]
         (source,) = row["sources"]
-        with mock.patch("backend.setup.provider_signin.login") as login:
+        with mock.patch("backend.setup.providers.provider_signin.login") as login:
             self.assertEqual(
                 self.action("provider_sign_in", sources=[source["id"]], source=source["id"])["code"],
                 "CONNECTION_UNAVAILABLE",
@@ -274,7 +275,7 @@ class ProviderImport(ProviderImportFixture):
             self.assertTrue(self.action("skip_providers", snapshot=self.rpc({})["snapshot"])["ok"])
             return "new-browser-key"
 
-        with mock.patch("backend.setup.provider_signin.login", side_effect=sign_in):
+        with mock.patch("backend.setup.providers.provider_signin.login", side_effect=sign_in):
             self.assertEqual(
                 self.action("provider_sign_in", sources=[choice], source=choice)["code"], "PROVIDERS_REOPENED"
             )
@@ -345,7 +346,7 @@ class ProviderImport(ProviderImportFixture):
             self.target.mkdir()
             return "new-browser-key"
 
-        with mock.patch("backend.setup.provider_signin.login", side_effect=sign_in):
+        with mock.patch("backend.setup.providers.provider_signin.login", side_effect=sign_in):
             self.assertEqual(
                 self.action("provider_sign_in", sources=[choice], source=choice)["code"], "PROVIDERS_CHANGED"
             )
@@ -387,7 +388,7 @@ class ProviderImport(ProviderImportFixture):
         )
 
     def test_model_revision_is_private_to_this_studio_session(self):
-        from backend.setup.provider_inventory import digest
+        from backend.setup.providers.provider_inventory import digest
 
         model = {"provider": "first", "default": "game", "api_key": "fixture-inline"}
         api.write_profile_config_key(self.target, "model", model)

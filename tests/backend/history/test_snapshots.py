@@ -7,7 +7,7 @@ from contextlib import closing
 from pathlib import Path
 from unittest import mock
 
-from backend.library import games
+from backend.catalog import games
 from backend.hermes import host as hermes_host
 from backend.assets import versions as host_assets
 from backend.history import snapshots
@@ -276,7 +276,7 @@ class BuildHistoryHost(unittest.TestCase):
 
     def test_the_project_comes_from_the_chat_when_the_result_does_not_name_it(self):
         bare = json.dumps({"structuredContent": {"success": True}})
-        with mock.patch.object(hermes_host, "_chat_project", lambda *_ids: str(self.root)):
+        with mock.patch.object(hermes_host, "chat_project", lambda *_ids: str(self.root)):
             self.hook(result=bare, conversation_id="c1", session_id="s1")
         self.assertEqual(len(self.listed()["builds"]), 1)
 
@@ -319,7 +319,7 @@ class BuildHistoryHost(unittest.TestCase):
         stored = "build-chat"
         segment = "compressed-build-chat"
         first_ref, other_ref = "1" * 32, "2" * 32
-        hermes_host._registry().bind(self.game, stored, hermes_host._profile_identity())
+        hermes_host.registry().bind(self.game, stored, hermes_host.profile_identity())
         first = json.dumps({"buildRef": first_ref, **json.loads(success(self.root))})
         self.hook(result=first, conversation_id=stored, session_id=segment, tool_call_id="call_0")
         (self.root / "project" / "scene.gbsres").write_text("other chat edited the game")

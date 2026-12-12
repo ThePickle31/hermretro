@@ -56,7 +56,7 @@ export function load(url, context, next) {
     const modules = findModules(['esbuild'])
     if (modules) {
       esbuildInstance ??= createRequire(path.join(modules, 'package.json'))('esbuild')
-      const { code } = esbuildInstance.transformSync(readFileSync(fileURLToPath(url), 'utf8'), { loader: 'jsx', jsx: 'automatic' })
+      const { code } = esbuildInstance.transformSync(readFileSync(fileURLToPath(url), 'utf8'), { loader: 'jsx', jsx: 'automatic', jsxImportSource: '#sdk' })
       return { format: 'module', source: code, shortCircuit: true }
     }
   }

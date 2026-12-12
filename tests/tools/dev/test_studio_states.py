@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from backend.setup import studio_settings
+from backend.setup.profile import studio_settings
 from backend.toolchain import first_run_store as store
 from tests.support import isolated_home, throwaway_deps
 

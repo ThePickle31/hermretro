@@ -8,7 +8,8 @@ from unittest import mock
 
 from backend.hermes import host as hermes_host
 from backend.assets import versions as host_assets
-from backend.library import plan_checks, playtest, report_plan, report_tools
+from backend.catalog import plan_checks, playtest
+from backend.library.workflow import report_plan, report_tools
 from tests.support import isolated_home, record_build
 
 REPORT = {"title": "Burrow Run", "summary": "Three mazes to the den."}
@@ -28,9 +29,9 @@ class FinishRun(unittest.TestCase):
         (self.root / "build" / "game.gbc").write_bytes(ROM)
         # The chat's game, built as it stands (the report's gate holds an unrecorded build).
         entry = record_build(self.root)
-        hermes_host._registry().bind(entry["id"], "s1", hermes_host._profile_identity())
+        hermes_host.registry().bind(entry["id"], "s1", hermes_host.profile_identity())
         for patch in (
-            mock.patch.object(hermes_host, "_chat_project", lambda *_ids: str(self.root)),
+            mock.patch.object(hermes_host, "chat_project", lambda *_ids: str(self.root)),
             mock.patch.object(host_assets, "_keep_paths"),
         ):
             patch.start()
@@ -254,6 +255,6 @@ class FinishRun(unittest.TestCase):
         self.assertTrue(answer["ok"], answer)
         self.assertNotIn("warnings", answer)
         self.assertIn("has no events.jsonl", self.report(finishRun=str(self.recording("bare", journal=False)))["error"])
-        with mock.patch.object(hermes_host, "_chat_project", lambda *_ids: None):
+        with mock.patch.object(hermes_host, "chat_project", lambda *_ids: None):
             answer = self.report(finishRun=SESSION)
         self.assertIn("this chat has no game project", answer["error"])

@@ -1,6 +1,7 @@
 import json
 
-from backend.benchmark import batches, driver, sessions, store
+from backend.benchmark import driver
+from backend.runs import batches, sessions, store
 from tests.backend.benchmark.driving import DONE, OPUS, SENT, SETTINGS, SOL, DriverCase, Gateway
 
 

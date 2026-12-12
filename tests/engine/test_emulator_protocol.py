@@ -1,7 +1,7 @@
 """The emulator worker's protocol and limits have one definition on the engine's side, and the worker agrees with it.
 
 `engine/src/emulator/emulator-limits.js` defines the limits the service checks, and `emulator-protocol.js` the methods it
-sends; `scripts/emulator_worker.py` (one file, run with `python -I`, its own digest recorded in every recording) keeps
+sends; `scripts/emulator_worker.py` (run with `python -I`, the launcher and package hashed together) keeps
 its own copy of those it enforces. Each limit the two share must have one value, and each JavaScript limit is either
 shared, held inline by the worker (its comparison checked where the worker makes it), or named here as the service's
 own. The service sends each method (`#request` and `#openSession` in `emulator/emulator.js`) by its name in
@@ -11,7 +11,7 @@ The worker measures the text it bounds (checkpoint labels, outcome reasons) as t
 and the engine's cut (`utf16Prefix` in `shared/values.js`) is the worker's own, never through a character.
 
 The JavaScript is read by Node: the limits by importing their module, the requests with the pinned parser
-(tools/engine/npm), so a comment never counts."""
+(tools/npm), so a comment never counts."""
 
 from __future__ import annotations
 

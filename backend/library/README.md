@@ -1,58 +1,15 @@
 # backend/library
 
-- `games.py` owns the library registry domain operations, backed by `store.py` (`RegistryStore`, locked atomic JSON storage) and `observe.py` (broker call observation). `bindings.py` handles Build conversation
-  ownership, session aliases, pending New Game records and the game's linked chat.
-- `plan_stages.py` keeps a Plan first game's planning session: the questions asked, the seven review stages and
-  the ones approved, the plan panel's lines, the build's tasks, and which tools wait for the user.
-  `plan_cards.py` checks each stage's card (the brief, the option pictures, the tuning) and reads the session
-  for the page.
-- `thumbnails.py` reads title-screen thumbnails and decodes PNG uploads.
-- `project.py` handles game IDs, reads project titles, settings, the game's ROM and build files. `descriptors.py` is
-  the one rule that names a game's project file. `freshness.py` says whether the playable copy is the current game
-  (`export_freshness`; the sources, `source_files`, `source_digest`, `sources_newer_than`); `c_sources.py` lists what
-  a C game's build reads, as the engine stages it.
-- `shelf.py` assembles shelf entries and the smaller game object used by the emulator.
-- `game_card.py` reads and writes `game.json`. `game_cover.py` validates `cover.png` (a byte-identical copy of a PNG
-  under `assets/` is refused).
-- `layout.py` keeps every game folder in the game layout (below), `organization.py` checks how its `art/` is
-  organized, `categories.py` holds its categories; `release.py` says what a publish holds and records.
-- `playtest.py` keeps the test plan's checks bound to recorded attempts and the last run's results
-  (`.hermretro/playtest.json`), each result tied to its ROM, binding and check words, and the checks a build report
-  took on their own evidence (`verified`, tied to the ROM and the check's words); `playtest_run.py` replays them
-  on the game's ROM, one `emulator_replay` per check that judges and finishes itself in the engine. `pipeline.py` is
-  the gate `chromatic_present_game` and `chromatic_build_report` hold a game to (its ROM the last build of its
-  sources, its bound checks and F1 passed on it) and what a build left to replay (`after_build`). `recordings.py`
-  says which recordings are kept and prunes the rest once the broker finds the game idle (`prune_recordings`;
-  "A game's recordings, pruned" in the contract reference); the tools that read recordings hold its lock.
-- `install/installs.py` installs and updates a game from a link (below): `install/install_source.py` (links), `install/install_git.py` (git,
-  and a GitHub game's card at a commit), `install/install_check.py` (what a fetched game must be), `cartridge.py` (a ROM a
-  Chromatic cartridge can hold), `install/install_steps.py` (the fetch, payload and record steps an install and an update
-  share), `install/install_stage.py` (short-lived payloads from inspected links), `install/install_update.py` (an update and a go back,
-  in order), `install/install_locks.py` (the id and games locks, and
-  the factory reset's pause of them), `install/install_swap.py` (the reservation and the change of a game's folder),
-  `install/install_carry.py` (carrying the user's files), `install/install_previous.py` (the previous version kept for Go back),
-  `install/install_updates.py` (the update check and its cache), `game_workers.py` (the broker's hold on the game),
-  `jobs.py` (the long changes, run beside their RPC) and `install/install_rpcs.py` (the Games page's RPCs for them);
-  `studio_rpcs.py` is what those studio-only RPCs share.
-- Delete (below): `deletion.py` (what each choice moves to the system trash, and its order), `delete_records.py` (the
-  records each choice removes), `delete_chats.py` (the chats it deletes, as Hermes deletes them) and `delete_rpcs.py`
-  (`game_delete`).
-- Install on Chromatic (below): `flash_rules.py` (which ROM the page may flash), `device_records.py` (the page flash
-  records and flash receipts the broker writes, which Delete empties of a deleted game) and `device_rpcs.py` (`device_install`).
-- `publish/publish_game.py` publishes a game with its source to GitHub (below): `publish/publish_copy.py` (the private copy it is made
-  from and the release's writes), `publish/publish_git.py` (the commit and the atomic push), `publish/publish_github.py` (`gh`: the
-  signed-in account, a repository's state), `publish/publish_settle.py` (a push whose outcome was not recorded) and
-  `publish/publish_tools.py` (`chromatic_game_publish`).
-- `rpcs.py`, `hooks.py` and `tools.py` connect the library to the page and Hermes.
+The studio gateway for games. Shared registry and project code lives in backend/catalog.
 
 ## What it adds
 
 - RPCs (`rpcs.py`): `games`, `game_build_status`, `game_image`, `game_thumb`, `presentations`, `build` (the player/captures/skins RPCs live in `backend/player/rpcs.py`); and, the studio profile only, `game_inspect`, `game_install`, `game_update`, `game_go_back`, `game_updates`, `game_jobs` (`install/install_rpcs.py`), `game_delete` (`delete_rpcs.py`) and `device_install` (`device_rpcs.py`).
-- Tools (`tools.py`): `chromatic_present_game`, `chromatic_game_info`, `chromatic_playtest` (in `playtest_tools.py`:
+- Tools (`tools.py`): `chromatic_present_game`, `chromatic_game_info`, `chromatic_playtest` (in `workflow/playtest_tools.py`:
   binds test-plan checks to recordings and replays them through the engine), `chromatic_build_report` (in
-  `report_tools.py`, held to the game's test plan and the last playtest run by `report_plan.py` and `plan_checks.py`,
-  its finishable run's recording read by `finish_run.py`), `chromatic_plan_ask`, `chromatic_plan_review` and
-  `chromatic_plan_progress` (in `stage_tools.py`: a Plan first game's planning session, its questions, its
+  `workflow/report_tools.py`, held to the game's test plan and the last playtest run by `workflow/report_plan.py` and `backend/catalog/plan_checks.py`,
+  its finishable run's recording read by `backend/catalog/finish_run.py`), `chromatic_plan_ask`, `chromatic_plan_review` and
+  `chromatic_plan_progress` (in `workflow/stage_tools.py`: a Plan first game's planning session, its questions, its
   current review stage and the build's tasks), `chromatic_game_publish` (in `publish/publish_tools.py`: check and
   push a publish to GitHub, below).
 - Hooks (`hooks.py`): `pre_llm_call` — tells a game's Build conversation which game it works on and the rules of its
@@ -62,11 +19,11 @@
   also notes the user's answer there); `post_compaction` — a conversation that moved into a new session keeps its
   game or New Game record and its kept kind there (`note_alias`), before that session's first turn; `pre_tool_call` — holds a Plan
   first game's tools while its session waits for the user, project creation until the brief is approved and
-  the build report until every stage is (`plan_stages.py`), and
+  the build report until every stage is (`backend/catalog/plan_stages.py`), and
   blocks Hermes's `write_file` and `patch` (`file_guard.py`) from writing into a game's `.hermretro/` (wherever a link
   takes it), into a library game's folder from any chat but that game's own conversation, and into a game without its
   source (`ownership.editable`: an install without its source). The game is the deepest library folder holding the
-  path, matched by file-system identity (`ownership.py`); `..` is read both by spelling and through links; a patch is
+  path, matched by file-system identity (`backend/catalog/ownership.py`); `..` is read both by spelling and through links; a patch is
   read with Hermes's V4A grammar, a delete or move by its directory entry. Relative and `~` paths are refused (Hermes
   reads them against the chat's own working folder, which is not plugin API), and so is every write while
   `games.json` cannot be read. A terminal command is not parsed, so a shell command is not checked.
@@ -74,7 +31,9 @@
 
 ## Front door
 
-`backend.library`: `Registry`, `after_build`, `pipeline_state` (where a game stands, as present and the build report judge it; the benchmark's verdict on a run), `publish_preview` (what a push would publish, for its approval prompt), `built_rom_sha256`, `source_digest`, `ROM_STEM`, `canonical_rom`, `plays_game_rom`, `install_record`, `is_installed`, `plays_in_shell`, `rom_only_record`, `verified`, `no_shell_rom`, `build_allowed`, `record_test_build`, `chat_allowed` (whether a game may have a chat), `game_identity`, `game_version`, `GAME_ROMS`, `flash_rules` and `device_records` (the broker's page flash), `folder_lock`, `game_id`, `valid_id`, `cover_path`, `COVER_FILE`, `MAX_COVER_BYTES` and `cover_image` (bytes a caller read itself as a shelf cover's data URL), `MAX_ROM_BYTES`, `project_file`, the one rule for a game's project file of either kind (`game_project_file`, `project_files`, `is_project_file`, `is_project_name`, `descriptors.py`, the engine's own: a `.gbsproj` in any letter case, else a top-level `gbdk.json`, a file or a link, never a folder; the broker selects one only where its real file is in the game's folder), `written_in_c`, `NEW_PROJECT` and `new_game_kind` (a New Game conversation's creators by kind, and the kind its pending record names: the broker's check of a creator), `started_kind` (`bindings.kind_of`: what a game started with the switches read makes, `gbdk` with Custom games on; a New Game's start reads them once through `bindings.kind`, a benchmark batch's with the Benchmark's own), `BUILD_SOURCES` (the `_meta` key of the engine's digest of a C build's sources), `has_web_export`, `web_dir`, `web_export_metadata` (bounded legacy player records), `file_sha256`, `descriptor_name` and `MAX_C_PROJECT_BYTES` (the name a project file's bytes, read by the caller, give the game, within the engine's limit on a `gbdk.json`), `SELECTORS`, `PNG_MAGIC`, and for the factory reset `changes_paused`, `SwapError`, `install_review_bytes`, `clear_install_reviews` and `UPDATE_FILES` (the update cache's files). Studio startup calls `start_install_review_cleanup`. Standard library only (the broker and the player import it). `keep_project`, `kept_from` and `KeepError` (below, Keeping a game made elsewhere).
+The library owns game operations, RPCs, tools and the `library.*` events. Its `__all__` is empty.
+Shared registry, project and installation operations come from [the catalog](../catalog/README.md#front-door).
+Benchmark storage and chat policy come from [runs](../runs/README.md).
 
 ## Tests
 
@@ -82,157 +41,6 @@
 
 Read-only paths use `host.try_connect` to reach an already running broker. The tests use
 `FakeBrokerClient` from `tests/support.py` and guard against starting the broker or invoking the engine.
-
-## games.json
-
-`<hermretro home>/library/games.json` (`paths.library_dir()`, `HERMRETRO_LIBRARY_DIR` overrides; `Registry`), written under `games.lock` and replaced atomically. Unknown top-level keys are kept. Times are Unix seconds (floats). An absent file starts an empty registry. A read or parse failure prevents replacement.
-
-- `version`: `1`.
-- `games`: game id (`game_id(root)`: the first 12 hex digits of SHA-1 over the real project path; `valid_id` accepts exactly that) → entry:
-  - `id`, `projectRoot` (the real path), `title` (the project file's `name`: the `.gbsproj`'s, or `gbdk.json`'s for a game written in C; else the web export's, else the folder name), `kind` (`gbstudio` with a `.gbsproj`, else `gbdk`: a game written in C, or a folder with neither).
-  - `addedAt`: when the library first recorded the game. Never changes.
-  - `updatedAt`: the last time the library recorded something about the game: the broker saw it created or selected (`project_create`, `project_create_blank`, `project_select`), built (`rom_build`) or exported (`web_preview` open), or `chromatic_present_game` showed it (`Registry.upsert` and `Registry.present`; each `games` RPC also adds projects the running broker has selected that the library lacks, setting it only for those). Binding a conversation, editing the game card or a thumbnail does not change it. The Games page lists games newest `updatedAt` first: this is what "recent" means. Nothing records when the user opened a game.
-  - `chat`: `{conversationId, sessionId, profile}` of the chat that last selected, created (with `select`), built, exported or presented it (the seeded entries carry only `sessionId`).
-  - `lastBuild`: the last `rom_build` the broker saw: `{t, ok, rom (path or null), sha256 (or null), error (`games.ERROR_CHARS`, 240, characters at most, or null), sources?}` (`sources`: after a successful build, `freshness.source_digest` of the sources the broker took before it started, kept only when they are the same when it ends; for a game written in C, the digest the engine reports of the files it compiled, `BUILD_SOURCES`, which the broker takes off the result; `pipeline.rom_state` compares it with the current one and never passes a build without it).
-    With the live-player preference on, a successful build using the supported stock GB Studio compiler also
-    records a private `directPlayer` receipt when its effective settings are supported. It binds the selected
-    descriptor, source revision, canonical output and ROM digest to its player config. A fresh direct build takes
-    precedence over an older export. Unsupported settings use `web_preview`, which remains available explicitly.
-  - `lastWebExport`: `{t, sources}` of the last successful `web_preview` open into the game's own `build/web` (the engine may reuse an export without rewriting it); `sources` is `freshness.source_digest` of the game's sources (`freshness.source_files`) at that moment, which `export_freshness` compares with the current one. When the exporter keeps the compiler's own batteryless-safe ROM, the record also binds that ROM's digest to the source snapshot.
-  - `presented`: `{t, note, unfinished?}` of the last `chromatic_present_game` (`note` may be null; `unfinished`: `{request, notVerified[], notCurrent?}` when it was shown before it passed its checks).
-  - `initialPlan`: the mode recorded when New Game first bound the project. True for Plan first, false for Build it.
-    Kept across conversation changes. An older entry can still carry the mode in its session. For an older
-    conversation without a saved mode, Studio looks for planning files written after it was bound and checks
-    for activity that predates it.
-  - `stages`: a Plan first game's planning session, `{profile, approved, shown, review, held, closed, finishedAt,
-    questions, sheet, cards, picked, tasks}` (`plan_stages.py`; the contract's "Planning session"), carried over from
-    the pending record. Absent for a game started without one.
-  - `session`: the game's Build conversation, `{storedId, profile, createdAt, aliases, plan?, edit?}` (`aliases`:
-    up to 16 later session ids of it, since compression rotates them (noted on each compaction and engine tool
-    call), `plan`: true when it began with Plan first,
-    `edit`: true when Edit opened a game with no recorded New Game mode). Absent when the game has none.
-  - `formerSessions`: the bindings it let go of (Stop editing, a replaced conversation), the newest 32, each
-    `{storedId, profile, aliases, until}`; Delete deletes those chats too (`bindings.py`).
-  - `identity`: the game's id (`.hermretro/identity.json`) when it was last recorded. A folder that holds another game
-    now (one whose Delete stopped before its records) gets a new entry: it takes none of the old game's chats or builds
-    (`Registry._entry_at`).
-  A game without its source (`ownership.chat_allowed`) gets no `session` and no `chat`: `bind` refuses it
-  (`NO_SOURCE`), the claims and the chat link take nothing for it; a binding an earlier hermretro made stays, hidden.
-- `presentations`: the last 100 presentations, oldest first: `{gameId, t, note, title, sessionId, conversationId, profile, unfinished?}`.
-- `pending`: pending builds, the Build page's New Game conversations whose project does not exist yet, stored id → `{storedId, profile, createdAt, name, plan, kind, stages?}` (`kind`: `gbdk` when Custom games was on at the start, else `gbstudio`, as for a record without it; `bindings.kind` decides it by `bindings.kind_of`, as a benchmark batch's is decided, `bindings.new_game_kind` reads it; `stages`: a Plan first conversation's planning session, which moves to the game its first project becomes; the newest `games.MAX_PENDING` are kept). Written by the `build` RPC's `start` (`Registry.build_start`) and removed by its `cancel` (`Registry.build_cancel`) or when the conversation's first project claims it (`claim_pending`).
-- `chatKinds`: the kind of game a studio chat with no game and no pending record makes, stored id → `{storedId, profile, createdAt, kind, aliases}`: read from Custom games on its first turn (`Registry.chat_kind`, from `pre_llm_call`; never for a benchmark run's chat or a subagent's) and kept, so the switch turned over later changes nothing for that chat; `aliases` as a `session`'s (`note_alias` adds the conversation id and later session ids). The broker reads it (`Registry.kept_kind`) to refuse a creator of the other kind. The newest `games.MAX_CHAT_KINDS` are kept; the factory reset drops those of deleted chats and keeps the others when it deletes Games (`Registry.forget_games`). Absent from registries written before it.
-
-`Registry.load()["games"]` holds raw entries, including games whose folders are gone. The registry key determines
-the game id used by the shelf, chat bindings, and thumbnails. The `games` RPC reads one snapshot for seeding,
-the games, pending conversations, and chat ownership. It skips registered broker lane roots and rereads the
-snapshot after attempting to register a missing root under lock. `Registry.library_listing()` returns the games
-described through `shelf.describe` in descending `updatedAt` order and the IDs of unreadable entries.
-Desktop's Games page asks for `games {summary: true, catalog: true}`. It checks the first few builds per section
-and can defer checks for later native builds until Play or Install. Desktop requests versioned artwork through
-`game_image` when a cartridge enters the viewport. The emulator checks only its game through
-`game_build_status {id, summary: true}`.
-These reads use the current file metadata to recheck the card, ROM and artwork when they change. The full calls
-still supply exact install edit information, and install changes verify the files when they run.
-The build status reads the build files and chat link, while shelf descriptions also inspect source timestamps and
-card files. Fresh direct playback sets `webExport` and supplies `web.buildId` alongside `web.sha256`. The
-`player` RPC returns the same build ID, which can change when a rebuild updates settings while keeping the ROM
-hash. A recorded native ROM path that cannot be read does not invalidate a healthy web ROM. The shelf keeps a
-game whose web ROM cannot be read, with `web: null`, and `game_build_status` reports `UNAVAILABLE` if the export
-exists but its ROM cannot be read. Card display validation and image encoding share a cache based on the cover file's identity. Presentation
-validates the current cover and checks for copies from `assets/` on every call.
-
-Automatic capture fills a missing thumbnail once. Thumbnails are `<library>/thumbs/<id>.png`; a game's battery save
-from the player is `<library>/saves/<id>.sav` (`saves.py`: `battery_save`, `keep_battery_save`; at most
-`MAX_SAVE_BYTES`, 128 KiB), outside the game's folder so it is never published or installed with it. It follows the
-game's library entry: `Registry.move` (Keep both, and its undo) takes it to the new id, `Registry.remove` deletes it.
-Each name is reached from the library folder's descriptor without following a link, only a plain file with one name
-is read, the folder is `0700` and each save `0600`. A save's revision names the game's folder (its device and inode)
-and the bytes: a write names the revision it replaces and is published under `capture_changes` only while the save
-epoch (`save_epoch`, which only the Games reset advances) is the one it started in, so it never lands on another game
-that took the id, over a newer save, or after Delete or the Games reset; a write of the bytes already kept changes nothing. The card is the project's own `game.json` and
-`cover.png` (`game_card.py`).
-
-Which title the user sees: the card's `title` (the project's `game.json`, set by `chromatic_game_info`; `game_card.scaffold` writes a starter card with the project's name), which the `games` RPC answers as `displayTitle` and the pages show (`game.displayTitle || game.title`). The registry's and the RPC's `title` is the project's own name (`project.project_title`: the project file's name, else the web export's, else the stored title or folder name; a C game's `gbdk.json` is read only as a regular file of the game, never through a link, of at most 20 MB, the engine's limit).
-
-## The game's ROM
-
-Every build of a project writes one ROM, `project.canonical_rom(root)` (front door `canonical_rom`): `build/game.gbc`,
-or for a GB Studio project `build/game.gb` when `project/settings.gbsres` says `colorMode: "mono"`. The broker sets `chromatic_rom_build`'s
-`outputPath` to it and refuses any other (`game_rom_arguments` in `backend/broker/broker.py`, code `ROM_PATH`); a
-standalone C build (`sourcePath`) is not a project build. The engine writes that ROM's bytes into the web export of the
-same sources, so `export_freshness` counts a copy that plays other bytes as stale, except in a
-project with batteryless saves on, whose web copy GB Studio compiles without them. The shelf's
-`rom` is that file; a game last built before it existed falls back to `lastBuild.rom`, then to the web export's ROM.
-Other ROMs left in `build/` are never the game.
-
-The Games listing can reuse verified direct playback from a bounded in-process cache. Each refresh checks the
-descriptor selection, all source paths and metadata, read access, and the ROM's current identity. A changed or
-missing file takes the usual verification and web fallback path. The cache keeps only verification metadata.
-Emulator status, Play, presentation and serving the ROM use their own verification.
-
-## The game folder
-
-Every game has one layout from the moment it is made (`layout.py`), so it can be published later, alone or with its
-source, and updated without being reshaped:
-
-- **game** (every publish): `game.json`, `cover.png`, `README.md`, `CHANGELOG.md`, `LICENSE`, `.gitignore`
-  (`project.GAME_FILES`) and the ROM, `layout.game_rom(root)`: `project.canonical_rom(root)`, or for a game
-  installed without its source the `build/game.gb[c]` its `game.json` names.
-- **source** (a publish with the source): the `.gbsproj`, `project/`, `assets/`, `plugins/`, `art/`; for a game
-  written in C, its `gbdk.json`, `src/`, `assets/`, `art/` (`layout.source_folders`).
-- **local** (never published): `build/` but the ROM (a C build's symbols beside it, `build/game.gb[c].debug/`, too), `docs/` (the agent's plans), `scratch/` (its helper scripts and
-  working files), `captures/`, `save-states/`,
-  `artifacts/`, `node_modules/`, `.hermretro/`, and anything else (`check` warns about an unknown top-level entry).
-
-`layout.ensure(root)` runs when a project is created (`Registry.observe`), when a library game needs its managed
-layout (`layout.needs_migration`) and after `chromatic_game_info` changes the card. It gives the game an id (32 hex digits, the same
-on every machine, unlike the library's path id) kept in `.hermretro/identity.json` and copied into `game.json`
-(`id`), `gameVersion` (`0.0.1` for a new game until a release raises it; a valid one is kept) and `rom` in `game.json` (`game_card.set_fields`; the card's
-own `version` is its schema), `kind` (`gbstudio` or `gbdk`, by the project file) and `format` (the card's own when it
-is at least its kind's first: 1 for a GB Studio game, 2, `layout.FORMAT_VERSION`, for a game written in C), writes `CHANGELOG.md` and `.gitignore`, and restores an edited id. It rewrites only a
-`.gitignore` whose first line says hermretro made it, adds `/scratch/` to one of the user's own that has no line for
-it, and never moves or deletes anything; for a game installed without its source it only keeps the author's id. The
-README is the agent's: hermretro never writes it, and one that still starts with the marker an older hermretro wrote,
-or is a template project's, counts as none (`layout.replaceable`). A game made here starts with `license` `MIT`
-(`licence.DEFAULT`, from `Registry.observe`); a card made for an older game names none. None of
-these files is game source (`freshness.source_files` leaves them out). `layout.new_identity` makes a copy (a remix) a
-game of its own: a new id, the first version, a fresh changelog, no publish or install record, and `remixOf: {id,
-version}` in `game.json`.
-
-`layout.check(root)` answers `{ok, problems, warnings}` (each `{code, path, message}`), which the games RPC returns
-as `layout`. A problem (`NO_PROJECT`, `NO_ROM` for a game without its source, `NO_SOURCE`, `CARD_UNREADABLE`,
-`ID_CHANGED`) makes `chromatic_present_game` refuse with `LAYOUT`; a warning shows the Games card's Layout tag
-(each finding's message as its tooltip): `UNKNOWN_ENTRY`, and how `art/` is organized (`organization.check`, also in
-`chromatic_present_game`'s `organization`). `art/` mirrors `assets/`: `art/<kind>/` for each of `assets/`'s folders and
-`art/cover/`, shared files directly in `art/`; `ART_FOLDER` (another folder), `ART_FILE` (not a kind of file art keeps),
-`ART_NAME` (a space, a capital, or an underscore that is not the name of the asset it mirrors), `ART_FORMAT` (a
-script or note that is not UTF-8 with LF line endings and a final newline, or JSON the agent wrote that is not strict
-JSON indented by 2 spaces; GB Studio's own resources are not checked). `organization.tidy` fixes those line endings in place, never JSON (GB Studio's resources there are kept byte
-for byte) and nothing reached through a link.
-
-`publish/publish_ready.py` is whether a game may be published: `readiness(root, source=..., last_build=...)` (layout, a
-complete card naming a licence whose `LICENSE` it has, a README of its own, a ROM that is the last build of its sources, fits a Chromatic
-cartridge and is the one `game.json`'s `romSha256` names, the project for a source publish, nothing `scan` blocks, and
-an install of exactly the published files passing the installer's own checks), and `scan(root, source=...)`
-(`publish/publish_scan.py`: secrets and home-folder paths, in text and in the printable strings of binary files, hard links,
-files an install would refuse, and the code under `plugins/`).
-`release.py` is what a publish holds and records (nothing reaches the network): `prepare_release(root, version, notes,
-fields=, date=)` (the release's writes: `gameVersion` and `fields` in the card, the version's changelog entry, added first
-once and never in place of another section (`with_entry`), `organization.tidy` and `layout.ensure`), `files(root, source=...)` (exactly what to
-commit: no hidden files, links or linked folders), and after the push `record_publish` (`.hermretro/publish.json`:
-`{repo, repoId, branch, tag, commit, version, source, payload, t}`, `payload` the `payload_digest` of the copy that went
-out); `published`, `unpublished_changes` and `next_version` read it. `record_pending`, `pending` and `clear_pending`
-keep a push under way (`.hermretro/publish-pending.json`: `{repo, repoId, branch, old, commit, tag, version, release,
-payload, t}`, no credential). `record_install`/`installed` keep where an installed game came from, and `local_edits`
-compares the game's files with its `fingerprint` (`installed_digest`, below).
-
-`licence.py` holds the licences a card may name (`LICENSES`) and the `LICENSE` text of each; `layout.ensure` writes
-it (never over a `LICENSE` of the user's own; the digests of those it wrote are `.hermretro/licence.json`, which an
-update never carries; in a game made here the engine template's `LICENSE`, GB Studio's own that every new game starts with, is replaced;
-an installed game's `LICENSE` is always its author's). After each successful build of a game's ROM, `build_record.record_build` records that file's
-`romSha256` and `builtWith` (hermretro's version with the engine's identity, and GB Studio's version and commit when the CLI the build ran is the one the
-toolchain's setup installed) in `game.json`; `layout.ensure` gives an older game its `format`. Two library folders that hold
-one game (one id) carry `duplicateId` in the games RPC.
 
 ## Installing a game from a link
 
@@ -338,7 +146,7 @@ again here: Hermes's helpers are not plugin API). The Games page reaches it thro
 - **Ids.** The game id in `game.json` (32 hex digits, `layout.game_identity`) is the same on every machine and through
   every publish and install; the library's id (`game_id`, 12 hex digits of the folder's path) is this machine's, and
   changes when a folder moves (`Registry.move`).
-- **Playing it** (`play.py`): an installed game, and a game written in C (`plays_in_shell`), always plays its ROM in
+- **Playing it** (`backend/catalog/play.py`): an installed game, and a game written in C (`plays_in_shell`), always plays its ROM in
   the player's shell (the bundled GB Studio
   player the demo cartridge uses, `player/web`), with its source or without, never a web export: a web export is GB
   Studio's `index.html` with the project's settings in it, and GB Studio's custom HTML header setting lets a project
@@ -355,7 +163,7 @@ again here: Hermes's helpers are not plugin API). The Games page reaches it thro
 - **Its conversation**: a game alone has no project; its own chat's worker has its folder as its workspace and runs
   only reads, the emulator and the hardware tools on its checked ROM (`backend/broker/installed.py`). The Install on
   Chromatic prompt goes to the game's own Build conversation and claims only what was verified for its very ROM.
-- **The test build** (`install/install_build.py`): building a game with its source trusts its author's source here (a GB
+- **The test build** (`backend/catalog/install/install_build.py`): building a game with its source trusts its author's source here (a GB
   Studio game's plugins, the project's own engine in `assets/engine/`, compiler settings GB Studio hands to a shell; a
   game written in C's source, handed to a compiler that is not confined to it), so it waits for the
   user's consent, `install.json`'s `buildConsent: {commit, digest, at}` for the commit installed and the digest of its
@@ -475,11 +283,12 @@ again; a record that cannot go back answers `RECOVERY_NEEDED` naming `W`, which 
 cannot follow the remix (step 3), the remix is renamed back to the place its entry names and its records are put
 back, so no other game can take its entry (and with it its chat); when that rename fails too, `RECOVERY_NEEDED` names
 both the remix and `W`. A failure after step 3 leaves the remix as the user's game and answers `RECOVERY_NEEDED`
-naming what is not yet in place. A listener of `library.game_moved` that fails (its build history or its image versions,
+naming what is not yet in place. Keep both loads all listeners before taking the download or slot.
+Delete loads them before trashing a game or its source. A listener of `library.game_moved` that fails (its build history or its image versions,
 each moved whole or not at all) stops the change before step 4: the remix is renamed back, its records are put back
 (its identity first, so its library entry, which takes the identity on disk, is the old game's again), its library
-entry follows it, and `library.game_moved` the other way takes back what the listeners moved (`SWAP_FAILED`,
-nothing changed). When any of that fails, `RECOVERY_NEEDED` names where the copy, `W` and its history are, and the old
+entry follows it, and undo callbacks run in reverse order (`SWAP_FAILED`, nothing changed). Listeners register
+each completed rename with `on_undo`, so history already at the destination stays there. When any of that fails, `RECOVERY_NEEDED` names where the copy, `W` and its history are, and the old
 place is not taken.
 
 ### The previous version
@@ -490,7 +299,7 @@ After Take theirs it is the user's edited copy. An update retires the one before
 a version without a ROM the shell can play is not kept. It holds the old payload and nothing of the user's, so it is
 at most one more copy of the game per game. `shelf.installed_from` shows it as `previous: {version, commit}`.
 
-### The update check (`install/install_updates.py`)
+### The update check (`backend/catalog/install/install_updates.py`)
 
 `<library dir>/updates.json`, by game id: `{attemptAt, seen: {canonical, ref, commit, version, at} | null}`, changed
 under `updates.lock`. `start(registry)` (the `game_updates` RPC, when the Games page opens and hourly) takes
@@ -531,7 +340,7 @@ repositories through `file://`), `tests/backend/broker/test_game_holds.py`, `tes
 
 ## Keeping a game made elsewhere
 
-`keep.py`, `keep_project(source, where, title, build=None, origin=None)`: a project folder that is not the library's (a benchmark
+`backend/catalog/keep.py`, `keep_project(source, where, title, build=None, origin=None)`: a project folder that is not the library's (a benchmark
 run's game) becomes one of the user's own games. The caller hands over the folder as an open descriptor it reached
 through no link. The folder was written by a model, so the copy trusts nothing in it: every folder and file is
 opened from its parent's descriptor without following a link, only plain files with one name are copied (a link, a
@@ -572,14 +381,20 @@ What the plugin reads from a GB Studio project (the engine writes them; `backend
 
 - `<root>/project/scenes/<folder>/scene.gbsres`: one scene, a JSON object with its `name` and `id` (and `_index`, its order); its actors are `<root>/project/scenes/<folder>/actors/*.gbsres`.
 - `<root>/project/settings.gbsres`: the project's settings (JSON).
-- Captures (screenshots, recordings, the page's annotated images; the plugin writes these, not the engine): media files directly in `<root>/captures/`, listed newest first by `player.list_captures(root, game_id)` and saved through the shared publisher in `backend/player/captures.py`. The demo cartridge has no project, so its captures live in `<library>/captures/demo/`. Get the right `root` for any game id with `player.capture_root(game_id, host._game_root)` (None for an unknown game), as the `captures` and `capture_image` RPCs and the player server do.
+- Captures (screenshots, recordings, the page's annotated images; the plugin writes these, not the engine): media files directly in `<root>/captures/`, listed newest first by `player.list_captures(root, game_id)` and saved through the shared publisher in `backend/player/captures.py`. The demo cartridge has no project, so its captures live in `<library>/captures/demo/`. Get the right `root` for any game id with `player.capture_root(game_id, host.game_root)` (None for an unknown game), as the `captures` and `capture_image` RPCs and the player server do.
 - `<root>/project/palettes/*.gbsres` (`id`, `colors`) and the sidecars `<root>/assets/sprites/*.gbsres` and `<root>/assets/backgrounds/*.gbsres` (`id`; the image is the same name without `.gbsres`).
 
 ## Adding here
 
-Every place each piece touches is in `.agents/skills/hermretro-dev-architecture/references/architecture.md`, "Adding things".
+Follow [Adding things](../../.agents/skills/hermretro-dev-architecture/references/architecture.md#adding-things) for changes to
+RPCs, tools, hooks, events or listeners. Update the relevant [contract reference](../../.agents/skills/hermretro-dev-architecture/references/contract.md)
+and this README with the tests.
 
-- an RPC: an `@rpc("<name>")` handler in `rpcs.py`; one about one game takes a `game` param and answers `NO_GAME` unless `host._game_root` finds it.
+An RPC about one game takes a `game` parameter and answers `NO_GAME` if `host.game_root` cannot find it.
+The [event table](../../.agents/skills/hermretro-dev-architecture/references/contract.md#events-between-backend-features)
+describes the library's payloads. For example, changing `library.build_reported` also affects
+`backend/assets/listeners.py` and `tests/backend/library/test_build_report.py`.
+
 - card state: `game_card.status(root, strict=True)` answers `{complete, missing, problems, cover}` and
   `game_card.next_step(missing)` the sentence telling the agent what to fill in. `game_card.scaffold(root, title)` writes a
   starter card (title only) when there is none; every other card change is saved by `game_card.update(root, fields,
@@ -592,20 +407,16 @@ Every place each piece touches is in `.agents/skills/hermretro-dev-architecture/
   (`tests/backend/library/test_library_fixture.py`). Pictures for the Assets panel: `add_images(root, count)` writes
   real PNGs into `<root>/assets/sprites/` (`folder="backgrounds"` etc.), as `tests/backend/assets/test_asset_list_limit.py` does.
 - splitting `tools.py` past 400 lines: each `<name>_tools.py` holds its schemas, handlers and its own `TOOLS = (Tool(...), ...)`, and `tools.py` takes them in with `from . import game_tools`. The `TOOLS` order is the order Hermes registers them in: existing tools moved out keep their places (put `*game_tools.TOOLS` where the moved `Tool(...)` entries were: moving `chromatic_game_info` gives `TOOLS = (Tool(PRESENT_TOOL, ...), *game_tools.TOOLS, Tool(BUILD_REPORT_TOOL, ...))`), and a new tool goes last. A tool module imports `tool_error` and `tool_project` from `backend/hermes/tool_args.py`; a name a handler still uses is imported in the module that uses it. Patch dependencies in the module that defines the handler (for example, `mock.patch.object(game_tools, "emit")`).
-- an event: declare `"library.<what happened>"` in `EVENTS` (`__init__.py`) and call `emit("library.<what happened>", ...)` (`from ..system.events import emit`) where it happens.
-- changing an event's payload: edit the `emit("library.<name>", ...)` call, the `EVENTS` description in `__init__.py` (each key with what it holds and its type, e.g. `root=<the project folder, str>`), the `.agents/skills/hermretro-dev-architecture/references/contract.md` events row and its test (`tests/backend/library/test_build_report.py` for `library.build_reported`; `tests/backend/library/test_event_<name>.py` for one `new event` wrote), and every listener that reads the key (`backend/assets/listeners.py` hears `library.build_reported`).
-- a listener: an `@on("<feature>.<event>")` function taking `**_payload` (so a new payload field never breaks it) in this folder's `listeners.py`, its test, "Listens to" above and the CONTRACT events row's "Heard by". A listener reaches the library with `host._registry()` and logs with `host.logger` (`from ..hermes import host`), as a tool does: `listeners.py` is Hermes-side and the broker never imports it (`tests/repo/test_broker_imports.py`). What stays standard library only is the front door, `__init__.py` and the modules it imports (the broker imports it): never import `listeners.py`, `tools.py` or `backend.hermes` there. Listeners run synchronously in the emitting process and thread on the Hermes side (the gateway, a plugin host or a turn process), so module state a listener keeps is that process's own; state other processes must read goes in a file under `backend.system.paths.hermretro_home()`, written atomically (a temp file, then `os.replace`, as `games.json` is), not in module state.
-- a field in the games RPC answer: `Registry.describe` (`games.py`), the key set pinned by
-  `tests/backend/library/test_games.py` (its failure message names these places), the `.agents/skills/hermretro-dev-architecture/references/contract.md` games row
+- a field in the games RPC answer: `describe` (`backend/catalog/shelf.py`), the key set pinned by
+  `tests/backend/library/test_games.py` (its failure message names these places), the [games RPC table](../../.agents/skills/hermretro-dev-architecture/references/contract.md) and [game object](../../.agents/skills/hermretro-dev-architecture/references/game-data.md#the-game-object)
   and the `.agents/skills/hermretro-dev-page/references/player.md` games JSON. `rpcs.py` drops `updatedAt` before answering.
-- a hook: `@hook("post_tool_call")` on a callback in `hooks.py` (`needs_ctx=True` for a factory given the ctx). A hook name other features already use is chained after theirs in `backend/features.py` order; a new name goes under `provides_hooks` in `plugin.yaml`.
 
 ## Publishing a game to GitHub
 
 `chromatic_game_publish` (`publish/publish_tools.py`) publishes the chat's own game, with its source, to a public GitHub
 repository, step by step as the skill `hermretro-game-uploading` says (`skills/hermretro-game-uploading/SKILL.md`).
 Main conversation only (`PARENT_ONLY`), and only from the chat positively bound to the registered game
-(`host._bound_game`, checked again under the lock: `GAME_CHAT_ONLY`). Every `push` asks Hermes's approval first
+(`host.bound_game`, checked again under the lock: `GAME_CHAT_ONLY`). Every `push` asks Hermes's approval first
 (`host.make_pre_tool_call`, whatever `hardware_enabled` says), with a rule key of its own tool call.
 
 - **GitHub** (`publish_github`): `gh`, found as Node is (`node_discovery.find_command`), on `github.com` only, never
@@ -696,10 +507,10 @@ names them in `DELETE_UNFINISHED` and the cache retries their removal after the 
 ## Install on Chromatic
 
 `device_install` (`device_rpcs.py`) is the Games page's button: no chat and no agent turn, hermretro's own confirm
-dialog every time. `flash_rules.py` says which ROM it may flash, from the game's own records (`advisory` for the page,
+dialog every time. `backend/catalog/flash_rules.py` says which ROM it may flash, from the game's own records (`advisory` for the page,
 `checked` for the broker, which reads the bytes): a game of the user's own its current build, a downloaded game its
 checked ROM exactly (with its source, only with its author's checksum or a build here of those bytes), a remix of a game
-alone its kept ROM. The broker does the rest (`backend/broker/page_flash.py`). `device_records.py` holds what this
+alone its kept ROM. The broker does the rest (`backend/broker/page_flash.py`). `backend/catalog/device_records.py` holds what this
 computer knows of the games it put on a Chromatic (`<hermretro home>/device/`): each game's newest page flash, and the
 flash receipts the dialog's `Last flashed from this computer` reads.
 

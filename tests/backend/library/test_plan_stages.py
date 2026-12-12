@@ -8,7 +8,8 @@ from unittest import mock
 from backend.hermes import contracts
 from backend.hermes import host as hermes_host
 from backend.library import hooks as library_hooks
-from backend.library import plan_stages, stage_tools
+from backend.catalog import plan_stages
+from backend.library.workflow import stage_tools
 from backend.library import rpcs as library_rpcs
 from tests.support import encode_png, isolated_home, make_project
 
@@ -38,10 +39,10 @@ def shade(name):
 class PlanSession(unittest.TestCase):
     def setUp(self):
         self.home = isolated_home(self)
-        patch = mock.patch.object(hermes_host, "_profile_identity", lambda: PROFILE)
+        patch = mock.patch.object(hermes_host, "profile_identity", lambda: PROFILE)
         patch.start()
         self.addCleanup(patch.stop)
-        self.registry = hermes_host._registry()
+        self.registry = hermes_host.registry()
         self.build = library_rpcs.rpc_build(mock.Mock())
         started = self.build({"action": "start", "stored": CHAT, "plan": True})
         self.assertTrue(started["ok"], started)
@@ -166,7 +167,7 @@ class PlanSession(unittest.TestCase):
 
     def test_a_picture_saved_from_a_tool_result_is_an_option(self):
         self.to_style()
-        frames = hermes_host._data_dir() / "frames"
+        frames = hermes_host.data_dir() / "frames"
         (frames / "ab").mkdir(parents=True)
         options = []
         for index, name in enumerate(("Neon", "Sodium", "Dusk")):
@@ -224,7 +225,7 @@ class PlanSession(unittest.TestCase):
     def test_a_game_with_one_level_reviews_no_other_levels(self):
         self.to_style()
         for stage in ("style", "art", "title", "cover", "level"):
-            with mock.patch("backend.library.plan_cards.check_cover", return_value={"ok": True}):
+            with mock.patch("backend.catalog.game_cover.check_cover", return_value={"ok": True}):
                 self.review(stage, options=self.options("A", "B", "C"))
             self.approve(stage, pick=0)
         self.assertTrue(self.review("levels", options=[])["ok"])
@@ -259,7 +260,7 @@ class PlanSession(unittest.TestCase):
         self.to_style()
         self.review("style", options=self.options("Neon", "Sodium", "Dusk"))
         review = self.plan()["review"]
-        with mock.patch.object(hermes_host, "_profile_identity", lambda: "/profiles/other"):
+        with mock.patch.object(hermes_host, "profile_identity", lambda: "/profiles/other"):
             self.assertIsNone(self.build({"action": "plan", "game": self.game})["plan"])
             stolen = self.build({"action": "approve", "game": self.game, "stage": "style", "review": review, "pick": 0})
             self.assertEqual(stolen["code"], "NO_PLAN")
@@ -283,10 +284,10 @@ class PlanSession(unittest.TestCase):
         self.assertEqual(self.review("brief", brief=bare)["code"], "INVALID")
 
     def test_a_plan_first_chat_from_before_sessions_keeps_the_list_guidance(self):
-        with self.registry._locked():
+        with self.registry.locked():
             data = self.registry.load()
             del data["pending"][CHAT]["stages"]
-            self.registry._save(data)
+            self.registry.save(data)
         self.assertNotIn("chromatic_plan_ask", self.turn())
 
     def test_skipping_the_rest_approves_every_stage_and_the_build_lists_its_tasks(self):
@@ -308,10 +309,10 @@ class PlanSession(unittest.TestCase):
         self.turn()
         self.assertIsNotNone(self.registry.get(self.game)["stages"])
         self.assertIsNotNone(self.build({"action": "plan", "game": self.game})["plan"])
-        with self.registry._locked():
+        with self.registry.locked():
             data = self.registry.load()
             data["games"][self.game]["presented"] = {"t": data["games"][self.game]["stages"]["finishedAt"] + 1}
-            self.registry._save(data)
+            self.registry.save(data)
         self.assertIsNotNone(self.build({"action": "plan", "game": self.game})["plan"])
         self.turn()
         self.assertIsNone(self.build({"action": "plan", "game": self.game})["plan"])
@@ -326,7 +327,7 @@ class PlanSession(unittest.TestCase):
         self.assertIsNone(self.blocked("chromatic_build_report"))
 
     def test_a_helper_conversation_never_plans(self):
-        with mock.patch.object(hermes_host, "_is_child", lambda _session: True):
+        with mock.patch.object(hermes_host, "is_child", lambda _session: True):
             self.assertEqual(self.ask("Why?")["code"], "PARENT_ONLY")
 
 

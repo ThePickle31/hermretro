@@ -1,184 +1,97 @@
-"""A copy is made by ``provision._prepare``. Provision's helpers are reached through the module (``provision._pins``,
-``provision.lock`` ...), as the tests patch them there (backend/setup/README.md, "Tests").
-"""
+"""Immutable worker runtimes. A worker can start Python or a preview long after a plugin update."""
 
 from __future__ import annotations
 
-import hashlib
-import json
 import re
+import shutil
+import tempfile
 from pathlib import Path
 
-from ..system import engine_check, paths
+from ..system import engine_check, engine_tree, paths
 from ..system.safe_io import remove_tree
-from . import copy_lease, provision
+from . import cli_cache, copy_lease, provision
 from .seed import _seed_source
 
-# Each copy is named by the engine it was made from (paths.ENGINE_IDENTITY) and never changed once made: a worker
-# keeps reading from the copy it started in, even after the engine changes and a new copy appears beside it.
 
-_COPY_NAME = re.compile(r"[0-9a-f]{12}|\d+\.\d+\.\d+(?:-[0-9a-f]{12})?")  # by digest; by version before that
-_KINDS = ("executable", "notice")
-_NOT_REUSABLE: set[tuple] = set()  # earlier copies looked at, by their files' stamps: not read again until one changes
+def _prepare_runtime() -> None:
+    """The provision lock serializes first starts and keeps Setup's removal out until publication."""
+    with provision.lock(wait=True):
+        if engine_check.verify_prepared_engine()["verified"]:
+            return
+        provision.require_loaded_engine()
+        with tempfile.TemporaryDirectory(prefix="runtime.staging-", dir=paths.DEPS_ROOT) as folder:
+            stage = Path(folder) / "runtime"
+            stage.mkdir()
+            for source in engine_tree.engine_entries(paths.ENGINE_ROOT):
+                relative = source.relative_to(paths.ENGINE_ROOT)
+                if engine_check.runtime_file(relative.as_posix()):
+                    target = stage / relative
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(source, target, follow_symlinks=False)
+            problems = engine_check.staged_engine_problems(stage)
+            if problems:
+                raise provision.ProvisionError("ENGINE_NOT_VERIFIED", engine_tree.describe_problems(problems))
+            provision.require_loaded_engine()
+            provision.publish(stage, paths.PREPARED_ENGINE)
 
 
 def select_engine(node_path: str | None = None) -> dict:
-    """Nothing is downloaded and nothing is asked: the user accepted ModRetro's terms for that CLI when they
-    installed it. node_path: the Node the worker runs with, which decides the CLI build."""
+    """Only start from a verified runtime. No CLI is needed to build or play a game."""
     selection = engine_check.select_engine()
-    if selection.get("prepared") or not selection["check"].get("verified") or not refresh_prepared_engine(node_path):
+    if not selection["check"].get("verified"):
         return selection
-    prune_prepared_copies()  # the earlier copies no worker runs in: this engine's copy now gives their CLI
-    return engine_check.select_engine()
-
-
-def _earlier_copies() -> list[tuple[Path, Path]]:
-    """A receipt device-cli-<name>.json belongs to the folder engine-<name>; any other name is ignored."""
-    found = []
-    for receipt in paths.DEPS_ROOT.glob("device-cli-*.json"):
-        name = receipt.name.removeprefix("device-cli-").removesuffix(".json")
-        copy = paths.DEPS_ROOT / f"engine-{name}"
+    if not selection["prepared"]:
         try:
-            if _COPY_NAME.fullmatch(name) and copy.is_dir() and not copy.is_symlink():
-                found.append((receipt.stat().st_mtime_ns, receipt, copy))
-        except OSError:
-            continue
-    return [(receipt, copy) for _stamp, receipt, copy in sorted(found, reverse=True)]
-
-
-def _reusable_cli(target: str, pins: dict) -> tuple[bytes, bytes, dict, Path, tuple] | None:
-    """Only when the user accepted these terms for this CLI release on this computer: (executable, notice, receipt,
-    copy, stamps)."""
-    for receipt_path, copy in _earlier_copies():
-        files = [copy / provision.CLI_DIR / pins[kind]["path"] for kind in _KINDS]
-        try:
-            stamps = tuple((f.lstat().st_size, f.lstat().st_mtime_ns) for f in (receipt_path, *files))
-        except OSError:
-            continue
-        key = (str(copy), stamps, pins["executable"]["sha256"], pins["notice"]["sha256"])
-        if key in _NOT_REUSABLE:
-            continue
-        try:
-            receipt = json.loads(receipt_path.read_text())
-            usable = (
-                isinstance(receipt, dict)
-                and receipt.get("target") == target
-                and receipt.get("cli_version") == pins["version"]
-                and receipt.get("vendor_terms") == provision.VENDOR_TERMS_URL
-                and receipt.get("vendor_terms_accepted") is True
-                and all(
-                    f.is_file() and not f.is_symlink() and f.lstat().st_size == int(pins[kind]["bytes"])
-                    for f, kind in zip(files, _KINDS, strict=True)
-                )
-            )
-            found = [f.read_bytes() for f in files] if usable else []
-        except (OSError, ValueError, KeyError, TypeError):
-            found = []
-        if found and all(
-            hashlib.sha256(data).hexdigest() == pins[kind]["sha256"] for data, kind in zip(found, _KINDS, strict=True)
-        ):
-            return found[0], found[1], receipt, copy, key
-        _NOT_REUSABLE.add(key)
-    return None
-
-
-def refresh_prepared_engine(node_path: str | None = None) -> bool:
-    """False when there is none to reuse, another setup holds the lock, or the new copy does not verify (setup then
-    offers the install). The earlier copies stay: a worker may still run in one."""
-    if not any(paths.DEPS_ROOT.glob("device-cli-*.json")):  # never installed: nothing to reuse
-        return False
-    target = provision.host_target(node_path)["target"]
-    if target is None:
-        return False
-    try:
-        pins = provision._pins(target)
-        with provision.lock():
-            if engine_check.verify_prepared_engine()["verified"]:  # another process made it while this one waited
-                return True
-            found = _reusable_cli(target, pins)
-            if found is None:
-                return False
-            executable, notice, receipt, source, key = found
-            dates = {"installed_at": receipt.get("installed_at"), "refreshed_at": provision._now()}
-            try:
-                provision._prepare(target, pins, executable, notice, node_path=node_path, **dates)
-            except provision.ProvisionError as error:
-                if error.code not in ("ENGINE_CHANGED", "ENGINE_NOT_VERIFIED", "IN_USE"):  # not the CLI's fault
-                    _NOT_REUSABLE.add(key)
-                return False
-            except (OSError, ValueError, KeyError):
-                _NOT_REUSABLE.add(key)
-                return False
-            if not engine_check.verify_prepared_engine()["verified"]:
-                if paths.engine_identity() == paths.ENGINE_IDENTITY:  # not because the engine changed since
-                    _NOT_REUSABLE.add(key)
-                return False
-        return True
-    except (provision.ProvisionError, OSError, ValueError, KeyError, StopIteration):  # BUSY included: tried again later
-        return False
+            _prepare_runtime()
+            prune_prepared_copies()
+        except (OSError, ValueError, KeyError, TypeError, provision.ProvisionError) as error:
+            return {"check": {"verified": False, "detail": str(error)}}
+        selection = {"root": paths.PREPARED_ENGINE, "prepared": True, "check": {"verified": True}}
+    selection["cli"] = cli_cache.choose(node_path)
+    return selection
 
 
 def prune_prepared_copies() -> int:
-    """Only once this engine's copy verifies, as it gives that CLI now; none while another setup holds the lock or the
-    engine on disk is not the one this process loaded (its copy may be the older one)."""
-    if not paths.DEVICE_CLI_RECEIPT.is_file():  # no copy of this engine: nothing to keep, and no folder made for it
+    """Remove obsolete runtimes only. Earlier engine-<digest>/device-cli-* pairs still serve downgrades."""
+    if not paths.PREPARED_ENGINE.is_dir():
         return 0
     removed = 0
     try:
-        with provision.lock():  # checked under it: a repair interrupted mid-swap leaves this engine's copy unverified
-            if (
-                paths.engine_identity() != paths.ENGINE_IDENTITY
-                or not engine_check.verify_prepared_engine()["verified"]
-            ):
-                return 0  # an earlier copy may still have to give its CLI to this engine's
-            cli = _cli_build(paths.DEVICE_CLI_RECEIPT)
-            for receipt, copy in _earlier_copies():
-                if copy == paths.PREPARED_ENGINE or _cli_build(receipt) != cli:
-                    continue  # another checkout pinning another CLI build may still need its copy's
+        with provision.lock():
+            provision.require_loaded_engine()
+            if not engine_check.verify_prepared_engine()["verified"]:
+                return 0
+            for copy in paths.DEPS_ROOT.glob("engine-runtime-*"):
+                if copy == paths.PREPARED_ENGINE or copy.is_symlink():
+                    continue
+                if re.fullmatch(r"engine-runtime-[0-9a-f]{12}[.]lease", copy.name):
+                    if not copy.with_suffix("").exists():
+                        copy.unlink(missing_ok=True)
+                    continue
+                if not re.fullmatch(r"engine-runtime-[0-9a-f]{12}", copy.name) or not copy.is_dir():
+                    continue
                 try:
                     with copy_lease.unused(copy) as unused:
                         if unused:
                             remove_tree(copy)
-                except OSError:  # its lease cannot be opened or locked (another user's, read-only): left as it is
-                    continue
-                if not copy.exists():  # all of it went: the receipt lists it for the next try until then
-                    receipt.unlink(missing_ok=True)
-                    copy_lease.path_for(copy).unlink(missing_ok=True)
-                    removed += 1
-            # A removal stopped before its receipt or lease file went leaves one without its copy.
-            for receipt in paths.DEPS_ROOT.glob("device-cli-*.json"):
-                _drop_without_copy(receipt, "engine-" + receipt.name.removeprefix("device-cli-").removesuffix(".json"))
-            for lease in paths.DEPS_ROOT.glob("engine-*.lease"):
-                _drop_without_copy(lease, lease.name.removesuffix(".lease"))
-    except (
-        provision.ProvisionError,
-        OSError,
-    ):  # BUSY, or the folder cannot be read: the next refresh or broker tries again
+                            if not copy.exists():
+                                copy_lease.path_for(copy).unlink(missing_ok=True)
+                                removed += 1
+                except OSError:
+                    continue  # a later broker can try again
+    except (provision.ProvisionError, OSError):
         pass
     return removed
 
 
-def _cli_build(receipt: Path) -> tuple | None:
-    try:
-        found = json.loads(receipt.read_text())
-    except (OSError, ValueError):
-        return None
-    return (found.get("target"), found.get("cli_version")) if isinstance(found, dict) else None
-
-
-def _drop_without_copy(leftover: Path, copy_name: str) -> None:
-    copy = paths.DEPS_ROOT / copy_name
-    if copy != paths.PREPARED_ENGINE and not copy.exists() and not copy.is_symlink():
-        leftover.unlink(missing_ok=True)
-
-
 def summary() -> dict:
-    """Where this install keeps its dependencies. Never downloads (device_cli_status)."""
-    selection = select_engine()
+    """Status may reuse an existing CLI. It does not create a worker runtime or download anything."""
+    selection = engine_check.select_engine()
+    cli = cli_cache.choose() if selection["check"]["verified"] else None
     return {
         "root": str(paths.DEPS_ROOT),
         "toolchain_root": str(paths.setup_root()),
         "toolchain_cache_reused_from": _seed_source(),
         "engine_root": str(selection["root"]),
-        "device_cli": provision.device_cli_status(selection),
+        "device_cli": cli_cache.status(cli),
     }

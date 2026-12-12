@@ -6,14 +6,13 @@ a fenced folder's place with their game get a mark newer than the fence (``claim
 from __future__ import annotations
 
 import errno
-import fcntl
 import json
 import os
 import stat
-from contextlib import contextmanager
 from pathlib import Path
 
 from ..hermes import host
+from ..system.locks import file_lock, history_lock
 from ..system.paths import write_json_atomic
 
 FENCE = "deleted.json"
@@ -21,19 +20,7 @@ CLAIMED = "claimed"  # a mark in a versions folder; never a kept version (those 
 
 
 def _place() -> Path:
-    return host._data_dir() / "asset-versions"
-
-
-@contextmanager
-def _locked():
-    place = _place()
-    place.mkdir(parents=True, exist_ok=True)
-    with open(place / ".deleted.lock", "a+") as handle:
-        fcntl.flock(handle, fcntl.LOCK_EX)
-        try:
-            yield
-        finally:
-            fcntl.flock(handle, fcntl.LOCK_UN)
+    return host.data_dir() / "asset-versions"
 
 
 def _read() -> dict:
@@ -45,7 +32,7 @@ def _read() -> dict:
 
 
 def fence(root: str, at: float) -> None:
-    with _locked():
+    with history_lock(host.data_dir()), file_lock(_place() / ".deleted.lock"):
         data = _read()
         data[str(root)] = max(at, data.get(str(root)) or 0)
         write_json_atomic(_place() / FENCE, data)

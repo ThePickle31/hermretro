@@ -8,7 +8,8 @@ from backend import toolchain
 from backend.broker.client import ConnectionLost
 from backend.broker.lane import Denied
 from backend.hermes import host
-from backend.setup import first_run, first_run_profile, rpcs, studio_profile
+from backend.setup import first_run, rpcs
+from backend.setup.profile import first_run_profile, studio_profile
 from backend.toolchain import first_run_store as store
 from backend.system import paths
 from tests.backend.broker.test_install_recovery import bare_broker
@@ -158,7 +159,7 @@ class FirstRun(FirstRunFixture):
         with mock.patch("backend.broker.install.threading.Thread.start") as launch:
             running = broker.control(request)["install"]
             self.assertEqual(running["run_id"], start["operation"])
-            broker.install["state"] = "done"
+            broker.installer.state["state"] = "done"
             self.assertEqual(broker.control(request)["install"]["state"], "done")
             launch.assert_called_once()
 
@@ -177,12 +178,12 @@ class FirstRun(FirstRunFixture):
     def test_external_install_cannot_be_claimed_or_retried_by_onboarding(self):
         start = self.begin()
         broker = bare_broker(None)
-        broker.install = {"state": "running", "run_id": "external"}
+        broker.installer.state = {"state": "running", "run_id": "external"}
         with self.assertRaises(Denied) as refused:
             broker.control({"op": "first_run_install", "session": start["session"], "operation": start["operation"]})
         self.assertEqual(refused.exception.code, "OPERATION_IN_PROGRESS")
         self.assertFalse(store.read()["admitted"])
-        self.assertEqual(broker.install["run_id"], "external")
+        self.assertEqual(broker.installer.state["run_id"], "external")
 
     def test_restart_after_durable_admission_before_worker_requires_explicit_retry(self):
         start = self.begin()
@@ -275,7 +276,7 @@ class FirstRun(FirstRunFixture):
             record["admitted"] = True
             store.save(record)
         broker = bare_broker(None)
-        broker.install = {"state": "done", "run_id": start["operation"]}
+        broker.installer.state = {"state": "done", "run_id": start["operation"]}
         with mock.patch("backend.broker.install.threading.Thread.start") as launch:
             retried = broker.control(
                 {"op": "first_run_install", "session": start["session"], "operation": start["operation"], "retry": True}
@@ -290,8 +291,8 @@ class FirstRun(FirstRunFixture):
         self.ensure.return_value = FakeBrokerClient(broker.control)
         self.assertEqual(self.rpc({"action": "install", **new_run})["install"]["state"], "running")
         self.assertEqual(self.verify_through_broker(broker, args)["code"], "INSTALL_IN_PROGRESS")
-        broker.install["state"] = "done"
-        broker.prepare_lock.release()  # the stubbed worker has finished
+        broker.installer.state["state"] = "done"
+        broker.installer.prepare_lock.release()  # the stubbed worker has finished
         self.assertEqual(self.rpc({"action": "install", **new_run})["install"]["state"], "done")
         with self.assertRaises(Denied) as rejected:
             broker.control({"op": "first_run_install", "retry": True, **new_run})
@@ -328,7 +329,7 @@ class FirstRun(FirstRunFixture):
         original_source = json.loads(marker.read_text())["from_profile"]
         with (
             mock.patch.object(studio_profile, "run_hermes", self.run_command),
-            mock.patch.object(host, "_data_dir", return_value=caller / "data" / "hermretro"),
+            mock.patch.object(host, "data_dir", return_value=caller / "data" / "hermretro"),
             mock.patch.object(studio_profile, "link_providers", side_effect=AssertionError("unexpected link")),
             mock.patch.object(studio_profile.provider_sync, "sync", side_effect=AssertionError("unexpected sync")),
         ):
@@ -342,7 +343,7 @@ class FirstRun(FirstRunFixture):
             self.assertEqual(json.loads(marker.read_text())["from_profile"], original_source)
 
     def test_toolchain_reset_before_adoption_preserves_the_explicit_pause(self):
-        from backend.setup import reset
+        from backend.setup.reset import parts as reset
 
         self.finish(create=True)
         self.assertEqual(self.rpc({})["state"], "verify")
@@ -373,8 +374,8 @@ class FirstRun(FirstRunFixture):
             self.assertEqual(self.rpc({"action": "retry_install", **action})["install"]["state"], "running")
             self.assertTrue(store.read()["completed"])
             self.assertEqual(self.rpc({})["state"], "installing")
-            broker.install["state"] = "done"
-            broker.prepare_lock.release()
+            broker.installer.state["state"] = "done"
+            broker.installer.prepare_lock.release()
             self.assertEqual(self.rpc({"action": "install", **action})["install"]["state"], "done")
             with self.assertRaises(Denied):
                 broker.control({"op": "first_run_install", "retry": True, **action})
@@ -398,14 +399,14 @@ class FirstRun(FirstRunFixture):
         engine = mock.Mock()
         broker = bare_broker(engine)
         with mock.patch("backend.broker.install.threading.Thread.start"):
-            broker.start_install()  # the legacy Setup page
+            broker.installer.start_install()  # the legacy Setup page
         self.assertEqual(self.verify_through_broker(broker, args)["code"], "INSTALL_IN_PROGRESS")
         self.assertEqual(self.rpc({})["state"], "verify")
         self.assertIsNone(store.read())
         engine.call_tool.assert_not_called()
-        broker.install["state"] = "done"
-        broker.prepare_lock.release()
-        with broker.prepare_lock:  # a chat preparing the toolchain
+        broker.installer.state["state"] = "done"
+        broker.installer.prepare_lock.release()
+        with broker.installer.prepare_lock:  # a chat preparing the toolchain
             self.assertEqual(self.verify_through_broker(broker, args)["code"], "INSTALL_IN_PROGRESS")
         self.assertIsNone(store.read())
 
@@ -418,7 +419,7 @@ class FirstRun(FirstRunFixture):
 
         def probe(*args, **kwargs):
             try:
-                broker.start_install()
+                broker.installer.start_install()
             except Denied as denial:
                 outcomes.append(denial.code)
             raise RuntimeError("probe interrupted")
@@ -427,7 +428,7 @@ class FirstRun(FirstRunFixture):
         result = self.verify_through_broker(broker, {"snapshot": self.rpc({})["snapshot"]})
         self.assertEqual(outcomes, ["OPERATION_IN_PROGRESS"])
         self.assertEqual(result["code"], "VERIFY_UNAVAILABLE")
-        self.assertFalse(broker.prepare_lock.locked())
+        self.assertFalse(broker.installer.prepare_lock.locked())
         engine.close.assert_called_once()
         self.assertIsNone(store.read())
 

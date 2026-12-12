@@ -1,16 +1,44 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { registerAliases } from './aliases.mjs'
 
 registerAliases()
 
-const { kindOf, toolKinds } = await import('#pages/benchmark/tool-kinds.js')
+const { kindOf, toolKinds } = await import('#pages/benchmark/batches/tool-kinds.js')
 
-test('representative HermRetro tools map to expected benchmark kinds and unknown tools default to Other', () => {
-  assert.equal(kindOf('chromatic_rom_build'), 'Builds and playtests')
-  assert.equal(kindOf('chromatic_emulator_step'), 'Builds and playtests')
-  assert.equal(kindOf('chromatic_scene_create'), 'Scenes and scripts')
-  assert.equal(kindOf('chromatic_sprite_edit'), 'Art and sound')
+test('the original tool groups stay classified while future names can fall back to Other', () => {
+  const manifest = readFileSync(new URL('../../plugin.yaml', import.meta.url), 'utf8')
+  const declared = manifest.split('provides_tools:\n')[1].split('\n').filter(line => line.startsWith('  - ')).map(line => line.slice(4).trim())
+  const expected = {
+    Project: `
+      game_info plan_ask plan_progress plan_review session_status project_discover project_select
+      project_create project_create_blank project_inspect project_inventory project_refresh settings_update
+      engine_field_inspect engine_field_update world_dependencies`,
+    'Scenes and scripts': `
+      scene_create scene_update actor_create dialogue_update tilemap_atlas_create tilemap_create
+      tilemap_inspect tilemap_edit tilemap_compile scene_inspect scene_delete scene_apply actor_inspect
+      actor_update actor_delete trigger_inspect trigger_create trigger_update trigger_delete script_inspect
+      script_edit script_transition event_describe variable_inspect variable_set variable_delete
+      collision_inspect collision_edit dialogue_analyze dialogue_preview`,
+    'Art and sound': `
+      graphics_analyze graphics_reduce graphics_to_c asset_import asset_inspect music_compose asset_update
+      asset_delete sprite_inspect sprite_edit sprite_preview sprite_contact_sheet palette_inspect
+      palette_create palette_update palette_assign palette_paint graphics_analyze_scene graphics_preview_scene`,
+    'Builds and playtests': `
+      present_game playtest build_report web_build web_preview web_preview_close rom_build rom_inspect
+      toolchain_prepare toolchain_doctor emulator_run emulator_replay emulator_step emulator_observe
+      emulator_inspect emulator_audio emulator_status emulator_close emulator_review emulator_checkpoint
+      emulator_recording emulator_clip emulator_debug`,
+    Other: 'studio_device_cli game_publish device_capture device setup flash play'
+  }
+  for (const [kind, tools] of Object.entries(expected)) {
+    for (const short of tools.trim().split(/\s+/)) {
+      const name = `chromatic_${short}`
+      assert.ok(declared.includes(name), name)
+      assert.equal(kindOf(name), kind, name)
+    }
+  }
   assert.equal(kindOf('chromatic_future_tool_example'), 'Other')
 })
 

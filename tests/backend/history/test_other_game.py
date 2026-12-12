@@ -4,7 +4,7 @@ import unittest
 
 from backend.history import rpcs, snapshots
 from backend.history.rpcs import _snapshots_dir
-from backend.library import layout
+from backend.catalog import layout
 from tests.support import isolated_home, make_installed_game, make_library_game
 
 

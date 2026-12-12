@@ -32,6 +32,7 @@ class GameHolds:
 
     def __init__(self, broker):
         self.broker = broker
+        self.held_roots: dict[str, float] = {}
 
     def game_hold(self, request: dict) -> dict:
         root = request.get("root")
@@ -49,15 +50,17 @@ class GameHolds:
         editing) is closed first, once its work has settled, so it does not keep the game busy."""
         broker = self.broker
         self._close_detached(root)
-        with broker.table_lock:
-            if broker.retiring:  # it waits for the holds it has; a new one waits for the next broker
-                raise Denied("RESTARTING", broker.restart_message() + " Nothing was changed; try again in a moment.")
+        with broker.lanes.lock:
+            if broker.lifecycle.retiring:  # it waits for the holds it has; a new one waits for the next broker
+                raise Denied(
+                    "RESTARTING", broker.lifecycle.restart_message() + " Nothing was changed; try again in a moment."
+                )
             held = self.live_holds()
             if root in held:
                 raise Denied("GAME_BUSY", BUSY)
-            if broker.flashing(root):  # the Games page writes it to a cartridge (page_flash.py)
+            if broker.device_flash.flashing(root):  # the Games page writes it to a cartridge (page_flash.py)
                 raise Denied("GAME_BUSY", FLASHING)
-            for lane in broker.lanes.values():
+            for lane in broker.lanes.by_owner.values():
                 if root not in (lane.selected_root, lane.engine_workspace):
                     continue
                 parked = _parked_selection(lane, root)
@@ -69,76 +72,76 @@ class GameHolds:
                         "its worker has closed), then update it.",
                     )
                 if not parked:
-                    broker._forget_selection(lane)
+                    broker.lanes.forget_selection(lane)
                 # A parked root must remain visible to refuse_held until the swap is finished.
             held[root] = time.monotonic() + seconds
         broker.trace(event="game_held", root_name=os.path.basename(root))
 
     def _close_detached(self, root: str) -> None:
         broker = self.broker
-        with broker.table_lock:
+        with broker.lanes.lock:
             detached = [
                 lane
-                for lane in broker.lanes.values()
-                if lane.engine_workspace == root and not lane.inflight and broker.rom_only_root(lane) != root
+                for lane in broker.lanes.by_owner.values()
+                if lane.engine_workspace == root and not lane.inflight and broker.installed.rom_only_root(lane) != root
             ]
         for lane in detached:  # outside the table lock: closing takes the lane's start lock first
             with lane.start_lock:
-                with broker.table_lock:
+                with broker.lanes.lock:
                     if (
-                        broker.lanes.get(lane.owner) is not lane
+                        broker.lanes.by_owner.get(lane.owner) is not lane
                         or lane.inflight
                         or lane.engine_workspace != root
-                        or broker.rom_only_root(lane) == root
+                        or broker.installed.rom_only_root(lane) == root
                     ):
                         continue
-                broker.close_lane_engine(lane, "game no longer this conversation's")
+                broker.lanes.close_lane_engine(lane, "game no longer this conversation's")
                 lane.engine_workspace = lane.rom_workspace = None
 
     def release_hold(self, root: str) -> None:
         broker = self.broker
-        with broker.table_lock:
+        with broker.lanes.lock:
             until = self.live_holds().get(root)
             stale = [
                 lane
-                for lane in broker.lanes.values()
+                for lane in broker.lanes.by_owner.values()
                 if root in (lane.selected_root, lane.engine_workspace)
                 and not _parked_selection(lane, root)
                 and not lane.inflight
             ]
         for lane in stale:  # a worker that opened the game while it was held has the old files loaded
             with lane.start_lock:
-                with broker.table_lock:
+                with broker.lanes.lock:
                     if (
-                        broker.lanes.get(lane.owner) is not lane
+                        broker.lanes.by_owner.get(lane.owner) is not lane
                         or lane.inflight
                         or _parked_selection(lane, root)
                         or root not in (lane.selected_root, lane.engine_workspace)
                     ):
                         continue
-                    broker._forget_selection(lane)
-                broker.close_lane_engine(lane, "game updated")
-        with broker.table_lock:
+                    broker.lanes.forget_selection(lane)
+                broker.lanes.close_lane_engine(lane, "game updated")
+        with broker.lanes.lock:
             held = self.live_holds()
             if held.get(root) == until:
                 # These workers never opened the game. Invalidate the old descriptor before reopening admission,
                 # including a lane with a call still reserved from when the game was held.
-                for lane in broker.lanes.values():
+                for lane in broker.lanes.by_owner.values():
                     if _parked_selection(lane, root):
-                        broker._forget_selection(lane)
+                        broker.lanes.forget_selection(lane)
                 held.pop(root, None)
         broker.trace(event="game_released", root_name=os.path.basename(root))
 
     def refuse_held(self, lane, target: str | None) -> None:
         """Refuse a tool call that would reach a held game: the one this conversation has open, or the one it opens."""
-        with self.broker.table_lock:
+        with self.broker.lanes.lock:
             held = self.live_holds()
             roots = {lane.selected_root, lane.rom_workspace, os.path.realpath(target) if target else None} - {None}
             if any(root in held for root in roots):
                 raise Denied("GAME_BUSY", BUSY)
 
     def live_holds(self) -> dict:
-        held = self.broker.__dict__.setdefault("held_roots", {})
+        held = self.held_roots
         now = time.monotonic()
         for root in [root for root, until in held.items() if until <= now]:
             del held[root]

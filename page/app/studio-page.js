@@ -6,6 +6,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useQueryClient,
   useRef,
   useState,
@@ -77,21 +78,12 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
   const queryClient = useQueryClient()
   const [memory, update] = useSetupMemory(ctx)
   // Build's selection and player survive a backend outage that unmounts the page.
-  const [{ page: requestedPage, buildSelection, buildPending, buildPlayer, visit }, setNavigation] = useState(() => {
+  const [navigation, setNavigation] = useState(() => {
     const page = stored(ctx, 'page', 'build')
 
     return pageVisit(pageById(page) ? page : 'build', 0)
   })
-  // Late asynchronous actions from a previous visit must not change the new selection.
-  const changeBuildVisit = useCallback(change => {
-    setNavigation(current => (current.page === 'build' && current.visit === visit ? change(current) : current))
-  }, [visit])
-  const selectBuild = useCallback(selection => {
-    changeBuildVisit(current => (current.buildSelection === selection ? current : { ...current, buildSelection: selection }))
-  }, [changeBuildVisit])
-  const changeBuildPending = change => {
-    changeBuildVisit(current => ({ ...current, buildPending: change(current.buildPending) }))
-  }
+  const requestedPage = navigation.page
   const { backend, canOpenPlayer, doctor, gateway, isCurrentGateway, status, statusKey } = backendState
   const refreshing = status.isFetching || doctor.isFetching
 
@@ -115,11 +107,25 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
   const pages = visiblePages(fetchedFlags.current)
   const currentPage = pages.find(item => item.id === requestedPage) ?? pages[0]
   const page = currentPage.id
-  useEffect(() => {
-    if (running && page !== requestedPage) {
-      setNavigation(current => (current.page === requestedPage ? pageVisit(page, current.visit + 1) : current))
+  // A flag can hide the remembered page on startup, or the current one while it is open.
+  // Give Build its player and selection together, including on the very first fallback render.
+  const active = useMemo(() => page === requestedPage ? navigation : pageVisit(page, navigation.visit + 1), [page, requestedPage, navigation])
+  useLayoutEffect(() => {
+    if (running && active !== navigation) {
+      setNavigation(current => current === navigation ? active : current)
     }
-  }, [running, page, requestedPage])
+  }, [running, active, navigation])
+  const { buildSelection, buildPending, buildPlayer, visit } = active
+  // Late asynchronous actions from a previous visit must not change the new selection.
+  const changeBuildVisit = useCallback(change => {
+    setNavigation(current => (current.page === 'build' && current.visit === visit ? change(current) : current))
+  }, [visit])
+  const selectBuild = useCallback(selection => {
+    changeBuildVisit(current => (current.buildSelection === selection ? current : { ...current, buildSelection: selection }))
+  }, [changeBuildVisit])
+  const changeBuildPending = change => {
+    changeBuildVisit(current => ({ ...current, buildPending: change(current.buildPending) }))
+  }
   const hardwareOn = Boolean(status.data?.hardware_enabled)
 
   // Initial answers have arrived; only changes after this are worth announcing.

@@ -13,7 +13,7 @@ from tests.backend.hermes.test_registration import Recorder, load_plugin, plugin
 from tests.support import isolated_home
 
 ROOT = Path(__file__).resolve().parents[2]
-STATIC = ("backend/hermes/workflow.py", "backend/hermes/prompt.py", "backend/setup/studio_profile.py")
+STATIC = ("backend/hermes/workflow.py", "backend/hermes/prompt.py", "backend/setup/profile/studio_profile.py")
 
 
 class SwitchedOn(Recorder):
@@ -50,7 +50,7 @@ class StaticInstructions(unittest.TestCase):
                 tempfile.TemporaryDirectory() as home,
                 plugin_storage(plugin, Path(home)),
                 mock.patch.object(
-                    plugin_module(plugin, "backend.setup.studio_profile").hermes_api, "write_profile_config_key"
+                    plugin_module(plugin, "backend.setup.profile.studio_profile").hermes_api, "write_profile_config_key"
                 ),
                 mock.patch.dict(os.environ, {"HERMRETRO_FLAGS": flags}),
             ):

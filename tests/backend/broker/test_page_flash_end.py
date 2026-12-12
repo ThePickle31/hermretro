@@ -2,17 +2,17 @@
 
 from unittest import mock
 
-from backend.library import device_records
+from backend.catalog import device_records
 from tests.backend.broker.page_device import FakeDevice
 from tests.backend.broker.page_flash_case import PROFILE, PageFlashCase
 
 
 class Released(PageFlashCase):
     def free(self):
-        self.assertIsNone(self.broker.page_session)
-        self.assertFalse(self.broker.hardware_lock.locked())
-        self.assertEqual(self.broker.flashing_roots, set())
-        self.broker._take_hold(str(self.root))  # the game is free for a change
+        self.assertIsNone(self.broker.device_flash.session)
+        self.assertFalse(self.broker.device_flash.hardware_lock.locked())
+        self.assertEqual(self.broker.device_flash.flashing_roots, set())
+        self.broker.holds.take_hold(str(self.root))  # the game is free for a change
 
     def test_a_receipt_that_cannot_be_written_still_ends_the_flash(self):
         session, confirm = self.confirmed()
@@ -25,7 +25,7 @@ class Released(PageFlashCase):
 
     def test_a_library_that_cannot_be_read_before_the_write_ends_the_session(self):
         session, confirm = self.confirmed()
-        engine = self.broker.page_engine
+        engine = self.broker.device_flash.engine
         with mock.patch.object(self.broker.games, "get", side_effect=OSError(5, "Input/output error")):
             with self.assertRaises(OSError):
                 self.flash(session, confirm["confirm"])
@@ -34,11 +34,11 @@ class Released(PageFlashCase):
 
     def test_a_stop_agreed_while_the_dialog_was_open_refuses_the_write(self):
         session, confirm = self.confirmed()
-        engine = self.broker.page_engine
+        engine = self.broker.device_flash.engine
         request = {"session": session, "confirm": confirm["confirm"], "profile": PROFILE, "hardware_enabled": True}
         # The op's own first look passed; then a stop was agreed, a dialog open and nothing writing yet.
-        self.assertEqual(self.broker.shutdown(False), {"ok": True})
-        self.refused("RESTARTING", lambda: self.broker._flash(request))
+        self.assertEqual(self.broker.lifecycle.shutdown(False), {"ok": True})
+        self.refused("RESTARTING", lambda: self.broker.device_flash.flash(request))
         self.assertIsNone(engine.flash_request)
         self.free()
 
@@ -51,12 +51,14 @@ class DeletedDuringCheck(PageFlashCase):
         answer = device.call_tool
 
         def deleted_first(tool, arguments, timeout=None):
-            device_records.forget(self.broker.device_dir, self.identity)  # Delete, while Check waits on the worker
+            device_records.forget(
+                self.broker.device_flash.device_dir, self.identity
+            )  # Delete, while Check waits on the worker
             return answer(tool, arguments, timeout)
 
         device.call_tool = deleted_first
         self.devices = [device]
         record = {"requestId": "hermretro-page-old", "phase": "settled", "outcome": "unknown", "game": self.game}
-        device_records.write_page(self.broker.device_dir, self.identity, record)
+        device_records.write_page(self.broker.device_flash.device_dir, self.identity, record)
         self.assertIsNone(self.act("check", identity=self.identity)["record"])
-        self.assertIsNone(device_records.page_record(self.broker.device_dir, self.identity))
+        self.assertIsNone(device_records.page_record(self.broker.device_flash.device_dir, self.identity))

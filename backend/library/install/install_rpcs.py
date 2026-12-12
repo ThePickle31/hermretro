@@ -5,15 +5,16 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from ... import catalog
 from ...hermes import host
 from ...hermes.declare import rpc
 from ...system import paths
-from .. import delete_rpcs, deletion, game_card, game_workers, jobs, layout
-from . import install_conflict, install_steps, install_update, install_updates, installs
-from ..games import valid_id
+from .. import delete_rpcs, deletion, game_workers, jobs
+from ...catalog import game_card, layout
+from . import install_conflict, install_steps, install_update, installs
+from ...catalog import install_updates
+from ...catalog import valid_id
 from .install_conflict import Conflict
-from .install_git import is_commit
-from .install_locks import root_lock
 from .installs import InstallError
 from ..studio_rpcs import answered, bad, broadcast, game_param, game_root, request_id, started
 
@@ -26,7 +27,7 @@ def rpc_game_inspect(params: dict) -> dict:
     link = params.get("link")
     if not isinstance(link, str) or not link.strip() or len(link) > MAX_LINK_CHARS:
         return bad("Give the game's link.")
-    return installs.inspect(link.strip(), registry=host._registry())
+    return installs.inspect(link.strip(), registry=host.registry())
 
 
 @rpc("game_install")
@@ -37,7 +38,7 @@ def rpc_game_install(params: dict) -> dict:
     title, identity, holder = params.get("title"), params.get("identity"), params.get("holder")
     if not isinstance(source, dict) or not isinstance(title, str) or not title.strip():
         return bad("Install the source and title the link was read as.")
-    if not is_commit(commit):
+    if not catalog.install_git.is_commit(commit):
         return bad("Install the exact commit that was read (40 hex digits).", "BAD_COMMIT")
     if mode not in install_steps.MODES:
         return bad(f"Install as one of {', '.join(install_steps.MODES)}.", "BAD_MODE")
@@ -63,7 +64,7 @@ def rpc_game_install(params: dict) -> dict:
     }
 
     def run(job):
-        options = {"workers": game_workers.BrokerWorkers(), "registry": host._registry(), "step": job.step}
+        options = {"workers": game_workers.BrokerWorkers(), "registry": host.registry(), "step": job.step}
         if holder is None:
             return installs.install(source, commit, mode=mode, identity=identity, conflict=conflict, **options)
         return installs.update(
@@ -88,7 +89,7 @@ def rpc_game_update(params: dict) -> dict:
             expect=expect,
             repair=repair,
             workers=game_workers.BrokerWorkers(),
-            registry=host._registry(),
+            registry=host.registry(),
             step=job.step,
         )
 
@@ -102,7 +103,7 @@ def _update_root(game: str) -> Path:
     except InstallError as error:
         if error.code != "NO_GAME":
             raise
-    with install_steps.entered(root_lock(game, shared=True, create=False)):
+    with install_steps.entered(catalog.install_locks.root_lock(game, shared=True, create=False)):
         return game_root(game)
 
 
@@ -112,13 +113,13 @@ def rpc_game_go_back(params: dict) -> dict:
     request, game = request_id(params), game_param(params)
     choice, expect = _choice(params)
     intent = {"kind": "go_back", "game": game, "choice": choice, "expect": expect}
-    registry = host._registry()
+    registry = host.registry()
     target: install_update.GoBackTarget
 
     def check():
         nonlocal target
         _update_root(game)  # A missing game should not leave a new path lock file.
-        with install_steps.entered(root_lock(game, shared=True)):
+        with install_steps.entered(catalog.install_locks.root_lock(game, shared=True)):
             target = install_update.go_back_target(registry, game)
 
     def run(job):
@@ -137,7 +138,7 @@ def rpc_game_go_back(params: dict) -> dict:
 @rpc("game_updates")
 @answered
 def rpc_game_updates(_params: dict) -> dict:
-    return install_updates.start(host._registry(), broadcast=broadcast)
+    return install_updates.start(host.registry(), broadcast=broadcast)
 
 
 @rpc("game_jobs")
@@ -184,7 +185,7 @@ def _conflict(params: dict) -> Conflict | None:
             root,
             "everything",
             revision,
-            registry=host._registry(),
+            registry=host.registry(),
             workers=game_workers.BrokerWorkers(),
             games=paths.games_dir(),
             home_of=delete_rpcs.home_of,

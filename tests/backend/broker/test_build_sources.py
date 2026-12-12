@@ -1,12 +1,12 @@
 """The broker pairs a build's ROM with the game's sources as they were before it started, and with nothing when a
-file changed while it ran (backend/library/pipeline.py holds present and report to that record)."""
+file changed while it ran (backend/catalog/pipeline.py holds present and report to that record)."""
 
 import os
 import unittest
 from pathlib import Path
 
 from backend.broker.broker import Lane
-from backend.library import DIRECT_PLAYER_RECEIPT, games
+from backend.catalog import DIRECT_PLAYER_RECEIPT, games
 from tests.backend.broker.bare import EngineStub, bare_broker
 from tests.support import direct_receipt, isolated_home, make_project
 
@@ -48,7 +48,7 @@ class BuildSources(unittest.TestCase):
         self.root = make_project(self.base, "Bolt")
         self.game = self.registry.upsert(str(self.root))["id"]
         self.registry.bind(self.game, "chat", PROFILE)
-        self.broker = bare_broker(games=self.registry, tools={"rom_build"}, read_only=frozenset(), hardware_lock=None)
+        self.broker = bare_broker(games=self.registry, tools={"rom_build"}, read_only=frozenset())
         self.broker.owner_of = lambda request: (PROFILE, request["conversation"])
 
     def build(self, save=None, *, attest=False, live=False):
@@ -57,8 +57,8 @@ class BuildSources(unittest.TestCase):
         lane.selected_project_path = str(games.project_file(self.root))
         lane.engine = Builder(self.root, save, attest)
         lane.observer = self.broker.record_game
-        self.broker.lanes[lane.owner] = lane
-        self.broker.writer_leases[lane.selected_root] = lane.owner
+        self.broker.lanes.by_owner[lane.owner] = lane
+        self.broker.lanes.writer_leases[lane.selected_root] = lane.owner
         self.engine = lane.engine
         self.answer = self.broker.call(
             {

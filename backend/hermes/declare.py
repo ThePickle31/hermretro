@@ -8,19 +8,11 @@ from __future__ import annotations
 
 import importlib
 import inspect
-import sys
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-PARTS = ("rpcs", "tools", "hooks", "prompt")
-
-_declared: dict[str, list[tuple]] = {}  # declaring module -> [(kind, ...)] for section/skills declarations
-
-
-def _record(entry: tuple, depth: int = 2) -> None:
-    module = sys._getframe(depth).f_globals.get("__name__", "?")
-    _declared.setdefault(module, []).append(entry)
+from ..features import rpc_files
 
 
 def rpc(name: str):
@@ -37,16 +29,7 @@ def hook(name: str, *, needs_ctx: bool = False):
     """``needs_ctx``: the function is a factory given the plugin ctx."""
 
     def mark(function: Callable):
-        hooks = list(getattr(function, "_hermretro_hooks", ()))
-        entry = (name, needs_ctx)
-        if entry not in hooks:
-            hooks.append(entry)
-            function._hermretro_hooks = tuple(hooks)
-        module = sys._getframe(1).f_globals.get("__name__", "?")
-        recorded = _declared.setdefault(module, [])
-        item = ("hook", name, function, needs_ctx)
-        if item not in recorded:
-            recorded.append(item)
+        function._hermretro_hook = (name, needs_ctx)
         return function
 
     return mark
@@ -56,15 +39,6 @@ def on_studio_start(function: Callable):
     """Callback run once when the plugin registers in the ``hermretro`` studio profile."""
     function._hermretro_studio_start = True
     return function
-
-
-def section(name: str, text: str, **options) -> None:
-    """Registered with ``ctx.register_system_prompt_section``."""
-    _record(("section", name, text, options))
-
-
-def skills(folder: Path) -> None:
-    _record(("skills", Path(folder)))
 
 
 @dataclass(frozen=True)
@@ -134,82 +108,52 @@ class Declared:
         return callbacks[0] if len(callbacks) == 1 else chain(callbacks)
 
 
-def _rpc_modules(feature_dir: Path) -> list[str]:
-    """rpcs.py first, then any *_rpcs.py module inside the feature folder (including subpackages)."""
-    modules: list[str] = []
-    if (feature_dir / "rpcs.py").is_file():
-        modules.append("rpcs")
-    for path in sorted(feature_dir.rglob("*_rpcs.py")):
-        rel = path.relative_to(feature_dir).with_suffix("")
-        modules.append(".".join(rel.parts))
-    return modules
-
-
-def _collect_rpcs(module, found: Declared, seen: set[str]) -> None:
+def _local_functions(module):
     for value in vars(module).values():
-        rpc_name = getattr(value, "_hermretro_rpc", None)
-        if isinstance(rpc_name, str) and rpc_name not in seen:
-            seen.add(rpc_name)
-            found.rpcs.append((rpc_name, value))
-
-
-def _collect_hooks(module, found: Declared) -> None:
-    seen: set[tuple[str, Callable, bool]] = set()
-    for entry in _declared.get(module.__name__, []):
-        if entry[0] == "hook":
-            item = entry[1:]
-            if item not in seen:
-                seen.add(item)
-                found.hooks.append(item)
-    for value in vars(module).values():
-        for hook_name, needs_ctx in getattr(value, "_hermretro_hooks", ()):
-            item = (hook_name, value, needs_ctx)
-            if item not in seen:
-                seen.add(item)
-                found.hooks.append(item)
-
-
-def _collect_studio_start(module, found: Declared, seen: set[Callable]) -> None:
-    for value in vars(module).values():
-        if getattr(value, "_hermretro_studio_start", False) and value not in seen:
-            seen.add(value)
-            found.studio_start.append(value)
+        if inspect.isfunction(value) and value.__module__ == module.__name__:
+            yield value
 
 
 def collect(package: str, features: list[str]) -> Declared:
-    """``package`` is the backend package as imported (``backend`` or ``<plugin>.backend``)."""
+    """Read declarations in feature order without retaining state across plugin loads."""
     found = Declared()
-    seen_rpcs: set[str] = set()
-    seen_starts: set[Callable] = set()
+    names = set()
     root = Path(importlib.import_module(package).__file__).parent
     for feature in features:
-        feature_dir = root / feature
-        for rpc_mod in _rpc_modules(feature_dir):
-            module = importlib.import_module(f"{package}.{feature}.{rpc_mod}")
-            _collect_rpcs(module, found, seen_rpcs)
-            _collect_studio_start(module, found, seen_starts)
-        for part in ("tools", "hooks", "prompt"):
-            if not (feature_dir / f"{part}.py").is_file():
-                continue
-            module = importlib.import_module(f"{package}.{feature}.{part}")
-            if part == "hooks":
-                _collect_hooks(module, found)
-            _collect_studio_start(module, found, seen_starts)
-            for entry in _declared.get(module.__name__, []):
-                kind = entry[0]
-                if kind == "section":
-                    found.sections.append(entry[1:])
-                elif kind == "skills":
-                    found.skills += (
-                        [
-                            (child.name, child / "SKILL.md")
-                            for child in sorted(entry[1].iterdir())
-                            if child.is_dir() and (child / "SKILL.md").is_file()
-                        ]
-                        if entry[1].is_dir()
-                        else []
+        folder = root / feature
+        prefix = f"{package}.{feature}"
+        for source in rpc_files(folder):
+            part = ".".join(source.relative_to(folder).with_suffix("").parts)
+            module = importlib.import_module(f"{prefix}.{part}")
+            for function in _local_functions(module):
+                if getattr(function, "_hermretro_studio_start", False):
+                    found.studio_start.append(function)
+                name = getattr(function, "_hermretro_rpc", None)
+                if name is not None:
+                    if name in names:
+                        raise ValueError(f"Duplicate RPC {name} in {module.__name__}")
+                    names.add(name)
+                    found.rpcs.append((name, function))
+        if (folder / "tools.py").is_file():
+            tools = importlib.import_module(f"{prefix}.tools").TOOLS
+            found.tools.extend(tools() if callable(tools) else tools)
+        if (folder / "hooks.py").is_file():
+            module = importlib.import_module(f"{prefix}.hooks")
+            found.hooks.extend(getattr(module, "HOOKS", ()))
+            for function in _local_functions(module):
+                if getattr(function, "_hermretro_studio_start", False):
+                    found.studio_start.append(function)
+                if hook_info := getattr(function, "_hermretro_hook", None):
+                    name, needs_ctx = hook_info
+                    found.hooks.append((name, function, needs_ctx))
+        if (folder / "prompt.py").is_file():
+            prompt = importlib.import_module(f"{prefix}.prompt")
+            found.sections.extend(prompt.SECTIONS)
+            for directory in prompt.SKILL_FOLDERS:
+                if directory.is_dir():
+                    found.skills.extend(
+                        (child.name, child / "SKILL.md")
+                        for child in sorted(directory.iterdir())
+                        if (child / "SKILL.md").is_file()
                     )
-            if part == "tools":
-                declared = getattr(module, "TOOLS", ())
-                found.tools += list(declared() if callable(declared) else declared)
     return found

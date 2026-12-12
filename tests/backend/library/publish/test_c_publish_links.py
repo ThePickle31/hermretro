@@ -11,7 +11,7 @@ import unittest
 from unittest import mock
 from pathlib import Path
 
-from backend.library import c_sources, release
+from backend.catalog import c_sources, release
 from backend.library.publish import publish_copy
 from tests.backend.library.publish.test_c_ready import ready_c_game
 from tests.backend.library.test_c_sources import MIXED_VECTOR, VECTOR_FILES, write

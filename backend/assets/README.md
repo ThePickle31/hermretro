@@ -7,7 +7,7 @@ Game images for the Build page: the asset viewer's RPCs (`rpcs.py`), how a proje
 - RPCs (`rpcs.py`): `asset`, `asset_info`, `asset_restore`, `assets`.
 - Tools: none.
 - Hooks (`hooks.py`): `post_llm_call` — keeps images a reply delivered; `post_tool_call` — keeps images a tool looked at (runs before build history's snapshot).
-- Events emitted: none. Listens to (`listeners.py`): `library.build_reported` — keeps the images a build card shows; `library.game_moved` — an installed game's edited copy that became a game of its own takes its images' kept versions to its new folder, and back when Keep both is undone (`moved.py`; never those a fence of its old folder holds); `library.game_deleted` — a fence for the deleted game's folder (`fence.py`): the next game there starts with none of its images' versions.
+- Events emitted: none. Listens to (`listeners.py`): `library.build_reported` — keeps the images a build card shows; `library.game_moved` — an installed game's edited copy that became a game of its own takes its images' kept versions to its new folder, and registers an undo callback for each folder moved (`moved.py`; never those a fence of its old folder holds); `library.game_deleted` — a fence for the deleted game's folder (`fence.py`): the next game there starts with none of its images' versions.
 
 ## Project files
 
@@ -33,6 +33,9 @@ the byte limit to the selected file, so a small kept version can still be shown 
 
 `backend.assets` exports nothing; other features reach it through events.
 
+Asset version and fence changes share the profile's `history.lock` with snapshot writers. History reset needs it
+exclusively before removing either store and their per-item locks.
+
 ## Tests
 
 `tests/backend/assets/test_asset_rpc.py` covers Build page previews, saved frames and nested-game ownership.
@@ -41,9 +44,10 @@ the byte limit to the selected file, so a small kept version can still be shown 
 
 ## Adding here
 
-- an RPC: add the `@rpc("<name>")` handler in `rpcs.py` (a factory returning the handler `(params, **kwargs)` that answers `{ok, ...}` and never raises), its test, its `.agents/skills/hermretro-dev-architecture/references/contract.md` section and this README's line, then run `node tools/bundle/bundle.mjs` (it regenerates `page/app/rpc-names.js`). RPC names are global and flat (`plugin.hermretro.<name>`): pick one no other feature uses. An RPC about one game, as `assets` is, takes `game` (the library id) and answers `NO_GAME` when the registry has no project folder for it.
-- a tool: add the schema, handler and `Tool(...)` entry (with its `step_words`) in `tools.py`, its test, the `plugin.yaml` line, the Build page's step words, a `.agents/skills/hermretro-dev-architecture/references/contract.md` line and this README's line (`tests/repo/test_lockstep.py`'s opening comment lists what must agree). A tool about the selected game takes a `project` argument and resolves it with `tool_project` from `backend/hermes/tool_args.py` (test it with a temp project and a missing one).
-- a hook: `@hook("post_tool_call")` on a callback in `hooks.py` (`needs_ctx=True` for a factory given the ctx). A hook name other features already use is chained after theirs in `backend/features.py` order; a new name goes under `provides_hooks` in `plugin.yaml`. On `post_tool_call`, assets' `keep_inspected_images` must run before history's `snapshot_after_build` (the images a build looked at are kept before the snapshot): that relative order is the rule, pinned by `tests/backend/history/test_snapshots.py`, and a callback added before, between or after them keeps it. A hook reads an engine tool's result with `host.tool_result_payload(result)` and finds the library game it touched with `host.library_game_for(paths)` (`backend/hermes/host.py`).
-- an event: declare `"assets.<name>"` in this front door's `EVENTS` and call `emit("assets.<name>", ...)` (`backend/system/events.py`) where it happens, its test, the `.agents/skills/hermretro-dev-architecture/references/contract.md` row and this README's line.
-- changing an event's payload: edit its `emit("assets.<name>", ...)` call, the `EVENTS` description in `__init__.py` (each key with what it holds and its type), the `.agents/skills/hermretro-dev-architecture/references/contract.md` events row and `tests/backend/assets/test_event_<name>.py` when the event has one.
-- a listener (reacting to another feature's event): add the `@on("<feature>.<event>")` function in this feature's `listeners.py` (made when missing; `backend/system/events.py` imports it), its test, this README's "Listens to", the `.agents/skills/hermretro-dev-architecture/references/contract.md` row's "Heard by" cell and the feature's row in `.agents/skills/hermretro-dev-architecture/references/architecture.md`. A listener logs with `host.logger` (`from ..hermes import host`), in every feature: `listeners.py` is Hermes-side and the broker never imports it (`tests/repo/test_broker_imports.py`); what stays standard library only is a front door the broker imports (`backend.library`, `backend.setup`: their `__init__.py` and what it imports), which never imports `listeners.py` or `backend.hermes`. Listeners run synchronously in the emitting process and thread on the Hermes side (the gateway, a plugin host or a turn process), so module state a listener keeps is that process's own; state other processes must read goes in a file under `backend.system.paths.hermretro_home()`, written atomically (a temp file, then `os.replace`), not in module state.
+Follow [Adding things](../../.agents/skills/hermretro-dev-architecture/references/architecture.md#adding-things) for changes to
+RPCs, tools, hooks, events or listeners. Update the relevant [contract reference](../../.agents/skills/hermretro-dev-architecture/references/contract.md)
+and this README with the tests.
+
+Keep image versions in profile data under the same history lock as the snapshot writer.
+Use the [event table](../../.agents/skills/hermretro-dev-architecture/references/contract.md#events-between-backend-features)
+when changing which library events retain, transfer or fence these versions.

@@ -9,7 +9,8 @@ from pathlib import Path
 from unittest import mock
 
 from backend.hermes import host as hermes_host
-from backend.library import file_guard, games, hooks, layout
+from backend.library import file_guard, hooks
+from backend.catalog import games, layout
 from tests.support import isolated_home, make_library_game, make_project
 
 PROFILE = "/profiles/hermretro"
@@ -18,12 +19,12 @@ PROFILE = "/profiles/hermretro"
 class GameFilesGuard(unittest.TestCase):
     def setUp(self):
         self.home = isolated_home(self)
-        patch = mock.patch.object(hermes_host, "_profile_identity", lambda: PROFILE)
+        patch = mock.patch.object(hermes_host, "profile_identity", lambda: PROFILE)
         patch.start()
         self.addCleanup(patch.stop)
         self.a, self.root_a = make_library_game(self.home, "Cat Field", chat="chat-a")
         self.b, self.root_b = make_library_game(self.home, "Sky Loop")  # no conversation yet
-        hermes_host._registry().build_start("chat-new", PROFILE)
+        hermes_host.registry().build_start("chat-new", PROFILE)
 
     def write(self, path, chat, *, tool="write_file", session=None):
         args = {"path": str(path), "content": "x"} if tool == "write_file" else {"mode": "patch", "patch": path}
@@ -39,11 +40,11 @@ class GameFilesGuard(unittest.TestCase):
                 self.assertIsNone(self.write(self.root_a / name, "chat-a"))
 
     def test_a_rotated_session_id_is_still_the_games_conversation(self):
-        hermes_host._registry().note_alias(PROFILE, "chat-a", "chat-a-2")
+        hermes_host.registry().note_alias(PROFILE, "chat-a", "chat-a-2")
         self.assertIsNone(self.write(self.root_a / "notes.txt", "", session="chat-a-2"))
 
     def test_another_games_conversation_is_refused_and_told_how_to_get_there(self):
-        hermes_host._registry().bind(self.b, "chat-b", PROFILE)
+        hermes_host.registry().bind(self.b, "chat-b", PROFILE)
         answer = self.write(self.root_a / "notes.txt", "chat-b")
         self.assertEqual(answer["action"], "block")
         self.assertIn("Cat Field", answer["message"])
@@ -110,7 +111,7 @@ class GameFilesGuard(unittest.TestCase):
         self.assertFalse(self.blocked(delete, "chat-a", tool="patch"))  # removes A's own link, not B's file
         theirs = self.home.base / "link-to-a"
         theirs.symlink_to(self.root_a / "game.json")
-        hermes_host._registry().bind(self.b, "chat-b", PROFILE)
+        hermes_host.registry().bind(self.b, "chat-b", PROFILE)
         move = f"*** Begin Patch\n*** Move File: {self.root_b / 'x'} -> {theirs}\n*** End Patch"
         self.assertTrue(self.blocked(move, "chat-b", tool="patch"))  # writing through the link lands in A
 
@@ -124,8 +125,8 @@ class GameFilesGuard(unittest.TestCase):
 
     def test_a_project_inside_a_games_folder_belongs_to_the_deepest_game(self):
         inner = make_project(self.root_a, "Inner")
-        inner_id = hermes_host._registry().upsert(str(inner))["id"]
-        hermes_host._registry().bind(inner_id, "chat-inner", PROFILE)
+        inner_id = hermes_host.registry().upsert(str(inner))["id"]
+        hermes_host.registry().bind(inner_id, "chat-inner", PROFILE)
         self.assertIsNone(self.write(inner / "notes.txt", "chat-inner"))
         self.assertTrue(self.blocked(inner / "notes.txt", "chat-a"))
         self.assertTrue(self.blocked(self.root_a / "notes.txt", "chat-inner"))
@@ -167,14 +168,14 @@ class GameFilesGuard(unittest.TestCase):
         self.assertIn("without its source", answer["message"])
 
     def test_an_unreadable_library_refuses_file_writes(self):
-        registry = hermes_host._registry()
+        registry = hermes_host.registry()
         registry.path.write_text("{")
         answer = self.write(self.home.base / "anywhere.txt", "chat-a")
         self.assertEqual(answer["action"], "block")
         self.assertIn("could not be read", answer["message"])
 
     def test_a_missing_library_is_an_empty_one(self):
-        hermes_host._registry().path.unlink()
+        hermes_host.registry().path.unlink()
         self.assertIsNone(self.write(self.root_a / "notes.txt", "plain-chat"))
 
     def test_one_registry_read_serves_a_whole_patch(self):

@@ -15,6 +15,7 @@ await runScenario(async helpers => {
   let held = null // a prompt save held open: call it to let the answer through
 
   buildScenario()
+  scenario.storage.page = 'benchmark'
   scenario.games = answered({ games: [], device: { hardwareEnabled: false, skipped: true } })
   scenario.byMethod[rpc('benchmark')] = () => {
     backend.reads += 1
@@ -61,7 +62,8 @@ await runScenario(async helpers => {
 
   const studio = await mount(page)
   await settle()
-  check('with the flag off the nav has no Benchmark', () => {
+  check('with the flag off a remembered Benchmark opens Build with its own player visit', () => {
+    assert.ok(studio.node.querySelector('[data-page="build"] .cs-b-head'))
     assert.ok(![...nav().querySelectorAll('button')].some(node => node.textContent.includes('Benchmark')))
   })
 
@@ -305,4 +307,12 @@ await runScenario(async helpers => {
     assert.match(text(), /saved prompts could not be read/)
     assert.ok(!box())
   })
+
+  scenario.status = answered({ ...complete, hardware_enabled: false, flags: [] })
+  await studio.rerender()
+  await settle()
+  check('removing the flag while viewing Benchmark opens a working Build visit', () => {
+    assert.ok(studio.node.querySelector('[data-page="build"] .cs-b-head'))
+  })
+  await studio.close()
 }, { liveQueries: ['benchmark'] })

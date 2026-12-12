@@ -130,8 +130,11 @@ test('a listener that throws is logged and never stops the others', () => {
 })
 
 test('pages listen for their whole life: a cover request, an install request, a presentation and a delete reach Build', () => {
-  startPages({})
-  startPages({}) // registering again replaces the listeners: nothing is handled twice
+  const first = []
+  const second = []
+  startPages({ onDispose: stop => first.push(stop) })
+  startPages({ onDispose: stop => second.push(stop) })
+  first.forEach(stop => stop())
 
   emit('games.coverRequested', { game: { id: 'frog', source: true, session: { storedId: 'st-9', thisProfile: true, exists: true } }, prompt: 'Draw it' })
   assert.deepEqual(BUILD_INJECT.get()['st-9'], { seq: 1, text: 'Draw it' })
@@ -154,6 +157,10 @@ test('pages listen for their whole life: a cover request, an install request, a 
   assert.equal(gone.deleted === true && gone.missing === true && gone.runtime === null, true)
   assert.equal(buildRuntime.has('rt-9'), false)
   assert.equal(BUILD_CHATS.get()['st-1'].runtime, 'rt-1')
+  assert.equal(buildRuntime.get('rt-1'), 'st-1')
+
+  second.forEach(stop => stop())
+  emit('games.removed', { id: 'toad', part: 'everything', deleted: ['st-1'] })
   assert.equal(buildRuntime.get('rt-1'), 'st-1')
 })
 

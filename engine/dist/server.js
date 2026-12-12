@@ -73022,7 +73022,7 @@ function registerBuildTools(server, context) {
           "Standalone .c source inside the authorized workspace; incompatible with projectPath and debug artifact capture."
         ),
         outputPath: boundedPath.optional().describe(
-          "Leave it out for a project build: hermretro writes every build of a game to its one ROM, build/game.gbc (build/game.gb for a monochrome project), and refuses any other path. Only for standalone C (sourcePath)."
+          "Optional .gb or .gbc output, relative to the selected project for project builds (a .gbc for a C game, build/game.gbc by default) or to the authorized workspace for standalone C."
         ),
         colorMode: external_exports.enum(["dmg", "gbc", "gbc-only"]).optional().describe("Not for a game written in C: its gbdk.json sets its color mode."),
         timeoutMs: external_exports.number().int().min(1e3).max(6e5).optional(),
@@ -85882,7 +85882,7 @@ function assertRuntimeAvailable(workerPath, pythonPath, platform) {
   try {
     accessSync(pythonPath, constants27.X_OK);
   } catch (error62) {
-    const setup = platform === "win32" ? "From a trusted compiled package, run powershell -NoProfile -File scripts/setup.ps1 doctor, then plan --components emulator with a separate owned --root. Apply requires explicit setup consent; binding prepared dependencies is a separate action. " : 'Prepare it with toolchain_prepare {"components":["emulator"]}; with a toolchain bound by hand, follow docs/setup.md (setup.mjs plan --components emulator). ';
+    const setup = 'Prepare it with toolchain_prepare {"components":["emulator"]}. ';
     throw new EmulatorError(
       `The direct-play PyBoy runtime is unavailable. ${setup}Alternatively, configure GB_STUDIO_PYTHON as an absolute Python executable with verified PyBoy and Pillow.`,
       { cause: error62 }

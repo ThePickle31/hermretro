@@ -31,6 +31,7 @@ def remove_downloads() -> dict:
         first_run.pause_tool_repair()
         return {"ok": True, "removed_bytes": 0, "left_bytes": 0, "root": str(root)}
     with provision.lock(), ExitStack() as leases:  # no device-CLI install meanwhile, and no worker in a copy
+        # This includes standalone engine-cli-* installations, engine-runtime-* and released engine copies.
         copies = [copy for copy in root.glob("engine-*") if copy.is_dir() and not copy.is_symlink()]
         for copy in copies:
             # The caller stopped the broker: a copy from before leases, without a lease file, has no worker of it.

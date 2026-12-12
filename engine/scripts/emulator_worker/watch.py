@@ -280,4 +280,3 @@ def create_pyboy(rom: bytes, cgb: bool | None, sound_emulated: bool) -> Any:
         with importlib.resources.as_file(bootrom) as bootrom_path:
             return PyBoy(io.BytesIO(rom), bootrom=str(bootrom_path), **options)
     return PyBoy(io.BytesIO(rom), **options)
-

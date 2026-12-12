@@ -636,11 +636,11 @@ class EmulatorWorker:
     def recording_review(self, params: dict[str, Any]) -> dict[str, Any]:
         return media.recording_review(self, params)
 
-    def verified_evidence_bytes(self, root: Path, relative: str, expected_sha256: str) -> bytes:
-        return media.verified_evidence_bytes(self, root, relative, expected_sha256)
+    def verified_evidence_bytes(self, evidence: dict[str, Any]) -> tuple[Path, bytes]:
+        return media.verified_evidence_bytes(self, evidence)
 
-    def verified_evidence(self, root: Path, relative: str, expected_sha256: str) -> Path:
-        return media.verified_evidence(self, root, relative, expected_sha256)
+    def verified_evidence(self, evidence: dict[str, Any]) -> dict[str, Any]:
+        return media.verified_evidence(self, evidence)
 
     def recording_export(self, params: dict[str, Any]) -> dict[str, Any]:
         return media.recording_export(self, params)
@@ -829,8 +829,8 @@ class EmulatorWorker:
             if candidate is not None:
                 candidate.stop(save=False)
 
-    def validate_clip_destination(self, raw_path: object, *, overwrite: bool) -> Path:
-        return media.validate_clip_destination(self, raw_path, overwrite=overwrite)
+    def validate_clip_destination(self, output: Path, recording_root: Path) -> None:
+        media.validate_clip_destination(self, output, recording_root)
 
     def clip(self, params: dict[str, Any]) -> dict[str, Any]:
         return media.clip(self, params)

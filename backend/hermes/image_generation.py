@@ -8,7 +8,7 @@ import os
 import threading
 from pathlib import Path
 
-from .. import benchmark
+from .. import runs
 from ..system import paths
 
 TOOL = "image_generate"
@@ -44,7 +44,7 @@ def make_pre_tool_call(ctx):
     def pre_tool_call(tool_name=None, conversation_id=None, session_id=None, **_kwargs):
         if tool_name != TOOL:
             return None
-        if benchmark.session_of([conversation_id, session_id]) is not None or _command_line_run():
+        if runs.session_of([conversation_id, session_id]) is not None or _command_line_run():
             return {"action": "block", "message": BENCHMARK}
         if not ctx.get_config("image_generation", True):
             return {"action": "block", "message": OFF}

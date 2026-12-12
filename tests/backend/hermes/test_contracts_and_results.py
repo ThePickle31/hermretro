@@ -132,7 +132,11 @@ class ContractTests(unittest.TestCase):
         # LGPL builds from a source that is not public: left out, and the engine still verifies without them.
         for rel in paths.CAPTURE_FFMPEG:
             self.assertFalse((paths.ENGINE_ROOT / rel).exists(), rel)
-            self.assertIn(rel, engine_check._recorded(), "still recorded, so a copy that has them is checked")
+            self.assertIn(
+                rel,
+                {entry["path"] for entry in engine_check.loaded_entries()},
+                "still recorded, so a copy that has them is checked",
+            )
 
 
 class ResultTests(unittest.TestCase):

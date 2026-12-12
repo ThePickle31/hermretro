@@ -12,7 +12,7 @@ from tests.support import isolated_home
 class DeletedGame(unittest.TestCase):
     def setUp(self):
         self.home = isolated_home(self)
-        self.base = host._data_dir() / "asset-versions"
+        self.base = host.data_dir() / "asset-versions"
         self.root = Path(os.path.realpath(self.home.base)) / "Space Game"
         (self.root / "assets" / "sprites").mkdir(parents=True)
         self.image = self.root / "assets" / "sprites" / "hero.png"

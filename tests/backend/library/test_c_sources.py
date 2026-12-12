@@ -1,4 +1,4 @@
-"""A C game's sources are read as the engine stages them (backend/library/c_sources.py, engine/src/build/c-sources.js):
+"""A C game's sources are read as the engine stages them (backend/catalog/c_sources.py, engine/src/build/c-sources.js):
 its project file under the name it has, src/ and assets/, no link followed, no special file opened, the engine's limits
 checked before anything is hashed. Where the engine refuses to build, there is no source digest, so its ROM is never
 called current."""
@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from backend.library import c_sources, freshness, games, pipeline
+from backend.catalog import c_sources, freshness, games, pipeline
 from tests.support import isolated_home, make_c_game, make_rom, recorded_build
 
 MIB = 1024 * 1024

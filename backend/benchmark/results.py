@@ -7,9 +7,10 @@ import os
 from collections.abc import Callable
 from pathlib import Path
 
-from .. import library, player
+from .. import catalog, player
 from ..system import paths
-from . import batches, kinds, removal, store
+from . import removal
+from ..runs import batches, kinds, store
 
 BUILD_TOOL = "chromatic_rom_build"
 # The two names a game's ROM has (the project's colour mode picks one), and the smallest cartridge there is.
@@ -34,7 +35,7 @@ def _kept(record, registry, origin: dict) -> bool:
     there must say it was kept from this run."""
     game = record.get("game") if isinstance(record, dict) else None
     entry = registry.get(game) if isinstance(game, str) else None
-    return bool(entry) and library.kept_from(Path(entry["projectRoot"])) == origin
+    return bool(entry) and catalog.keep.kept_from(Path(entry["projectRoot"])) == origin
 
 
 def rate(batch: str, folder: str, value) -> dict:
@@ -75,7 +76,7 @@ def rom(batch: str, folder: str, result) -> bytes | None:
     name = rom_name(result)
     if name is None or not settled(batch, folder, result):
         return None
-    data = _bytes(batch, folder, "build", name, most=library.MAX_ROM_BYTES)
+    data = _bytes(batch, folder, "build", name, most=catalog.cartridge.MAX_ROM_BYTES)
     return data if data is not None and len(data) >= MIN_ROM_BYTES else None
 
 
@@ -88,7 +89,7 @@ def _playable(batch: str, folder: str, result, unsettled: set) -> bool:
     if handle is None:
         return False
     try:
-        return MIN_ROM_BYTES <= os.fstat(handle).st_size <= library.MAX_ROM_BYTES
+        return MIN_ROM_BYTES <= os.fstat(handle).st_size <= catalog.cartridge.MAX_ROM_BYTES
     finally:
         os.close(handle)
 
@@ -120,7 +121,7 @@ def _live(batch: str, folder: str, session: str, usage: Callable[[str], dict | N
 def view(batch: str, usage: Callable[[str], dict | None] | None = None) -> dict:
     body = batches.detail(batch)
     unsettled = _unsettled()
-    registry = library.Registry(paths.library_dir())
+    registry = catalog.Registry(paths.library_dir())
     for run in body["runs"]:
         record, result = run.pop("run"), run["result"]
         run["started"] = record.get("started") if isinstance(record, dict) else None
@@ -147,8 +148,8 @@ def view(batch: str, usage: Callable[[str], dict | None] | None = None) -> dict:
 
 def cover(batch: str, folder: str) -> str | None:
     """None unless it is a cover the shelf would show (the library's own check, on the bytes answered)."""
-    data = _bytes(batch, folder, library.COVER_FILE, most=library.MAX_COVER_BYTES)
-    return library.cover_image(data) if data is not None else None
+    data = _bytes(batch, folder, catalog.game_cover.COVER_FILE, most=catalog.game_cover.MAX_COVER_BYTES)
+    return catalog.game_cover.cover_image(data) if data is not None else None
 
 
 def play(batch: str, folder: str) -> dict:
@@ -182,7 +183,7 @@ def _keep(batch: str, folder: str) -> dict:
     if run is None:
         raise store.StoreError("BATCH_UNKNOWN", "That benchmark run is not here.")
     result = run["result"]
-    registry = library.Registry(paths.library_dir())
+    registry = catalog.Registry(paths.library_dir())
     if _kept(run["kept"], registry, _origin(batch, folder)):
         raise store.StoreError("ALREADY_KEPT", "This game is already in your games.")
     game = batches.open_game(batch, folder) if rom_name(result) and settled(batch, folder, result) else None
@@ -194,8 +195,8 @@ def _keep(batch: str, folder: str) -> dict:
         title = result["game"].get("title")
         title = title if isinstance(title, str) else None
         # Named by its run, so a keep whose note was not written finds its own copy again, and no other game.
-        kept = library.keep_project(game, where, title, record.get("lastBuild"), _origin(batch, folder))["id"]
-    except (library.KeepError, library.SwapError) as error:
+        kept = catalog.keep.keep_project(game, where, title, record.get("lastBuild"), _origin(batch, folder))["id"]
+    except (catalog.keep.KeepError, catalog.SwapError) as error:
         raise store.StoreError(error.code, str(error)) from error
     finally:
         os.close(game)

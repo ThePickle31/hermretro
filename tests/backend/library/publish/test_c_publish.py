@@ -4,9 +4,10 @@ repositories, and comes back in through an install from that repository into ano
 from pathlib import Path
 
 from backend.hermes import host as hermes_host
-from backend.library import game_card, ownership, play, project, release
-from backend.library.games import Registry
-from backend.library.install import install_build, installs
+from backend.catalog import game_card, ownership, play, project, release
+from backend.catalog.games import Registry
+from backend.catalog.install import install_build
+from backend.library.install import installs
 from tests.backend.library.install.test_installs import Workers
 from tests.backend.library.publish.publish_fakes import REPO, PublishBase
 from tests.backend.library.publish.test_c_ready import ready_c_game
@@ -88,7 +89,7 @@ class CGamePublish(PublishBase):
             if name not in (".gitignore", "game.json"):
                 self.assertEqual((root / name).read_bytes(), (self.root / name).read_bytes(), name)
         record = release.installed(root)
-        built = hermes_host._registry().get(self.game_id)["lastBuild"]
+        built = hermes_host.registry().get(self.game_id)["lastBuild"]
         self.assertEqual(record["sourceDigest"], built["sources"], "the ROM published is the build of its source")
         self.assertEqual(record["fingerprint"], release.installed_digest(root, mode="game+source"))
         self.assertEqual((play.verified(root) or {}).get("sha256"), built["sha256"])
