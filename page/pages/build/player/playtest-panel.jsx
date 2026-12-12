@@ -145,7 +145,18 @@ export function PlaytestPanel(props) {
   useEffect(() => {
     if (!open || !panel.current) return undefined
     const element = panel.current
-    return watchSize(() => element.scrollIntoView?.({ block: 'nearest' }), element)
+    const player = element.closest('.cs-ip')
+    const transcript = element.closest('.cs-b-tx')
+    return watchSize(entries => {
+      // A larger game can push the replies below the composer without resizing the panel.
+      // If only the player changed size, leave readers on other turns alone.
+      if (!entries.some(entry => entry.target === element)) {
+        const panelRect = element.getBoundingClientRect()
+        const viewport = transcript.getBoundingClientRect()
+        if (panelRect.top >= viewport.bottom || panelRect.bottom <= viewport.top) return
+      }
+      element.scrollIntoView?.({ block: 'nearest' })
+    }, element, player)
   }, [open])
 
   const showingInput = general || draft.choice === 'Other' || draft.addNote || draft.image || editing

@@ -235,6 +235,26 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
     assert.equal(ip().querySelector('.cs-pt-question').textContent, 'Sound')
     assert.deepEqual([...ip().querySelectorAll('.cs-b-sugg-chip')].map(node => node.textContent), ['Works', 'Something’s wrong', 'Other'])
   })
+  // jsdom has no layout. Supply the measured chat, toolbar and reply sizes, then resize the chat.
+  const transcript = ip().closest('.cs-b-tx')
+  const fit = ip().querySelector('.cs-ip-fit')
+  const resize = async (width, height) => {
+    Object.defineProperty(ip(), 'clientWidth', { configurable: true, value: width })
+    Object.defineProperty(transcript, 'clientHeight', { configurable: true, value: height })
+    await act(async () => { dom.window.dispatchEvent(new dom.window.Event('resize')) })
+  }
+  Object.defineProperty(ip(), 'offsetHeight', { configurable: true, value: 685 })
+  Object.defineProperty(ip().querySelector('.cs-ip-body'), 'offsetHeight', { configurable: true, value: 464 })
+  await resize(896, 920)
+  check('Playtest fits a 4× game beside the PC controls with room for replies', () => {
+    assert.equal(fit.style.width, '640px')
+    assert.equal(fit.style.height, '576px')
+    assert.ok(ip().querySelector('.cs-ip-body .cs-pc'))
+  })
+  await resize(896, 800)
+  assert.equal(fit.style.height, '432px', 'a shorter chat leaves room for the question')
+  await resize(736, 920)
+  assert.equal(fit.style.width, '480px', 'the controls still have their own space in a narrower chat')
   await click('All checks (3)', ip())
   check('all checks remain accessible without checkboxes', () => {
     assert.deepEqual([...ip().querySelectorAll('.cs-pt-check')].map(node => node.textContent), ['Sound', 'Robin faces where it flies', 'Camera follows'])

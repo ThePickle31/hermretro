@@ -3,7 +3,7 @@ import { PlayerRouteConfirmed, studioPlayerRequest } from '#app/backend.js'
 import { PlayerRequestsAllowed, StudioPlayerTarget, usePlayerQuery } from '#app/player/query.js'
 import { usePlayerBridge } from '#shared/player/bridge.js'
 import { claimLive, LIVE_PLAYER, releaseLive } from '#shared/player/live.js'
-import { CMD } from '#shared/player/protocol.js'
+import { CMD, SCREEN_H } from '#shared/player/protocol.js'
 import { PlayerAway, PlayerNotice, PlayerStage } from '#app/player/stage.js'
 import { AnnotateBar, AnnotatePanel } from './annotate-panel.js'
 import { sendMarks, useAnnotate } from './annotate.js'
@@ -22,21 +22,33 @@ const PANEL_WIDTH = 300
 const ASIDE_WIDTH = 220
 const KEYS_WIDTH = 176
 const STAGE_PAD = 16
+const TRANSCRIPT_PADDING = 22 + 18 // .cs-b-col
 const NARROW = 760
 const HEIGHT_SHARE = 0.74
 
-function useRoom(ref) {
-  const [room, setRoom] = useState({ width: 0, height: typeof window === 'undefined' ? 800 : window.innerHeight })
+function useRoom(ref, testing, view) {
+  const [room, setRoom] = useState({ width: 0, height: SCREEN_H })
 
   useLayoutEffect(() => {
     const element = ref.current
 
-    if (!element) {
-      return undefined
-    }
+    const transcript = element?.closest('.cs-b-tx')
+    const body = element?.querySelector('.cs-ip-body')
+    if (!transcript || !body) return undefined
 
-    const measure = () => setRoom({ width: element.clientWidth, height: window.innerHeight })
-    const stop = watchSize(measure, element)
+    const measure = () => {
+      let height = Math.round(window.innerHeight * (testing ? 0.38 : HEIGHT_SHARE))
+      if (testing && view === 'screen') {
+        // Leave the toolbar, replies and transcript margins visible. Keep the compact size
+        // when a long feedback form would otherwise squeeze the game down to one step.
+        const outside = element.offsetHeight - body.offsetHeight
+        const available = transcript.clientHeight - outside - 2 * STAGE_PAD - TRANSCRIPT_PADDING
+        const compact = Math.min(height, 3 * SCREEN_H)
+        height = Math.max(compact, Math.min(available, 4 * SCREEN_H))
+      }
+      setRoom({ width: element.clientWidth, height })
+    }
+    const stop = watchSize(measure, element, transcript)
 
     window.addEventListener('resize', measure)
     measure()
@@ -45,7 +57,7 @@ function useRoom(ref) {
       stop?.()
       window.removeEventListener('resize', measure)
     }
-  }, [])
+  }, [testing, view])
 
   return room
 }
@@ -123,7 +135,8 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onSend, o
   const { aside } = useContext(PlanView)
   const [panelOpen, setPanelOpen] = useState(() => !aside && prefs.panel)
   const [sending, setSending] = useState(false)
-  const room = useRoom(rootRef)
+  const testing = panelOpen && !pin && !annotate.active
+  const room = useRoom(rootRef, testing, prefs.view)
   const full = useFullScreen(screenRef)
   const beside = Boolean(aside) && !annotate.active && !panelOpen
   const narrow = room.width < (annotate.active ? NARROW : KEYS_WIDTH + 320 + 2 * STAGE_PAD)
@@ -179,11 +192,10 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onSend, o
     }
   }, [ready, prefs.view, finish])
 
-  const testing = panelOpen && !pin && !annotate.active
   const side = narrow ? 0 : beside ? ASIDE_WIDTH : annotate.active ? PANEL_WIDTH : KEYS_WIDTH
   const box = full
     ? { width: screen.width, height: screen.height }
-    : { width: Math.max(160, room.width - side - 2 * STAGE_PAD), height: Math.max(144, Math.round(room.height * (testing ? 0.38 : HEIGHT_SHARE))) }
+    : { width: Math.max(160, room.width - side - 2 * STAGE_PAD), height: Math.max(SCREEN_H, room.height) }
   const size = playerSize(prefs.view, prefs.scale, box)
   useEffect(() => {
     if (beside) {
