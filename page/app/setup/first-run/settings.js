@@ -16,7 +16,7 @@ export function SetupSettings({ ctx }) {
   const [managing, setManaging] = useState(false)
   const [imaging, setImaging] = useState(false)
   const [memory, update] = useSetupMemory(ctx)
-  const { state, error, busy, binding, connection, profile, refresh, request, read, act, removeTools, restartNeeded } = useStudioSetup()
+  const { state, error, busy, binding, connection, profile, refresh, request, read, act, removeTools, restartNeeded } = useStudioSetup({ ctx })
   useEffect(() => {
     setManaging(false)
     setImaging(false)

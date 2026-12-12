@@ -1,7 +1,7 @@
-import { host, useQuery, useQueryClient, useValue } from '#sdk'
+import { host, useMemo, useQuery, useQueryClient, useValue } from '#sdk'
 import { callStudioOnly, fetchWhileCurrent } from '#app/backend.js'
 import { ID } from '#app/ids.js'
-import { ambientConnection, ambientStudioRevision, routeRevisions, studioTarget } from '#app/routing.js'
+import { ambientConnection, ambientStudioRevision, routeRevisions, routingVisit, studioTarget } from '#app/routing.js'
 import { selectedCatalog, selectedProviders } from './selection.js'
 import { catalogRead } from './catalog.js'
 
@@ -17,9 +17,8 @@ export function useModelOptions(runtime, needed = true, more = {}) {
   const source = answering()
   const read = catalogRead(useQueryClient(), [ID, 'models', source, runtime ?? 'profile'], () => source, () => callStudioOnly('model.options', runtime ? { session_id: runtime } : {}, 30_000, { spawnPriority: 'foreground' }))
 
-  return useQuery({
+  const query = useQuery({
     ...read,
-    select: cache => runtime ? read.select(cache) : selectedCatalog(read.select(cache), selection),
     queryFn: query => fetchWhileCurrent(query, () => answering() === source, read.queryFn),
     enabled: needed && gateway === 'open' && Boolean(target),
     staleTime: 5 * 60_000,
@@ -27,4 +26,7 @@ export function useModelOptions(runtime, needed = true, more = {}) {
     retry: 1,
     ...more
   })
+  const data = useMemo(() => runtime ? query.data : selectedCatalog(query.isError || query.isPending ? null : query.data, selection),
+    [runtime, query.data, query.isError, query.isPending, selection])
+  return !runtime && selection?.owner === routingVisit() ? { ...query, data } : query
 }

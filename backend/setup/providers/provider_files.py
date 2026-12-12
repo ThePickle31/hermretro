@@ -67,6 +67,22 @@ def journal_key(home):
         return data.hex()
 
 
+def _credentials(raw):
+    data = json.loads(raw.decode("utf-8-sig")) if raw else {}
+    if not isinstance(data, dict):
+        raise ValueError("Invalid auth store")
+    return data
+
+
+def read_root_auth(home):
+    """An inherited pool matters even when this profile's ordinary settings cannot be parsed."""
+    with directory(home) as fd:
+        _, data = _read(fd, "auth.json")
+        if not os.path.samestat(os.fstat(fd), home.lstat()):
+            raise ValueError("Profile changed")
+    return _credentials(data)
+
+
 def read(home, *, root=None):
     with directory(home) as fd:
         files, stamps = {}, []
@@ -94,10 +110,7 @@ def read(home, *, root=None):
         if not os.path.samestat(os.fstat(fd), home.lstat()):
             raise ValueError("Profile changed")
     config, env = api.parse_provider_files(files["config.yaml"], files[".env"])
-    credentials = json.loads(files["auth.json"].decode("utf-8-sig")) if files["auth.json"] else {}
-    if not isinstance(credentials, dict):
-        raise ValueError("Invalid auth store")
-    return config, env, credentials, stamps, shared
+    return config, env, _credentials(files["auth.json"]), stamps, shared
 
 
 def write(target, unit, expected, value):

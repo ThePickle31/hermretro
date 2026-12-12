@@ -65,7 +65,7 @@ function pageVisit(page, visit, selection = null) {
 
 export function StudioPage({ ctx }) {
   const [polling, setPolling] = useState({ fast: true, pollDoctor: false })
-  const flow = useFirstRun()
+  const flow = useFirstRun(ctx)
   const backendState = useBackend({ ...polling, enabled: flow.state === 'ready' || flow.state === 'arrival' })
 
   return jsx(PlayerRequestsAllowed.Provider, {

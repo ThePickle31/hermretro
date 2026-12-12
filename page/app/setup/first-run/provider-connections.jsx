@@ -1,9 +1,9 @@
 import { host, useEffect, useRef, useState, useQueryClient } from '#sdk'
 import { ID, providerSettings } from '#app/ids.js'
 import { RPC_STUDIO_CLAUDE_SIGN_IN } from '#app/rpc.js'
-import { recordProviders } from '#app/models/selection.js'
+import { confirmedProvider, recordProviders } from '#app/models/selection.js'
 import { ambientConnection, routingVisit } from '#app/routing.js'
-import { saveDraftModel, sessionProvider } from '#app/models/default.js'
+import { reconcilePreference, stagePreference } from './provider-preference.js'
 import { remember, stored } from '#shared/storage.js'
 import { ProviderLogo } from './logo.js'
 import { studioModels } from './route.js'
@@ -79,6 +79,7 @@ export function ProviderConnections({ ctx, picker, read, settings }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const running = useRef(false)
+  const catalogVersion = useRef(0)
   const visitId = visit.current
   const current = () => visit.current === visitId && !!visitId
   const call = (action, extra = {}, timeout) => {
@@ -110,24 +111,37 @@ export function ProviderConnections({ ctx, picker, read, settings }) {
     return next
   }
   const catalog = async (refresh = false) => {
+    const version = ++catalogVersion.current
     const list = await studioModels(inventory.session, refresh)
-    if (current()) setModels(list)
+    if (current() && catalogVersion.current === version) setModels(list)
     return list
   }
   useEffect(() => {
     if (phase === 'accounts') void run(() => catalog())
   }, [])
+  // Hermes fills a cold catalog asynchronously. Read the same studio again without blocking the picker.
+  useEffect(() => {
+    if (phase !== 'defaults' && phase !== 'accounts') return
+    const timer = setTimeout(() => {
+      if (current() && !running.current) void catalog().catch(() => {})
+    }, 5000)
+    return () => clearTimeout(timer)
+  }, [phase, visitId])
   const done = async pick => {
     try {
       const owner = routingVisit()
-      const result = await call('finish_providers', { default_model: pick && !localOnly ? { provider: pick.provider, model: pick.model, revision: found.model_revision } : null })
+      const id = pick ? stagePreference(ctx, inventory.session, visitId, pick, localOnly) : null
+      const result = await call('finish_providers', {
+        preference_id: id,
+        default_model: pick && !localOnly ? { provider: pick.provider, model: pick.model, revision: found.model_revision } : null
+      })
+      if (current() && id) reconcilePreference(ctx, { session: inventory.session, provider_finish: { visit: visitId, id } })
       if (current() && result.provider_ids) recordProviders(owner, result.provider_ids)
     } catch (reason) {
       if (pick && reason.code === 'IMPORT_CONFLICT') setLocalOnly(true)
       throw reason
     }
     if (!current()) return
-    if (pick) saveDraftModel(ctx, pick)
     remember(ctx, key, {})
     visit.current = null
     void client.invalidateQueries({ queryKey: [ID, 'models'] })
@@ -136,7 +150,7 @@ export function ProviderConnections({ ctx, picker, read, settings }) {
   const connect = async (row, signIn = false) => {
     if (['native', 'existing'].includes(row.kind)) {
       if (signIn && row.plugin === claude) await read(RPC_STUDIO_CLAUDE_SIGN_IN, {}, 660_000)
-      const studio = sessionProvider(await catalog(row.kind === 'native'), row.provider)
+      const studio = confirmedProvider(await catalog(row.kind === 'native'), row.provider)
       if (!studio?.authenticated) throw new Error('Sign in to ' + row.label + ' in HermRetro.')
     }
     const action = signIn && row.kind === 'sign_in' ? 'provider_sign_in' : 'import_providers'
@@ -174,11 +188,28 @@ export function ProviderConnections({ ctx, picker, read, settings }) {
     await call('enable_provider_plugin', { sources: [row.id] }, 240_000)
     const next = await scan()
     setEnabling(null)
-    const newSource = next.providers.find(p => p.provider === row.provider)?.sources.find(s =>
-      s.profile === row.profile && s.plugin === row.plugin && s.account === row.account)
-    if (!newSource || ['plugin', 'unavailable'].includes(newSource.kind)) throw new Error('Reload Hermes to check the provider plugin.')
-    change(row, newSource.id)
-    setQueue(before => before.map(item => item.id === row.id ? { ...row, ...newSource } : item))
+    if (!current()) return
+    const pending = { ...selected }
+    let missing = false
+    const updated = queue.map(item => {
+      if (item.kind !== 'plugin' || item.plugin !== row.plugin || item.profile !== row.profile) return item
+      const matches = next.providers.find(p => p.provider === item.provider)?.sources.filter(s =>
+        s.profile === item.profile && s.plugin === item.plugin && s.account === item.account && s.method === item.method)
+      if (matches?.length !== 1 || ['plugin', 'unavailable'].includes(matches[0].kind)) {
+        delete pending[item.provider]
+        missing = true
+        return item
+      }
+      pending[item.provider] = matches[0].id
+      return { ...item, ...matches[0] }
+    })
+    setSelected(pending)
+    remember(ctx, key, pending)
+    if (missing) {
+      setPhase('select')
+      throw new Error('Review the changed provider connections.')
+    }
+    setQueue(updated)
   }
   const actionFor = row => {
     if (row.kind === 'existing') return { label: 'Check again', run: () => run(() => connect(row)) }
@@ -223,7 +254,7 @@ export function ProviderConnections({ ctx, picker, read, settings }) {
       </> : phase === 'accounts' ? <>
         <h2>Model providers</h2>
         <div className="cs-fr-list">{found.connections.map(row => {
-          const provider = sessionProvider(models, row.provider)
+          const provider = confirmedProvider(models, row.provider)
           const status = provider?.authenticated ? 'Connected' : 'Check connection'
           const reconnect = () => row.plugin === claude
             ? run(async () => { await read(RPC_STUDIO_CLAUDE_SIGN_IN, {}, 660_000); await catalog(true) })

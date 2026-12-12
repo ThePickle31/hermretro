@@ -2,6 +2,7 @@ import { atom, useMemo, useValue } from '#sdk'
 import { remember, stored } from '#shared/storage.js'
 import { hasFastMode, modelChoice } from './choice.js'
 import { effortLevels, fixedEffort } from './names.js'
+import { allowedDraft } from './selection.js'
 import { useModelOptions } from './options.js'
 
 const KEY = 'buildModel'
@@ -43,11 +44,10 @@ export function useDraftPick(ctx, needed) {
   const { unsaved } = useValue(PICKED)
   const options = useModelOptions(null, needed)
   const pick = unsaved ?? saved(ctx)
-  const route = [pick, options.data].find(value => value?.model && value?.provider && value.provider !== 'auto' &&
-    (!options.data?.selectedIds || options.data.selectedIds.includes(value.provider) || sessionProvider(options.data.providers, value.provider)))
+  const route = [pick, options.data].find(value => allowedDraft(options.data, value))
   const providers = signedInProviders(options.data)
   const caps = modelCaps(providers, route?.provider, route?.model)
-  const shown = withEffort({ ...pick, model: route?.model, provider: route?.provider }, caps)
+  const shown = withEffort({ ...(options.data?.resolved && route !== pick ? {} : pick), model: route?.model, provider: route?.provider }, caps)
   const update = next => {
     if ((next.effort ?? '') !== (shown.effort ?? '') && !effortReady(next, options)) {
       return

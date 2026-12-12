@@ -2,7 +2,22 @@ import assert from 'node:assert/strict'
 import { runScenario } from './harness.mjs'
 
 await runScenario(
-  async ({ scenario, answered, complete, doctor, render, click, check, shows, hides, settle, act, dom }) => {
+  async ({
+    scenario,
+    answered,
+    complete,
+    doctor,
+    render,
+    click,
+    check,
+    shows,
+    hides,
+    settle,
+    act,
+    dom,
+    holdTimers
+  }) => {
+    const clock = holdTimers()
     const saved = [],
       requests = []
     let enabled = false,
@@ -19,12 +34,12 @@ await runScenario(
           models: []
         }))
       },
-      {
-        provider: 'plug',
-        label: 'Plugin',
+      ...['plug', 'two'].map((provider) => ({
+        provider,
+        label: provider === 'plug' ? 'Plugin' : 'Second',
         sources: [
           {
-            id: enabled ? 'new' : 'old',
+            id: provider + (enabled ? '-new' : '-old'),
             kind: enabled ? 'native' : 'plugin',
             plugin: 'Plugin',
             method: 'external_process',
@@ -32,7 +47,7 @@ await runScenario(
             models: []
           }
         ]
-      }
+      }))
     ]
     const first = {
       ok: true,
@@ -75,8 +90,10 @@ await runScenario(
       }
       if (params.action === 'finish_providers') {
         done = params.default_model
+        if (done) return { ok: false, code: 'IMPORT_CONFLICT', error: 'Route changed' }
         first.provider_decision = 'imported'
-        return { ok: true }
+        first.provider_finish = { visit: params.visit, id: params.preference_id }
+        throw new Error('Reply lost')
       }
       return first
     }
@@ -91,7 +108,8 @@ await runScenario(
             'live-model': { reasoning: true, can_disable_reasoning: false, reasoning_efforts: ['low', 'high'] }
           }
         },
-        { slug: 'plug', authenticated: true, models: ['plugin-model'] }
+        { slug: 'plug', authenticated: true, models: ['plugin-model'] },
+        { slug: 'two', authenticated: true, models: ['second-model'] }
       ]
     })
     await render()
@@ -100,7 +118,7 @@ await runScenario(
     const add = (label) => act(async () => doc.querySelector('[aria-label="Add ' + label + '"]').click())
     check('scan shows incomplete inventory without blocking choices', () => {
       shows('Could not scan broken')
-      shows('2 found')
+      shows('3 found')
     })
     const select = doc.querySelector('select')
     await act(async () => {
@@ -109,7 +127,8 @@ await runScenario(
     })
     await add('Example')
     await add('Plugin')
-    await click('Import 2 providers')
+    await add('Second')
+    await click('Import 3 providers')
     await settle()
     check('the chosen account committed before enabling the plugin', () => {
       assert.deepEqual(requests.find((r) => r.action === 'import_providers').sources, ['k1'])
@@ -127,22 +146,48 @@ await runScenario(
     await settle()
     await click('Check again')
     await settle()
+    check('both plugin sources moved to the new scan', () => {
+      hides('Enable plugin')
+      assert.equal(scenario.storage['providerSelection:new'].two, 'two-new')
+    })
+    await click('Check again')
+    await settle()
     await click('Choose defaults')
     await settle()
     check('defaults use only confirmed studio models and reasoning levels', () => {
-      assert.equal(saved.length, 2)
+      assert.equal(saved.length, 3)
       shows('Model defaults')
       hides('Not imported')
       shows('High')
       hides('Medium')
       hides('Off')
-      assert.equal(doc.querySelector('.cs-fr-field select').options.length, 2)
+      assert.equal(doc.querySelector('.cs-fr-field select').options.length, 3)
     })
+    scenario.storage.buildModel = { provider: 'previous', model: 'previous' }
     await click('High')
     await click('Save defaults')
     await settle()
     check('defaults commit after both connections', () =>
       assert.deepEqual(done, { provider: 'one', model: 'live-model', revision: 'revision' })
     )
+    check('a conflict preserves the prior preference', () =>
+      assert.equal(scenario.storage.buildModel.provider, 'previous')
+    )
+    await click('Use for new games')
+    await settle()
+    check('unconfirmed local choice stays pending', () =>
+      assert.equal(scenario.storage.buildModel.provider, 'previous')
+    )
+    const receipt = first.provider_finish
+    first.provider_finish = { ...receipt, visit: 'superseded' }
+    await clock.fire()
+    check('an unrelated finish never authorizes a pending pick', () =>
+      assert.equal(scenario.storage.buildModel.provider, 'previous')
+    )
+    first.provider_finish = receipt
+    await clock.fire()
+    check('the matching finish restores the local-only model and reasoning after a lost reply', () => {
+      assert.deepEqual(scenario.storage.buildModel, { provider: 'one', model: 'live-model', effort: 'high' })
+    })
   }
 )

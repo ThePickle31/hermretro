@@ -14,7 +14,7 @@ export function ProviderNotice() {
   // the answer from before the sign-in is not shown again.
   const options = useModelOptions(null, true, { refetchOnMount: 'always' })
 
-  if ((options.isFetching && !options.isFetchedAfterMount) || !noProviderReady(options.data)) {
+  if (options.isPending || options.isError || (options.isFetching && !options.isFetchedAfterMount) || !noProviderReady(options.data)) {
     return null
   }
 

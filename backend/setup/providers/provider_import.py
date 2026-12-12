@@ -209,6 +209,10 @@ def _finish(target, record, params, request_id, default):
         _apply(target, record, request_id, {("config", "model"): new}, revision)
     else:
         _rollback(target, record)
+    if params.get("preference_id"):
+        record["provider_finish"] = {"visit": params["visit"], "id": params["preference_id"]}
+    else:
+        record.pop("provider_finish", None)
     return _complete(record, params, request_id, "imported" if connections else "empty")
 
 
@@ -239,8 +243,15 @@ def _choose(target, params, grant=None):
     if stage and (len(choices) != 1 or default is not None):
         raise inventory.changed()
     request_id = inventory.digest([sorted(choices), default])
-    if stage or action == "finish_providers":
-        request_id = inventory.digest([request_id, "stage" if stage else "finish"])
+    if action == "finish_providers":
+        preference_id = params.get("preference_id")
+        if preference_id is not None and (
+            not isinstance(preference_id, str) or not inventory.IDENTIFIER.fullmatch(preference_id)
+        ):
+            raise inventory.changed()
+        request_id = inventory.digest([request_id, "finish", preference_id])
+    elif stage:
+        request_id = inventory.digest([request_id, "stage"])
     with publication.profiles_directory(target) as (target, profiles):
         publication.lock_profiles(profiles)
         with store.locked():
@@ -293,7 +304,7 @@ def _choose(target, params, grant=None):
         registry = api.inference_providers(target)
         root_auth = {}
         if any(row.kind not in ("native", "existing") and not row.provider.startswith("custom:") for row in rows):
-            root_auth = provider_files.read(api.profile_dir("default"))[2]
+            root_auth = provider_files.read_root_auth(api.profile_dir("default"))
         for row in rows:
             if row.kind == "plugin":
                 raise store.FirstRunError("PLUGIN_REQUIRED", "Enable the provider plugin first.")
@@ -306,6 +317,7 @@ def _choose(target, params, grant=None):
             if row.kind == "sign_in":
                 if grant and grant[0] == row.handle:
                     row.env["OPENROUTER_API_KEY"] = grant[1]
+                    row.method = "browser_key"
                 else:
                     return {
                         "ok": False,

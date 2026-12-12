@@ -134,6 +134,7 @@ def _view(route, target, profile, record):
         "session": record["session"] if record else None,
         "operation": record["operation"] if record else None,
         "provider_decision": store.provider_decision(record) if record else None,
+        "provider_finish": record.get("provider_finish") if record else None,
         "provider_ids": list(record.get("connections", {})) if record and record.get("selected_providers") else None,
         "image_decision": record.get("image_decision") if record else None,
         "adoptable": first_run_adopt.proof(record, profile) if state == "conflict" else None,
@@ -330,6 +331,7 @@ def _handle(route, params, doctor, ensure_broker):
                 current.update(provider_decision="pending", provider_visit=secrets.token_hex(16))
                 current.pop("provider_request", None)
                 current.pop("provider_request_visit", None)
+                current.pop("provider_finish", None)
                 store.save(current)
         return {**_view(route, target, _profile(target), current), "visit": current["provider_visit"]}
     if action in (

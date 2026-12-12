@@ -1,10 +1,10 @@
 import { useState } from '#sdk'
-import { sessionProvider } from '#app/models/default.js'
+import { confirmedProvider } from '#app/models/selection.js'
 import { effortLevels, fixedEffort, modelTitle } from '#app/models/names.js'
 
 export function ProviderDefaults({ connections, models, save, refresh, back, localOnly }) {
   const [pick, setPick] = useState({})
-  const options = connections.map(row => ({ ...row, studio: sessionProvider(models, row.provider) }))
+  const options = connections.map(row => ({ ...row, studio: confirmedProvider(models, row.provider) }))
     .filter(row => row.studio?.authenticated && row.studio.models?.length)
   const row = options.find(item => item.provider === pick.provider) ?? options[0]
   const studio = row?.studio

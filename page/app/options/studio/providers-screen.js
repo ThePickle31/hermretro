@@ -42,7 +42,7 @@ function actionRows(picker) {
 }
 
 function useProvidersRows({ ctx, back }) {
-  const setup = useStudioSetup({ checks: false })
+  const setup = useStudioSetup({ ctx, checks: false })
   const first = setup.state?.first
   const live = Boolean(first?.completed && first.studio_route)
   const picker = useProviderPicker({ request: setup.request, restartNeeded: setup.restartNeeded, ready: live, skipOnLeave: true, onDone: back })
