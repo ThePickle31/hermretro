@@ -63,20 +63,19 @@ const demoPlayer = answered({ url: new URL('player/index.html#demo', location.hr
 const notLoaded = { isError: true, isFetching: false, error: Object.assign(new Error('unknown method'), { code: -32601 }) }
 
 // What the backend's install RPC reports (sizes as measured on linux-x64).
-const MANIFEST = { bytes: 708_271_425, disk_bytes: 2_300_000_000, measured_on: 'linux-x64', exact: true, items: [
+const MANIFEST = { bytes: 135_145_617, disk_bytes: 470_000_000, measured_on: 'linux-x64', exact: true, items: [
   { id: 'gbdk', component: 'gbdk', name: 'GBDK compiler', version: '4.5.0', source: 'github.com/gbdk-2020/gbdk-2020', bytes: 6_870_728, purpose: 'Compiles C for the Game Boy CPU' },
-  { id: 'gbstudio', component: 'cli', name: 'GB Studio CLI', version: '4.3.2', source: 'github.com/chrismaltby/gb-studio', bytes: 18_130_254, purpose: 'Builds your game into a ROM' },
-  { id: 'gbvm', component: 'cli', name: 'GBVM', version: 'bd6f41c', source: 'github.com/chrismaltby/gbvm', bytes: 3_995_554, purpose: "GB Studio's runtime, built into every ROM" },
-  { id: 'packages', component: 'cli', name: 'GB Studio packages', version: 'yarn 4.4.1', source: 'registry.npmjs.org', bytes: 551_000_000, approx: true, purpose: 'The libraries GB Studio needs' },
+  { id: 'gbstudio', component: 'cli', name: 'GB Studio CLI', version: '4.3.2', source: 'Bundled with GBVM', bytes: 0, purpose: 'Builds your game into a ROM' },
   { id: 'uv', component: 'uv', name: 'uv', version: '0.12.6', source: 'github.com/astral-sh/uv', bytes: 20_274_889, purpose: 'Installs the Python parts' },
   { id: 'emulator', component: 'emulator', name: 'Python, PyBoy and Pillow', version: '3.13.12 · 2.7.0 · 12.3.0', source: 'python-build-standalone · pypi.org', bytes: 108_000_000, approx: true, purpose: 'The emulator Hermes playtests with' }] }
 const installed = install => answered({ ok: true, manifest: MANIFEST, root: '~/.hermes/hermretro/.cache/toolchain', install })
-const RUNNING = { state: 'running', started_at: 1, fraction: 0.4, downloaded_bytes: 281_000_000, current: 'cli', run: { components: {
+const RUNNING = { state: 'running', started_at: 1, fraction: 0.0508, downloaded_bytes: 6_870_728, current: 'cli', run: { components: {
   gbdk: { state: 'done', version: '4.5.0', checks: [{ file: 'gbdk-linux64.tar.gz', sha256: 'd7857a5f6d135ee4', reused: false }] },
   cli: { state: 'running', checks: [] } } } }
-const FAILED = { state: 'failed', started_at: 1, error: 'cli: yarn install: getaddrinfo ENOTFOUND registry.npmjs.org', run: { components: {
+const FAILED = { state: 'failed', started_at: 1, error: 'uv: getaddrinfo ENOTFOUND github.com', run: { components: {
   gbdk: { state: 'done', version: '4.5.0', checks: [{ file: 'gbdk-linux64.tar.gz', sha256: 'd7857a5f6d135ee4', reused: false }] },
-  cli: { state: 'failed', error: 'yarn install: getaddrinfo ENOTFOUND registry.npmjs.org', checks: [] } } } }
+  cli: { state: 'done', version: '4.3.2', checks: [] },
+  uv: { state: 'failed', error: 'getaddrinfo ENOTFOUND github.com', checks: [] } } } }
 const firstRun = { profile: { ...{ name: 'default', is_studio: false, create: {}, studio: { exists: false, installed: false } } } }
 
 

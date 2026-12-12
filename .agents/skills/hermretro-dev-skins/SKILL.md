@@ -1,6 +1,6 @@
 ---
 name: hermretro-dev-skins
-description: Making an emulator skin (a Chromatic device finish) for hermretro's player. Use to add, change or remove a skin: one folder in player/skins/.
+description: "Making an emulator skin (a Chromatic device finish) for hermretro's player. Use to add, change or remove a skin: one folder in player/skins/."
 ---
 
 # Emulator skins

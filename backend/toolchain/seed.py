@@ -32,6 +32,15 @@ def seed_toolchain_cache(source: Path | None = None) -> dict:
     Happens only for a toolchain folder that does not exist yet."""
     destination = paths.setup_root()
     source = Path(source) if source is not None else shared_setup_root()
+
+    def unused(directory: str, names: list[str]) -> set[str]:
+        # Keep the emulator cache and native archives. Source builds also left large Yarn caches here.
+        if Path(directory) == source / "cache":
+            return set(names) - {"uv"}
+        if Path(directory) == source / "downloads":
+            return {name for name in names if not name.partition("-")[2].startswith(("gbdk-", "uv-"))}
+        return set()
+
     if os.environ.get("GB_STUDIO_SETUP_ROOT"):
         return {"seeded": False, "reason": "a custom toolchain folder is configured"}
     if destination.exists():
@@ -59,7 +68,7 @@ def seed_toolchain_cache(source: Path | None = None) -> dict:
         try:
             stage.mkdir(mode=0o700)
             for name in parts:
-                shutil.copytree(source / name, stage / name, symlinks=True)
+                shutil.copytree(source / name, stage / name, symlinks=True, ignore=unused)
             shutil.copy2(marker, stage / _SETUP_MARKER)
             os.rename(stage, destination)  # fails if a toolchain folder appeared meanwhile
         finally:

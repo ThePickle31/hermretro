@@ -53,7 +53,8 @@ Every folder in the repository.
 | `engine/CHANGES.md` | Where the engine came from and how to read hermretro's changes to it (`git log -- engine`); the engine has no version of its own |
 | `engine/contract/` | The engine's tool contracts and file manifest; with `engine/CHANGES.md`, the record of the engine, outside its manifest and copies |
 | `skills/` | Skills the plugin gives the agent |
-| `skills/game-development/` | Making a game project |
+| `skills/game-development/` | Building GB Studio games and finding tool cards |
+| `skills/c-game-development/` | Building games in C with GBDK |
 | `skills/deployment/` | Getting a game onto a Chromatic |
 | `skills/game-planning/` | Planning a game |
 | `skills/hermretro-game-uploading/` | Publishing a game to GitHub, step by step |

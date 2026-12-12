@@ -160,7 +160,7 @@ and the delta `offset`. Questions and approvals are server requests the page nev
 a tool runs it reads the session's `open_requests` and renders them as cards. A backend without the
 `build` RPC (-32601) keeps bindings for the visit only and names the project in the first message.
 
-- **Studio Conversation** keeps a 46-rem message column aligned with the composer. The current request is a
+- **Studio Conversation** keeps the message column and composer aligned at a maximum width of 56rem. The current request is a
   right-aligned bubble, followed by the turn's trace, the agent's closing words and the game result. Every
   turn stays in the conversation as it was, to scroll through (user: "I should just be able to scroll the entire
   thing"): nothing folds an earlier build away. A live correction stays in the request's turn, including work

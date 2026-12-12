@@ -230,10 +230,68 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   await act(async () => { ip().querySelector('[aria-label="More"]').click() })
   assert.deepEqual([...ip().querySelectorAll('[role=menuitemradio]')].map(node => [node.textContent, node.getAttribute('aria-checked')]), [['Fit', 'true'], ['2×', 'false'], ['3×', 'false'], ['4×', 'false']])
   await act(async () => { ip().querySelector('[aria-label="More"]').click() })
+  let notifyPanel
+  globalThis.ResizeObserver = class {
+    constructor(callback) { this.callback = callback }
+    observe(node) { if (node.matches('.cs-pt-panel')) notifyPanel = this.callback }
+    disconnect() {}
+  }
   await act(async () => { ip().querySelector('[aria-label="Playtest"]').click() })
+  delete globalThis.ResizeObserver
   check('Playtest opens on the untested item, with simple replies for an older report', () => {
     assert.equal(ip().querySelector('.cs-pt-question').textContent, 'Sound')
     assert.deepEqual([...ip().querySelectorAll('.cs-b-sugg-chip')].map(node => node.textContent), ['Works', 'Something’s wrong', 'Other'])
+  })
+  // jsdom has no layout. Supply the measured chat, toolbar and reply sizes, then resize the chat.
+  const transcript = ip().closest('.cs-b-tx')
+  const fit = ip().querySelector('.cs-ip-fit')
+  const resize = async (width, height) => {
+    Object.defineProperty(ip(), 'clientWidth', { configurable: true, value: width })
+    Object.defineProperty(transcript, 'clientHeight', { configurable: true, value: height })
+    await act(async () => { dom.window.dispatchEvent(new dom.window.Event('resize')) })
+  }
+  Object.defineProperty(ip(), 'offsetHeight', { configurable: true, value: 685 })
+  Object.defineProperty(ip().querySelector('.cs-ip-body'), 'offsetHeight', { configurable: true, value: 464 })
+  await resize(896, 920)
+  check('Playtest fits a 4× game beside the PC controls with room for replies', () => {
+    assert.equal(fit.style.width, '640px')
+    assert.equal(fit.style.height, '576px')
+    assert.ok(ip().querySelector('.cs-ip-body .cs-pc'))
+  })
+  const reply = ip().parentElement
+  reply.getBoundingClientRect = () => ({ bottom: 82 })
+  await resize(896, 920)
+  assert.equal(fit.style.height, '432px', 'two rows of suggestions below the game leave the toolbar visible')
+  delete reply.getBoundingClientRect
+  await resize(896, 800)
+  assert.equal(fit.style.height, '432px', 'a shorter chat leaves room for the question')
+  await resize(736, 920)
+  assert.equal(fit.style.width, '480px', 'the controls still have their own space in a narrower chat')
+  check('only a growing game follows previously visible replies', () => {
+    const panel = ip().querySelector('.cs-pt-panel')
+    let scrolls = 0
+    panel.scrollIntoView = () => { scrolls++ }
+    transcript.getBoundingClientRect = () => ({ top: 0, bottom: 920 })
+    const grow = top => {
+      Object.defineProperty(ip(), 'offsetHeight', { configurable: true, value: 541 })
+      notifyPanel([{ target: panel }])
+      scrolls = 0
+      Object.defineProperty(ip(), 'offsetHeight', { configurable: true, value: 829 })
+      panel.getBoundingClientRect = () => ({ top: top + 288, bottom: top + 288 + 181 })
+      notifyPanel([{ target: ip() }])
+      return scrolls
+    }
+    assert.equal(grow(710), 1, 'the larger game pushed all replies below the composer')
+    assert.equal(grow(960), 0, 'the reader was already above the player')
+    assert.equal(grow(-420), 0, 'the reader was already below the player')
+    // Fit drops from 4× to 3×. The transcript has already kept the later turn in place.
+    Object.defineProperty(ip(), 'offsetHeight', { configurable: true, value: 685 })
+    panel.getBoundingClientRect = () => ({ top: -211, bottom: -30 })
+    notifyPanel([{ target: ip() }])
+    assert.equal(scrolls, 0, 'shrinking the game above a later turn preserves the reading position')
+    delete transcript.getBoundingClientRect
+    delete panel.getBoundingClientRect
+    delete panel.scrollIntoView
   })
   await click('All checks (3)', ip())
   check('all checks remain accessible without checkboxes', () => {

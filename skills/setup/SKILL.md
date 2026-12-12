@@ -35,6 +35,9 @@ Hermretro supports Linux and macOS. Node.js 22 or newer normally comes with Herm
 | Build and playtest | `["build","emulator"]` if both are missing |
 | Find a device or flash an existing ROM | Only the device CLI below |
 
+The plugin bundles the prebuilt GB Studio CLI. A first toolchain install on Linux x64 downloads
+about 135 MB and takes about 470 MB on disk. Other systems vary.
+
 Use `chromatic_toolchain_prepare {"components":["build","emulator"]}` with just the missing components
 or an affected managed group whose probe failed. Preparation reuses healthy components and can repair
 its own installation. Never replace an unowned directory.
@@ -45,8 +48,8 @@ install through scripts, package managers or manual downloads.
 
 After a build install check `chromatic_toolchain_doctor {"tasks":["projectBuild"],"probes":["cli-version","gbdk-version"]}`.
 For C use `cBuild` with `gbdk-version`. For play use `play` with `emulator-import`.
-For an existing ROM check the emulator probe itself. The combined `play` readiness also requires both
-compilers. If the probe passes, play the ROM without installing compilers just to change that flag.
+For an existing ROM check the emulator probe itself. The combined `play` readiness also requires the CLI
+and GBDK. If the probe passes, play the ROM without installing compilers just to change that flag.
 Continue the requested build or emulator run and verify its real result. For setup alone report the probes.
 
 ## In hermretro

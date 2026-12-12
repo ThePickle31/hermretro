@@ -10,7 +10,7 @@ export const TRANSCRIPT_CSS = `
 .cs-b-body { display: flex; flex: 1; flex-direction: column; min-height: 0; position: relative; }
 .cs-b-txwrap { display: flex; flex: 1; flex-direction: column; min-height: 0; position: relative; }
 .cs-b-tx { flex: 1; -webkit-mask-image: linear-gradient(transparent, black 18px); mask-image: linear-gradient(transparent, black 18px); min-height: 0; overflow-anchor: none; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
-.cs-b-chat { --cs-b-width: 46rem; }
+.cs-b-chat { --cs-b-width: 56rem; }
 .cs-b-col { box-sizing: border-box; display: flex; flex-direction: column; margin: 0 auto; max-width: calc(var(--cs-b-width) + 2 * clamp(14px, 3cqi, 28px)); padding: 22px clamp(14px, 3cqi, 28px) 18px; width: 100%; }
 .cs-b-earlier { display: flex; justify-content: center; }
 .cs-b-turn { display: flex; flex-direction: column; gap: 14px; min-width: 0; }

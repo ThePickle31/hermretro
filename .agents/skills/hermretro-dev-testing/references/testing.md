@@ -55,6 +55,29 @@ Setup: `python tools/dev setup` (the Python lint and the npm tools for the page 
 once per checkout and again whenever a lockfile under `tools/` changes (it installs only what changed). The checks
 never install anything themselves.
 
+## Rebuilding the GB Studio compiler
+
+The same archive serves Linux and macOS on x64 and arm64. GBDK is installed separately.
+To reproduce the archive on Linux with Node 22 or newer, use a fresh root outside the checkout
+and allow several GB for the source build.
+
+```sh
+scratch=$(mktemp -d)
+node engine/scripts/setup.mjs apply --yes --components build --root "$scratch/source" --build-from-source
+python tools/engine/package_compiler.py "$scratch/source" "$scratch/gb-studio-4.3.2.tar.gz"
+cmp "$scratch/gb-studio-4.3.2.tar.gz" engine/third-party/gb-studio/gb-studio-4.3.2.tar.gz
+```
+
+The standalone `--build-from-source` flag on plan and apply requests a rebuild even for a working owned CLI.
+A preparation failure leaves that CLI in place. After promotion the previous copy is in quarantine.
+Default setup reuses a working CLI. If the plugin archive fails verification, restore the plugin.
+
+For an intentional update, review the source pins and patches, both Webpack output hashes,
+the direct player profile and third-party notices. Check the extracted files if gzip versions differ.
+Replace the archive, update its size and digest in `engine/scripts/dependency-catalog.mjs`, then run
+`python tools/check.py finish`. Run the engine tests and acceptance with a fresh toolchain to exercise
+the packaged CLI, catalog inputs, web export and ROM builds.
+
 ## The engine's tests
 
 `tests/engine/` tests the engine's `src/` modules directly, one `<module>.test.mjs` per module (`entry.test.mjs` drives

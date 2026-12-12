@@ -145,7 +145,22 @@ export function PlaytestPanel(props) {
   useEffect(() => {
     if (!open || !panel.current) return undefined
     const element = panel.current
-    return watchSize(() => element.scrollIntoView?.({ block: 'nearest' }), element)
+    const player = element.closest('.cs-ip')
+    const transcript = element.closest('.cs-b-tx')
+    let previousHeight = player.offsetHeight
+    return watchSize(entries => {
+      const growth = player.offsetHeight - previousHeight
+      previousHeight = player.offsetHeight
+      // Only a growing game can push the replies down. On shrink, the transcript
+      // already keeps later turns in place. Check visibility before the growth.
+      if (!entries.some(entry => entry.target === element)) {
+        if (growth <= 0) return
+        const panelRect = element.getBoundingClientRect()
+        const viewport = transcript.getBoundingClientRect()
+        if (panelRect.top - growth >= viewport.bottom || panelRect.bottom - growth <= viewport.top) return
+      }
+      element.scrollIntoView?.({ block: 'nearest' })
+    }, element, player)
   }, [open])
 
   const showingInput = general || draft.choice === 'Other' || draft.addNote || draft.image || editing

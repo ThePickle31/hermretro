@@ -10,9 +10,9 @@ the Hermes-side Setup page RPCs, tools, hooks, profile management, and factory r
 - `cli_cache.py` — Verify a standalone CLI or adopt a previously accepted one while preserving rollback copies.
 - `prepared_copies.py` — Stage verified worker runtimes by manifest identity and prune obsolete, unused versions.
 - `copy_lease.py` — Per-copy lease file descriptors held by running workers so a copy is never pruned or replaced while in use.
-- `progress.py` — Computing toolchain install progress and `download_bytes(root)` from the engine's `downloads/` and `cache/`.
+- `progress.py` — Computing toolchain install progress and `download_bytes(root)` from the engine's `downloads/` and `cache/`. The bundled compiler contributes zero download bytes.
 - `recovery.py` — Install journal, failure classification and hints, free-space checks, and cancel settling.
-- `seed.py` — Reusing another hermretro install's verified toolchain download cache on first install.
+- `seed.py` — Reuse native tool downloads and the emulator cache on first install. Skip source archives and Yarn.
 - `first_run_store.py` — Locked read/write storage and admission records for the local first-run verification state.
 
 ## What it adds

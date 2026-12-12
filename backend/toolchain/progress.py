@@ -6,7 +6,7 @@ from pathlib import Path
 
 from ..system import host as host_os
 
-# What the engine's managed setup fetches for ["build", "emulator"]. Versions are the pins in
+# What the engine's managed setup installs for ["build", "emulator"]. Versions are the pins in
 # engine/scripts/dependency-catalog.mjs (tests/backend/setup/test_onboarding.py keeps them in
 # step). Sizes were measured on linux-x64; other platforms differ a little, so the page shows them
 # as approximate there.
@@ -26,28 +26,9 @@ MANIFEST = (
         "component": "cli",
         "name": "GB Studio CLI",
         "version": "4.3.2",
-        "source": "github.com/chrismaltby/gb-studio",
-        "bytes": 18_130_254,
+        "source": "Bundled with GBVM",
+        "bytes": 0,
         "purpose": "Builds your game into a ROM",
-    },
-    {
-        "id": "gbvm",
-        "component": "cli",
-        "name": "GBVM",
-        "version": "bd6f41c",
-        "source": "github.com/chrismaltby/gbvm",
-        "bytes": 3_995_554,
-        "purpose": "GB Studio's runtime, built into every ROM",
-    },
-    {
-        "id": "packages",
-        "component": "cli",
-        "name": "GB Studio packages",
-        "version": "yarn 4.4.1",
-        "source": "registry.npmjs.org",
-        "bytes": 551_000_000,
-        "approx": True,
-        "purpose": "The libraries GB Studio needs",
     },
     {
         "id": "uv",
@@ -70,7 +51,7 @@ MANIFEST = (
     },
 )
 COMPONENTS = ("gbdk", "cli", "uv", "emulator")  # the engine's install order
-DISK_BYTES = 2_300_000_000  # measured on linux-x64 after a full install
+DISK_BYTES = 470_000_000  # measured on linux-x64 after a full install
 
 DONE = frozenset({"prepared", "reused", "not-needed"})
 RUNNING = frozenset({"checking", "installing"})

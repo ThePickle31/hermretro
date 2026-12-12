@@ -22,15 +22,12 @@ hermretro needs Hermes 1.0 or later.
 
 ### What to expect
 
-- **Size.** About 0.7 GB to download and about 2.3 GB on disk once installed (measured on Linux x64). Space used
-  while installing has not been measured: leave room beyond that. The tools live in `~/.hermes/hermretro/.cache/`
+- **Size.** On Linux x64 the game tools download about 135 MB and use about 470 MB once installed. Allow
+  750 MB of free space for setup. The tools live in `~/.hermes/hermretro/.cache/`
   (see [where your downloads live](#where-your-games-and-downloads-live)).
-- **Time.** It varies a lot with the machine and the connection, so the page shows progress, not a countdown. Most
-  of the time goes into building GB Studio's command-line tool on your computer, and the percentage can stay on one
-  number for several minutes while that runs: it is still working. You can leave the page; the install keeps going.
-  Measured cold installs so far: about a minute and a half on a fast Linux desktop, and on CI's machines about 2.5
-  minutes (Linux), 6 minutes (Apple Silicon Mac) and 14 minutes (Intel Mac). A MacBook desktop install has not been
-  timed yet. Installing again with the tools already present takes seconds.
+- **Time.** The plugin includes the prebuilt GB Studio compiler. A fresh game tools install took about 15 seconds
+  on a Linux desktop and 30 seconds on an Apple Silicon MacBook in our tests. Times vary with your machine and
+  connection. You can leave the page while setup runs. Setup checks and reuses compatible tools.
 - **Node.js.** The tools need Node.js 22 or newer. Hermes installs its own Node.js and hermretro uses it, so this is
   normally already met; the download list says "Node.js not found" when it is not.
 - **Sign-in for the model.** Installing and playing games need no model. Build needs a provider available in the
@@ -83,7 +80,7 @@ Updates are supported from the newest release only; after updating from an older
 | Every engine tool, as `chromatic_*` | Registered from its pinned contract, a few adapted for Hermes; a real model turn has created, built and playtested a project |
 | Real emulator frames reaching the model | Proven with a vision model |
 | One private engine worker per conversation | Proven across separate chats, resumed chats, delegation and compaction |
-| Skills (`hermretro:setup`, `game-planning`, `game-development`, `pixel-art`, `rom-debugging`, `deployment`) | Adapted from the originals |
+| Skills (`hermretro:setup`, `game-planning`, `game-development`, `pixel-art`, `rom-debugging`, `deployment`, `c-game-development`, `hermretro-game-uploading`) | Adapted and extended for hermretro |
 | Share from Games or Build | Export a folder or ZIP offline, or review and publish publicly with GitHub CLI. Source includes a current ROM when available. Game only requires one. GitHub publishing is tested with local stand-ins. |
 | hermretro page: Build, Games, Emulator | Built; see below and `.agents/skills/hermretro-dev-page/SKILL.md` |
 | Playing inside Hermes | The Emulator page runs ModRetro's own player with the game you pick on the Games page (a demo cartridge until you pick one). When a game is ready to try, the agent calls `chromatic_present_game` and the emulator opens in a tab beside the chat |
@@ -141,7 +138,7 @@ home, shared by every profile: `~/.hermes/hermretro/` (or `hermretro/` inside `$
 |---|---|
 | `games/` | The games you make. `chromatic_project_create` puts a new game here unless you name another folder |
 | `library/` | The Games shelf: which projects it lists, their thumbnails and chats |
-| `.cache/` | Downloaded tools (GB Studio, GBDK, the emulator, about 2.3 GB) and ModRetro's CLI (`engine-<digest>/`); safe to delete, setup downloads them again |
+| `.cache/` | Game tools (GB Studio, GBDK, the emulator, about 470 MB on Linux x64) and ModRetro's CLI (`engine-<digest>/`); safe to delete, setup downloads them again |
 | `run/` | The background broker's socket, logs and lock |
 
 Removing or updating the plugin leaves this folder alone, so your games stay. A full `hermes uninstall`
