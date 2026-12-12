@@ -331,7 +331,7 @@ def _handle(route, params, doctor, ensure_broker):
                 current.update(provider_decision="pending", provider_visit=secrets.token_hex(16))
                 current.pop("provider_request", None)
                 current.pop("provider_request_visit", None)
-                current.pop("provider_finish", None)
+                # Keep the last committed preference receipt across rescans, even if this reply is lost.
                 store.save(current)
         return {**_view(route, target, _profile(target), current), "visit": current["provider_visit"]}
     if action in (

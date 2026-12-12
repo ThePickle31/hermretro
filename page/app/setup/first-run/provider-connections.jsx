@@ -79,7 +79,7 @@ export function ProviderConnections({ ctx, picker, read, settings }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const running = useRef(false)
-  const catalogVersion = useRef(0)
+  const [catalogRevision, setCatalogRevision] = useState(0)
   const visitId = visit.current
   const current = () => visit.current === visitId && !!visitId
   const call = (action, extra = {}, timeout) => {
@@ -111,22 +111,31 @@ export function ProviderConnections({ ctx, picker, read, settings }) {
     return next
   }
   const catalog = async (refresh = false) => {
-    const version = ++catalogVersion.current
     const list = await studioModels(inventory.session, refresh)
-    if (current() && catalogVersion.current === version) setModels(list)
+    if (current()) {
+      setModels(list)
+      setCatalogRevision(n => n + 1)
+    }
     return list
   }
   useEffect(() => {
     if (phase === 'accounts') void run(() => catalog())
   }, [])
-  // Hermes fills a cold catalog asynchronously. Read the same studio again without blocking the picker.
+  // Hermes warms its catalog after the first answer. Ignore replies overtaken by a user action.
   useEffect(() => {
-    if (phase !== 'defaults' && phase !== 'accounts') return
-    const timer = setTimeout(() => {
-      if (current() && !running.current) void catalog().catch(() => {})
+    if (!catalogRevision || busy || (phase !== 'defaults' && phase !== 'accounts')) return
+    let active = true
+    const timer = setTimeout(async () => {
+      if (!current() || running.current) return
+      try {
+        const list = await studioModels(inventory.session)
+        if (active && current() && !running.current) setModels(list)
+      } catch {
+        // Keep the last confirmed list until a manual refresh.
+      }
     }, 5000)
-    return () => clearTimeout(timer)
-  }, [phase, visitId])
+    return () => { active = false; clearTimeout(timer) }
+  }, [catalogRevision, busy, phase, visitId])
   const done = async pick => {
     try {
       const owner = routingVisit()
@@ -192,10 +201,12 @@ export function ProviderConnections({ ctx, picker, read, settings }) {
     const pending = { ...selected }
     let missing = false
     const updated = queue.map(item => {
-      if (item.kind !== 'plugin' || item.plugin !== row.plugin || item.profile !== row.profile) return item
-      const matches = next.providers.find(p => p.provider === item.provider)?.sources.filter(s =>
+      if (item.kind !== 'plugin') return item
+      const sources = next.providers.find(p => p.provider === item.provider)?.sources ?? []
+      if (item !== row && sources.some(s => s.id === item.id)) return item
+      const matches = sources.filter(s =>
         s.profile === item.profile && s.plugin === item.plugin && s.account === item.account && s.method === item.method)
-      if (matches?.length !== 1 || ['plugin', 'unavailable'].includes(matches[0].kind)) {
+      if (matches.length !== 1 || ['plugin', 'unavailable'].includes(matches[0].kind)) {
         delete pending[item.provider]
         missing = true
         return item

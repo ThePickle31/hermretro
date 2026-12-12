@@ -8,7 +8,7 @@ import { importLabel, SOURCE_LABELS, useProviderPicker } from './use-provider-pi
 export function ProviderPicker({ ctx, request, read, restartNeeded, onDone, skipOnLeave }) {
   usePageArt(read)
   const [filter, setFilter] = useState('')
-  const picker = useProviderPicker({ request, restartNeeded, onDone, skipOnLeave })
+  const picker = useProviderPicker({ ctx, request, restartNeeded, onDone, skipOnLeave })
   if (picker.inventory) return jsx(ProviderConnections, { picker, ctx, read, settings: skipOnLeave })
   const { rows, picked, model, setModel, error, busy, login, sourceFor, selected, opts, choice, perform, toggle, pickSource, reload, opened } = picker
   const visible = (rows ?? []).filter(row => row.label.toLowerCase().includes(filter.trim().toLowerCase()))

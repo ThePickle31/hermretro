@@ -45,7 +45,7 @@ function useProvidersRows({ ctx, back }) {
   const setup = useStudioSetup({ ctx, checks: false })
   const first = setup.state?.first
   const live = Boolean(first?.completed && first.studio_route)
-  const picker = useProviderPicker({ request: setup.request, restartNeeded: setup.restartNeeded, ready: live, skipOnLeave: true, onDone: back })
+  const picker = useProviderPicker({ ctx, request: setup.request, restartNeeded: setup.restartNeeded, ready: live, skipOnLeave: true, onDone: back })
 
   useNotifyError(setup.error || picker.error)
 

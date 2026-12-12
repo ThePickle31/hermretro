@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from '#sdk'
+import { reconcilePreference } from './provider-preference.js'
 import { RESTART_TO_LOAD } from './route.js'
 
 export const SOURCE_LABELS = { api_key: 'API key', token: 'API token', shared_oauth: 'Shared sign-in', sign_in: 'Browser sign-in', unavailable: 'Unavailable', plugin: 'Hermes plugin', native: 'Hermes sign-in', local: 'Local', browser_key: 'Browser key', external_process: 'External sign-in', aws_sdk: 'AWS identity', vertex: 'Google identity', oauth_device_code: 'Device code', oauth_external: 'Account', oauth_minimax: 'Device code' }
@@ -10,7 +11,7 @@ export const importLabel = (rows, selected) =>
 
 const leave = (request, visit) => void Promise.resolve().then(() => request('skip_providers', { visit })).catch(() => {})
 
-export function useProviderPicker({ request, restartNeeded, onDone, ready = true, skipOnLeave = false }) {
+export function useProviderPicker({ ctx, request, restartNeeded, onDone, ready = true, skipOnLeave = false }) {
   const [rows, setRows] = useState(null)
   const [picked, setPicked] = useState({})
   const [sources, setSources] = useState({})
@@ -46,6 +47,7 @@ export function useProviderPicker({ request, restartNeeded, onDone, ready = true
         if (skipOnLeave) leave(request, answer.visit)
         return
       }
+      reconcilePreference(ctx, answer)
       visit.current = answer.visit
       setOpened(true)
       return request('discover_providers', { visit: answer.visit, connections: true }).then(found => {

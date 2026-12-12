@@ -37,11 +37,18 @@ class CompletedStudio(FirstRunFixture):
         self.assertEqual(self.rpc({})["provider_decision"], "legacy")
         self.assertEqual(self.act("verify")["state"], "ready")
 
-    def test_new_settings_visit_retires_the_previous_finish_receipt(self):
+    def test_rescans_preserve_the_last_preference_receipt_but_do_not_reopen_the_visit(self):
         visit = self.visit()
         self.assertTrue(self.act("finish_providers", visit=visit, preference_id="pref-a")["ok"])
         self.assertEqual(self.rpc({})["provider_finish"]["visit"], visit)
-        self.visit()
+        for _ in range(2):
+            opened = self.act("manage_providers")
+            self.assertEqual(opened["provider_finish"], {"visit": visit, "id": "pref-a"})
+            self.assertNotEqual(opened["visit"], visit)
+        self.assertEqual(
+            self.act("finish_providers", visit=visit, preference_id="pref-a")["code"], "PROVIDERS_REOPENED"
+        )
+        self.assertTrue(self.act("finish_providers", visit=opened["visit"])["ok"])
         self.assertIsNone(self.rpc({})["provider_finish"])
 
     def test_leaving_restores_the_finished_step(self):

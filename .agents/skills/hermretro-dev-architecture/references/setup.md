@@ -53,9 +53,10 @@ commits its own journal and connection together. The visit remains open and skip
 the page checks the studio's own model catalog and sends `studio_provider` to acknowledge the connection. Hermes
 retains the login. `finish_providers` accepts an optional `default_model: {provider, model, revision}` from the studio
 catalog and closes the visit. Its acknowledgement can be replayed. First-run selections appear as `provider_ids` in
-status for New Game. Existing studios and sessions keep their catalogs. Reasoning is saved with the New Game choice. The page stages that preference locally with a `preference_id`
-before finishing. Status returns the committed visit and ID as `provider_finish` until the next visit, so a lost
-reply can be reconciled without overwriting a newer user choice.
+status for New Game. Existing studios and sessions keep their catalogs. The page stages the model and reasoning
+choice locally with a `preference_id` before finishing. Status and `manage_providers` return the committed visit and
+ID as `provider_finish` across rescans until the next finish. The page can recover from a lost reply without
+overwriting a newer choice.
 
 The image generation step follows the provider step in a new studio (`image_decision` `pending`; a studio from before
 the step has none and is never asked) and holds `verify` back with `IMAGE_PENDING` until it is answered. Its actions

@@ -43,7 +43,7 @@ await runScenario(
             kind: enabled ? 'native' : 'plugin',
             plugin: 'Plugin',
             method: 'external_process',
-            profile: 'work',
+            profile: provider === 'two' ? 'default' : 'work',
             models: []
           }
         ]
@@ -146,7 +146,7 @@ await runScenario(
     await settle()
     await click('Check again')
     await settle()
-    check('both plugin sources moved to the new scan', () => {
+    check('plugin sources across profiles moved to the new scan', () => {
       hides('Enable plugin')
       assert.equal(scenario.storage['providerSelection:new'].two, 'two-new')
     })
@@ -156,6 +156,7 @@ await runScenario(
     await settle()
     check('defaults use only confirmed studio models and reasoning levels', () => {
       assert.equal(saved.length, 3)
+      assert.equal(requests.find(r => r.sources?.includes('two-new')).profile, 'default')
       shows('Model defaults')
       hides('Not imported')
       shows('High')
