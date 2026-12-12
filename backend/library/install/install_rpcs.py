@@ -6,6 +6,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from ...hermes import host
+from ...hermes.declare import rpc
 from ...system import paths
 from .. import delete_rpcs, deletion, game_card, game_workers, jobs, layout
 from . import install_conflict, install_steps, install_update, install_updates, installs
@@ -19,6 +20,7 @@ from ..studio_rpcs import answered, bad, broadcast, game_param, game_root, reque
 MAX_LINK_CHARS = 2048
 
 
+@rpc("game_inspect")
 @answered
 def rpc_game_inspect(params: dict) -> dict:
     link = params.get("link")
@@ -27,6 +29,7 @@ def rpc_game_inspect(params: dict) -> dict:
     return installs.inspect(link.strip(), registry=host._registry())
 
 
+@rpc("game_install")
 @answered
 def rpc_game_install(params: dict) -> dict:
     request = request_id(params)
@@ -70,6 +73,7 @@ def rpc_game_install(params: dict) -> dict:
     return started(request, intent, run, (lambda: _update_root(holder)) if holder is not None else None)
 
 
+@rpc("game_update")
 @answered
 def rpc_game_update(params: dict) -> dict:
     request, game = request_id(params), game_param(params)
@@ -102,6 +106,7 @@ def _update_root(game: str) -> Path:
         return game_root(game)
 
 
+@rpc("game_go_back")
 @answered
 def rpc_game_go_back(params: dict) -> dict:
     request, game = request_id(params), game_param(params)
@@ -129,11 +134,13 @@ def rpc_game_go_back(params: dict) -> dict:
     return started(request, intent, run, check)
 
 
+@rpc("game_updates")
 @answered
 def rpc_game_updates(_params: dict) -> dict:
     return install_updates.start(host._registry(), broadcast=broadcast)
 
 
+@rpc("game_jobs")
 @answered
 def rpc_game_jobs(params: dict) -> dict:
     ids = params.get("ids")

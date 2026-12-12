@@ -9,8 +9,6 @@ from ..hermes import host
 from ..hermes.declare import rpc
 from ..system import paths
 from . import games as library
-from . import delete_rpcs as _delete_rpcs_mod
-from . import device_rpcs as _device_rpcs_mod
 from .install import install_rpcs as _install_rpcs_mod
 from . import bindings, direct_play, game_card, jobs, ownership, plan_cards, plan_stages, play, shelf, shelf_reads
 from .thumbnails import read_thumbnail
@@ -189,49 +187,6 @@ def rpc_games(ctx):
             return {"ok": False, "error": f"{type(error).__name__}: {error}", "games": [], "demo": _demo_entry()}
 
     return games
-
-
-# Downloaded games (install/install_rpcs.py): studio profile only.
-@rpc("game_inspect")
-def rpc_game_inspect(ctx):
-    return _install_rpcs_mod.rpc_game_inspect(ctx)
-
-
-@rpc("game_install")
-def rpc_game_install(ctx):
-    return _install_rpcs_mod.rpc_game_install(ctx)
-
-
-@rpc("game_update")
-def rpc_game_update(ctx):
-    return _install_rpcs_mod.rpc_game_update(ctx)
-
-
-@rpc("game_go_back")
-def rpc_game_go_back(ctx):
-    return _install_rpcs_mod.rpc_game_go_back(ctx)
-
-
-@rpc("game_updates")
-def rpc_game_updates(ctx):
-    return _install_rpcs_mod.rpc_game_updates(ctx)
-
-
-@rpc("game_jobs")
-def rpc_game_jobs(ctx):
-    return _install_rpcs_mod.rpc_game_jobs(ctx)
-
-
-# Delete (delete_rpcs.py): studio profile only.
-@rpc("game_delete")
-def rpc_game_delete(ctx):
-    return _delete_rpcs_mod.rpc_game_delete(ctx)
-
-
-# Install on Chromatic (device_rpcs.py): studio profile only.
-@rpc("device_install")
-def rpc_device_install(ctx):
-    return _device_rpcs_mod.rpc_device_install(ctx)
 
 
 @rpc("game_build_status")

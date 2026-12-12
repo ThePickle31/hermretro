@@ -4,10 +4,11 @@ export function Lede({ children }) {
   return jsx('p', { className: 'cs-lede', children })
 }
 
-// Small print. `tone` takes only 'warn' (the warning colour); leave it out for plain small print. Any other value
-// renders as plain small print, so tests/page/small-tone.test.mjs refuses one written in page/. To add a tone: the
-// className test below, TONES in that test, and its colour class (.cs-<tone>) in page/shared/styles/base.css.js.
+// Small print. `tone` takes only 'warn' (the warning colour) or undefined for plain small print.
 export function Small({ children, tone }) {
+  if (tone !== undefined && tone !== null && tone !== false && tone !== 'warn') {
+    throw new RangeError(`Small: unsupported tone ${JSON.stringify(tone)} (expected 'warn' or undefined)`)
+  }
   return jsx('p', { className: tone === 'warn' ? 'cs-small cs-warn' : 'cs-small', children })
 }
 

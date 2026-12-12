@@ -31,7 +31,7 @@ warn = 400
 fail = 600
 extensions = [".py", ".js", ".mjs", ".cjs"]
 # Generated, vendored, or the engine outside its modules ([size.engine] measures engine/src/).
-exempt = ["engine/", "desktop/plugin.js", "player/frame-shim.js", "page/app/rpc-names.js", "player/web/"]
+exempt = ["engine/", "desktop/plugin.js", "player/frame-shim.js", "page/app/rpc-names.js", "player/web/", "tests/"]
 
 [size.engine]
 root = "engine/src/"

@@ -37,8 +37,8 @@ function pageConfig({ hooks, globals }) {
   return [
     { ignores: GENERATED },
     {
-      files: ['page/**/*.js'],
-      languageOptions: { ecmaVersion: 'latest', sourceType: 'module', globals: { ...globals.browser, ...globals.es2021 } },
+      files: ['page/**/*.{js,jsx}'],
+      languageOptions: { ecmaVersion: 'latest', sourceType: 'module', parserOptions: { ecmaFeatures: { jsx: true } }, globals: { ...globals.browser, ...globals.es2021 } },
       linterOptions: { noInlineConfig: true, reportUnusedDisableDirectives: 'off' },
       plugins: { hermretro: { rules: RULES }, 'react-hooks': hooks },
       rules: {
@@ -80,7 +80,7 @@ export async function lintPage({ fix = false, files = [] } = {}) {
 
   const config = pageConfig({ hooks: found['eslint-plugin-react-hooks'], globals: found.globals })
 
-  return runEslint({ eslint: found.eslint, config, patterns: ['page/**/*.js', ...DOM_TESTS], help: HELP, fix, files })
+  return runEslint({ eslint: found.eslint, config, patterns: ['page/**/*.{js,jsx}', ...DOM_TESTS], help: HELP, fix, files })
 }
 
 if (isMain(import.meta.url)) {

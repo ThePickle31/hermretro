@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from ..broker import page_flash_request
 from ..hermes import host
+from ..hermes.declare import rpc
 from . import flash_rules, layout
 from .studio_rpcs import answered_with_ctx, bad, game_param, game_root
 
@@ -33,6 +34,7 @@ def _hardware(ctx) -> bool:
     return bool(ctx.get_config("hardware_enabled", False))
 
 
+@rpc("device_install")
 @answered_with_ctx
 def rpc_device_install(params: dict, ctx) -> dict:
     action = params.get("action")

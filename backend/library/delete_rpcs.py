@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from ..hermes import host
+from ..hermes.declare import rpc
 from ..system import paths
 from . import deletion, game_workers
 from .studio_rpcs import answered, bad, game_param, game_root, request_id, started
@@ -13,6 +14,7 @@ def home_of(profile) -> Path:
     return identity.parents[1]
 
 
+@rpc("game_delete")
 @answered
 def rpc_game_delete(params: dict) -> dict:
     action, game = params.get("action"), game_param(params)

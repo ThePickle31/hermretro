@@ -5,8 +5,8 @@
  * Shows provider logos from art/providers/, asked of the backend and not embedded: each belongs to its company, is
  * used only to name its provider and is not covered by the MIT licence; its source is in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 57575515afa210743dba04ec8a136fa5808da9dfddd44f3c32b84d21bfe2fc08
- * body: sha256 547e3e09969af969094b32786bc5df5ed6bc24285daf4f20f94badbc2991ebcc
+ * sources: sha256 22e54d66d6986157784b4e83018170ad99c59f3c1d5fe3c53eda197e235c1d4b
+ * body: sha256 447a4498771e1f151ff4ce38ba94db19ac90c778f957d71518a966f8de1d2e20
  */
 var b1=Object.defineProperty;var o=(e,t)=>b1(e,"name",{value:t,configurable:!0});import{atom as he,Button as L,Codicon as j,CopyButton as oa,Dialog as _t,DialogContent as It,DialogFooter as Dt,DialogHeader as bt,DialogTitle as xt,host as I,Input as sa,ListRow as Hu,MessageTextContent as zs,
 PALETTE_AREA as Yu,randomUuid as ro,ROUTES_AREA as Qu,SandboxedFrame as Vu,ScrollArea as Ju,SegmentedControl as Xu,SIDEBAR_NAV_AREA as Zu,Tip as yt,useQuery as we,useQueryClient as Re,useTheme as em,useValue as Z}from"@hermes/plugin-sdk";
@@ -672,8 +672,9 @@ a("p",{className:"cs-faint",children:"For original, user-created ROMs only. Do n
 not made or endorsed by ModRetro."})]})}o(lg,"Footer");function ml({title:e,children:t}){return f("div",{className:"cs-page-head",children:[a("div",{className:"cs-col",children:a("h2",{className:"cs-w\
 ord cs-title",children:e})}),t?a("div",{className:"cs-row",children:t}):null]})}o(ml,"PageHead");function ls({run:e,disabled:t,icon:n,title:r,variant:s="outline",children:i}){let[l,c]=B(!1);return a(yt,
 {label:r??i,children:a("span",{style:{display:"inline-flex"},children:f(L,{disabled:t||l,onClick:o(async()=>{c(!0);try{await e()}finally{c(!1)}},"onClick"),size:"sm",variant:s,"aria-label":n&&typeof i==
-"string"?i:void 0,children:[n?a(j,{name:l?"loading":n,size:14,spinning:l}):null,n?a("span",{className:"cs-lbl",children:i}):i]})})})}o(ls,"AsyncButton");function ft({children:e}){return a("p",{className:"cs-lede",children:e})}o(ft,"Lede");function Ir({children:e,tone:t}){return a("p",{className:t==="warn"?"cs-small cs-warn":"cs-small",children:e})}o(Ir,
-"Small");function cg({rows:e}){return a("dl",{className:"cs-facts",children:e.flatMap(([t,n])=>[a("dt",{children:t},`t-${t}`),a("dd",{children:n},`d-${t}`)])})}o(cg,"Facts");var dg="M0 0C.35-.6 1.15-.6 1.15 0S.35.6 0 0-1.15-.6-1.15 0-.35.6 0 0Z";function Le({children:e,quiet:t=!1}){return f("div",{className:t?"cs-watch quiet":"cs-watch",role:"status",children:[f("svg",{"a\
+"string"?i:void 0,children:[n?a(j,{name:l?"loading":n,size:14,spinning:l}):null,n?a("span",{className:"cs-lbl",children:i}):i]})})})}o(ls,"AsyncButton");function ft({children:e}){return a("p",{className:"cs-lede",children:e})}o(ft,"Lede");function Ir({children:e,tone:t}){if(t!=null&&t!==!1&&t!=="warn")throw new RangeError(`Small: unsupported tone ${JSON.
+stringify(t)} (expected 'warn' or undefined)`);return a("p",{className:t==="warn"?"cs-small cs-warn":"cs-small",children:e})}o(Ir,"Small");function cg({rows:e}){return a("dl",{className:"cs-facts",children:e.
+flatMap(([t,n])=>[a("dt",{children:t},`t-${t}`),a("dd",{children:n},`d-${t}`)])})}o(cg,"Facts");var dg="M0 0C.35-.6 1.15-.6 1.15 0S.35.6 0 0-1.15-.6-1.15 0-.35.6 0 0Z";function Le({children:e,quiet:t=!1}){return f("div",{className:t?"cs-watch quiet":"cs-watch",role:"status",children:[f("svg",{"a\
 ria-hidden":!0,className:"cs-lem",viewBox:"-1.25 -0.62 2.5 1.24",children:[a("path",{className:"track",d:dg,pathLength:100}),a("path",{className:"run",d:dg,pathLength:100})]}),a("span",{children:e})]})}
 o(Le,"Working");function ap(e){return e?.web===void 0?e?.rom?.sha256??null:e.web?.sha256??null}o(ap,"playableSha");function lk(e){return e?.web?.buildId??ap(e)}o(lk,"playableIdentity");function cs(e,t){let n=t?.url&&
 (t.buildId??t.romSha256),r=lk(e),s=t?.buildId&&!e?.web?.buildId&&(r===t.romSha256||e?.web?.builtAt<t.builtAt);return n&&r!==n&&!s?r:null}o(cs,"playableUpdate");function ug(e,t){return t?.isError?pe(t.

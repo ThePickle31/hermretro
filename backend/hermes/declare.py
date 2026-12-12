@@ -1,4 +1,4 @@
-"""How a backend feature declares what it adds to Hermes, in its own rpcs.py, tools.py, hooks.py and prompt.py.
+"""How a backend feature declares what it adds to Hermes, in its own rpcs.py (*_rpcs.py), tools.py, hooks.py and prompt.py.
 
 Several features may hook the same Hermes hook: it is registered once, at its first declaration's place, and calls
 every callback in feature order (``chain``), answering the first result that is not None.
@@ -15,7 +15,7 @@ from pathlib import Path
 
 PARTS = ("rpcs", "tools", "hooks", "prompt")
 
-_declared: dict[str, list[tuple]] = {}  # declaring module -> [(kind, ...)] in declaration order
+_declared: dict[str, list[tuple]] = {}  # declaring module -> [(kind, ...)] for section/skills declarations
 
 
 def _record(entry: tuple, depth: int = 2) -> None:
@@ -27,7 +27,7 @@ def rpc(name: str):
     """Decorates ``rpc_x(ctx)``, which returns the handler ``(params, **kwargs)``."""
 
     def mark(factory: Callable):
-        _record(("rpc", name, factory))
+        factory._hermretro_rpc = name
         return factory
 
     return mark
@@ -37,7 +37,16 @@ def hook(name: str, *, needs_ctx: bool = False):
     """``needs_ctx``: the function is a factory given the plugin ctx."""
 
     def mark(function: Callable):
-        _record(("hook", name, function, needs_ctx))
+        hooks = list(getattr(function, "_hermretro_hooks", ()))
+        entry = (name, needs_ctx)
+        if entry not in hooks:
+            hooks.append(entry)
+            function._hermretro_hooks = tuple(hooks)
+        module = sys._getframe(1).f_globals.get("__name__", "?")
+        recorded = _declared.setdefault(module, [])
+        item = ("hook", name, function, needs_ctx)
+        if item not in recorded:
+            recorded.append(item)
         return function
 
     return mark
@@ -118,22 +127,60 @@ class Declared:
         return callbacks[0] if len(callbacks) == 1 else chain(callbacks)
 
 
+def _rpc_modules(feature_dir: Path) -> list[str]:
+    """rpcs.py first, then any *_rpcs.py module inside the feature folder (including subpackages)."""
+    modules: list[str] = []
+    if (feature_dir / "rpcs.py").is_file():
+        modules.append("rpcs")
+    for path in sorted(feature_dir.rglob("*_rpcs.py")):
+        rel = path.relative_to(feature_dir).with_suffix("")
+        modules.append(".".join(rel.parts))
+    return modules
+
+
+def _collect_rpcs(module, found: Declared, seen: set[str]) -> None:
+    for value in vars(module).values():
+        rpc_name = getattr(value, "_hermretro_rpc", None)
+        if isinstance(rpc_name, str) and rpc_name not in seen:
+            seen.add(rpc_name)
+            found.rpcs.append((rpc_name, value))
+
+
+def _collect_hooks(module, found: Declared) -> None:
+    seen: set[tuple[str, Callable, bool]] = set()
+    for entry in _declared.get(module.__name__, []):
+        if entry[0] == "hook":
+            item = entry[1:]
+            if item not in seen:
+                seen.add(item)
+                found.hooks.append(item)
+    for value in vars(module).values():
+        for hook_name, needs_ctx in getattr(value, "_hermretro_hooks", ()):
+            item = (hook_name, value, needs_ctx)
+            if item not in seen:
+                seen.add(item)
+                found.hooks.append(item)
+
+
 def collect(package: str, features: list[str]) -> Declared:
     """``package`` is the backend package as imported (``backend`` or ``<plugin>.backend``)."""
     found = Declared()
+    seen_rpcs: set[str] = set()
     root = Path(importlib.import_module(package).__file__).parent
     for feature in features:
-        for part in PARTS:
-            if not (root / feature / f"{part}.py").is_file():
+        feature_dir = root / feature
+        for rpc_mod in _rpc_modules(feature_dir):
+            module = importlib.import_module(f"{package}.{feature}.{rpc_mod}")
+            _collect_rpcs(module, found, seen_rpcs)
+        for part in ("tools", "hooks", "prompt"):
+            if not (feature_dir / f"{part}.py").is_file():
                 continue
             module = importlib.import_module(f"{package}.{feature}.{part}")
+            if part == "hooks":
+                _collect_hooks(module, found)
             for entry in _declared.get(module.__name__, []):
                 kind = entry[0]
-                if kind == "rpc":
-                    found.rpcs.append((entry[1], entry[2]))
-                elif kind == "hook":
-                    found.hooks.append(entry[1:])
-                elif kind == "section":
+                if kind == "section":
                     found.sections.append(entry[1:])
                 elif kind == "skills":
                     found.skills += (

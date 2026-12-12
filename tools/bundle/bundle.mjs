@@ -91,7 +91,7 @@ const TARGETS = [
     ],
     // keepNames, so a stack's frames are named as in the source. The line limit keeps lines short for the install
     // scanner, which reads line by line.
-    esbuild: { format: 'esm', external: EXTERNAL, minify: true, keepNames: true, lineLimit: 200 },
+    esbuild: { format: 'esm', external: EXTERNAL, jsx: 'automatic', minify: true, keepNames: true, lineLimit: 200 },
     // Hermes's install scanner notes any single file over 1024 KB (MAX_PLUGIN_SINGLE_FILE_KB).
     maxBytes: 1_000_000,
     warnBytes: 900_000,

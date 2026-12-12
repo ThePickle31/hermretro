@@ -21,7 +21,6 @@ from . import (
     studio_profile,
     studio_providers,
 )
-from . import reset_rpcs as _reset_rpcs_mod
 from .broker_stop import broker_stopped
 
 logger = host.logger
@@ -382,13 +381,3 @@ def rpc_page_art(ctx):
             return {"ok": False, "code": "UNAVAILABLE", "error": str(error)}
 
     return answer
-
-
-@rpc("reset_plan")
-def rpc_reset_plan(ctx):
-    return _reset_rpcs_mod.rpc_reset_plan(ctx)
-
-
-@rpc("reset")
-def rpc_reset(ctx):
-    return _reset_rpcs_mod.rpc_reset(ctx)

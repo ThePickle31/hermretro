@@ -13,7 +13,7 @@ const CLIMBS = '..' + '/'
 const RUNTIME = '<runtime>'
 
 // Dotfiles and editor leftovers (.orig, ~ backups) are not source, so they cannot make a clean checkout look stale.
-const SOURCE_FILE = /\.(js|png|glyphs)$/
+const SOURCE_FILE = /\.(js|jsx|png|glyphs)$/
 
 export const lineCount = text => text.split('\n').length - (text.endsWith('\n') ? 1 : 0)
 
@@ -43,7 +43,7 @@ function allowedImport(source, aliases, file, original, target) {
 function layoutProblems(source, aliases, inputs, onDisk) {
   const problems = []
 
-  for (const file of onDisk.filter(name => name.endsWith('.js'))) {
+  for (const file of onDisk.filter(name => /\.(js|jsx)$/.test(name))) {
     if (!inputs[`${source}/${file}`]) {
       problems.push(`${file} is not imported by anything`)
     }
@@ -56,7 +56,7 @@ function layoutProblems(source, aliases, inputs, onDisk) {
       }
 
       if (external) {
-        if (file !== `${source}/sdk.js`) {
+        if (file !== `${source}/sdk.js` && !(file.endsWith('.jsx') && original === 'react/jsx-runtime')) {
           problems.push(`${file} imports ${original}: only sdk.js imports packages`)
         }
       } else if (!allowedImport(source, aliases, file, original, target)) {
@@ -112,6 +112,7 @@ function nameProblems(ts, root, aliases, files) {
   const program = ts.createProgram(files.map(file => path.join(root, file)), {
     allowJs: true,
     checkJs: true,
+    jsx: ts.JsxEmit.ReactJSX,
     noEmit: true,
     target: ts.ScriptTarget.ESNext,
     module: ts.ModuleKind.ESNext,
@@ -160,7 +161,7 @@ function sizeProblems(source, files, program, root) {
 }
 
 export function lintSources({ root, source, aliases, inputs, ts }) {
-  const files = Object.keys(inputs).filter(file => file.endsWith('.js'))
+  const files = Object.keys(inputs).filter(file => /\.(js|jsx)$/.test(file))
   const names = nameProblems(ts, root, aliases, files)
 
   return [

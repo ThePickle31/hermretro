@@ -7,6 +7,7 @@ from pathlib import Path
 from ..broker import BrokerUnavailable
 from ..hermes import api as hermes_api
 from ..hermes import host
+from ..hermes.declare import rpc
 from . import provision, reset, studio_profile
 from .broker_stop import broker_stopped
 
@@ -24,6 +25,7 @@ def _homes() -> list[Path]:
     return homes
 
 
+@rpc("reset_plan")
 def rpc_reset_plan(ctx):
     def answer(params, **_kwargs):
         try:
@@ -35,6 +37,7 @@ def rpc_reset_plan(ctx):
     return answer
 
 
+@rpc("reset")
 def rpc_reset(ctx):
     def run(params, **_kwargs):
         part = (params or {}).get("part")
