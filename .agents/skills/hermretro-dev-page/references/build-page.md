@@ -130,8 +130,7 @@ project files; nothing is compiled.
 place, keeping the one it replaces first. Not for saved frames.
 The current file stays in place if the backup or restore record fails to save. The record tells the
 next history reader which two versions to keep when an interrupted restore still needs pruning.
-The viewer disables Restore while its Build conversation is active. Restore answers `CONFLICT` if the engine
-writer lock is held or the image changes after backup.
+Restore answers `CONFLICT` if the engine writer lock is held or the image changes after backup.
 When the replacement succeeds but its history cannot be listed, the result is successful
 with an empty `versions` list.
 
@@ -268,22 +267,32 @@ a tool runs it reads the session's `open_requests` and renders them as cards. A 
   `assets/images.js`), so it is drawn at once when it comes back and goes when the result does. Mounted views can keep an evicted result, and queued loads with no
   remaining views are dropped. The Build page provides its game's project folder
   (`AssetGame` in `page/pages/build/assets/cache.js`: the game's, else the one the conversation's first step made),
-  and every `asset`, `asset_info` and `asset_restore` call sends it as `root`. A file put back (the viewer's Restore,
-  a build card's Undo) goes through `forgetAsset(path, answer.path)`: every picture of that file on screen loads it
+  and every `asset`, `asset_info` and `asset_restore` call sends it as `root`. A file put back (a build card's Undo)
+  goes through `forgetAsset(path, answer.path)`: every picture of that file on screen loads it
   again, whichever spelling of its path it asked for.
-- **The viewer** (approved mockups A + C + E + F, "remove the suggested prompts"). A click on any
-  picture opens one window, picture first: Fit (the biggest whole zoom) / 1–8×, wheel zoom, drag to
-  pan, an 8×8 tile grid (8×16 for sprites). The kind picks the views: a cover Image · In game (its
-  Games page card and a Chromatic), a sprite Animation (states as chips, the game's speed from
-  `animSpeed`, frames, onion skin, painted with its in-game palette) · Sheet · In game, a background
-  Image · In game (the scene as it starts, the sprite's actors outlined). The side panel has Details
-  (who made it and the message that asked, an older version's Restore, palette, colours to copy,
-  hardware checks from the pixels, Used in / Shown on) and Change: a request box, a dragged area
-  ("Only change the area from (x, y) to …"), "Build and show the game after" for sprites and
-  backgrounds; it is sent into the conversation naming the image, the viewer stays open with the
-  turn's steps, and when the turn ends the new version is fetched and shown. Every kept version sits
-  in a strip along the bottom (the one in the game marked). ←/→ other pictures of the turn, Esc
-  closes, Show in folder (`ctx.os.revealPath`, else the path is copied), Copy image.
+- **The art popup** (approved mockup `chromatic-studio-mockups/art-final`). A click on any picture, or on a
+  piece of the Plan mode Art card, opens one centred box over the page body below the header (the chat and the
+  plan panel). On the left, the game's pieces (the `assets` RPC) under Sprites, Backgrounds and Interface, after
+  This turn when the turn's pictures include others (covers, playtest frames); the open sprite unfolds its states
+  (an animation per direction becomes one state, with Right/Left/Up/Down beside the views), each with its first
+  frame. A row or background choice holds its picture only while near view; a popup narrower than 640 px hides the list and the key hints and
+  offers the states beside the views. The kind picks the views: a sprite Alone (animated at the game's `animSpeed` in its in-game palette, with
+  play/pause, frame steps, a scrubber and ½×/1×/2×) · On a background (the first 160×144 of a project background,
+  picked in a strip, offered only when the game has one) · In game, a background Image · In game, a cover Image ·
+  In game (scenes picked by position). Each view starts at Fit (the biggest whole zoom); then steps, wheel zoom,
+  drag to pan, arrows to the previous and next piece.
+  The bar under it saves a note on the piece while a Plan review shows the Art card, from any opener (`Save note`,
+  into the session's notes; empty removes it), or asks for a change elsewhere (`Send`, into the conversation naming
+  the image; disabled while the agent works). Either works only on the current version (the `asset_info` entry
+  matching the shown `versionId` with `current`, `viewer/current-version.js`). A live image whose numeric `versionId`
+  is higher than the current entry's counts too: a rewrite with identical bytes keeps the last kept copy marked
+  current under its older id, while the live file answers with its new modification time. An earlier version, a
+  file that is gone or metadata still loading leave the box and N disabled. Every turn that ends asks for the
+  metadata again (an answer from before it no longer counts) and draws In game's scene pictures afresh. The popup
+  stays open, shows the agent working on that picture, and when the turn ends the new version is fetched and shown
+  in the stage, the list and behind a sprite. A piece opened at an earlier version keeps it until a change to it
+  ends while the popup is open. Keys: ↑/↓ pieces, ←/→ frames (or pieces), Space, +/−, B, N, Esc (the hints show
+  those that apply).
 - **The game, in the conversation** (user: "for now it should only ever show up when the agent has
   finished and the user can play test the game"). Beside the newest build's result the game rests as its
   picture, its own screen (never one of the turn's playtest frames, which may show another copy than the one
@@ -297,16 +306,16 @@ a tool runs it reads the session's `open_requests` and renders them as cards. A 
   It takes the live player from the Emulator page (a tab beside the chat keeps it
   and offers "Bring it here"); keys reach the game only after a click in it. The player
   (`page/pages/build/player/`, user-approved mockup `chromatic-studio-mockups/inline-player/inline-player-final.html`):
-  - **One bar**: Fit/2×/3×/4× (always a whole multiple of 160×144; Fit is the largest that fits, a size
-    that does not fit is disabled), Chromatic (the handheld around the screen; its finish in the menu),
-    Play-test (the panel), Annotate, sound, pause, screenshot, More (restart, record), full screen, close.
-    ModRetro's own controls are hidden in the frame (`view=screen|device`); the bar presses them.
-  - **Play-test panel** beside the game (under it as tabs below 760 px; folded to a tab with a count):
-    the agent's note, "Try this" checks from the build report (`untested` first, then `tested`,
-    deduplicated), ticked by hand only and kept per game and build (last 12 builds), controls, Ask
-    HermRetro. Ticking the last check folds the panel. A check's "Something's wrong" attaches the frame
-    and starts a sentence in the message box; on later builds that check comes back as "Fixed in #N"
-    until ticked.
+  - **Free play** opens by default. The toolbar shows the game and build, Chromatic, Annotate, sound,
+    pause, screenshot, full screen and close. More holds the whole-number scales (Fit, 2×, 3×, 4×),
+    Ask HermRetro, restart and record. The PC controls beside the game wrap below on small screens.
+    They pair the game card's action labels with the keys from `shared/player/keys.js`.
+  - **Playtest** opens one question at a time. Failed, untested and review items and earlier reports
+    come first. All checks includes the agent's passed checks. The player can skip, pick or write a
+    reply, attach a frame and pinpoint a pixel on it. Report issue also works without a build report.
+    Review allows edits and removals. Send feedback submits one message in the game's chat, keeping
+    the composer draft. Only accepted answers update the last 12 builds of local check history.
+    Unsent drafts stay in memory for up to six player sessions. Settings can open Playtest by default.
   - **Annotate**: the engine's own annotation (frozen frame, `hitTest` snapping to sprites, sprite groups
     and tiles, names and hardware metadata, live palette preview through its controls) with our UI:
     numbered boxes in the frame, the panel lists each mark with a close-up, its colours (recolour preview)

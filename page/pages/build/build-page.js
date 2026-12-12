@@ -1,9 +1,10 @@
 import { Slot } from '#app/slots.js'
-import { Button, jsx, jsxs, useState, useValue } from '#sdk'
+import { Button, jsx, jsxs, useEffect, useState, useValue } from '#sdk'
 import { Background } from '#app/background.js'
 import { AGENT } from '#app/ids.js'
 import { Working } from '#shared/ui/working.js'
 import { AssetGame } from './assets/cache.js'
+import { sendAssetChange } from './assets/changes.js'
 import { restoreProjectBuild } from './build-restore.js'
 import { BuildPill, BuildsMenu } from './builds-menu.js'
 import { CartShelf } from './cart-shelf.js'
@@ -24,6 +25,8 @@ import { BuildPromptCard } from './transcript/questions.js'
 import { BuildStatus } from './transcript/status.js'
 import { Transcript } from './transcript/transcript.js'
 import { useBuildConversation } from './use-build-conversation.js'
+import { AssetPopup } from './viewer/asset-popup.js'
+import { OpenAsset } from './viewer/open-asset.js'
 
 export function BuildPage({ ctx, games, selection, onSelect, pendingGames, localPending, changePending, loaded, libraryError, unavailable = [], onLibraryChanged, playerVisit, hardwareOn = false, backendReady = true, updating = false }) {
   const helperPanel = useValue(BUILD_HELPER_PANEL)
@@ -44,7 +47,11 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
     shownChat, shownStored, startGame, startingGame, startOver, stopEditing, stored, title,
     unreadable, waitingForSelection
   } = conv
+  const [popup, setPopup] = useState(null)
 
+  useEffect(() => setPopup(null), [shownStored, game?.id])
+
+  const sendFromTurn = (text, shown, attachments, options) => send(text, attachments ?? [], shown ?? text, options)
   const switcher = jsx(BuildSwitcher, {
     entries,
     library,
@@ -147,7 +154,7 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
             ? jsx('div', {
                 className: 'cs-b-her',
                 children: playerOpen
-                  ? jsx(InlinePlayer, { ctx, game, note: null, onClose: onClosePlayer, onFrame, stored: shownStored }, `player:${game.id}`)
+                  ? jsx(InlinePlayer, { ctx, game, onSend: sendFromTurn, note: null, onClose: onClosePlayer, onFrame, stored: shownStored }, `player:${game.id}`)
                   : jsx(PlayCard, { game, onPlay, state: 'ready' })
               })
             : null
@@ -163,7 +170,7 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
       onClosePlayer,
       onFrame,
       onPlay,
-      onSend: (text, shown, attachments) => void send(text, attachments ?? [], shown ?? text),
+      onSend: sendFromTurn,
       focusTurn: focusTurn?.stored === shownStored ? focusTurn : null,
       onFocusHandled: setFocusTurn,
       playerOpen,
@@ -216,9 +223,18 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
           children: [
             header,
             libraryNotice,
-            ...(plan
-              ? [jsxs('div', { className: 'cs-b-plan', children: [jsxs('div', { className: 'cs-b-plan-main', children: [jsx(PlanView.Provider, { value: plan.view, children: body }, 'body'), composer] }, 'main'), plan.sheet] }, 'plan')]
-              : [body, composer])
+            jsxs('div', {
+              className: 'cs-b-body',
+              children: [
+                ...(plan
+                  ? [jsxs('div', { className: 'cs-b-plan', children: [jsxs('div', { className: 'cs-b-plan-main', children: [jsx(PlanView.Provider, { value: plan.view, children: body }, 'body'), composer] }, 'main'), plan.sheet] }, 'plan')]
+                  : [body, composer]),
+                popup
+                  ? jsx(AssetPopup, { ...popup, chat: shownChat, game, notes: plan?.notes, onClose: () => setPopup(null), onNotes: plan?.onNotes,
+                      onSend: shownStored ? (...args) => sendAssetChange(shownStored, ...args) : null }, 'popup')
+                  : null
+              ]
+            })
           ]
         })
 
@@ -228,5 +244,5 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
     ? jsx(HelperPanel, { chat: shownChat, onWidth: setHelperWidth, picked: helperPanel, stored: shownStored, width: helperWidth }, `helper:${shownStored}:${helperPanel.key}`)
     : null
   // The game whose images this page shows (the backend answers no other game's).
-  return jsx(AssetGame.Provider, { value: rootOf(game, shownChat?.items ?? []), children: jsxs('div', { className: 'cs-b', 'data-helper': panel ? 'true' : undefined, style: panel ? widthStyle(helperWidth) : undefined, children: [main, panel] }) })
+  return jsx(AssetGame.Provider, { value: rootOf(game, shownChat?.items ?? []), children: jsx(OpenAsset.Provider, { value: setPopup, children: jsxs('div', { className: 'cs-b', 'data-helper': panel ? 'true' : undefined, style: panel ? widthStyle(helperWidth) : undefined, children: [main, panel] }) }) })
 }

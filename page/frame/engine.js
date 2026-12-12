@@ -1,3 +1,4 @@
+import { bindingsFor } from '#shared/player/keys.js'
 import { FROM_FRAME, PRESSABLE } from '#shared/player/protocol.js'
 import { post } from './post.js'
 
@@ -45,7 +46,11 @@ function readState(root) {
 }
 
 /** The view is created after the game boots, so this waits for its root first. */
-export function watchState() {
+export function watchState(onBindings = () => {}) {
+  let controls
+  document.defaultView?.addEventListener('hermretro-player-runtime', ({ detail }) => {
+    controls = detail.controls
+  }, { once: true })
   let last = ''
 
   const report = root => {
@@ -54,7 +59,7 @@ export function watchState() {
 
     if (key !== last) {
       last = key
-      post({ cs: FROM_FRAME.STATE, ...state })
+      post({ cs: FROM_FRAME.STATE, ...state, controls: controls?.() })
     }
   }
 
@@ -64,6 +69,9 @@ export function watchState() {
       await root.querySelector('img.cgv-shell')?.decode?.().catch(() => {})
     }
 
+    // The player resolves gbstudio.json before mounting its controls.
+    const custom = controls?.()
+    onBindings(bindingsFor(custom))
     const observer = new MutationObserver(() => report(root))
 
     // One call: observing the same node twice replaces the first options. `hidden` is the record badge.

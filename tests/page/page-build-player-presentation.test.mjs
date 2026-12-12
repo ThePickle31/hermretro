@@ -91,7 +91,7 @@ async function presentPendingGame({ act, answered, buildScenario, check, emit, m
   await view.close()
 }
 
-async function presentOnFirstEdit({ act, answered, buildScenario, check, click, emit, mount, page, scenario, settle, typeInto }) {
+async function presentOnFirstEdit({ act, answered, buildScenario, check, click, dom, emit, mount, page, scenario, settle, typeInto }) {
   const game = playable(frogPost())
   const stored = 'st-first-edit'
   const runtime = `rt-of-${stored}`
@@ -107,6 +107,25 @@ async function presentOnFirstEdit({ act, answered, buildScenario, check, click, 
   const build = buildView(view.node, act, scenario)
   await settle()
   build.assertClosed()
+  await build.play()
+  await settle()
+  const ip = () => view.node.querySelector('.cs-ip')
+  const frame = ip().querySelector('iframe').contentWindow
+  const post = data => dom.window.dispatchEvent(new dom.window.MessageEvent('message', { source: frame, data }))
+  frame.postMessage = cmd => {
+    if (cmd.type === 'snap') post({ cs: 'snap', id: cmd.id, url: 'data:image/png;base64,AAAA' })
+  }
+  globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window)
+  await act(async () => { post({ cs: 'state' }) })
+  await click('Report issue', ip())
+  await typeInto(ip().querySelector('textarea'), 'Do not send this yet')
+  await click('Pinpoint', ip())
+  await act(async () => { ip().querySelector('[aria-label="Place pin"]').click() })
+  await click('Use frame', ip())
+  await build.closePlayer()
+  await settle()
+  delete globalThis.getComputedStyle
+  build.assertClosed()
   await typeInto(view.node.querySelector('textarea[aria-label="Message Hermes"]'), 'show me how it plays')
   await click('Send', view.node.querySelector('.cs-b-comp'))
   await settle()
@@ -118,6 +137,12 @@ async function presentOnFirstEdit({ act, answered, buildScenario, check, click, 
   await act(async () => { emit({ type: 'message.complete', session_id: runtime, payload: { text: 'Ready.' } }) })
   await settle()
   check('the existing game plays its first presentation after its conversation is attached', () => build.assertPlaying(game))
+  await click('Review (1)', ip())
+  check('a first message from the composer preserves the unsent report and its pin', () => {
+    assert.equal(scenario.paramsByMethod['prompt.submit'].text, 'show me how it plays')
+    assert.match(ip().querySelector('.cs-pt-answer').textContent, /Do not send this yet/)
+    assert.ok(ip().querySelector('.cs-pt-thumb .cs-pt-pin'))
+  })
   await view.close()
 }
 

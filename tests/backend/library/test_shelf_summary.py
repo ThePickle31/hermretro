@@ -27,6 +27,12 @@ class ShelfSummary(unittest.TestCase):
         self.assertTrue(answer["ok"], answer)
         return answer["games"]
 
+    def test_build_player_gets_action_labels_in_the_summary(self):
+        _, root = make_library_game(self.home)
+        controls = {"Left": "Steer", "Right": "Steer", "A": "Accelerate", "B": "Brake"}
+        game_card.set_fields(root, {"controls": controls})
+        self.assertEqual(self.summary()[0]["card"]["controls"], controls)
+
     def test_install_metadata_does_not_read_special_or_oversized_files(self):
         _, root = make_library_game(self.home)
         record = root / layout.STATE_DIR / layout.INSTALL_FILE

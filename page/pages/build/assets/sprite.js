@@ -114,8 +114,3 @@ export function spriteFrameMs(animSpeed) {
 
   return Number.isFinite(speed) && speed >= 0 && speed < 255 ? ((speed + 1) * 1000) / 60 : 250
 }
-
-/** A painted canvas as something FrameCanvas can draw (it only needs drawImage and natural size). */
-export function canvasImage(canvas, image) {
-  return Object.assign(canvas, { naturalHeight: image.naturalHeight, naturalWidth: image.naturalWidth })
-}

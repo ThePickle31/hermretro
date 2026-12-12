@@ -66,14 +66,19 @@ The agent calls `chromatic_build_report` once at the end of every turn that chan
 one or two sentences. The page reads the tool call and its result; the report stores, in one write, its `finishRun` and
 only the checks it took on their own evidence (`playtest.report`, below, "The pipeline gate").
 
+Each optional question names one distinct untested line or plan check ID. The page uses the positive
+answer and one or two problem descriptions as replies. Other and Skip are reserved for the page.
+The game card's `controls` map supplies the actions for the PC controls beside the game.
+
 ```
 args   { title (1–48), summary (1–280), changes?: [{ kind: added|changed|removed, text (1–100), asset? }] (≤8),
          tested?: [1–80] (≤6), untested?: [1–80] (≤6),
+         questions?: [{ check (1–80), question (1–140), works (1–32), issues: [1–32] (1–2) }] (≤6),
          checks?: [{ id (1–9), text (1–80), result: passed|failed|not run|blocked|needs review,
                      evidence? (1–4096) }] (≤100),
          difficulty? (1–200), finishRun? (1–4096), unfinished? (1–160), notes?: [1–160] (≤3),
          suggestions?: [1–40] (≤4), project? }
-result { ok: true, report: { title, summary, changes[], tested[], untested[], checks[], difficulty /* or null */,
+result { ok: true, report: { title, summary, changes[], tested[], untested[], questions?[], checks[], difficulty /* or null */,
                              finishRun: { recordingPath, sessionId, status, frames, outcome? } /* or null */,
                              unfinished?, notVerified?: [] /* when the gate held */, notes[], suggestions[] },
          reportedAt /* Unix time in ms, after image capture */, project /* root or null */, message, warnings?,
