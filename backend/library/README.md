@@ -1,6 +1,6 @@
 # backend/library
 
-- `games.py` owns registry storage, file locking and broker observations. `bindings.py` handles Build conversation
+- `games.py` owns the library registry domain operations, backed by `store.py` (`RegistryStore`, locked atomic JSON storage) and `observe.py` (broker call observation). `bindings.py` handles Build conversation
   ownership, session aliases, pending New Game records and the game's linked chat.
 - `plan_stages.py` keeps a Plan first game's planning session: the questions asked, the seven review stages and
   the ones approved, the plan panel's lines, the build's tasks, and which tools wait for the user.
@@ -47,7 +47,7 @@
 
 ## What it adds
 
-- RPCs (`rpcs.py`): `games`, `game_build_status`, `game_image`, `game_thumb`, `player`, `skins_folder`, `presentations`, `captures`, `capture_image`, `build`; and, the studio profile only, `game_inspect`, `game_install`, `game_update`, `game_go_back`, `game_updates`, `game_jobs` (`install/install_rpcs.py`), `game_delete` (`delete_rpcs.py`) and `device_install` (`device_rpcs.py`).
+- RPCs (`rpcs.py`): `games`, `game_build_status`, `game_image`, `game_thumb`, `presentations`, `build` (the player/captures/skins RPCs live in `backend/player/rpcs.py`); and, the studio profile only, `game_inspect`, `game_install`, `game_update`, `game_go_back`, `game_updates`, `game_jobs` (`install/install_rpcs.py`), `game_delete` (`delete_rpcs.py`) and `device_install` (`device_rpcs.py`).
 - Tools (`tools.py`): `chromatic_present_game`, `chromatic_game_info`, `chromatic_playtest` (in `playtest_tools.py`:
   binds test-plan checks to recordings and replays them through the engine), `chromatic_build_report` (in
   `report_tools.py`, held to the game's test plan and the last playtest run by `report_plan.py` and `plan_checks.py`,

@@ -61,8 +61,12 @@ def compare(pinned_doc: dict, live: dict, pinned_path: Path) -> dict:
         extra_keys = sorted(set(pinned_by[name]) ^ set(live_by[name]))
         if fields or extra_keys:
             altered[name] = {"fields": fields, "key_difference": extra_keys}
+    try:
+        shown_path = pinned_path.resolve().relative_to(paths.PLUGIN_ROOT.resolve()).as_posix()
+    except ValueError:
+        shown_path = pinned_path.as_posix()
     report = {
-        "pinned_file": pinned_path.as_posix(),
+        "pinned_file": shown_path,
         "pinned_file_sha256": hashlib.sha256(pinned_path.read_bytes()).hexdigest(),
         "pinned_tools_canonical_sha256": canonical_hash(pinned),
         "live_tools_canonical_sha256": canonical_hash(live_tools),
