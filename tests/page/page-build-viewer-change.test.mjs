@@ -34,9 +34,15 @@ await runScenario(async ({ act, answered, buildScenario, check, click, emit, hol
   const walk = { slot: 0, name: 'Walk', frames: [[{ sliceX: 0 }], [{ sliceX: 8 }]] }
   const jump = { slot: 1, name: 'Jump', frames: [[{ sliceX: 0 }]] }
   let gone = false
-  scenario.byMethod['plugin.hermretro.asset_info'] = ({ path }) => gone && path === first ? { ok: false, code: 'MISSING' } : path === first && live.get(first) !== '2'
+  let held = null
+  const infoRequests = []
+  const describe = ({ path }) => gone && path === first ? { ok: false, code: 'MISSING' } : path === first && live.get(first) !== '2'
     ? { ok: true, path, kind: 'sprite', versions: [{ id: live.get(first), current: true }], sprite: { name: 'Frame', id: 'frame', canvasWidth: 16, canvasHeight: 16, animations: live.get(first) === '3' ? [walk, jump] : [walk] } }
     : { ok: true, path, kind: 'ui', versions: ['2', live.get(path)].map(id => ({ id, current: id === live.get(path) })) }
+  scenario.byMethod['plugin.hermretro.asset_info'] = params => {
+    infoRequests.push(params.path)
+    return held ? held.then(() => describe(params)) : describe(params)
+  }
   const submits = []
   let admit
   const receipt = new Promise(resolve => { admit = resolve })
@@ -119,6 +125,28 @@ await runScenario(async ({ act, answered, buildScenario, check, click, emit, hol
   await key('keydown', 'Escape', dialog())
   await act(async () => view.node.querySelector('button[aria-label="Look closer at frame.png"]').click())
   await settle()
-  check('opened again, the report shows its own version, which cannot be changed', () => assert.equal(send().disabled, true))
+  check('opened again, the report shows its own version, which cannot be changed', () => {
+    assert.equal(send().disabled, true)
+    assert.equal(dialog().querySelector('.cs-v-row img').src, `data:image/png;base64,${Buffer.from(`${first}#2`).toString('base64')}`)
+  })
+
+  await key('keydown', 'ArrowDown', dialog())
+  await settle()
+  check('the other picture of the report is still current', () => assert.equal(send().disabled, false))
+  let release
+  held = new Promise(resolve => { release = resolve })
+  const asked = infoRequests.length
+  live.set(second, '3')
+  await publish('message.start', { turn_id: 'chat-redraw' })
+  await publish('message.complete', { text: 'Redrew the icons.' })
+  await settle()
+  check('when any turn ends, the picture is looked at again, and cannot be changed until the answer comes', () => {
+    assert.ok(infoRequests.slice(asked).includes(second))
+    assert.equal(send().disabled, true)
+  })
+  held = null
+  await act(async () => release())
+  await settle()
+  check('a picture redrawn by the turn cannot be changed from its old version', () => assert.equal(send().disabled, true))
   await view.close()
 })

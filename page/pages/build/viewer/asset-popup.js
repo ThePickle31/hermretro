@@ -48,7 +48,8 @@ export function AssetPopup({ assets, index, opener, chat, game, notes, onNotes, 
 
   const { state, asset: loaded } = useAsset(path, changed.paths.has(path) ? null : picked.version)
   const image = useImage(loaded?.dataUrl, loaded)
-  const info = useAssetInfo(path, lastChange)
+  const refresh = chat?.lastCompleteAt ?? 0
+  const info = useAssetInfo(path, refresh)
   const kind = info?.kind ?? (loaded?.sprite ? 'sprite' : loaded?.kind) ?? 'image'
   const sprite = kind === 'sprite' ? (info?.sprite ?? null) : null
   const states = useMemo(() => spriteStates(spriteAnimations(sprite)), [sprite])
@@ -171,7 +172,7 @@ export function AssetPopup({ assets, index, opener, chat, game, notes, onNotes, 
   } else if (shownView === 'In game' && kind === 'cover') {
     stage = jsx(CoverInGame, { game, image })
   } else if (shownView === 'In game' && scene) {
-    stage = jsx(SceneCanvas, { highlight: sprite?.id ?? null, scale, scene })
+    stage = jsx(SceneCanvas, { highlight: sprite?.id ?? null, refresh, scale, scene })
   } else if (animation) {
     stage = jsx(SpriteFrameCanvas, { colors, flip: animation.flip, image, scale, sprite, tiles: frames[shownFrame] })
   } else {

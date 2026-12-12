@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { mock } from 'node:test'
 import { runScenario } from './harness.mjs'
 
-await runScenario(async ({ act, answered, buildScenario, check, click, dom, key, mount, page, scenario, settle, typeInto }) => {
+await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit, key, mount, page, scenario, settle, typeInto }) => {
   const game = 'fff666fff666'
   const projectRoot = '/home/u/games/FrogPost'
   const sprite = `${projectRoot}/assets/sprites/frog.png`
@@ -150,6 +150,12 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, key,
       assert.deepEqual([...dialog.querySelectorAll('.cs-v-views > .cs-v-seg:last-child button')].map(node => node.getAttribute('aria-pressed')), ['false', 'true'])
       assert.deepEqual(sceneLoads(), [pondScene, caveScene])
     })
+    await act(async () => {
+      emit({ type: 'message.start', session_id: 'rt-of-st-frog' })
+      emit({ type: 'message.complete', session_id: 'rt-of-st-frog', payload: { text: 'Redrew the cave.' } })
+    })
+    await settle()
+    check('when a turn ends, the scene is drawn from its pictures again', () => assert.deepEqual(sceneLoads(), [pondScene, caveScene, caveScene]))
 
     await key('keydown', 'ArrowDown', dialog)
     await settle()

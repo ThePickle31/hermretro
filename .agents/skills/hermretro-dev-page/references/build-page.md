@@ -284,11 +284,15 @@ a tool runs it reads the session's `open_requests` and renders them as cards. A 
   The bar under it saves a note on the piece while a Plan review shows the Art card, from any opener (`Save note`,
   into the session's notes; empty removes it), or asks for a change elsewhere (`Send`, into the conversation naming
   the image; disabled while the agent works). Either works only on the current version (the `asset_info` entry
-  matching the shown `versionId` with `current`): an earlier version, a file that is gone or metadata still loading
-  leave the box and N disabled. The popup stays open, shows the agent working on that picture, and when the turn ends
-  the new version is fetched and shown in the stage, the list and behind a sprite. A piece opened at an earlier
-  version keeps it until a change to it ends while the popup is open. Keys: ↑/↓ pieces, ←/→ frames (or pieces), Space, +/−, B, N, Esc (the hints show those that
-  apply).
+  matching the shown `versionId` with `current`, `viewer/current-version.js`). A live image whose numeric `versionId`
+  is higher than the current entry's counts too: a rewrite with identical bytes keeps the last kept copy marked
+  current under its older id, while the live file answers with its new modification time. An earlier version, a
+  file that is gone or metadata still loading leave the box and N disabled. Every turn that ends asks for the
+  metadata again (an answer from before it no longer counts) and draws In game's scene pictures afresh. The popup
+  stays open, shows the agent working on that picture, and when the turn ends the new version is fetched and shown
+  in the stage, the list and behind a sprite. A piece opened at an earlier version keeps it until a change to it
+  ends while the popup is open. Keys: ↑/↓ pieces, ←/→ frames (or pieces), Space, +/−, B, N, Esc (the hints show
+  those that apply).
 - **The game, in the conversation** (user: "for now it should only ever show up when the agent has
   finished and the user can play test the game"). Beside the newest build's result the game rests as its
   picture, its own screen (never one of the turn's playtest frames, which may show another copy than the one

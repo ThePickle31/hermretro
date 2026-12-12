@@ -2,9 +2,9 @@ import { jsx, jsxs, useLayoutEffect, useRef } from '#sdk'
 import { drawSpriteFrame, paintSheet, spriteOriginX } from '#pages/build/assets/sprite.js'
 import { useImages } from './info.js'
 
-export function SceneCanvas({ scene, scale, highlight }) {
+export function SceneCanvas({ scene, scale, highlight, refresh }) {
   const paths = [...new Set([scene.background, ...(scene.actors ?? []).map(actor => actor.sprite)].filter(Boolean))]
-  const images = useImages(paths, 'scene')
+  const images = useImages(paths, `scene:${refresh}`)
   const ref = useRef(null)
   const width = (Number(scene.width) || 20) * 8
   const height = (Number(scene.height) || 18) * 8

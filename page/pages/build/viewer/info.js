@@ -17,7 +17,7 @@ export function useAssetInfo(path, refresh) {
     let live = true
 
     callStudioOnly(RPC_ASSET_INFO, { path, root }, 20_000)
-      .then(answer => live && setResult(answer?.ok ? { path, root, answer } : null))
+      .then(answer => live && setResult(answer?.ok ? { path, root, refresh, answer } : null))
       .catch(() => live && setResult(null))
 
     return () => {
@@ -25,7 +25,7 @@ export function useAssetInfo(path, refresh) {
     }
   }, [path, root, refresh])
 
-  return result && result.path === path && result.root === root ? result.answer : null
+  return result && result.path === path && result.root === root && result.refresh === refresh ? result.answer : null
 }
 
 export function useImages(paths, version) {
