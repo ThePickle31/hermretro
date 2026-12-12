@@ -101,7 +101,6 @@ browsers already hold them: renaming one would break what was made before.
 | `codex` | The DevDay Edition finish (`player/skins/codex/`), kept as the chosen finish | The finish a player picked would be lost |
 | `modretro-chromatic` | The engine's own default setup folder when hermretro does not set one (`scripts/setup.*`, `scripts/start-mcp.mjs`, `scripts/dependency-doctor.mjs`), and the owner in the Chromatic CLI's verified cache marker | A setup made there would no longer be found, and the cache would be refused |
 | `~/.modretro-chromatic-runtime/` | The Chromatic CLI's verified cache (`scripts/chromatic-runtime.mjs`) | The CLI would be unpacked and verified again |
-| `plugins/modretro-chromatic/` and `EVENT_CODEX_HARDWARE_PROFILE` | The optional GB Studio plugin's folder, copied into a game (`native-game-plugin/`), and its event's id, which a game's scripts name | A game that has it would hold a second copy, and its scripts would name an event that no longer exists |
 
 Names nothing stores or shows stay too: the preview's other URL paths (`codex-states/` and the rest) and its
 `X-Codex-*` headers, page element names such as `codex-game-view`, and `codex-chromatic-uac` in the Windows elevation
