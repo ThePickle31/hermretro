@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest import mock
 
 from backend import catalog
-from backend.hermes import host
+from backend.hermes import host, workflow
 from backend.catalog.project import game_kind
 from backend.system import paths
 from tests.acceptance.studio import Stopped, ToolFailure, step, studio_chat
@@ -19,7 +19,7 @@ from tests.support import encode_png
 C_CHAT = {"conversation_id": "new-c-game", "session_id": "new-c-game", "task_id": "new-c-task"}
 GB_STUDIO_CHAT = {"conversation_id": "new-gbs-game", "session_id": "new-gbs-game", "task_id": "new-gbs-task"}
 IDEA = "A frog who hops between lily pads to catch flies before sunset."
-CREATORS = re.compile(r"Create exactly one new project \(([^)]*)\)")
+CREATORS = re.compile(r"Create exactly one new project \(([^)]*)\)", re.I)
 SKILL = re.compile(r"hermretro:[\w-]+")
 CARD = {
     "title": "Lily Run",
@@ -88,7 +88,7 @@ def skill_exists(skill: str) -> bool:
 def make_in_c(check, studio):
     context = first_turn(studio, "Lily Run", True)
     named = creators(context)
-    skills = SKILL.findall(context)
+    skills = SKILL.findall(workflow.SYSTEM_PROMPT_SECTION + " " + context)
     refused = refusal(studio, "chromatic_project_create_blank", {"name": "Lily Run", "select": True})
     template = "c" if named == 'chromatic_project_create, template "c"' else "?"
     made = studio.engine("chromatic_project_create", {"name": "Lily Run", "template": template})
@@ -106,7 +106,8 @@ def make_in_c(check, studio):
         and bool(root)
         and game_kind(Path(root)) == "gbdk"
         and (entry or {}).get("chat", {}).get("conversationId") == C_CHAT["conversation_id"]
-        and "This game is written in C: write its source under src/ yourself" in later
+        and "This game is written in C" in later
+        and "Write src/ and gbdk.json directly" in later
         and "chromatic_rom_build" in later,
         named=named,
         skills=skills,

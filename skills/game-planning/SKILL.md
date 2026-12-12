@@ -61,6 +61,6 @@ Keep the plan under `docs/game/`. Read only the template needed, for example
    on the current ROM. F1 requires one recorded run from power-on to the ending without restores or shortcuts.
    For an endless design define a full traversal of all rooms and mechanics without a dead end.
 5. Update Status and Results with the ROM hash, evidence and actual difficulty. Failed attempts stay failed.
-   A skipped run is `not run`. Compare recorded frames divided by 59.73 with the promised duration **before**
+   A failed F1 needs its stopped recording as `finishRun`. A skipped run is `not run` with no recording. Compare recorded frames divided by 59.73 with the promised duration **before**
    reporting. Explain a shortfall and any proposed scope change in the notes. Follow the
-   [delivery order](../rom-debugging/SKILL.md#finishable) and submit one accepted report.
+   [delivery order](../game-development/references/tools/handing-over.md) and submit one accepted report.

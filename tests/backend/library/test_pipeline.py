@@ -121,6 +121,8 @@ class Gate(PlaytestCase):
         self.assertIn(f"{pipeline.FINISH_WORDS} is bound to none.", held["reasons"])
         self.assertIn('"check":"F1"', held["nextStep"])
         self.assertIn("as the test plan says", held["nextStep"], "F1 is not always a run to an ending")
+        self.assertIn("first-level review", pipeline.gate("chromatic_present_game", self.root, None)["nextStep"])
+        self.assertNotIn("first-level review", pipeline.gate("chromatic_build_report", self.root, None)["nextStep"])
         self.assertTrue(held["nextStep"].endswith(pipeline.OVERRIDE_STEP))
         self.bind_all()
         held = self.gate()

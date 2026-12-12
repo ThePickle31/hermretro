@@ -51,8 +51,8 @@ PRESENT_TOOL = {
                 "type": "string",
                 "minLength": 1,
                 "maxLength": pipeline.MAX_OVERRIDE,
-                "description": "Only when the user asked to see the game before its bound test-plan checks and F1 "
-                "pass on this build: their request in a few words. The game is shown as it is (the last intact "
+                "description": "Only for the first-level review or a user request to see an early build. "
+                "Give the reason in a few words. The game is shown as it is (the last intact "
                 "playable copy when this build has none), marked unfinished for the user with what is not verified.",
             },
             "project": {

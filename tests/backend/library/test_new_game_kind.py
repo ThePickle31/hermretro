@@ -27,11 +27,16 @@ STAGES = plan_stages.STAGES
 
 
 def new_context(name: str | None, start: str, kind: str) -> str:
+    creator = (
+        'chromatic_project_create, template "c"'
+        if kind == "gbdk"
+        else "chromatic_project_create or chromatic_project_create_blank"
+    )
     called = f' called "{name}"' if name else ""
     return (
         f"[hermretro] The user started a new Game Boy Color game{called} with New Game on the hermretro Build page. "
         + workflow.KIND_RULES[kind]
-        + f" When approved, create exactly one new project ({bindings.NEW_PROJECT[kind]}). "
+        + f" When approved, create exactly one new project ({creator}). "
         + start
     )
 
@@ -51,6 +56,18 @@ def game_context(title: str, root: Path, guidance: str, rules: str) -> str:
     )
 
 
+def review_context(approved: list[str], stage: str, kind: str) -> str:
+    work = workflow.C_STAGE_WORK if kind == "gbdk" else workflow.STAGE_WORK
+    art = " Use hermretro:pixel-art." if stage in {"art", "style", "cover", "title"} else ""
+    return (
+        f"The user reviews this game in stages and has approved {', '.join(approved) or 'none'} "
+        f"(hermretro:game-planning, Planning session). Now the {stage} review: {work[stage]}.{art} Then call "
+        "chromatic_plan_review and end your turn, with no build report. Only the user approves a stage, on the "
+        "Build page: a message from them without that approval withdraws the review, so make what they ask and show the "
+        "stage again. After the last stage you build the rest in one go."
+    )
+
+
 def new_game_cases(kind: str) -> dict[str, tuple[dict, bool, str]]:
     """Every New Game turn the context builder tells apart: ``(record, first turn, what it says to start)``."""
     idea = "Their message is the idea. "
@@ -67,7 +84,7 @@ def new_game_cases(kind: str) -> dict[str, tuple[dict, bool, str]]:
     }
     for index, stage in enumerate(STAGES[1:], 1):
         approved = list(STAGES[:index])
-        guidance = workflow.PLAN_PROJECT + workflow.stage_guidance(approved, stage, kind)
+        guidance = workflow.PLAN_PROJECT + review_context(approved, stage, kind)
         cases[f"plan first, {stage} review"] = (
             {"plan": True, "stages": {"approved": approved}},
             False,
@@ -225,7 +242,7 @@ class ExistingGame(Context):
             cases[f"{stage} review"] = (
                 {"stages": {"approved": approved}},
                 False,
-                workflow.stage_guidance(approved, stage, kind),
+                review_context(approved, stage, kind),
             )
         return cases
 

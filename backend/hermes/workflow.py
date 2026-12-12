@@ -39,7 +39,7 @@ GAME_RULES = (
 # A game written in C (its project file is gbdk.json): its source is the agent's own to write.
 C_GAME_RULES = (
     "This game is written in C. Use hermretro:c-game-development. Write src/ and gbdk.json directly and "
-    "build it only with chromatic_rom_build. Fix the first diagnostic (each a code and a suggestedAction). "
+    "build it only with chromatic_rom_build. On failure fix the first error in diagnostics (each a code and a suggestedAction). "
     "Use chromatic_graphics_to_c for PNGs. Follow use for show_<name> and sprite load_<name>. "
     "Play build/game.gbc and inspect variables with chromatic_emulator_inspect (symbol). "
     "Never open another game's project, never write under build/ or compile or playtest with other programs. "
@@ -160,7 +160,7 @@ ON_ITS_OWN = (
     "Nobody will answer during this run, so do not ask questions or wait for approval: make every design decision "
     "yourself. Plan the game with hermretro:game-planning (brief, backlog and test plan, with the brief marked "
     "approved by you), then build everything in it in one go. Playtest until a player can get from the title screen "
-    "to the ending, fix anything broken, fill in the game card, present the game and end with the build report. "
+    "to the ending, fix anything broken and follow the delivery order for the game card, presentation and build report. "
     "Do not use hardware tools."
 )
 

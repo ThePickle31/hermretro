@@ -100,9 +100,8 @@ part.
     itself is in the records):
     - `prompt.txt`: the text submitted: the batch's prompt, a blank line, then `ON_ITS_OWN`
       (`backend/hermes/workflow.py`), which tells the model to make the whole game without asking (nobody answers).
-      A `gbdk` batch's runs are then told to make it in C as a New Game chat is while Custom games is on
-      (`told.kind_context`: its creator, `catalog.bindings.NEW_PROJECT`, and its rules, `KIND_RULES`); a `gbstudio` batch's
-      text ends at `ON_ITS_OWN`, as before kinds.
+      Both kinds then get their own creator (`catalog.bindings.NEW_PROJECT`) and authoring rules (`KIND_RULES`)
+      from `told.kind_context`.
     - `run.json`: the pair, the effort and turn limit, `session`, `admission`, `started`; written before the prompt
       is submitted.
     - `result.json`: `state`, `ended`, `seconds`, and from Hermes's receipt `outcome`, `ending`, `error`, the model

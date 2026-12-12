@@ -60,8 +60,9 @@ the conversation creates its project, then on the game (`games[id].stages`, `pla
 
 ## The build card (`chromatic_build_report`)
 
-The agent calls `chromatic_build_report` once at the end of every turn that changed or built the game
-(after `chromatic_rom_build`, its own playtest and `chromatic_present_game`), never in a subagent
+An open review stage ends without a build report. For delivery the agent builds and playtests, then calls
+`chromatic_present_game` and one `chromatic_build_report`. When a replay error or unbound F1 needs evidence
+accepted first, it reports once before presenting the same ROM. Subagents cannot submit reports
 (`PARENT_ONLY`). The Build page draws the call as the turn's build card, so the written reply after it stays
 one or two sentences. The page reads the tool call and its result; the report stores, in one write, its `finishRun` and
 only the checks it took on their own evidence (`playtest.report`, below, "The pipeline gate").

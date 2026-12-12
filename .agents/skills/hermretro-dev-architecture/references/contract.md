@@ -204,8 +204,7 @@ a record without one is `gbstudio`. Every later turn, and the broker, read the r
 record is pending, a second start of the same conversation returns it unchanged, without reading the switch.
 A studio chat with no game and no pending record (Hermes's own chat window, a messaging gateway) reads the switch the
 same way on its first turn and keeps the kind for that chat (`chatKinds`); a benchmark run's chat and a subagent's keep
-none. With `gbdk` each turn names the C template and the rules for C; with `gbstudio` it adds nothing to the system
-prompt's GB Studio rules.
+none. Both kinds get their own project creation and authoring rules on every turn. The system guidance is shared.
 `game_build_status` also returns `UNAVAILABLE` if an existing web export's ROM cannot be read.
 
 Desktop calls both readers with `summary: true`. The shelf summary supplies `imageVersion` (a version string or null) in

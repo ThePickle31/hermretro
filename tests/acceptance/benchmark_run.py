@@ -214,8 +214,12 @@ def gb_studio_run(suite, batch: str, folder: str, text: str, seen: dict) -> None
         "BK4",
         "Custom games off as the batch starts: its run's chat hears the GB Studio rules and nothing of C, "
         "the C template is refused, and GB Studio's creator makes the run's game, which the result names as GB Studio",
-        text.startswith(PROMPT + "\n\n" + ON_ITS_OWN + " ")
-        and text.endswith(GAME_RULES)
+        text
+        == PROMPT
+        + "\n\n"
+        + ON_ITS_OWN
+        + " Create its project with chromatic_project_create or chromatic_project_create_blank. "
+        + GAME_RULES
         and not any(word in text for word in ("gbdk", 'template "c"', "c-game-development", "graphics_to_c"))
         and seen.get("refused") == "CUSTOM_GAMES_OFF"
         and not (seen.get("created", {}).get("result") or {}).get("isError")
