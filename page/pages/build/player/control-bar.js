@@ -1,7 +1,7 @@
 // Every control the ModRetro player draws around the game lives here instead.
 import { Codicon, jsx, jsxs } from '#sdk'
 import { AGENT } from '#app/ids.js'
-import { moveFocus } from './arrow-keys.js'
+import { moveFocus } from '#shared/ui/arrow-keys.js'
 import { BarMenu } from './menu.js'
 import { scaleLabel, SCALES } from './scale.js'
 

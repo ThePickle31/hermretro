@@ -1,5 +1,5 @@
 import { Codicon, jsx, jsxs, useEffect, useRef, useState } from '#sdk'
-import { moveFocus } from './arrow-keys.js'
+import { moveFocus } from '#shared/ui/arrow-keys.js'
 
 const ITEM = '[role^=menuitem]'
 

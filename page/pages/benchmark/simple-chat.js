@@ -1,9 +1,7 @@
 import { jsx } from '#sdk'
 import { AgentText, deriveTurns, turnParts, Worked } from '#pages/build/index.js'
 
-const NO_PATHS = []
-
-const said = (items, key) => items.map((item, index) => jsx(AgentText, { featuredPaths: NO_PATHS, item, onOpenAsset: null, root: null }, `${key}${index}`))
+const said = (items, key) => items.map((item, index) => jsx(AgentText, { featuredPaths: [], item, onOpenAsset: null, root: null }, `${key}${index}`))
 
 export function SimpleChat({ items, running }) {
   const turns = deriveTurns(items)
