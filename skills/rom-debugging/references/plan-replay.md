@@ -105,4 +105,4 @@ report still gives its true result.
 Bound recordings stay in `artifacts/playtests/`: never archive or delete one,
 and record check runs with a smaller budget
 (`recording:{"maxBytes":16777216}`, 16 MiB) so the folder's 1 GiB of reserved budgets
-holds them all (see the limits below).
+holds them all (see [recording limits](recorded-playtesting.md#limits-archives-and-sharing)).

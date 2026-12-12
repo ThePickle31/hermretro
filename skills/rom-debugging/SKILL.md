@@ -16,7 +16,7 @@ file_path="references/plan-replay.md")` for a specific reference. Use the owning
 
 ## Build and choose the right evidence
 
-- **Compilation**. Use `chromatic_rom_build {}` for a selected project. Fix the first diagnostic, then rebuild.
+- **Compilation**. Use `chromatic_rom_build {}` for a selected project. On failure fix the first error and rebuild. Review warnings separately.
   For a missing toolchain follow [setup](../setup/SKILL.md). A clean build proves compilation alone.
 - **Quick check**. Use the exact intended ROM. Observe the frame before and after the input that matters.
   Skip recording for routine iteration. A recording boots fresh and takes space.
@@ -52,16 +52,21 @@ Use [playtest questions](references/quality.md) for clarity, difficulty and poli
 
 ## Finishable
 
-Prove the final game in one uninterrupted run from power-on on the exact delivered ROM. Use
+Prove the final game in one uninterrupted run from power-on on the current native build. Use
 `chromatic_emulator_run` with `restart:true` and `recording:{}`. No restores, memory writes or shortcuts.
 Reach the ending and wait out the fade. For endless play follow the agreed full traversal. Stop with
 `chromatic_emulator_recording {"action":"stop","outcome":"passed"}` or record failure honestly.
-Keep `recordingPath`. A different ROM hash needs fresh proof.
+Pass the stopped `recordingPath` as `finishRun` in the report even without a test plan so the recording is
+retained. A different ROM hash needs fresh proof. Use the current native ROM for the report, bindings and
+replay evidence. If the player uses different web cartridge bytes, verify that copy separately before presenting.
+Never submit the web recording against a different native hash.
 
 For `docs/game/TEST-PLAN.md`, save passing steps' `recordingSpan` session, branch and action index. Bind
 each recording's checks together. F1 binds the whole stopped passing run without an action limit.
 Run `chromatic_playtest {}` after every rebuild. Fix failures, keep the original checks and replay.
 Include every open result, actual difficulty, time and retries. Supply `finishRun` for F1 passed or failed.
+If you could not reach the ending, report F1 failed with the stopped failed recording and explain where.
+If you skipped the run, use `not run` without a recording, as in [planning](../game-planning/SKILL.md#workflow).
 A sampled match counts as passed. Identify gaps and reserve `needs review` for human checks.
 
 ## In hermretro
