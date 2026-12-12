@@ -11,8 +11,6 @@ import { StepRow } from './step-row.js'
 import { stepWords } from './step-words.js'
 import { madeAssets } from './turns.js'
 
-// A note's pictures always show in the trace (the result features none of them away).
-
 export const FOLD = 'cs-b-fold'
 
 function Thought({ text }) {
@@ -68,7 +66,10 @@ export function Said({ item, thought, root, onOpenAsset }) {
       className: 'cs-b-tool-line cs-b-said',
       children: [
         jsx('span', { className: 'cs-b-ico', children: jsx(Codicon, { name: thought ? 'thinking' : 'comment', size: 12 }) }),
-        thought ? jsx(Thought, { text: item.text.trim() }) : jsx(AgentText, { featuredPaths: [], item, onOpenAsset, root })
+        thought
+          ? jsx(Thought, { text: item.text.trim() })
+          // A note's pictures always show in the trace (the result features none of them away).
+          : jsx(AgentText, { featuredPaths: [], item, onOpenAsset, root })
       ]
     })
   })

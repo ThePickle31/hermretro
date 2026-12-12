@@ -4,7 +4,8 @@ import { BUILD_INJECT } from '#pages/build/chat/store.js'
 import { AGENT } from '#app/ids.js'
 import { useKeptState } from '#shared/ui/kept-state.js'
 import { AttachmentChip } from './attachment-chip.js'
-import { later, MENTION_AT, MentionPicker, useProjectAssets } from './mentions.js'
+import { later } from './later.js'
+import { MENTION_AT, MentionPicker, useProjectAssets } from './mentions.js'
 
 export function attachToBuild(stored, attachments, text = '') {
   const all = BUILD_INJECT.get()

@@ -19,7 +19,7 @@ import { effortReady, sessionProvider, signedInProviders } from './model-default
 import { connectProvider } from './model-list.js'
 import { ModelBrowser, useModelBrowse } from './model-browser.js'
 import { EffortColumn, SpeedBar } from './model-settings.js'
-import { later } from './mentions.js'
+import { later } from './later.js'
 
 // The panel's width, the width under which it narrows its Effort column and shortens its words, and the one under
 // which three columns no longer fit, so Effort moves under the models.

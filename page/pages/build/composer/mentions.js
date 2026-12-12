@@ -1,13 +1,12 @@
 import { jsx, jsxs, useEffect, useState } from '#sdk'
 import { useAsset } from '#pages/build/assets/cache.js'
 import { SheetFrame } from '#pages/build/assets/images.js'
-import { KIND_NAMES } from '#pages/build/viewer/info.js'
+import { KIND_NAMES } from '#pages/build/assets/kinds.js'
 import { callStudioOnly } from '#app/backend.js'
 import { AGENT } from '#app/ids.js'
 import { RPC_ASSETS } from '#app/rpc.js'
 
 export const MENTION_AT = /(^|\s)@([^\s@]{0,40})$/
-export const later = fn => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(fn) : fn())
 
 export function MentionPicker({ items, query, index, onPick, onHover }) {
   return jsxs('div', {
