@@ -26,9 +26,9 @@ _KEPT = (
     "worker_pgid",
 )
 LOCK_DIR = ".setup-lock"
-# A fresh install needs about the measured size on disk. Only a folder with evidence of reusable parts (a finished
+# Allow room above the installed size for staging and temporary files. Only a folder with evidence of reusable parts (a finished
 # component's receipt, or cached downloads) may need less, and that lower figure is an estimate, never a promise.
-FRESH_HEADROOM = 2_300_000_000
+FRESH_HEADROOM = 750_000_000
 REPAIR_HEADROOM = 500_000_000
 
 
@@ -213,7 +213,7 @@ def free_space(root: Path) -> dict:
             "needed_bytes": FRESH_HEADROOM,
             "enough": True,
             "estimate": "unknown",
-            "warning": "The free disk space could not be measured; the game tools need up to about 2.3 GB.",
+            "warning": "The free disk space could not be measured; the game tools need up to about 750 MB.",
         }
     if not _reusable(root):
         return {
@@ -230,7 +230,7 @@ def free_space(root: Path) -> dict:
     }
     if answer["enough"] and free < FRESH_HEADROOM:
         answer["warning"] = (
-            "Finished parts are reused, so this may fit, but a full install needs about 2.3 GB and less is free. "
+            "Finished parts are reused, so this may fit, but a full install needs about 750 MB and less is free. "
             "If it stops with a full disk, free some space and try again."
         )
     return answer

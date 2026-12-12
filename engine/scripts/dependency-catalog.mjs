@@ -170,3 +170,14 @@ export const DESKTOP_RELEASES = Object.freeze({
     "9afea7d8f3920991c3562fd69fa8a98aed7f29d231aa468bb4dbcf123b60db80",
   ),
 });
+
+export function bundledCompiler(target, buildFromSource) {
+  if (buildFromSource || !SUPPORTED_SETUP_PLATFORMS.includes(target) || target.startsWith("win32-")) return undefined;
+  return {
+    source: "Bundled GB Studio CLI and GBVM",
+    version: DEPENDENCY_CATALOG.cli.installVersion,
+    archive: "gb-studio-4.3.2.tar.gz",
+    bytes: 2814233,
+    sha256: "48c465f090f0a321ec5f45c8174371716449bc5e6a3ac165d984688cf1951d3a",
+  };
+}

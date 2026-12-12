@@ -26,15 +26,15 @@ const seen = [];
 const report = () => ({ roots: {}, tasks: {}, components: ["node", "runtime", "cli", "gbdk", "python", "pyboy",
   "pillow", "uv", "desktop"].map((id) => ({ id, status: id === "cli" ? cliStatus : "ready" })) });
 const installer = (offline) => async (id, context) => {
-  seen.push({ id, previous: await cli() });
+  seen.push({ id, fromSource: context.buildFromSource, previous: await cli() });
   if (offline) throw Object.assign(new Error("offline"), { code: "DOWNLOAD_FAILED" });
   const prepared = path.join(context.stageRoot, "gb-studio");
   await mkdir(path.join(prepared, "out", "cli"), { recursive: true });
   await writeFile(path.join(prepared, "out", "cli", "gb-studio-cli.js"), `build ${++builds}`);
   cliStatus = "ready";
-  return { preparedPath: prepared, version: "4.3.2", provenance: {} };
+  return { preparedPath: prepared, version: "4.3.2", provenance: { type: "official-source-archives" } };
 };
-const run = async (offline) => (await applySetup({ yes: true, root, components: ["build"], detect: async () => report(),
+const run = async (offline, buildFromSource = false) => (await applySetup({ buildFromSource, yes: true, root, components: ["build"], detect: async () => report(),
   probe: async (checked) => ({ ...checked, probesPassed: true, probeResults: [] }), installComponent: installer(offline) }))
   .components.find((entry) => entry.id === "cli").status;
 const steps = {};
@@ -47,6 +47,8 @@ cliStatus = "ready";
 steps.retry = await run(false);
 steps.afterRetry = await cli();
 steps.quarantined = (await readdir(path.join(root, "quarantine"))).length;
+steps.reused = await run(false);
+steps.rebuilt = await run(false, true);
 steps.seen = seen;
 process.stdout.write(JSON.stringify(steps));
 """
@@ -81,5 +83,8 @@ class UpgradeOrder(NodeTest):
         self.assertEqual(steps["retry"], "prepared")
         self.assertEqual(steps["afterRetry"], "build 2")
         self.assertEqual(steps["quarantined"], 1)
+        self.assertEqual(steps["reused"], "reused")
+        self.assertEqual(steps["rebuilt"], "prepared")
+        self.assertTrue(steps["seen"][-1]["fromSource"])
         # Each preparation ran with the previous CLI still in place.
-        self.assertEqual([entry["previous"] for entry in steps["seen"]], [None, "build 1", "build 1"])
+        self.assertEqual([entry["previous"] for entry in steps["seen"]], [None, "build 1", "build 1", "build 2"])

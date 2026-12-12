@@ -10,6 +10,7 @@ import {
   DEPENDENCY_CATALOG,
   DESKTOP_RELEASES,
   GBDK_RELEASES,
+  bundledCompiler,
   SOURCE_RELEASES,
   SUPPORTED_SETUP_PLATFORMS,
   UV_RELEASES,
@@ -66,6 +67,7 @@ export function parseSetupArguments(argv) {
       } else if (flag === "--components") result.components = csv(value, GROUPS, flag);
       else result.probes = csv(value, PROBES, flag);
     } else if (flag === "--json") result.json = true;
+    else if (flag === "--build-from-source") result.buildFromSource = true;
     else if (flag === "--yes") result.yes = true;
     else if (flag === "--dry-run") result.dryRun = true;
     else if (["--help", "-h"].includes(flag)) result.help = true;
@@ -74,6 +76,8 @@ export function parseSetupArguments(argv) {
   if (result.dryRun) result.command = "plan";
   if (result.probes.length && result.command !== "doctor")
     throw usageError("--probes is only supported by doctor, never plan or dry-run.");
+  if (result.buildFromSource && (result.command === "doctor" || !result.components.includes("build")))
+    throw usageError("--build-from-source requires plan or apply with the build component.");
   if (result.yes && originalCommand !== "apply") throw usageError("--yes is only supported by apply.");
   return result;
 }
@@ -285,9 +289,12 @@ function destinations(root, platform, arch) {
   };
 }
 
-function sourcesFor(id, target) {
+function sourcesFor(id, target, buildFromSource) {
   if (id === "gbdk") return [GBDK_RELEASES[target]].filter(Boolean);
-  if (id === "cli") return Object.values(SOURCE_RELEASES);
+  if (id === "cli") {
+    const bundled = bundledCompiler(target, buildFromSource);
+    return bundled ? [bundled] : Object.values(SOURCE_RELEASES);
+  }
   if (id === "uv") return [UV_RELEASES[target]].filter(Boolean);
   if (id === "desktop") return [DESKTOP_RELEASES[target]].filter(Boolean);
   return [
@@ -356,13 +363,18 @@ export async function planSetup(options = {}) {
     const ready = id === "uv" && metadataReady(report, "emulator") ? true : metadataReady(report, id);
     return {
       id,
-      action: ready ? "reuse-after-check" : "install-or-repair",
+      action:
+        id === "cli" && options.buildFromSource
+          ? "rebuild-from-source"
+          : ready
+            ? "reuse-after-check"
+            : "install-or-repair",
       destination: targets[id],
       version:
         id === "emulator"
           ? `Python ${DEPENDENCY_CATALOG.python.installVersion}; PyBoy ${DEPENDENCY_CATALOG.pyboy.installVersion}; Pillow ${DEPENDENCY_CATALOG.pillow.installVersion}`
           : DEPENDENCY_CATALOG[id].installVersion,
-      sources: sourcesFor(id, target),
+      sources: sourcesFor(id, target, options.buildFromSource),
     };
   });
   return {
@@ -619,7 +631,7 @@ export async function applySetup(options = {}) {
             continue;
           }
         }
-        let ready = metadataReady(report, id);
+        let ready = metadataReady(report, id) && !(id === "cli" && options.buildFromSource);
         // A receipt left by an install that did not finish names no component to reuse: what detection found may be
         // another copy (a desktop application's CLI), or the one that install was replacing.
         if (ready && ["installing", "prepared", "failed", "cancelled"].includes(prior?.status)) ready = false;
@@ -684,6 +696,7 @@ export async function applySetup(options = {}) {
         onProgress({ phase: id, message: `Preparing ${id} in the selected dependency root` });
         const context = {
           packageRoot,
+          buildFromSource: options.buildFromSource,
           setupRoot: root,
           toolchainRoot: path.join(root, "toolchain"),
           nodeExecutable: process.execPath,
@@ -853,6 +866,7 @@ export const SETUP_USAGE = `hermretro engine packaged setup (installs dependenci
 Usage: node setup.mjs [doctor|plan|apply] [--root ABSOLUTE_PATH]
   --components runtime,build,emulator,desktop  Default: runtime,build,emulator
   --probes cli-version,gbdk-version,emulator-import  Doctor only; explicitly executes these checks
+  --build-from-source  Rebuild the CLI from pinned sources, even if already installed
   --yes      Required by apply before downloads or changes
   --dry-run  Passive plan; never downloads, installs or probes
   --json     Machine-readable result

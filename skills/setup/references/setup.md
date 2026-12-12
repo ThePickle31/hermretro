@@ -8,9 +8,9 @@ build, or preview a game, unless the user limits downloads or changes. Hermes
 performs that setup in hermretro's own folder (`~/.hermes/hermretro/.cache/`) and asks only for
 missing scope or required platform permission.
 
-The plugin does not include the standalone GB Studio compiler or PyBoy
-emulator. Setup installs the pinned GB Studio 4.3.2 compiler and PyBoy 2.7.0
-separately when the requested components need them. ModRetro's Chromatic
+The plugin includes the GB Studio 4.3.2 command-line compiler and GBVM.
+Setup downloads the native GBDK tools and PyBoy 2.7.0 emulator as needed.
+ModRetro's Chromatic
 device CLI is a separate supplier component, installed on request with
 `chromatic_studio_device_cli`; its embedded Binjgb runtime and
 required third-party notices remain intact.
@@ -67,11 +67,10 @@ the same claim.
 | Pillow | 12.3.0 | 11.x or 12.x |
 | uv | 0.12.6 | Installer-only; unnecessary when the emulator is already healthy |
 
-The CLI is built from pinned official GB Studio and GBVM source archives with
-pinned Yarn 4.4.1. This path does not require Git, Corepack, or a global Yarn
-installation. Source archive hashes and build provenance are retained; no
-game-engine patch is part of setup. This is not a
-claim that every downloaded dependency or reused installation is byte-identical.
+On Linux and macOS, setup checks the bundled compiler archive against its pinned SHA-256,
+unpacks it, adds the native GBDK and verifies the compiler version. The archive includes
+the source revisions, build patches and dependency lock digest in `BUILD.json`. A damaged
+plugin needs to be reinstalled. Setup never switches to a source build on a checksum failure.
 
 ## Read doctor results correctly
 
@@ -119,9 +118,8 @@ adoption. `GB_STUDIO_SETUP_ROOT` selects the managed root; hermretro sets it to
 `~/.hermes/hermretro/.cache/toolchain` for every engine worker.
 
 The root contains separate `node`, `toolchain`, staging/cache, and
-receipt locations. Yarn uses one archive cache inside this root;
-separate setup roots remain isolated. Each toolchain still needs its own
-`node_modules`. Setup does not migrate or delete older caches.
+receipt locations. Separate setup roots remain isolated. Setup reuses a working
+source-built CLI and leaves older caches in place.
 
 Setup does not change global Python, shell
 profiles, `PATH`, OS application registration, marketplaces, installed plugin

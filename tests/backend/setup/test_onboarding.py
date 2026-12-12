@@ -29,20 +29,23 @@ class Manifest(unittest.TestCase):
         self.assertEqual(items["gbdk"]["version"], pin("gbdk"))
         self.assertEqual(items["gbstudio"]["version"], pin("cli"))
         self.assertEqual(items["uv"]["version"], pin("uv"))
-        self.assertIn(re.search(r'gbvmCommit: "([0-9a-f]{7})', CATALOG).group(1), items["gbvm"]["version"])
+        self.assertEqual(items["gbstudio"]["bytes"], 0)
+        self.assertEqual(set(items), {"gbdk", "gbstudio", "uv", "emulator"})
+        self.assertEqual(onboarding.manifest()["bytes"], 135_145_617)
         for part in (pin("python"), pin("pyboy"), pin("pillow")):
             self.assertIn(part, items["emulator"]["version"])
 
     def test_every_row_says_what_where_how_big_and_why(self):
         listed = onboarding.manifest()
         for item in listed["items"]:
-            for field in ("name", "version", "source", "bytes", "purpose", "component"):
+            for field in ("name", "version", "source", "purpose", "component"):
                 self.assertTrue(item[field], (item["id"], field))
+            self.assertGreaterEqual(item["bytes"], 0)
             self.assertIn(item["component"], onboarding.COMPONENTS)
         self.assertEqual({item["component"] for item in listed["items"]}, set(onboarding.COMPONENTS))
 
     def test_sizes_are_exact_only_where_they_were_measured(self):
-        estimated = {"packages", "emulator"}  # never one size: what the package managers fetch
+        estimated = {"emulator"}  # never one size: what the package managers fetch
         for target, exact in (("linux-x64", True), ("darwin-arm64", False), ("linux-arm64", False)):
             with self.subTest(target), mock.patch.object(onboarding, "host_target", return_value=target):
                 listed = onboarding.manifest()
@@ -88,7 +91,7 @@ class Progress(unittest.TestCase):
                 {"id": "cli", "status": "installing"},
             ],
         )
-        (self.root / "downloads" / "blob").write_bytes(b"\0" * (sizes["gbdk"] + 1000))
+        (self.root / "downloads" / "blob").write_bytes(b"\0" * (sizes["gbdk"] + 1_000_000))
         answer = onboarding.progress(state, self.root)
         components = answer["run"]["components"]
         self.assertEqual(components["gbdk"]["state"], "done")
@@ -96,8 +99,22 @@ class Progress(unittest.TestCase):
         self.assertEqual(components["cli"]["state"], "running")
         self.assertEqual(answer["current"], "cli")
         total = sum(sizes.values())
-        self.assertAlmostEqual(answer["fraction"], (sizes["gbdk"] + 1000) / total, places=3)
-        self.assertGreaterEqual(answer["downloaded_bytes"], sizes["gbdk"])
+        self.assertEqual(answer["fraction"], round(sizes["gbdk"] / total, 4))
+        self.assertEqual(answer["downloaded_bytes"], sizes["gbdk"] + 1_000_000)
+
+        write_run(
+            self.root,
+            [
+                {"id": "gbdk", "status": "prepared"},
+                {"id": "cli", "status": "prepared"},
+                {"id": "uv", "status": "installing"},
+            ],
+        )
+        downloaded = sizes["gbdk"] + 1_000_000
+        (self.root / "downloads" / "blob").write_bytes(b"\0" * downloaded)
+        answer = onboarding.progress(state, self.root)
+        self.assertEqual(answer["downloaded_bytes"], downloaded)
+        self.assertEqual(answer["fraction"], round(downloaded / total, 4))
 
     def test_failed_component_carries_its_error_and_done_is_whole(self):
         state = {"state": "failed", "started_at": time.time(), "baseline_bytes": 0}

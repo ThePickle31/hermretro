@@ -39,7 +39,7 @@ def check_acceptance(args) -> str:
             fix = "point GB_STUDIO_SETUP_ROOT at a toolchain, or unset it"
         else:
             fix = (
-                "python tools/ci/prepare_toolchain.py, once (about 700 MB): it makes the development toolchain "
+                "python tools/ci/prepare_toolchain.py, once (about 135 MB): it makes the development toolchain "
                 "every checkout uses, or the one HERMRETRO_DEPS_ROOT names when it is set"
             )
         raise Skip(f"no toolchain at {toolchain}\nFIX: {fix}")
