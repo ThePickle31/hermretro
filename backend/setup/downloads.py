@@ -6,8 +6,9 @@ from contextlib import ExitStack
 from pathlib import Path
 
 from ..system import paths
-from . import copy_lease, first_run, provision
-from .trees import folder_bytes, remove_tree
+from ..system.safe_io import folder_bytes, remove_tree
+from ..toolchain import copy_lease, provision
+from . import first_run
 
 
 def remove_downloads() -> dict:

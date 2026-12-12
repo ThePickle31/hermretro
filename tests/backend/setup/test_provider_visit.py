@@ -3,7 +3,8 @@ import json
 from types import SimpleNamespace
 from unittest import mock
 
-from backend.setup import first_run, first_run_store as store, maintenance, studio_profile
+from backend.setup import first_run, maintenance, studio_profile
+from backend.toolchain import first_run_store as store
 from backend.system import paths
 from tests.backend.setup.studio_fixture import read_profile_env
 from tests.backend.setup.test_first_run import FirstRunFixture

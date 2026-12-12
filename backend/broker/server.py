@@ -14,7 +14,7 @@ import threading
 import time
 from pathlib import Path
 
-from .. import setup
+from .. import toolchain
 from ..system import host as host_os, paths
 from .broker import Broker
 from .engine import sanitized_environment
@@ -142,7 +142,7 @@ def main() -> int:
     # only now, as files it makes must not get the socket's umask. Not by a broker started across an engine change (no
     # fingerprint): it is replaced at once.
     if broker.code_fingerprint is not None:
-        threading.Thread(target=setup.prune_prepared_copies, name="prune-copies", daemon=True).start()
+        threading.Thread(target=toolchain.prune_prepared_copies, name="prune-copies", daemon=True).start()
     server.broker = broker  # type: ignore[attr-defined]
     broker.trace(event="broker_started", pid=os.getpid(), engine_verified=broker.engine_check.get("verified"))
     # Stop cleanly on any polite signal, so workers close their emulators and release their leases.

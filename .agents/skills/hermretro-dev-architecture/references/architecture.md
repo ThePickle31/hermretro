@@ -159,8 +159,8 @@ them, in memory: one admission per request id, the RPC's context carried to the 
 and the change of a game's folder in its own `recovered/` folder), `backend/library/install/install_previous.py` (the previous
 version kept for Go back), `backend/system/profiles.py` (the studio profile's name and rule; `host.serves_studio(ctx)`
 for a studio-only RPC), `backend/hermes/contracts.py` (pinned tool contracts → Hermes schemas),
-`backend/hermes/results.py` (a broker answer → a tool result, images saved), `backend/setup/provision.py`
-(ModRetro's CLI, pinned SHA-256; making a prepared engine copy), `backend/setup/prepared_copies.py` (choosing the copy a worker starts from, remaking this engine's, removing the copies no worker runs in), `backend/setup/downloads.py` (removing downloads), `backend/broker/broker.py` (the single authority: identity,
+`backend/hermes/results.py` (a broker answer → a tool result, images saved), `backend/toolchain/provision.py`
+(ModRetro's CLI, pinned SHA-256; making a prepared engine copy), `backend/toolchain/prepared_copies.py` (choosing the copy a worker starts from, remaking this engine's, removing the copies no worker runs in), `backend/setup/downloads.py` (removing downloads), `backend/broker/broker.py` (the single authority: identity,
 admission, the hardware gate), `lane.py` (a conversation's engine worker and writer leases), `selection.py` (which projects it may open, ownership), `installed.py` (installed games' conversations, `test_build`), `holds.py` (a game held while its files change; the broker does not stop meanwhile), `control.py`
 (control ops, the page's install, a game's recordings pruned once it is idle), `page_flash.py` (control op `page_flash`, the Games page's Install on Chromatic), `lifecycle.py` (admission, shutdown, retirement, notices), `server.py` (the user-only Unix socket), `client.py` (finds or starts the
 broker; refuses a stale one), `backend/system/paths.py` (every location, the version), `backend/system/fingerprint.py` (the code fingerprint).

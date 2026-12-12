@@ -10,9 +10,9 @@ import re
 from pathlib import Path
 
 from ..system import engine_check, paths
+from ..system.safe_io import remove_tree
 from . import copy_lease, provision
 from .seed import _seed_source
-from .trees import remove_tree
 
 # Each copy is named by the engine it was made from (paths.ENGINE_IDENTITY) and never changed once made: a worker
 # keeps reading from the copy it started in, even after the engine changes and a new copy appears beside it.

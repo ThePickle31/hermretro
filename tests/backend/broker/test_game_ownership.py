@@ -8,7 +8,7 @@ from unittest import mock
 from backend.broker.broker import Denied, Lane
 from backend.broker.engine import EngineError
 from backend.broker.lane import canonical_hash
-from backend import setup
+from backend import toolchain
 from backend.library import games
 from tests.backend.broker.bare import EngineStub, bare_broker
 from tests.support import isolated_home, make_project
@@ -233,7 +233,7 @@ class Ownership(unittest.TestCase):
         status = self.call("st-frog", "session_status")["result"]["structuredContent"]
         self.assertFalse(status["selected"])
         self.assertTrue(self.call("st-frog", "toolchain_doctor")["ok"])
-        with mock.patch.object(setup, "seed_toolchain_cache", return_value={}):
+        with mock.patch.object(toolchain, "seed_toolchain_cache", return_value={}):
             self.assertTrue(self.call("st-frog", "toolchain_prepare")["ok"])
         self.assertEqual(
             [tool for tool, _ in diagnostic.calls], ["session_status", "toolchain_doctor", "toolchain_prepare"]
@@ -313,7 +313,7 @@ class Ownership(unittest.TestCase):
             return original(tool, arguments, timeout)
 
         with (
-            mock.patch.object(setup, "seed_toolchain_cache", return_value={}),
+            mock.patch.object(toolchain, "seed_toolchain_cache", return_value={}),
             mock.patch.object(engine, "call_tool", side_effect=dispatch),
             ThreadPoolExecutor(max_workers=1) as executor,
         ):

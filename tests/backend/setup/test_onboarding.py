@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest import mock
 
 from backend.broker import broker as broker_module
-from backend.setup import progress as onboarding
+from backend.toolchain import progress as onboarding
 from tests.backend.broker.bare import bare_broker
 from backend.broker.broker import Denied
 
@@ -154,10 +154,10 @@ class BrokerInstall(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.root.parent, ignore_errors=True)
         patches = [
             mock.patch.object(broker_module.paths, "setup_root", return_value=self.root),
-            mock.patch.object(broker_module.setup, "seed_toolchain_cache", return_value={"seeded": False}),
+            mock.patch.object(broker_module.toolchain, "seed_toolchain_cache", return_value={"seeded": False}),
             # The journal (recovery.py) goes beside the toolchain, in this test's folder; any disk has room.
             mock.patch.object(broker_module.paths, "DEPS_ROOT", self.root.parent / ".cache"),
-            mock.patch.object(broker_module.setup, "free_space", return_value={"enough": True}),
+            mock.patch.object(broker_module.toolchain, "free_space", return_value={"enough": True}),
         ]
         for item in patches:
             item.start()

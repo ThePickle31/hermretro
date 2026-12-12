@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from backend.setup import copy_lease, prepared_copies, provision
+from backend.toolchain import copy_lease, prepared_copies, provision
 from backend.system import engine_check, engine_tree, paths
 from tests.support import throwaway_deps
 

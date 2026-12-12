@@ -1,22 +1,14 @@
 from __future__ import annotations
 
-import fcntl
-import json
 import os
-import threading
 import time
-from contextlib import contextmanager
 from pathlib import Path
-from stat import S_ISREG
 
 from ..system import paths
 from . import (
     bindings,
-    build_record,
-    direct_play,
-    game_card,
     layout,
-    licence,
+    observe as library_observe,
     ownership,
     project,
     saves,
@@ -36,6 +28,7 @@ from .freshness import (  # noqa: F401 - existing library imports
     sources_newer_than,
     web_export_time,
 )
+from .observe import SELECTORS as SELECTORS
 from .project import (  # noqa: F401 - existing library imports
     NOT_SOURCE,
     _json,
@@ -51,13 +44,19 @@ from .project import (  # noqa: F401 - existing library imports
 )
 from .shelf import public_session as public_session
 from .shelf import ERROR_CHARS as ERROR_CHARS
+from .store import (
+    VERSION as VERSION,
+    RegistryError as RegistryError,
+    RegistryStore,
+    atomic_write as _atomic_write,
+    encode_registry as _encoded,
+    keep_private as _keep_private,
+)
 from .thumbnails import MAX_THUMB_BYTES as MAX_THUMB_BYTES
 from .thumbnails import PNG_MAGIC as PNG_MAGIC
 from .thumbnails import decode_png as decode_png
 from .thumbnails import read_thumbnail
 
-VERSION = 1
-SELECTORS = frozenset({"project_select", "project_create", "project_create_blank"})
 MAX_PRESENTATIONS = 100
 MAX_PENDING = 50
 MAX_CHAT_KINDS = 50
@@ -65,88 +64,30 @@ MAX_NOTE_CHARS = 300
 FIRST_CARDS_PER_SECTION = 4
 
 
-def _encoded(data: dict) -> bytes:
-    return json.dumps(data, indent=1, sort_keys=True).encode()
-
-
-def _atomic_write(path: Path, data: bytes, *, replace: bool = True) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(f".{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
-    try:
-        temporary.write_bytes(data)
-        if replace:
-            os.replace(temporary, path)
-        else:
-            try:
-                os.link(temporary, path)
-            except FileExistsError:
-                pass
-    finally:
-        temporary.unlink(missing_ok=True)
-
-
-def _keep_private(directory: Path) -> None:
-    """Folders 0700 and files 0600 in ``directory``, following no link."""
-    try:
-        for path in (directory, *directory.rglob("*")):
-            if not path.is_symlink():
-                path.chmod(0o700 if path.is_dir() else 0o600)
-    except OSError:
-        pass
-
-
-class RegistryError(OSError):
-    """The library exists but could not be read safely."""
-
-
 class Registry:
     """Safe across processes: every change is a locked read-modify-write and the file is replaced atomically."""
 
     def __init__(self, directory: Path):
         self.directory = Path(directory)
-        self.path = self.directory / "games.json"
+        self.store = RegistryStore(self.directory)
+        self.path = self.store.path
         self.thumbs = self.directory / "thumbs"
 
-    @contextmanager
-    def _locked(self):
-        self.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-        with open(self.directory / "games.lock", "a+") as handle:
-            fcntl.flock(handle, fcntl.LOCK_EX)
-            try:
-                yield
-            finally:
-                fcntl.flock(handle, fcntl.LOCK_UN)
+    def locked(self):
+        return self.store.locked()
+
+    _locked = locked
 
     def load(self) -> dict:
-        """Read the registry, defaulting only for an absent file and fields older registries omit."""
-        try:
-            try:
-                info = self.path.lstat()
-            except FileNotFoundError:
-                return {"version": VERSION, "games": {}, "presentations": [], "pending": {}}
-            if not S_ISREG(info.st_mode) and not S_ISREG(self.path.stat().st_mode):
-                raise ValueError("The registry is not a regular file.")
-            data = json.loads(self.path.read_text(encoding="utf-8"))
-            if not isinstance(data, dict) or not isinstance(data.get("games"), dict):
-                raise ValueError("Expected a registry with a games object.")
-            version = data.get("version", VERSION)
-            if type(version) is not int or version != VERSION:
-                raise ValueError(f"Unsupported registry version: {version!r}.")
-            if not isinstance(data.get("presentations", []), list) or not isinstance(data.get("pending", {}), dict):
-                raise ValueError("Invalid presentations or pending records.")
-        except (OSError, ValueError, RecursionError) as error:
-            raise RegistryError(f"Could not read the game library at {self.path}: {error}") from error
-        # Preserve unknown keys and individual records, even if a reader skips malformed metadata.
-        return {"version": VERSION, "presentations": [], "pending": {}, **data}
+        return self.store.load()
 
-    def _save(self, data: dict) -> None:
-        _atomic_write(self.path, _encoded(data))
+    def save(self, data: dict) -> None:
+        self.store.save(data)
+
+    _save = save
 
     def _size(self) -> int:
-        try:
-            return self.path.stat().st_size
-        except FileNotFoundError:
-            return 0
+        return self.store.size()
 
     def _holding(self, real: Path) -> Registry | None:
         """The registry that holds the game at ``real``: this one; for a benchmark run's game the run's own records
@@ -455,94 +396,20 @@ class Registry:
         direct_receipt: dict | None = None,
         build_sources: str | None = None,
     ) -> dict | None:
-        """Record what one finished engine call means for the library. Called by the broker; ``sources_before`` is
-        a build's ``source_digest`` of the project taken before it started, ``build_sources`` the digest a C build
-        reported of exactly the files it compiled."""
-        arguments = arguments if isinstance(arguments, dict) else {}
-        structured = structured if isinstance(structured, dict) else {}
-        chat = None
-        if conversation_id:
-            chat = {
-                "conversationId": conversation_id,
-                "sessionId": (list(sessions_seen) or [conversation_id])[-1],
-                "profile": profile,
-            }
-        if tool in SELECTORS:
-            root = structured.get("projectRoot")
-            if failed or not isinstance(root, str):
-                return None
-            # A project created without selecting it still belongs to the library, but the chat only
-            # owns the one it actually works on.
-            owns = tool == "project_select" or arguments.get("select") is True
-            # A chat that belongs to no game becomes the conversation of the game it makes or brings into the
-            # library, in the same step that registers it (the broker's guard_selection lets such a chat open only
-            # projects the library did not have; one that lost the race to another chat is refused by the broker).
-            claim = (profile, conversation_id, tuple(sessions_seen)) if conversation_id else None
-            entry = self.upsert(root, chat=chat if owns else None, claim=claim)
-            if entry is not None and tool != "project_select":
-                # Every game gets its card file when it is made; the agent fills it in before presenting.
-                try:
-                    game_card.scaffold(Path(root), project_title(Path(root)), license=licence.DEFAULT)
-                    layout.ensure(Path(root))  # and the rest of the game layout
-                except OSError:
-                    pass
-            if entry is not None and conversation_id and tool != "project_select":
-                # A New Game conversation becomes its game's when it creates the project. Selecting an
-                # existing game (to look at it) does not make it this conversation's game.
-                claimed = self.claim_pending(entry["id"], profile, [conversation_id, *sessions_seen])
-                return claimed or entry
-            return entry
-        if tool == "rom_build":
-            root = lane_root or structured.get("projectRoot")
-            if not isinstance(root, str):
-                return None
-            if not project.game_build(Path(root), arguments):
-                return None
-            rom = structured.get("outputPath") or structured.get("romPath")
-            sha = project.built_rom_sha256(structured)
-            build = {
-                "t": time.time(),
-                "ok": not failed,
-                "rom": rom if isinstance(rom, str) else None,
-                "sha256": sha,
-                "error": None,
-            }
-            if failed:
-                message = structured.get("error") or structured.get("message") or "The build failed."
-                build["error"] = (message if isinstance(message, str) else json.dumps(message))[:ERROR_CHARS]
-            elif build_sources is not None:
-                build["sources"] = build_sources  # what the compiler read, whatever changed since
-            elif sources_before is not None and source_digest(Path(root)) == sources_before:
-                # What the ROM was built from (pipeline.rom_state). Left out when a file changed while it ran: the
-                # gate never pairs this ROM with sources the compiler may not have read.
-                build["sources"] = sources_before
-            direct = direct_play.accept(Path(root), build, direct_receipt)
-            if direct is not None:
-                build["directPlayer"] = direct
-            if not failed and isinstance(rom, str) and sha:
-                try:  # game.json's romSha256 and builtWith, for the file this build made
-                    build_record.record_build(Path(root), rom, sha, project.build_cli(structured))
-                except OSError:
-                    pass
-            return self.upsert(root, chat=chat, build=build)
-        if tool == "web_preview" and not failed and lane_root and arguments.get("action") in (None, "open"):
-            # The engine reuses an export whose sources did not change without rewriting its files, so
-            # a successful open is what proves the web copy matches the latest build, not file times. Only the
-            # game's own build/web counts: an export to another folder says nothing about it.
-            output = arguments.get("outputPath")
-            if output and os.path.realpath(Path(lane_root, output)) != os.path.realpath(web_dir(Path(lane_root))):
-                return None
-            identity = structured.get("exportIdentity")
-            rom = identity.get("rom") if isinstance(identity, dict) else None
-            sha256 = rom.get("sha256") if isinstance(rom, dict) and structured.get("compilerOwnRom") is True else None
-            return self.upsert(
-                lane_root,
-                chat=chat,
-                web_export=time.time(),
-                sources=source_digest(Path(lane_root)),
-                web_rom_sha256=sha256 if isinstance(sha256, str) else None,
-            )
-        return None
+        return library_observe.observe_call(
+            self,
+            tool,
+            arguments,
+            structured,
+            failed,
+            lane_root=lane_root,
+            conversation_id=conversation_id,
+            sessions_seen=sessions_seen,
+            profile=profile,
+            sources_before=sources_before,
+            direct_receipt=direct_receipt,
+            build_sources=build_sources,
+        )
 
     def describe(self, entry: dict, *, identifier: str | None = None) -> dict | None:
         root = shelf.registered_root(entry)

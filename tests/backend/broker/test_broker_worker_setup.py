@@ -16,7 +16,7 @@ from unittest import mock
 from backend.broker import client, lane, lifecycle, server
 from backend.broker.lane import Denied
 from backend.system import engine_check, node_discovery, paths
-from backend.setup import copy_lease
+from backend.toolchain import copy_lease
 from tests.support import isolated_home
 from tests.backend.broker.test_broker_fingerprint import Running, launched
 
@@ -140,8 +140,8 @@ class ChoosingTheEngine(unittest.TestCase):
         copy = {"root": Path("/x/engine-2.0.2-a"), "prepared": True, "check": {"verified": True}}
         unverified = {"root": paths.ENGINE_ROOT, "prepared": False, "check": {"verified": False, "detail": "changed x"}}
         with (
-            mock.patch.object(lane.setup, "select_engine", side_effect=[copy, unverified]),
-            mock.patch.object(lane.setup, "hold_copy", side_effect=FileNotFoundError("gone")),
+            mock.patch.object(lane.toolchain, "select_engine", side_effect=[copy, unverified]),
+            mock.patch.object(lane.toolchain, "hold_copy", side_effect=FileNotFoundError("gone")),
         ):
             with self.assertRaises(Denied) as raised:
                 lane._chosen_engine(sys.executable)
@@ -150,8 +150,8 @@ class ChoosingTheEngine(unittest.TestCase):
     def test_a_copy_that_keeps_going_says_so(self):
         copy = {"root": Path("/x/engine-2.0.2-a"), "prepared": True, "check": {"verified": True}}
         with (
-            mock.patch.object(lane.setup, "select_engine", return_value=copy),
-            mock.patch.object(lane.setup, "hold_copy", side_effect=FileNotFoundError("gone")),
+            mock.patch.object(lane.toolchain, "select_engine", return_value=copy),
+            mock.patch.object(lane.toolchain, "hold_copy", side_effect=FileNotFoundError("gone")),
         ):
             with self.assertRaises(Denied) as raised:
                 lane._chosen_engine(sys.executable)
@@ -171,7 +171,7 @@ class AWorkerHoldsItsCopy(unittest.TestCase):
             copy_lease.create(copy)
             chosen = {"root": copy, "prepared": True, "check": {"verified": True}}
             broker = mock.Mock(node=node_discovery.find_node()["path"])
-            with mock.patch.object(lane.setup, "select_engine", return_value=chosen):
+            with mock.patch.object(lane.toolchain, "select_engine", return_value=chosen):
                 engine = lane.LaneMixin.new_engine(broker, "lease-test")
             try:
                 with copy_lease.unused(copy) as unused:

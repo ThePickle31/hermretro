@@ -5,8 +5,9 @@ import os
 from types import SimpleNamespace
 from unittest import mock
 
-from backend import setup
-from backend.setup import first_run, first_run_store as store, studio_profile
+from backend import toolchain
+from backend.setup import first_run, studio_profile
+from backend.toolchain import first_run_store as store
 from backend.system import paths
 from tests.backend.setup.studio_fixture import StudioFixture
 from tests.support import throwaway_deps
@@ -21,7 +22,7 @@ class SavedIdentities(StudioFixture):
     def setUp(self):
         super().setUp()
         self.enterContext(throwaway_deps(self.base))
-        self.enterContext(mock.patch.object(setup, "free_space", return_value={"enough": True}))
+        self.enterContext(mock.patch.object(toolchain, "free_space", return_value={"enough": True}))
         self.enterContext(mock.patch.object(studio_profile, "studio_dir", return_value=self.target))
         paths.setup_root().mkdir(parents=True, exist_ok=True)
         self.doctor = mock.Mock(

@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import hashlib
 import os
+import shutil
 import stat
+import sys
 import threading
 from pathlib import Path
 
@@ -64,3 +66,31 @@ def read_nofollow(path: Path | str, *, max_bytes: int | None = None) -> bytes:
         return data
     finally:
         os.close(fd)
+
+
+def remove_tree(path: Path) -> None:
+    """Delete a tree, making read-only folders (from extracted archives) writable when a delete is refused."""
+
+    def retry(function, failed, _info):
+        try:
+            parent = os.path.dirname(failed)
+            # Only inside the tree being deleted: the folder that holds it is never made writable.
+            if Path(parent).is_relative_to(path):
+                os.chmod(parent, 0o700)
+            if os.path.isdir(failed) and not os.path.islink(failed):
+                os.chmod(failed, 0o700)
+            function(failed)
+        except OSError:
+            pass
+
+    if sys.version_info >= (3, 12):
+        shutil.rmtree(path, onexc=retry)
+    else:
+        shutil.rmtree(path, onerror=retry)
+
+
+def folder_bytes(path: Path) -> int:
+    """Count bytes in a file or folder tree without following symlinks."""
+    if path.is_symlink() or path.is_file():
+        return path.lstat().st_size
+    return sum(child.lstat().st_size for child in path.rglob("*") if not child.is_dir() or child.is_symlink())

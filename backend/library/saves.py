@@ -109,7 +109,7 @@ def keep_battery_save(registry, identifier: str, data: bytes, revision: str, epo
     before the upload was read. Raises ``SaveChanged`` when the game, its save or the library changed."""
     if not valid_id(identifier) or not 0 < len(data) <= MAX_SAVE_BYTES:
         raise ValueError("Not a battery save.")
-    with capture_lock.capture_changes(part=capture_lock.SAVES) as current, registry._locked():
+    with capture_lock.capture_changes(part=capture_lock.SAVES) as current, registry.locked():
         owner = _owner(registry, identifier) if current == epoch else None
         held = _held(registry.directory, identifier) if owner else b""
         if owner is None or _revision(owner, held) != revision:

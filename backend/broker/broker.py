@@ -15,7 +15,7 @@ import threading
 import time
 from pathlib import Path
 
-from .. import library, setup
+from .. import library, toolchain
 from ..system import engine_check, fingerprint, paths
 from . import leases
 from .control import PREVIEW_IDLE_SECONDS, PRESSURE_IDLE_SECONDS, ControlMixin
@@ -392,7 +392,7 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
         if kind == "prepare":
             # First install: start from another install's verified download cache when there is one.
             try:
-                seeded = setup.seed_toolchain_cache()
+                seeded = toolchain.seed_toolchain_cache()
             except Exception as error:  # reuse is an optimisation; never let it block setup
                 seeded = {"seeded": False, "reason": f"{type(error).__name__}: {error}"}
             self.trace(event="toolchain_cache_seed", **seeded)

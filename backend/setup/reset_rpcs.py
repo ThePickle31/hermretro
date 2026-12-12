@@ -8,7 +8,8 @@ from ..broker import BrokerUnavailable
 from ..hermes import api as hermes_api
 from ..hermes import host
 from ..hermes.declare import rpc
-from . import provision, reset, studio_profile
+from ..toolchain import provision
+from . import reset, studio_profile
 from .broker_stop import broker_stopped
 
 logger = host.logger

@@ -11,7 +11,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from .. import library, setup
+from .. import library, toolchain
 from ..system import node_discovery, paths
 from .engine import EngineError, EngineProcess, sanitized_environment
 
@@ -186,7 +186,7 @@ def _chosen_engine(node: str) -> tuple[dict, int | None]:
     changed under the copy: rebuilt here), and for a prepared copy its lease, which the worker holds for as long as
     it runs so the copy is never removed under it."""
     for _ in range(2):
-        selection = setup.select_engine(node if node_discovery.node_usable(node) else None)
+        selection = toolchain.select_engine(node if node_discovery.node_usable(node) else None)
         if not selection["check"].get("verified"):
             raise Denied(
                 "ENGINE_NOT_VERIFIED",
@@ -197,7 +197,7 @@ def _chosen_engine(node: str) -> tuple[dict, int | None]:
         if not selection["prepared"]:
             return selection, None
         try:
-            return selection, setup.hold_copy(selection["root"])
+            return selection, toolchain.hold_copy(selection["root"])
         except FileNotFoundError:  # another broker removed it as this one chose it: choose again
             continue
     raise Denied("ENGINE_COPY_GONE", "hermretro's engine copy was removed while a game was starting. Try again.")
@@ -226,7 +226,7 @@ class LaneMixin:
                         # A game installed without its source: its folder is the worker's whole authorization.
                         **({"GB_STUDIO_WORKSPACE_ROOT": workspace} if workspace else {}),
                         # The launcher passes the lease on to the server it starts (engine/scripts/start-mcp.mjs).
-                        **({setup.COPY_LEASE_VARIABLE: str(lease)} if lease is not None else {}),
+                        **({toolchain.COPY_LEASE_VARIABLE: str(lease)} if lease is not None else {}),
                     }
                 ),
                 keep_fds=() if lease is None else (lease,),

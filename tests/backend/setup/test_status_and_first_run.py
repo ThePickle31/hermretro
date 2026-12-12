@@ -13,7 +13,7 @@ from backend.broker import lane
 from backend.hermes import host as hermes_host
 from backend.system import host as host_os
 from backend.system import engine_check, fingerprint, node_discovery, paths
-from backend.setup import provision
+from backend.toolchain import provision
 from backend.setup import studio_profile
 from backend.setup import studio_providers
 from backend.library import rpcs as library_rpcs

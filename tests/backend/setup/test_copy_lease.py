@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from backend.setup import copy_lease
+from backend.toolchain import copy_lease
 
 
 class Lease(unittest.TestCase):

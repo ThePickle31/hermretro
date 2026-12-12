@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from backend.setup import recovery
+from backend.toolchain import recovery
 
 ROOT = Path("/t/toolchain")
 FINISHED_NOT = (

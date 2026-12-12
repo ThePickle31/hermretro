@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from ..hermes import api
-from . import first_run_store as store
+from ..toolchain import first_run_store as store
 
 
 def _record(target, params, profile):

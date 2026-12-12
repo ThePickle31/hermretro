@@ -5,9 +5,9 @@ from __future__ import annotations
 import secrets
 
 from ..hermes import api
+from ..toolchain import first_run_store as store
 from . import (
     first_run_profile,
-    first_run_store as store,
     profile_publication as publication,
     provider_inventory as inventory,
     provider_destination as destination,

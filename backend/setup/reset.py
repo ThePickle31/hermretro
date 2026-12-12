@@ -15,9 +15,9 @@ from .. import assets, benchmark, broker, history
 from ..hermes import api as hermes_api, host
 from ..library import UPDATE_FILES, Registry, SwapError, changes_paused, clear_install_reviews, install_review_bytes
 from ..player import CAPTURES_DIR, DEMO_ID, captures_paused
-from ..system import paths
+from ..system import paths, safe_io
 from ..system.capture_staging import cancel_copies, directory_identity
-from . import downloads, studio_profile, trees
+from . import downloads, studio_profile
 
 # `links` is no choice of its own: after the studio profile (and its chats) is deleted, the games let go of them.
 PARTS = ("games", "benchmark", "history", "chats", "settings", "toolchain", "logs", "links")
@@ -35,7 +35,7 @@ SETTINGS_KEYS = ("settings", "config")
 
 
 def _bytes(*places: Path) -> int:
-    return sum(trees.folder_bytes(place) for place in places if place.exists() or place.is_symlink())
+    return sum(safe_io.folder_bytes(place) for place in places if place.exists() or place.is_symlink())
 
 
 def _remove(place: Path) -> None:
@@ -45,7 +45,7 @@ def _remove(place: Path) -> None:
         if place.is_symlink() or place.is_file():
             place.unlink(missing_ok=True)
         elif place.is_dir():
-            trees.remove_tree(place)
+            safe_io.remove_tree(place)
     except OSError:
         pass
 

@@ -10,8 +10,8 @@ from pathlib import Path
 
 from ..hermes import api as hermes_api
 from ..system import file_identity
+from ..toolchain import first_run_store as store
 from . import (
-    first_run_store as store,
     profile_publication as publication,
     studio_profile,
     studio_settings,

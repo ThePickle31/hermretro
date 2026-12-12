@@ -140,7 +140,7 @@ def delivered(bound, plan: dict | None) -> bool:
 
 
 def _change(registry, find, change, *, bound: bool = False) -> dict:
-    with registry._locked():
+    with registry.locked():
         data = registry.load()
         found = find(data)
         plan = state(found)
@@ -148,7 +148,7 @@ def _change(registry, find, change, *, bound: bool = False) -> dict:
             raise StageError("NO_PLAN", "This game has no planning session.")
         change(plan, found) if bound else change(plan)
         found["stages"] = plan
-        registry._save(data)
+        registry.save(data)
         return plan
 
 

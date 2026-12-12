@@ -133,7 +133,7 @@ def build_start(
 ) -> dict:
     if not isinstance(stored, str) or not stored or len(stored) > 256:
         raise BindingError("INVALID", "A stored session id is required.")
-    with registry._locked():
+    with registry.locked():
         data = registry.load()
         bound, _, existing = _binding_in(data, profile, {stored})
         if bound == "game":
@@ -152,7 +152,7 @@ def build_start(
             plan_stages.begin(record, profile)
         data["pending"][stored] = record
         _keep_newest(data["pending"], max_pending)  # an abandoned New Game should not linger forever
-        registry._save(data)
+        registry.save(data)
         return record
 
 
@@ -165,7 +165,7 @@ def _keep_newest(records: dict, most: int) -> None:
 def chat_kind(registry, profile: str | None, stored: str, kind, *, max_kept: int) -> str | None:
     """What a chat with no game and no New Game record makes: the kind ``kind()`` names the first time it is asked,
     kept for that chat in ``chatKinds``. None for a chat that has a game or a New Game record."""
-    with registry._locked():
+    with registry.locked():
         data = registry.load()
         if _binding_in(data, profile, {stored})[0] is not None:
             return None
@@ -175,7 +175,7 @@ def chat_kind(registry, profile: str | None, stored: str, kind, *, max_kept: int
             kept = data.setdefault(CHAT_KINDS, {})
             kept[stored] = record
             _keep_newest(kept, max_kept)
-            registry._save(data)
+            registry.save(data)
         return new_game_kind(record)
 
 
@@ -192,13 +192,13 @@ def _kept_in(data: dict, profile: str | None, wanted: set) -> dict | None:
 
 
 def build_cancel(registry, stored: str, profile: str | None) -> bool:
-    with registry._locked():
+    with registry.locked():
         data = registry.load()
         record = data["pending"].get(stored)
         if not _session_matches(record, profile, {stored}):
             return False
         del data["pending"][stored]
-        registry._save(data)
+        registry.save(data)
         return True
 
 
@@ -207,7 +207,7 @@ def bind(registry, identifier: str, stored: str, profile: str | None, *, replace
         raise BindingError("INVALID", "A game id and a stored session id are required.")
     if replace is not None and (not isinstance(replace, str) or not replace or len(replace) > 256):
         raise BindingError("INVALID", "replace must be the stored session id being replaced.")
-    with registry._locked():
+    with registry.locked():
         data = registry.load()
         entry = data["games"].get(identifier)
         if not isinstance(entry, dict):
@@ -244,14 +244,14 @@ def bind(registry, identifier: str, stored: str, profile: str | None, *, replace
             entry["session"]["edit"] = True
         _chat_follows_session(entry)
         data["pending"].pop(stored, None)
-        registry._save(data)
+        registry.save(data)
         return project.identified_game(identifier, entry)
 
 
 def unbind(registry, identifier: str, stored: str, profile: str | None) -> bool:
     if not project.valid_id(identifier) or not isinstance(stored, str) or not stored:
         raise BindingError("INVALID", "A game id and a stored session id are required.")
-    with registry._locked():
+    with registry.locked():
         data = registry.load()
         entry = data["games"].get(identifier)
         current = entry.get("session") if isinstance(entry, dict) else None
@@ -265,13 +265,13 @@ def unbind(registry, identifier: str, stored: str, profile: str | None) -> bool:
             entry.setdefault("initialPlan", True)
         _let_go(entry, current)
         del entry["session"]
-        registry._save(data)
+        registry.save(data)
         return True
 
 
 def claim_pending(registry, identifier: str, profile: str | None, ids) -> dict | None:
     wanted = {value for value in ids if isinstance(value, str) and value}
-    with registry._locked():
+    with registry.locked():
         data = registry.load()
         record = next((r for r in data["pending"].values() if _session_matches(r, profile, wanted)), None)
         entry = data["games"].get(identifier)
@@ -291,7 +291,7 @@ def claim_pending(registry, identifier: str, profile: str | None, ids) -> dict |
             entry["session"]["plan"] = True
         _chat_follows_session(entry)
         data["pending"].pop(record["storedId"], None)
-        registry._save(data)
+        registry.save(data)
         return project.identified_game(identifier, entry)
 
 
@@ -327,7 +327,7 @@ def forget_chats(registry, kept: set[str] | None = None) -> None:
     if not registry.path.exists():
         return
     kept = kept or set()
-    with registry._locked():
+    with registry.locked():
         data = registry.load()
         for entry in data["games"].values():
             if not isinstance(entry, dict):
@@ -347,7 +347,7 @@ def forget_chats(registry, kept: set[str] | None = None) -> None:
         data["pending"] = {stored: value for stored, value in (data.get("pending") or {}).items() if stored in kept}
         if isinstance(data.get(CHAT_KINDS), dict):
             data[CHAT_KINDS] = {stored: value for stored, value in data[CHAT_KINDS].items() if stored in kept}
-        registry._save(data)
+        registry.save(data)
 
 
 def note_alias(registry, profile: str | None, conversation_id: str, session_id: str) -> None:
@@ -355,7 +355,7 @@ def note_alias(registry, profile: str | None, conversation_id: str, session_id: 
     finds it under both ids."""
     if not conversation_id or not session_id or conversation_id == session_id:
         return
-    with registry._locked():
+    with registry.locked():
         data = registry.load()
         kind, _, found = _binding_in(data, profile, {conversation_id})
         records = [
@@ -364,7 +364,7 @@ def note_alias(registry, profile: str | None, conversation_id: str, session_id: 
         ]
         added = [_aliased(record, (conversation_id, session_id)) for record in records if isinstance(record, dict)]
         if any(added):
-            registry._save(data)
+            registry.save(data)
 
 
 def _aliased(binding: dict, ids) -> bool:

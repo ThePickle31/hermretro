@@ -3,7 +3,8 @@ from __future__ import annotations
 from .. import benchmark
 from ..hermes import host
 from ..hermes.declare import hook, on_studio_start
-from . import provision, studio_profile, studio_settings
+from ..toolchain import provision
+from . import studio_profile, studio_settings
 from .tools import DEVICE_CLI_TOOL
 
 

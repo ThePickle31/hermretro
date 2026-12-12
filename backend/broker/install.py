@@ -11,7 +11,7 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
-from .. import setup
+from .. import toolchain
 from ..system import paths
 from .engine import EngineCancelled, EngineError
 from .lane import Denied
@@ -83,9 +83,9 @@ class InstallMixin:
             if _still_running(engine):
                 return True
             self.install_engine = None  # its exit is confirmed now: the journal stops naming it
-            setup.write_journal({key: value for key, value in self.install.items() if key != "worker_pgid"})
+            toolchain.write_journal({key: value for key, value in self.install.items() if key != "worker_pgid"})
             return False
-        return setup.worker_left(setup.read_journal())
+        return toolchain.worker_left(toolchain.read_journal())
 
     def install_busy(self) -> bool:
         return self.prepare_lock.locked() or self.install_running() or self.install_worker_left()
@@ -127,7 +127,7 @@ class InstallMixin:
 
     def first_run_install(self, request: dict) -> dict:
         try:
-            with setup.first_run_admission(request.get("session"), request.get("operation")) as record:
+            with toolchain.first_run_admission(request.get("session"), request.get("operation")) as record:
                 if request.get("automatic") and record.get("repair_paused"):
                     raise Denied("SETUP_CHANGED", "Review the previous repair before retrying.")
                 if request.get("retry"):
@@ -136,18 +136,18 @@ class InstallMixin:
                 if record["admitted"]:
                     status = self.install_status()
                     if status.get("run_id") != record["operation"]:
-                        stored = setup.recovered_install(paths.setup_root(), self.generation) or {}
+                        stored = toolchain.recovered_install(paths.setup_root(), self.generation) or {}
                         status = stored if stored.get("run_id") == record["operation"] else {"state": "interrupted"}
                     if not request.get("retry"):
                         return {"ok": True, "install": status}
-                    repair = status["state"] == "done" and setup.first_run_needs_repair(record)
+                    repair = status["state"] == "done" and toolchain.first_run_needs_repair(record)
                     if not repair and status["state"] not in ("failed", "cancelled", "interrupted"):
                         raise Denied("INSTALL_UNCONFIRMED", "Check the current install before retrying.")
                     record.update(operation=secrets.token_hex(8), admitted=False)
-                    setup.save_first_run(record)
+                    toolchain.save_first_run(record)
                 result = self.start_install(first_run=record)
                 return {"ok": True, "operation": record["operation"], "install": result}
-        except setup.FirstRunError as error:
+        except toolchain.FirstRunError as error:
             raise Denied(error.code, str(error)) from error
 
     def start_install(self, *, admit_until: float | None = None, first_run: dict | None = None) -> dict:
@@ -162,7 +162,7 @@ class InstallMixin:
                     "WORKER_STILL_RUNNING",
                     "The previous installer did not stop. Quit and reopen Hermes before trying again.",
                 )
-            space = setup.free_space(paths.setup_root())
+            space = toolchain.free_space(paths.setup_root())
             if not space["enough"]:
                 raise Denied(
                     "NO_SPACE",
@@ -170,7 +170,7 @@ class InstallMixin:
                     f"and {space['free_bytes'] // 1_000_000:,} MB is free where they go ({paths.setup_root()}). "
                     "Free some space, then try again.",
                 )
-            baseline_bytes = setup.download_bytes(paths.setup_root())
+            baseline_bytes = toolchain.download_bytes(paths.setup_root())
             # Check again after filesystem work, under the same lock that protects the status snapshot.
             self._check_install_admission(admit_until)
             if not self.prepare_lock.acquire(blocking=False):
@@ -183,7 +183,7 @@ class InstallMixin:
                 if first_run is not None:
                     # A new worker consumes the previous check. Its result needs a fresh probe.
                     first_run.update(admitted=True, verified=None, repair_needed=False)
-                    setup.save_first_run(first_run)
+                    toolchain.save_first_run(first_run)
                 cancel = self.install_cancel = _Cancel()
                 self.install = {
                     "state": "running",
@@ -199,7 +199,7 @@ class InstallMixin:
                     "broker": getattr(self, "generation", None),
                 }
                 snapshot = dict(self.install)
-                setup.write_journal(snapshot)
+                toolchain.write_journal(snapshot)
                 threading.Thread(
                     target=self._run_install, args=(cancel,), name="hermretro-install", daemon=True
                 ).start()
@@ -213,7 +213,7 @@ class InstallMixin:
                     "code": "INSTALL_ERROR",
                     "error": f"{type(error).__name__}: {error}"[:800],
                 }
-                setup.write_journal(self.install)
+                toolchain.write_journal(self.install)
                 raise
         self.trace(event="install_started")
         return snapshot
@@ -226,7 +226,7 @@ class InstallMixin:
             cancel = getattr(self, "install_cancel", None) if current else None
             if current and not self.install.get("cancel_requested_at"):
                 self.install["cancel_requested_at"] = time.time()
-                setup.write_journal(self.install)
+                toolchain.write_journal(self.install)
             if cancel is not None:
                 cancel.set()
         self.trace(event="install_cancel_requested" if current else "install_cancel_stale")
@@ -250,7 +250,11 @@ class InstallMixin:
         threading.Thread(target=call, name="hermretro-install-call", daemon=True).start()
         mark, changed = None, time.monotonic()
         while not done.wait(WATCH_EVERY):
-            now_mark = (setup.download_bytes(root), setup.activity_mark(root), getattr(engine, "output_lines", 0))
+            now_mark = (
+                toolchain.download_bytes(root),
+                toolchain.activity_mark(root),
+                getattr(engine, "output_lines", 0),
+            )
             if now_mark != mark:
                 mark, changed = now_mark, time.monotonic()
                 with self.install_lock:
@@ -269,32 +273,32 @@ class InstallMixin:
         deadline = time.monotonic() + CANCEL_SETTLE
         quiet_since = None
         while time.monotonic() < deadline and _alive(engine):
-            if setup.settled(root, started):
+            if toolchain.settled(root, started):
                 quiet_since = quiet_since or time.monotonic()
                 if time.monotonic() - quiet_since >= SETTLE_QUIET:
                     return True
             else:
                 quiet_since = None
             time.sleep(0.25)
-        return setup.settled(root, started)
+        return toolchain.settled(root, started)
 
     def _record_left_worker(self, engine) -> None:
         """Journal the worker whose exit is unconfirmed, so a new broker and Remove downloaded tools wait for it.
         Called with install_lock held."""
         pgid = getattr(engine, "pid", None)
-        setup.write_journal({**self.install, **({"worker_pgid": pgid} if isinstance(pgid, int) else {})})
+        toolchain.write_journal({**self.install, **({"worker_pgid": pgid} if isinstance(pgid, int) else {})})
 
     def _run_install(self, cancel: threading.Event | None = None) -> None:
         engine = None
         root = paths.setup_root()
         cancel = cancel or _Cancel()
         # A lock already there was never this run's: another installer's, or one an earlier run left.
-        lock_before = setup.lock_path(root).exists()
+        lock_before = toolchain.lock_path(root).exists()
         started = None
         outcome: dict = {"state": "failed", "error": None, "code": None, "hint": None}
         try:
             try:
-                seeded = setup.seed_toolchain_cache()
+                seeded = toolchain.seed_toolchain_cache()
             except Exception as error:  # reuse is an optimisation; never let it block setup
                 seeded = {"seeded": False, "reason": f"{type(error).__name__}: {error}"}
             self.trace(event="toolchain_cache_seed", **seeded)
@@ -302,7 +306,7 @@ class InstallMixin:
                 self.install["seeded"] = bool(seeded.get("seeded"))
                 if seeded.get("seeded"):
                     # The copied cache is not a download: count only what arrives after it.
-                    self.install["baseline_bytes"] = setup.download_bytes(root)
+                    self.install["baseline_bytes"] = toolchain.download_bytes(root)
                 started = self.install.get("started_at")
             if cancel.is_set():
                 raise EngineCancelled(cancel.reason)
@@ -313,7 +317,7 @@ class InstallMixin:
             structured = structured if isinstance(structured, dict) else {}
             if result.get("isError") or structured.get("success") is not True:
                 # Classified from the engine's structured fields before the message is shortened for display.
-                found = setup.classify(result, root)
+                found = toolchain.classify(result, root)
                 outcome.update(
                     code=found["code"]
                     or str(structured.get("stage") or structured.get("code") or "PREPARE_FAILED").upper(),
@@ -351,12 +355,14 @@ class InstallMixin:
             foreign = bool(outcome.pop("foreign_lock", False))
             if outcome["state"] != "done":
                 if not outcome.get("hint"):
-                    outcome["code"], outcome["hint"] = setup.explain(outcome.get("code"), outcome.get("error"), root)
+                    outcome["code"], outcome["hint"] = toolchain.explain(
+                        outcome.get("code"), outcome.get("error"), root
+                    )
                 if still_running:
                     outcome.update(code="WORKER_STILL_RUNNING", state="failed")
                     outcome["hint"] = "The engine worker did not exit. Quit and reopen Hermes before trying again."
-                elif setup.lock_path(root).exists():
-                    taken = setup.lock_started(root)
+                elif toolchain.lock_path(root).exists():
+                    taken = toolchain.lock_started(root)
                     # Never this run's: the engine's plan or apply said another setup owns it, it was there before
                     # this run started, or its recorded owner took it before this run did.
                     foreign = (
@@ -366,12 +372,12 @@ class InstallMixin:
                         or (taken is not None and started is not None and taken < started - 2)
                     )
                     if foreign:
-                        outcome.update(code="SETUP_LOCKED", state="failed", hint=setup.foreign_lock_hint(root))
+                        outcome.update(code="SETUP_LOCKED", state="failed", hint=toolchain.foreign_lock_hint(root))
                     else:
                         # This run's engine kept its lock (it cannot prove its own processes ended): never removed.
                         outcome.update(code="SETUP_LOCK_KEPT", state="failed")
                         outcome["hint"] = (
-                            f"The engine kept its setup lock at {setup.lock_path(root)} because it could not "
+                            f"The engine kept its setup lock at {toolchain.lock_path(root)} because it could not "
                             "confirm its processes ended. Quit and reopen Hermes; if the folder is still there and "
                             "nothing is installing, move it aside, then try again."
                         )
@@ -382,7 +388,7 @@ class InstallMixin:
                 if still_running:
                     self._record_left_worker(engine)
                 else:
-                    setup.write_journal(self.install)
+                    toolchain.write_journal(self.install)
                 self.prepare_lock.release()
             self.last_activity = time.monotonic()
             self.trace(event="install_finished", state=outcome["state"], code=outcome.get("code"))
@@ -395,8 +401,8 @@ class InstallMixin:
             elsewhere = not running and self.prepare_lock.locked()
             worker_left = not running and self.install_worker_left()
         if state.get("state") == "idle":
-            state = setup.recovered_install(root, getattr(self, "generation", None)) or state
-        answer = setup.install_progress(state, root)
+            state = toolchain.recovered_install(root, getattr(self, "generation", None)) or state
+        answer = toolchain.install_progress(state, root)
         answer["elsewhere"] = elsewhere
         answer["worker_left"] = worker_left
         now = time.time()

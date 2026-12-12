@@ -7,7 +7,7 @@ from pathlib import Path
 from ..broker import BrokerNotRunning, BrokerRestarting, BrokerUnavailable, request_shutdown
 from ..hermes import host
 from ..system import paths
-from . import recovery
+from ..toolchain import recovery
 
 BROKER_STOP_WAIT = 15.0  # seconds a stopping broker gets to close its workers
 

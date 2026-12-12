@@ -8,7 +8,8 @@ with ``__all__`` and ``EVENTS``, README.md) and add its line here.
 
 FEATURES = [
     "hermes",  # the engine tools, approval and subagent hooks, skills and the prompt section
-    "setup",  # the Setup page: toolchain, removal, the studio profile, ModRetro's CLI
+    "toolchain",  # stdlib-only toolchain provisioning, prepared copies, install recovery, first-run store
+    "setup",  # the Setup page: removal, the studio profile, ModRetro's CLI, factory reset
     "library",  # games, the Build binding, the player and captures, the plugin's game tools
     "assets",  # game images: kept versions, the asset viewer
     "history",  # build snapshots and restoring them

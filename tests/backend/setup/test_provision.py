@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 from backend.system import paths
-from backend.setup import provision, seed
+from backend.toolchain import provision, seed
 from tests.support import registered_hook
 from tests.support import throwaway_deps
 

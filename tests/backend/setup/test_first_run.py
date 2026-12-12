@@ -4,11 +4,12 @@ from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 from unittest import mock
 
-from backend import setup
+from backend import toolchain
 from backend.broker.client import ConnectionLost
 from backend.broker.lane import Denied
 from backend.hermes import host
-from backend.setup import first_run, first_run_profile, first_run_store as store, rpcs, studio_profile
+from backend.setup import first_run, first_run_profile, rpcs, studio_profile
+from backend.toolchain import first_run_store as store
 from backend.system import paths
 from tests.backend.broker.test_install_recovery import bare_broker
 from tests.backend.setup.studio_fixture import StudioFixture
@@ -21,7 +22,7 @@ class FirstRunFixture(StudioFixture):
     def setUp(self):
         super().setUp()
         self.enterContext(throwaway_deps(self.base))
-        self.enterContext(mock.patch.object(setup, "free_space", return_value={"enough": True}))
+        self.enterContext(mock.patch.object(toolchain, "free_space", return_value={"enough": True}))
         self.enterContext(mock.patch.object(studio_profile, "studio_dir", return_value=self.target))
         self.doctor = mock.Mock(side_effect=AssertionError("unexpected engine probe"))
         self.ensure = mock.Mock(side_effect=AssertionError("unexpected broker start"))
