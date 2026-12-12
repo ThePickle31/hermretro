@@ -73,6 +73,7 @@ turn's key is its place among the turns (`deriveTurns`). A trace that opens or c
 `tests/page/page-build-restore.test.mjs` (a build card's Undo redraws the file's pictures),
 `tests/page/page-build-viewer.test.mjs` (the art popup: its pieces, a sprite's states, views and keys, focus),
 `tests/page/page-build-viewer-change.test.mjs` (asking for a change from the art popup),
+`tests/page/page-build-art-card.test.mjs` (the Plan mode Art card: its rail, New, Noted, a sprite's animations, opening the popup),
 `tests/page/page-build-speed.test.mjs` (the model panel's rail, stars and Standard / Fast),
 `tests/page/build-model-catalog.test.mjs` (the read of `model.options`: asked again, twice when the second answer leaves out models, the models kept until then, and what is saved of a settled answer),
 `tests/page/page-build-model-gateway.test.mjs` (New Game's models follow the gateway the app is on, and a read for the one it left is not sent),
@@ -137,11 +138,19 @@ gains a step) and approves with its `approve` action, then sends `Approved: <sta
 | The questions, one at a time | `plan/question-form.js` `QuestionForm` | the composer's `ask` (replaces the message box) |
 | Approve, Skip the rest and its confirm, Send notes | `plan/review-bar.js` `ReviewBar` | the composer's `review` |
 | The stage's card (brief, options, art, tuning; an art piece opens the art popup to note it) | `plan/stage-card.js`, `plan/brief-card.js`, `plan/options-card.js`, `plan/art-card.js` | the end of the transcript (`PlanView.tail`) |
+| The Art card: its rail, a sprite's row of animations, a tile | `plan/art-card.js`, `plan/art-rail.js`, `plan/sprite-row.js`, `plan/sprite-set.js`, `plan/state-tile.js`, `plan/art-tile.js` | inside the stage's card |
 | The build's progress and the finished card | `plan/build-progress.js` | the end of the transcript |
 
 `PlanView` (`plan/plan-view.js`) is the context the transcript and the player read: `quiet` hides each finished turn's
 Worked section until Show work and starts the running turn's folded, `tail` is drawn after the last turn, and `aside` (the first level's tuning) puts
-the in-chat player's controls and that card beside a smaller screen. Styles: `plan/plan.css.js` (`.cs-b-pm-*`).
+the in-chat player's controls and that card beside a smaller screen. Styles: `plan/plan.css.js` (`.cs-b-pm-*`), the Art card's
+`plan/art-card.css.js`.
+
+The Art card (approved mockups N1 + N2, `chromatic-studio-mockups/art-many`) has a rail (All, Sprites, Backgrounds,
+Interface, New, Noted, each with its count; New is a piece changed since the user's last message, Noted one with a
+Plan note) beside its pieces, which scroll inside a card of fixed height. A sprite is a row of its animations (the
+popup's states), playing, read from its `asset_info` only once the row comes near view; Backgrounds and Interface
+are tiles. A piece opens the art popup on it, an animation on that state (the open request's `state`).
 
 ## The header
 

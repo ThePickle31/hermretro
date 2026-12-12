@@ -14,7 +14,7 @@ export function LevelCard({ tuning }) {
   })
 }
 
-export function StageCard({ plan, game, pick, onPick, notes }) {
+export function StageCard({ plan, game, pick, onPick, notes, since }) {
   const stage = plan.shown
   const shown = plan.cards[stage] ?? {}
 
@@ -23,7 +23,7 @@ export function StageCard({ plan, game, pick, onPick, notes }) {
   }
 
   if (stage === 'art') {
-    return jsx(ArtCard, { game, notes })
+    return jsx(ArtCard, { game, notes, since })
   }
 
   if (stage === 'level') {

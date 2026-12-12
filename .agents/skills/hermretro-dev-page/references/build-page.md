@@ -293,6 +293,15 @@ a tool runs it reads the session's `open_requests` and renders them as cards. A 
   in the stage, the list and behind a sprite. A piece opened at an earlier version keeps it until a change to it
   ends while the popup is open. Keys: ↑/↓ pieces, ←/→ frames (or pieces), Space, +/−, B, N, Esc (the hints show
   those that apply).
+- **The Art card** (approved mockups N1 + N2, `chromatic-studio-mockups/art-many`, `page/pages/build/plan/art-card.js`).
+  Plan mode's art review: a rail of All, Sprites, Backgrounds, Interface, New (changed since the user's last
+  message, by the `assets` list's `modifiedAt`) and Noted (a Plan note on it), each with its count, and beside it the
+  pieces, scrolling inside a card of fixed height so dozens of pieces never stretch the transcript. A sprite is one
+  row of its animations (the popup's states, each playing its first direction), its `asset_info` read only once the
+  row comes near view; a sprite without any is one tile. Backgrounds and Interface are tiles, each holding its picture
+  only while near view. All, New and Noted show each kind under its name. A tile opens the art popup on its piece,
+  an animation on that state (`OpenAsset`'s request takes `state`, a state's name). Below 520 px the rail is a row
+  above the pieces.
 - **The game, in the conversation** (user: "for now it should only ever show up when the agent has
   finished and the user can play test the game"). Beside the newest build's result the game rests as its
   picture, its own screen (never one of the turn's playtest frames, which may show another copy than the one

@@ -48,15 +48,14 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   publish()
   await act(async () => emit({ type: 'message.complete', session_id: 'rt-frog', payload: { text: 'The art is ready.' } }))
   await settle(50)
-  const tabs = () => [...view.node.querySelectorAll('.cs-b-pm-tabs [role="tab"]')]
-  const tiles = () => [...view.node.querySelectorAll('.cs-b-pm-asset')].map(tile => tile.textContent)
-  check('the art is grouped in tabs', () => {
-    assert.deepEqual(tabs().map(tab => tab.textContent), ['Sprites2', 'Backgrounds1'])
-    assert.deepEqual(tiles(), ['Frog', 'Heron'])
+  const rail = () => Object.fromEntries([...view.node.querySelectorAll('.cs-b-pm-rail [role="tab"]')].map(tab => [tab.firstChild.textContent, tab.lastChild.textContent]))
+  const tiles = () => [...view.node.querySelectorAll('.cs-b-pm-tile')].map(tile => tile.textContent)
+  check('the art card counts its pieces on a rail', () => {
+    assert.deepEqual(rail(), { All: '3', Sprites: '2', Backgrounds: '1', Interface: '0', New: '0', Noted: '0' })
   })
   await click('Backgrounds', view.node)
-  check('a tab shows its own pieces', () => assert.deepEqual(tiles(), ['Pond']))
-  await act(async () => { find('.cs-b-pm-asset').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
+  check('a category shows its own pieces', () => assert.deepEqual(tiles(), ['Pond']))
+  await act(async () => find('.cs-b-pm-tile').click())
   await settle()
   const popup = () => find('.cs-v')
   check('clicking a piece opens the art popup over the whole page body, on that piece, to note it', () => {
@@ -69,7 +68,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   await click('Save note', popup())
   check('a saved note marks its piece in the list and on the card, and Approve becomes Send', () => {
     assert.ok(popup().querySelector('.cs-v-row.on em'))
-    assert.match(tabs()[1].textContent, /1 · 1 noted/)
+    assert.equal(rail().Noted, '1')
     assert.equal([...view.node.querySelectorAll('.cs-b-pm-review button')].some(button => button.textContent === 'Approve'), false)
   })
   await key('keydown', 'ArrowUp', popup())
@@ -77,14 +76,14 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   check('the note is there again when its piece comes back', () => assert.equal(popup().querySelector('.cs-v-input').value, 'More reeds'))
   await typeInto(popup().querySelector('.cs-v-input'), '')
   await click('Save note', popup())
-  check('saving it empty removes the note', () => assert.match(tabs()[1].textContent, /^Backgrounds1$/))
+  check('saving it empty removes the note', () => assert.equal(rail().Noted, '0'))
   await typeInto(popup().querySelector('.cs-v-input'), 'More reeds')
   await act(async () => { popup().querySelector('.cs-v-input').form.requestSubmit() })
   await key('keydown', 'Escape', popup())
   check('Escape closes the popup and the note stays', () => {
     assert.ok(!popup())
-    assert.ok(dom.window.document.activeElement === find('.cs-b-pm-asset button'))
-    assert.match(tabs()[1].textContent, /1 · 1 noted/)
+    assert.ok(dom.window.document.activeElement === find('.cs-b-pm-tile'))
+    assert.equal(rail().Noted, '1')
   })
   await act(async () => find('button[aria-label="Look closer at Frog.png"]').click())
   await settle()

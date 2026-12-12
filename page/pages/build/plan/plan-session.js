@@ -1,6 +1,6 @@
 import { host, jsx, useEffect, useState } from '#sdk'
 import { buildRpc } from '#pages/build/binding.js'
-import { notesMessage } from './art-card.js'
+import { lastSaid, notesMessage } from './art-card.js'
 import { BuildProgress } from './build-progress.js'
 import { PlanSheet } from './plan-sheet.js'
 import { PlanTrack } from './plan-track.js'
@@ -81,7 +81,7 @@ export function usePlanSession({ ctx, game, pending, chat, send, onPlay, playing
   if (plan.building) {
     tail = jsx(BuildProgress, { busy, chat, ctx, game, hardwareOn, onPlay, plan })
   } else if (reviewing && !(playing && tuning.length)) {
-    tail = jsx(StageCard, { game, notes, onPick: setPick, pick, plan })
+    tail = jsx(StageCard, { game, notes, onPick: setPick, pick, plan, since: lastSaid(chat?.items) })
   }
 
   return {

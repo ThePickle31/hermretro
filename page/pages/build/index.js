@@ -23,6 +23,7 @@ import { HELPERS_CSS } from './transcript/helpers/helpers.css.js'
 import { TRANSCRIPT_CSS } from './transcript/transcript.css.js'
 import { WORKED_CSS } from './transcript/worked.css.js'
 import { VIEWER_CSS } from './viewer/viewer.css.js'
+import { ART_CARD_CSS } from './plan/art-card.css.js'
 import { PLAN_CSS } from './plan/plan.css.js'
 
 export { buildShowing, isBuildSession } from './chat/store.js'
@@ -69,6 +70,7 @@ export const BUILD_PAGE = {
     HELPERS_CSS,
     HELPER_PANEL_CSS,
     PLAN_CSS,
+    ART_CARD_CSS,
     BUILD_RESPONSIVE_CSS
   ],
   register: ctx => {
