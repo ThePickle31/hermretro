@@ -2,6 +2,7 @@
 // page/backgrounds/platformer/run.js).
 import { jsx, jsxs, useEffect, useRef, useState } from '#sdk'
 import { Cartridge } from '#pages/games/index.js'
+import { watchSize } from '#shared/ui/watch-size.js'
 import { statusMark } from './switcher.js'
 
 const SLOT = 126 // one cartridge and its gap, in px
@@ -44,12 +45,10 @@ export function CartShelf({ entries, others, onSelect, onAll }) {
     }
 
     const measure = () => setRoom({ width: Math.min(area.clientWidth - 48, 8 * SLOT), height: area.clientHeight })
-    const watch = new ResizeObserver(measure)
 
-    watch.observe(area)
     measure()
 
-    return () => watch.disconnect()
+    return watchSize(measure, area)
   }, [])
 
   const order = shelfOrder(entries)

@@ -3,15 +3,13 @@ import { AssetImage } from '#pages/build/assets/images.js'
 import { Elapsed } from '#shared/ui/elapsed.js'
 import { useKeptState } from '#shared/ui/kept-state.js'
 import { clock, spanWords } from '#shared/ui/time.js'
+import { watchSize } from '#shared/ui/watch-size.js'
 import { useFoldBody } from './fold-body.js'
 import { SUGGESTED } from './questions.js'
 import { AgentText } from './reply.js'
 import { StepRow } from './step-row.js'
 import { stepWords } from './step-words.js'
 import { madeAssets } from './turns.js'
-
-// A note's pictures always show in the trace (the result features none of them away).
-const NO_PATHS = []
 
 export const FOLD = 'cs-b-fold'
 
@@ -32,17 +30,7 @@ function Thought({ text }) {
     measured.current = text
   }, [text])
 
-  useLayoutEffect(() => {
-    if (typeof ResizeObserver !== 'function') {
-      return undefined
-    }
-
-    const watch = new ResizeObserver(measure)
-
-    watch.observe(body.current)
-
-    return () => watch.disconnect()
-  }, [])
+  useLayoutEffect(() => watchSize(measure, body.current), [])
 
   const flip = () => {
     body.current.dispatchEvent(new window.CustomEvent(FOLD, { bubbles: true, detail: { closing: open } }))
@@ -78,7 +66,10 @@ export function Said({ item, thought, root, onOpenAsset }) {
       className: 'cs-b-tool-line cs-b-said',
       children: [
         jsx('span', { className: 'cs-b-ico', children: jsx(Codicon, { name: thought ? 'thinking' : 'comment', size: 12 }) }),
-        thought ? jsx(Thought, { text: item.text.trim() }) : jsx(AgentText, { featuredPaths: NO_PATHS, item, onOpenAsset, root })
+        thought
+          ? jsx(Thought, { text: item.text.trim() })
+          // A note's pictures always show in the trace (the result features none of them away).
+          : jsx(AgentText, { featuredPaths: [], item, onOpenAsset, root })
       ]
     })
   })

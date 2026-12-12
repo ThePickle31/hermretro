@@ -1,5 +1,6 @@
 import { jsx, jsxs, useLayoutEffect, useRef, useState } from '#sdk'
 import { FrameCanvas } from '#pages/build/assets/images.js'
+import { watchSize } from '#shared/ui/watch-size.js'
 
 export const ZOOM_STEPS = [1, 2, 3, 4, 6, 8, 12, 16]
 
@@ -17,15 +18,7 @@ export function useBoxSize(ref) {
 
     measure()
 
-    if (typeof ResizeObserver === 'undefined') {
-      return undefined
-    }
-
-    const observer = new ResizeObserver(measure)
-
-    observer.observe(element)
-
-    return () => observer.disconnect()
+    return watchSize(measure, element)
   }, [])
 
   return size
