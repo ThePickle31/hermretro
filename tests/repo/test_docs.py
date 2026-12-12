@@ -8,7 +8,7 @@ committed document is listed in tools/layout.toml [docs] with its purpose; any o
 import fnmatch
 import unittest
 
-from tests.repo.test_layout import LAYOUT, files
+from tests.repo.test_layout import LAYOUT, ROOT, files
 
 # What counts as a document. Source, data and config files are judged by the layout test instead.
 DOCUMENT = (".md", ".markdown", ".txt", ".rst", ".adoc", ".org", ".log")
@@ -26,6 +26,17 @@ def unlisted(names: list[str], allowed: dict[str, str]) -> list[str]:
 
 
 class Docs(unittest.TestCase):
+    def test_skill_descriptions_quote_yaml_mapping_separators(self):
+        for folder in ("skills", ".agents/skills"):
+            for skill in (ROOT / folder).glob("*/SKILL.md"):
+                with self.subTest(skill=skill.parent.name):
+                    header = skill.read_text(encoding="utf-8").split("\n---\n", 1)[0]
+                    description = next(line for line in header.splitlines() if line.startswith("description: "))
+                    value = description.removeprefix("description: ").strip()
+                    if ": " in value:
+                        self.assertIn(value[0], "\"'", "Quote the description so YAML reads one string")
+                        self.assertEqual(value[-1], value[0])
+
     def test_every_document_is_a_listed_one(self):
         stray = unlisted(files(), LAYOUT["docs"])
         self.assertEqual(
