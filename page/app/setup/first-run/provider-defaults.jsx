@@ -14,6 +14,12 @@ export function ProviderDefaults({ connections, models, save, refresh, back, loc
   const levels = !model || fixedEffort(caps) ? [] : effortLevels(caps)
   const effort = pick?.effort ?? ''
   const valid = model && (!effort || levels.some(([id]) => id === effort))
+  const submit = () => {
+    if (!valid) return
+    const choice = { provider: row.provider, model, ...(effort ? { effort } : {}) }
+    setPick(choice)
+    save(choice)
+  }
   const chooseProvider = provider => {
     const option = options.find(item => item.provider === provider)
     setPick({ provider, model: option.studio.models[0] })
@@ -46,7 +52,7 @@ export function ProviderDefaults({ connections, models, save, refresh, back, loc
       <button onClick={refresh}>Refresh models</button>
       <button onClick={() => save(null)}>Skip for now</button>
       {!!options.length && <button className="cs-fr-primary" disabled={!valid}
-        onClick={() => save({ provider: row.provider, model, ...(effort ? { effort } : {}) })}>{localOnly ? 'Use for new games' : 'Save defaults'}</button>}
+        onClick={submit}>{localOnly ? 'Use for new games' : 'Save defaults'}</button>}
     </div>
   </>
 }

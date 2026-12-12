@@ -138,6 +138,31 @@ class Connections(ProviderImportFixture):
             self.assertEqual(destination.resolve(), folder)
         self.assertEqual(self.connect(source)["code"], "PROVIDERS_CHANGED")
 
+    def test_activation_preserves_source_identity_but_reusing_an_account_label_does_not(self):
+        folder = self.home / "plugins" / "first"
+        folder.mkdir()
+        (folder / "plugin.yaml").write_text("kind: model-provider\nname: first\n")
+        self.owners.side_effect = lambda home, path: {"first"} if path == folder else set()
+        self.write_env(self.home, "FIRST_API_KEY", "fixture-one")
+        self.write_env(self.home, "FIRST_API_KEY_2", "fixture-two")
+        self.write_env(self.home, "FIRST_API_KEY_3", "fixture-three")
+        regular = api.inference_providers.side_effect
+        with patch.object(
+            api, "inference_providers", side_effect=lambda home: {} if home == self.target else regular(home)
+        ):
+            original = self.sources()["first"][1]
+        activated = self.sources()["first"][1]
+        self.assertEqual(original["kind"], "plugin")
+        self.assertNotEqual(original["id"], activated["id"])
+        self.assertEqual(original["plugin_source"], activated["plugin_source"])
+        self.write_env(self.home, "FIRST_API_KEY", None)
+        replacement = self.sources()["first"][1]
+        self.assertEqual(replacement["account"], original["account"])
+        self.assertNotEqual(replacement["plugin_source"], original["plugin_source"])
+        self.assertNotIn("fixture", json.dumps(replacement))
+        self.assertEqual(self.connect(activated)["code"], "PROVIDERS_CHANGED")
+        self.assertEqual(read_profile_env(self.target), {})
+
     def test_external_login_is_never_shared_from_the_default_profile(self):
         self.registry["openai-codex"].auth_type = "external_process"
         (self.root / "auth.json").write_text(json.dumps({"providers": {"openai-codex": {"access_token": "fixture"}}}))

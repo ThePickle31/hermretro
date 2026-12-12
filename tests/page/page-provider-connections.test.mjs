@@ -42,12 +42,27 @@ await runScenario(
             id: provider + (enabled ? '-new' : '-old'),
             kind: enabled ? 'native' : 'plugin',
             plugin: 'Plugin',
+            plugin_source: provider + '-source',
             method: 'external_process',
             profile: provider === 'two' ? 'default' : 'work',
             models: []
           }
         ]
-      }))
+      })),
+      {
+        provider: 'moved',
+        label: 'Moved',
+        sources: [{
+          id: enabled ? 'replacement' : 'original',
+          kind: enabled ? 'api_key' : 'plugin',
+          plugin: 'Plugin',
+          plugin_source: enabled ? 'different-account' : 'selected-account',
+          method: 'api_key',
+          account: 'Account 2',
+          profile: 'work',
+          models: []
+        }]
+      }
     ]
     const first = {
       ok: true,
@@ -118,7 +133,7 @@ await runScenario(
     const add = (label) => act(async () => doc.querySelector('[aria-label="Add ' + label + '"]').click())
     check('scan shows incomplete inventory without blocking choices', () => {
       shows('Could not scan broken')
-      shows('3 found')
+      shows('4 found')
     })
     const select = doc.querySelector('select')
     await act(async () => {
@@ -128,7 +143,8 @@ await runScenario(
     await add('Example')
     await add('Plugin')
     await add('Second')
-    await click('Import 3 providers')
+    await add('Moved')
+    await click('Import 4 providers')
     await settle()
     check('the chosen account committed before enabling the plugin', () => {
       assert.deepEqual(requests.find((r) => r.action === 'import_providers').sources, ['k1'])
@@ -144,6 +160,13 @@ await runScenario(
     await click('Enable plugin')
     await click('Enable in HermRetro')
     await settle()
+    check('a reassigned account label requires fresh confirmation without losing the stable choices', () => {
+      shows('Review the changed provider connections.')
+      assert.ok(doc.querySelector('[aria-label="Add Moved"]'))
+      assert.deepEqual(scenario.storage['providerSelection:new'], { plug: 'plug-new', two: 'two-new' })
+    })
+    await click('Import 2 providers')
+    await settle()
     await click('Check again')
     await settle()
     check('plugin sources across profiles moved to the new scan', () => {
@@ -156,6 +179,7 @@ await runScenario(
     await settle()
     check('defaults use only confirmed studio models and reasoning levels', () => {
       assert.equal(saved.length, 3)
+      assert.ok(!requests.some(r => r.sources?.includes('replacement')))
       assert.equal(requests.find(r => r.sources?.includes('two-new')).profile, 'default')
       shows('Model defaults')
       hides('Not imported')

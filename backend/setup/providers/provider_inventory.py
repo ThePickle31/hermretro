@@ -49,6 +49,7 @@ class Connection:
 
     account: str = ""
     plugin: tuple = ()
+    plugin_source: str = ""
     method: str = ""
     attention: str = ""
 
@@ -61,6 +62,7 @@ class Connection:
             "reason": self.reason,
             "account": self.account,
             "plugin": self.plugin[0] if self.plugin else "",
+            **({"plugin_source": self.plugin_source} if self.plugin_source else {}),
             "method": self.method or self.kind,
         }
 
@@ -356,23 +358,17 @@ def scan(target: Path, secret, *, warnings=None, profile=None):
                     row.account = ""
                     # Studio selection refers to its active account, including after native login.
                     stamps = []
-                row.handle = opaque(
-                    secret,
-                    [
-                        name,
-                        file_identity.without_device(identity),
-                        [file_identity.without_device(stamp) for stamp in stamps],
-                        row.provider,
-                        row.kind,
-                        row.endpoint,
-                        row.definition,
-                        row.env,
-                        sorted(row.config),
-                        row.account,
-                        row.plugin,
-                        row.method,
-                    ],
-                )
+                origin = [
+                    name,
+                    file_identity.without_device(identity),
+                    [file_identity.without_device(stamp) for stamp in stamps],
+                    row.provider,
+                ]
+                details = [row.endpoint, row.definition, row.env, sorted(row.config), row.account, row.plugin]
+                # Activation changes availability. Match the source independently of that change, never by position.
+                if row.plugin and not studio:
+                    row.plugin_source = opaque(secret, ["plugin_source", *origin, *details, row.method or row.kind])
+                row.handle = opaque(secret, [*origin, row.kind, *details, row.method])
                 found[row.handle] = row
         except (OSError, ValueError, TypeError, AttributeError, KeyError, RuntimeError, ImportError):
             if warnings is None:

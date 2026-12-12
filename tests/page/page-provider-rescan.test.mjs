@@ -89,4 +89,23 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
     assert.deepEqual(savedAtScan, { ...prior, effort: 'high' })
     assert.equal(scenario.storage['pendingProviderDefault:' + first.session], null)
   })
+
+  models = [one, two]
+  await click('Choose defaults')
+  await settle()
+  await click('Save defaults')
+  await settle()
+  models = [{ ...one, models: ['chosen', 'alpha'] }, two]
+  await clock.fire()
+  check('submitting a suggestion pins it through a save conflict and reordered catalog', () => {
+    assert.equal(field(1).value, 'alpha')
+    assert.ok(!button('Use for new games').disabled)
+  })
+  await click('Use for new games')
+  await settle()
+  await click('Rescan providers')
+  await settle(40)
+  check('the local fallback uses the submitted suggestion', () => {
+    assert.deepEqual(savedAtScan, { provider: 'one', model: 'alpha' })
+  })
 })

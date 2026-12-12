@@ -49,7 +49,8 @@ A private Codex grant cannot be imported independently of its owner.
 The current page sends `connections: true` with discovery to get saved connections, account and plugin labels,
 and `skipped_profiles`. It confirms one source at a time with `stage: true` and its source `profile`. Each success
 commits its own journal and connection together. The visit remains open and skipping preserves these successes.
-`enable_provider_plugin` takes one confirmed source and requires rediscovery after enabling. For native sign-ins,
+`enable_provider_plugin` takes one confirmed source and requires rediscovery after enabling. Match the opaque
+`plugin_source` across scans. When only the account label still matches, ask again. For native sign-ins,
 the page checks the studio's own model catalog and sends `studio_provider` to acknowledge the connection. Hermes
 retains the login. `finish_providers` accepts an optional `default_model: {provider, model, revision}` from the studio
 catalog and closes the visit. Its acknowledgement can be replayed. First-run selections appear as `provider_ids` in

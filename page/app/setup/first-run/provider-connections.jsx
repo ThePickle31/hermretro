@@ -204,8 +204,7 @@ export function ProviderConnections({ ctx, picker, read, settings }) {
       if (item.kind !== 'plugin') return item
       const sources = next.providers.find(p => p.provider === item.provider)?.sources ?? []
       if (item !== row && sources.some(s => s.id === item.id)) return item
-      const matches = sources.filter(s =>
-        s.profile === item.profile && s.plugin === item.plugin && s.account === item.account && s.method === item.method)
+      const matches = sources.filter(s => item.plugin_source && s.plugin_source === item.plugin_source)
       if (matches.length !== 1 || ['plugin', 'unavailable'].includes(matches[0].kind)) {
         delete pending[item.provider]
         missing = true
