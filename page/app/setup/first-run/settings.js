@@ -9,7 +9,7 @@ import { bindingCurrent, repairable } from './route.js'
 import { useStudioSetup } from './use-studio-setup.js'
 import { BASE_CSS } from '#shared/styles/base.css.js'
 import { HARDWARE_STEPS_CSS } from '#app/setup/hardware-steps.css.js'
-import { FIRST_RUN_CSS } from './style.js'
+import { FIRST_RUN_CSS } from './first-run.css.js'
 
 const hardware = { firmware: FirmwareBody, devmode: DevModeBody, devicecli: DeviceSoftwareBody, hardware: HardwareBody }
 export function SetupSettings({ ctx }) {

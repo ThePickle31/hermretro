@@ -8,7 +8,7 @@ import { repairable } from './route.js'
 import { ImagePicker } from './image.js'
 import { ProviderPicker } from './providers.js'
 import { Working } from '#shared/ui/working.js'
-import { FIRST_RUN_CSS } from './style.js'
+import { FIRST_RUN_CSS } from './first-run.css.js'
 
 const steps = [
   ['Studio profile', 'Create the hermretro profile in Hermes with its game-making skills. New Game opens after setup.'],
