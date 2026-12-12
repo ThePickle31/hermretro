@@ -25,7 +25,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, emit, hol
   const live = new Map([[first, '2'], [second, '2']])
   const imageRequests = []
   scenario.byMethod['plugin.hermretro.asset'] = ({ path, version, at }) => {
-    const versionId = version ?? (at ? '1' : live.get(path))
+    const versionId = version ?? (at ? '2' : live.get(path))
     imageRequests.push({ path, version, at, versionId })
 
     return { ok: true, path, kind: 'ui', name: path.split('/').at(-1), width: 16, height: 16, versionId,
@@ -33,9 +33,10 @@ await runScenario(async ({ act, answered, buildScenario, check, click, emit, hol
   }
   const walk = { slot: 0, name: 'Walk', frames: [[{ sliceX: 0 }], [{ sliceX: 8 }]] }
   const jump = { slot: 1, name: 'Jump', frames: [[{ sliceX: 0 }]] }
-  scenario.byMethod['plugin.hermretro.asset_info'] = ({ path }) => path === first && live.get(first) !== '2'
-    ? { ok: true, path, kind: 'sprite', versions: [], sprite: { name: 'Frame', id: 'frame', canvasWidth: 16, canvasHeight: 16, animations: live.get(first) === '3' ? [walk, jump] : [walk] } }
-    : { ok: true, path, kind: 'ui', versions: [] }
+  let gone = false
+  scenario.byMethod['plugin.hermretro.asset_info'] = ({ path }) => gone && path === first ? { ok: false, code: 'MISSING' } : path === first && live.get(first) !== '2'
+    ? { ok: true, path, kind: 'sprite', versions: [{ id: live.get(first), current: true }], sprite: { name: 'Frame', id: 'frame', canvasWidth: 16, canvasHeight: 16, animations: live.get(first) === '3' ? [walk, jump] : [walk] } }
+    : { ok: true, path, kind: 'ui', versions: ['2', live.get(path)].map(id => ({ id, current: id === live.get(path) })) }
   const submits = []
   let admit
   const receipt = new Promise(resolve => { admit = resolve })
@@ -92,6 +93,9 @@ await runScenario(async ({ act, answered, buildScenario, check, click, emit, hol
     assert.equal(shownPath(), first)
     assert.ok(imageRequests.some(request => request.path === first && !request.at && !request.version && request.versionId === '3'))
   })
+  check('its row in the list shows the new version too', () => {
+    assert.equal(dialog().querySelector('.cs-v-row img').src, `data:image/png;base64,${Buffer.from(`${first}#3`).toString('base64')}`)
+  })
 
   await settle()
   await click('Jump', dialog().querySelector('.cs-v-list'))
@@ -103,5 +107,18 @@ await runScenario(async ({ act, answered, buildScenario, check, click, emit, hol
   await publish('message.complete', { text: 'Dropped the jump.' })
   await settle()
   check('a sprite that loses the picked state falls back to one it still has', () => assert.equal(dialog().querySelector('.cs-v-tag')?.textContent, 'Frame 1 / 2'))
+
+  gone = true
+  await key('keydown', 'ArrowDown', dialog())
+  await settle()
+  check('the current version of a picture can be changed', () => assert.equal(send().disabled, false))
+  await key('keydown', 'ArrowUp', dialog())
+  await settle()
+  check('a picture whose file is gone cannot be changed', () => assert.equal(send().disabled, true))
+  gone = false
+  await key('keydown', 'Escape', dialog())
+  await act(async () => view.node.querySelector('button[aria-label="Look closer at frame.png"]').click())
+  await settle()
+  check('opened again, the report shows its own version, which cannot be changed', () => assert.equal(send().disabled, true))
   await view.close()
 })

@@ -1,6 +1,6 @@
 import { Codicon, jsx, jsxs, useEffect, useRef, useState } from '#sdk'
-import { AssetHold, useAsset } from '#pages/build/assets/cache.js'
-import { SheetFrame } from '#pages/build/assets/images.js'
+import { useAsset } from '#pages/build/assets/cache.js'
+import { AssetImage } from '#pages/build/assets/images.js'
 import { baseName } from '#app/paths.js'
 import { stateAnimation } from './pieces.js'
 import { SpriteFrameCanvas } from './sprite-canvas.js'
@@ -32,10 +32,8 @@ function PieceName({ piece }) {
   return jsx('span', { className: 'cs-v-row-name', children: piece.name ?? loaded?.name ?? baseName(piece.path) })
 }
 
-export function PieceThumb({ piece }) {
-  const { state, asset: loaded } = useAsset(piece.path, piece.version)
-
-  return jsx('span', { 'aria-hidden': true, className: `cs-v-th${piece.kind === 'background' ? ' wide' : ''}`, children: state === 'ok' ? jsx(SheetFrame, { loaded }) : null })
+export function PieceThumb({ piece, near }) {
+  return jsx('span', { 'aria-hidden': true, className: `cs-v-th${piece.kind === 'background' ? ' wide' : ''}`, children: near ? jsx(AssetImage, { asset: piece }) : null })
 }
 
 function PieceRow({ piece, on, noted, sprite, onPick }) {
@@ -55,7 +53,8 @@ function PieceRow({ piece, on, noted, sprite, onPick }) {
     type: 'button',
     children: [
       piece.kind === 'sprite' ? jsx(Codicon, { name: sprite ? 'chevron-down' : 'chevron-right', size: 12 }) : null,
-      jsx(AssetHold.Provider, { value: !near && !on, children: [jsx(PieceThumb, { piece }, 'thumb'), jsx(PieceName, { piece }, 'name')] }),
+      jsx(PieceThumb, { near: near || on, piece }),
+      near || on ? jsx(PieceName, { piece }) : jsx('span', { className: 'cs-v-row-name', children: piece.name ?? baseName(piece.path) }),
       noted ? jsx('em', { 'aria-label': 'Noted' }) : sprite?.states.length > 1 ? jsx('i', { children: sprite.states.length }) : null
     ]
   })

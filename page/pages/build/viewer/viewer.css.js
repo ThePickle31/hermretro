@@ -28,8 +28,8 @@ export const VIEWER_CSS = `
 .cs-v-th img, .cs-v-th canvas { height: 100%; image-rendering: pixelated; object-fit: contain; width: 100%; }
 .cs-v-main { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .cs-v-views { align-items: center; border-bottom: 1px solid var(--ui-stroke-secondary); display: flex; flex: none; flex-wrap: wrap; gap: 8px; padding: 10px 14px; }
-.cs-v-states { display: none; }
 .cs-v-seg { display: inline-flex; flex-wrap: wrap; }
+.cs-v-states { display: none; }
 .cs-v-seg .cs-v-b + .cs-v-b { margin-left: -1px; }
 .cs-v-b { align-items: center; appearance: none; background: var(--ui-bg-editor); border: 0; box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary); color: var(--ui-text-secondary); cursor: pointer; display: inline-flex; flex: none; font: 700 10.5px/1 ${MONO}; gap: 6px; height: 30px; justify-content: center; letter-spacing: .1em; min-width: 30px; padding: 0 10px; text-transform: uppercase; white-space: nowrap; }
 .cs-v-b:hover { color: var(--ui-text-primary); }

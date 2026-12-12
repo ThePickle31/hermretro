@@ -44,14 +44,15 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, key,
   })
   scenario.byMethod['plugin.hermretro.assets'] = () => ({ ok: true, assets: project })
   const requests = []
-  scenario.byMethod['plugin.hermretro.asset'] = ({ path, version }) => (requests.push({ path, version }), { ok: true, path, name: path.split('/').at(-1), kind: path.includes('/sprites/') ? 'sprite' : 'background', width: 16, height: 16, dataUrl })
+  scenario.byMethod['plugin.hermretro.asset'] = ({ path, version }) => (requests.push({ path, version }), { ok: true, path, name: path.split('/').at(-1), kind: path.includes('/sprites/') ? 'sprite' : 'background', width: 16, height: 16, versionId: '1', dataUrl })
   const frames = [[{ sliceX: 0 }], [{ sliceX: 8 }]]
+  const versions = [{ id: '1', current: true }]
   scenario.byMethod['plugin.hermretro.asset_info'] = ({ path }) => path === sprite
-    ? { ok: true, path, kind: 'sprite', scenes, sprite: { name: 'Frog', id: 'frog', canvasWidth: 16, canvasHeight: 16, animSpeed: 5,
+    ? { ok: true, path, kind: 'sprite', versions, scenes, sprite: { name: 'Frog', id: 'frog', canvasWidth: 16, canvasHeight: 16, animSpeed: 5,
         animations: ['Idle right', 'Idle left', 'Walk right', 'Walk left'].map((name, slot) => ({ slot, name, frames })) } }
     : path === newt
-      ? { ok: true, path, kind: 'sprite', scenes: [], sprite: { name: 'Newt', id: 'newt', canvasWidth: 16, canvasHeight: 16, animations: [{ slot: 0, name: 'Idle', frames: [frames[0]] }] } }
-      : { ok: true, path, kind: 'background', scenes: [] }
+      ? { ok: true, path, kind: 'sprite', versions, scenes: [], sprite: { name: 'Newt', id: 'newt', canvasWidth: 16, canvasHeight: 16, animations: [{ slot: 0, name: 'Idle', frames: [frames[0]] }] } }
+      : { ok: true, path, kind: 'background', versions, scenes: [] }
 
   const view = await mount(page)
   await settle()
@@ -78,6 +79,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, key,
     check('a sprite with directions and backgrounds offers its views and directions', () => {
       assert.deepEqual([...dialog.querySelectorAll('.cs-v-views > :not(.cs-v-states) button')].map(node => node.textContent), ['Alone', 'On a background', 'In game', 'Right', 'Left'])
       assert.deepEqual(pressed('.cs-v-views'), ['Alone', 'Right'])
+      assert.equal(dom.window.getComputedStyle(dialog.querySelector('.cs-v-states')).display, 'none', 'the compact state picker is for narrow popups')
     })
     check('it animates at the game’s speed', () => assert.equal(text('.cs-v-tag'), 'Frame 1 / 2'))
     await act(async () => mock.timers.tick(100))
@@ -201,9 +203,13 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, key,
   }
 
   project = [piece(sprite, 'Frog', 'sprite'), piece(toad, 'Toad', 'sprite')]
+  const listed = new Map()
   globalThis.IntersectionObserver = class {
     constructor(callback) { this.callback = callback }
-    observe(node) { queueMicrotask(() => this.callback([{ isIntersecting: !node.closest('.cs-v-list') }])) }
+    observe(node) {
+      listed.set(node, this.callback)
+      queueMicrotask(() => this.callback([{ isIntersecting: !node.closest('.cs-v-list') }]))
+    }
     unobserve() {}
     disconnect() {}
   }
@@ -217,5 +223,15 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, key,
     assert.ok(!bare.node.querySelector('.cs-v-keys').textContent.includes('Background'))
   })
   check('a list row out of view loads no picture', () => assert.ok(!requests.some(request => request.path === toad)))
+  const toadRow = [...bare.node.querySelectorAll('.cs-v-row')].find(node => node.textContent === 'Toad')
+  const scrollTo = isIntersecting => act(async () => listed.get(toadRow)([{ isIntersecting }]))
+  await scrollTo(true)
+  await settle()
+  check('a row coming into view shows its picture', () => assert.ok(toadRow.querySelector('img')))
+  await scrollTo(false)
+  check('a row leaving view lets its picture go and keeps its name', () => {
+    assert.ok(!toadRow.querySelector('img'))
+    assert.equal(toadRow.textContent, 'Toad')
+  })
   await bare.close()
 })

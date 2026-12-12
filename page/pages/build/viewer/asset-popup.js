@@ -6,7 +6,6 @@ import { KIND_NAMES } from '#pages/build/assets/kinds.js'
 import { spriteAnimations, spriteFrameMs } from '#pages/build/assets/sprite.js'
 import { useProjectAssets } from '#pages/build/composer/mentions.js'
 import { baseName } from '#app/paths.js'
-import { timeOfDay } from '#shared/ui/time.js'
 import { CoverInGame, SceneCanvas } from './in-game.js'
 import { useAssetInfo } from './info.js'
 import { HintBar } from './hint-bar.js'
@@ -31,25 +30,20 @@ function Segment({ className = '', labels, value, onPick }) {
   })
 }
 
-function earlierNote(loaded, info) {
-  const kept = info?.versions?.find(entry => entry.id === loaded.versionId)
-
-  return `\n\n- Start from the earlier version shown${kept ? ` (from ${timeOfDay(kept.at)}), kept at ${kept.file}` : ''}. The file in the game is a newer version.`
-}
-
 export function AssetPopup({ assets, index, opener, chat, game, notes, onNotes, onSend, onClose }) {
   const project = useProjectAssets(game?.id, game?.sourceDigest)
-  const sections = useMemo(() => pieceSections(assets, assets[index], project), [assets, index, project])
-  const pieces = sections.flatMap(([, list]) => list)
-  const [picked, setPicked] = useState(() => ({ key: `turn:${assets[index].path}`, path: assets[index].path, version: assets[index].version }))
-  const piece = pieces.find(entry => entry.key === picked.key) ?? pieces.find(entry => entry.path === picked.path) ?? null
-  const path = picked.path
   const lastChange = chat?.lastAssetChange
   const [changed, setChanged] = useState(() => ({ last: lastChange, paths: new Set() }))
 
   if (lastChange && changed.last !== lastChange) {
     setChanged({ last: lastChange, paths: new Set(changed.paths).add(lastChange.path) })
   }
+
+  const sections = useMemo(() => pieceSections(assets, assets[index], project, changed.paths), [assets, index, project, changed.paths])
+  const pieces = sections.flatMap(([, list]) => list)
+  const [picked, setPicked] = useState(() => ({ key: `turn:${assets[index].path}`, path: assets[index].path, version: assets[index].version }))
+  const piece = pieces.find(entry => entry.key === picked.key) ?? pieces.find(entry => entry.path === picked.path) ?? null
+  const path = picked.path
 
   const { state, asset: loaded } = useAsset(path, changed.paths.has(path) ? null : picked.version)
   const image = useImage(loaded?.dataUrl, loaded)
@@ -89,7 +83,8 @@ export function AssetPopup({ assets, index, opener, chat, game, notes, onNotes, 
   const scene = scenes[sceneIndex] ?? scenes[0] ?? null
   const working = chat?.assetChange?.path === path
   const planning = Boolean(onNotes)
-  const canWrite = planning || Boolean(onSend && canSendAssetChange(chat))
+  const current = Boolean(loaded && info?.versions?.some(entry => entry.id === loaded.versionId && entry.current))
+  const canWrite = current && (planning || Boolean(onSend && canSendAssetChange(chat)))
   const name = piece?.name ?? loaded?.name ?? baseName(path)
   const spriteName = sprite?.name || name
   const title = kind === 'sprite' ? [spriteName, states.length > 1 ? shownState?.name : ''].filter(Boolean).join(' ') : name
@@ -258,8 +253,8 @@ export function AssetPopup({ assets, index, opener, chat, game, notes, onNotes, 
                   ? jsx(PlaybackBar, { frame: shownFrame, frames: frames.length, onFrame: value => { setPlaying(false); setFrame(value) }, onPlaying: setPlaying, onSpeed: setSpeed, onStep: stepFrame, playing, speed })
                   : null,
                 planning
-                  ? jsx(NoteBar, { action: 'Save note', initial: notes[path]?.text ?? '', inputRef, onSubmit: saveNote, placeholder: 'Note on this piece' }, path)
-                  : jsx(NoteBar, { action: 'Send', disabled: !canWrite, inputRef, onSubmit: text => Boolean(text) && onSend(loaded?.earlier ? `${text}${earlierNote(loaded, info)}` : text, text, [{ path, name: loaded?.name ?? baseName(path) }]), placeholder: 'Ask for a change' }, path),
+                  ? jsx(NoteBar, { action: 'Save note', disabled: !canWrite, initial: notes[path]?.text ?? '', inputRef, onSubmit: saveNote, placeholder: 'Note on this piece' }, path)
+                  : jsx(NoteBar, { action: 'Send', disabled: !canWrite, inputRef, onSubmit: text => Boolean(text) && onSend(text, text, [{ path, name: loaded?.name ?? baseName(path) }]), placeholder: 'Ask for a change' }, path),
                 jsx(HintBar, {
                   hints: [
                     moving ? ['↑ ↓', 'Pieces'] : null,

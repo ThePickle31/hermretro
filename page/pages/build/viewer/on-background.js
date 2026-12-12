@@ -1,5 +1,5 @@
 import { jsx, jsxs, useLayoutEffect, useRef } from '#sdk'
-import { AssetHold, useAsset } from '#pages/build/assets/cache.js'
+import { useAsset } from '#pages/build/assets/cache.js'
 import { useImage } from '#pages/build/assets/images.js'
 import { drawSpriteFrame, paintSheet } from '#pages/build/assets/sprite.js'
 import { PieceThumb, useInList } from './piece-list.js'
@@ -49,7 +49,7 @@ function BackgroundChoice({ background, on, onPick }) {
     onClick: () => onPick(background),
     ref,
     type: 'button',
-    children: [jsx(AssetHold.Provider, { value: !near && !on, children: jsx(PieceThumb, { piece: background }) }), jsx('span', { children: background.name })]
+    children: [jsx(PieceThumb, { near: near || on, piece: background }), jsx('span', { children: background.name })]
   })
 }
 

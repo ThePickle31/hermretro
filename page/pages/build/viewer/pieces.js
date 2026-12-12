@@ -8,12 +8,13 @@ const DIRECTION = /^(.*?)\s*\b(right|left|up|down)$/i
 
 export const projectPiece = asset => ({ key: asset.path, path: asset.path, version: `list:${asset.modifiedAt}`, name: asset.name, kind: asset.kind })
 
-export function pieceSections(opened, chosen, project) {
+export function pieceSections(opened, chosen, project, changed) {
   const asked = new Map(opened.map(asset => [asset.path, asset.version])).set(chosen.path, chosen.version)
+  const fresh = piece => ({ ...piece, version: changed.has(piece.path) ? null : asked.has(piece.path) ? asked.get(piece.path) : piece.version })
   const pieces = (project || [])
     .filter(asset => SECTIONS.some(([kind]) => kind === asset.kind))
-    .map(asset => ({ ...projectPiece(asset), ...(asked.has(asset.path) ? { version: asked.get(asset.path) } : {}) }))
-  const turn = [...asked].filter(([path]) => !pieces.some(piece => piece.path === path)).map(([path, version]) => ({ key: `turn:${path}`, path, version }))
+    .map(asset => fresh(projectPiece(asset)))
+  const turn = [...asked.keys()].filter(path => !pieces.some(piece => piece.path === path)).map(path => fresh({ key: `turn:${path}`, path }))
 
   return [['This turn', turn], ...SECTIONS.map(([kind, name]) => [name, pieces.filter(piece => piece.kind === kind)])].filter(([, list]) => list.length)
 }

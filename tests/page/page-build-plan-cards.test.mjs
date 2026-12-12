@@ -19,7 +19,8 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   publish()
   scenario.byMethod['session.resume'] = () => ({ session_id: 'rt-frog', running: false, messages: [
     { role: 'user', content: 'a frog delivers the post', timestamp: 1000 }, { role: 'assistant', content: `Here is the brief.\nMEDIA:${art('Frog', 'sprite').path}`, timestamp: 1010 }] })
-  scenario.byMethod['plugin.hermretro.asset'] = ({ path }) => ({ ok: true, path, name: path.split('/').at(-1), kind: 'sprite', width: 16, height: 16, dataUrl: 'data:image/png;base64,AA==' })
+  scenario.byMethod['plugin.hermretro.asset'] = ({ path }) => ({ ok: true, path, name: path.split('/').at(-1), kind: 'sprite', width: 16, height: 16, versionId: '1', dataUrl: 'data:image/png;base64,AA==' })
+  scenario.byMethod['plugin.hermretro.asset_info'] = ({ path }) => ({ ok: true, path, kind: 'sprite', versions: [{ id: '1', current: true }] })
   scenario.byMethod['prompt.submit'] = params => { sent.push(params.text); return { ok: true } }
   scenario.byMethod['plugin.hermretro.build'] = params => (params.action === 'plan' ? { ok: true, plan } : { ok: true })
   scenario.byMethod['plugin.hermretro.assets'] = () => ({ ok: true, assets: [art('Frog', 'sprite'), art('Heron', 'sprite'), art('Pond', 'background')] })
