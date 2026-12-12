@@ -1,5 +1,6 @@
-import { jsx, jsxs, useState } from '#sdk'
+import { jsx, jsxs, useEffect, useRef, useState } from '#sdk'
 import { useProjectAssets } from '#pages/build/composer/mentions.js'
+import { useInList } from '#pages/build/viewer/piece-list.js'
 import { ArtRail } from './art-rail.js'
 import { ArtTile } from './art-tile.js'
 import { SpriteRow } from './sprite-row.js'
@@ -30,29 +31,42 @@ export function artFilters(assets, notes, since) {
 export function ArtCard({ game, notes, since }) {
   const assets = useProjectAssets(game?.id, game?.sourceDigest)
   const [filter, setFilter] = useState('all')
+  const [card, awake] = useInList(() => null)
+  const scroller = useRef(null)
   const lists = artFilters(assets, notes, since)
-  const shown = lists[filter].length ? filter : 'all'
   const fresh = new Set(lists.new.map(asset => asset.path))
-  const marks = asset => ({ asset, fresh: fresh.has(asset.path), noted: Boolean(notes[asset.path]) })
+  const marks = asset => ({ asset, awake, fresh: fresh.has(asset.path), noted: Boolean(notes[asset.path]) })
+
+  if (filter !== 'all' && !lists[filter].length) {
+    setFilter('all')
+  }
+
+  useEffect(() => {
+    if (scroller.current) {
+      scroller.current.scrollTop = 0
+    }
+  }, [filter])
 
   return jsxs('div', {
     className: 'cs-b-pm-card cs-b-pm-artcard',
+    ref: card,
     children: [
       jsx('span', { className: 'cs-b-pm-eyebrow', children: assets ? `Art · ${lists.all.length} pieces` : 'Art' }),
       lists.all.length
         ? jsxs('div', {
             className: 'cs-b-pm-art',
             children: [
-              jsx(ArtRail, { lists, onPick: setFilter, shown }),
+              jsx(ArtRail, { lists, onPick: setFilter, shown: filter }),
               jsx('div', {
                 className: 'cs-b-pm-art-scroll',
+                ref: scroller,
                 role: 'tabpanel',
                 children: KINDS.flatMap(([kind, name]) => {
-                  const list = lists[shown].filter(asset => asset.kind === kind)
+                  const list = lists[filter].filter(asset => asset.kind === kind)
 
                   return list.length
                     ? [
-                        MIXED.includes(shown) ? jsx('small', { children: name }, `h:${kind}`) : null,
+                        MIXED.includes(filter) ? jsx('small', { children: name }, `h:${kind}`) : null,
                         ...list.map(asset => jsx(kind === 'sprite' ? SpriteRow : ArtTile, marks(asset), asset.path))
                       ]
                     : []

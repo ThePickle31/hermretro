@@ -14,7 +14,7 @@ const cave = piece('Cave', 'background')
 const hud = piece('Hud', 'ui')
 const frames = [[{ sliceX: 0 }], [{ sliceX: 8 }]]
 const frogSprite = {
-  name: 'Frog', id: 'frog', canvasWidth: 16, canvasHeight: 16, animSpeed: 5,
+  name: 'Frog', id: 'frog', canvasWidth: 16, canvasHeight: 16, animSpeed: 7,
   animations: ['Idle right', 'Idle left', 'Hop right', 'Hop left', 'Swim'].map((name, slot) => ({ slot, name, frames: name.startsWith('Idle') ? [frames[0]] : frames }))
 }
 
@@ -26,8 +26,17 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, moun
     unobserve() {}
     disconnect() {}
   }
-  const show = async test => act(async () => { for (const entry of watched) if (entry.node.isConnected && test(entry.node)) entry.callback([{ isIntersecting: true, target: entry.node }]) })
+  const seen = (test, isIntersecting) => act(async () => { for (const entry of watched) if (entry.node.isConnected && test(entry.node)) entry.callback([{ isIntersecting, target: entry.node }]) })
+  const show = test => seen(test, true)
+  const isCard = node => node.matches('.cs-b-pm-artcard')
   dom.window.HTMLCanvasElement.prototype.getContext = () => null
+  const imageSrc = Object.getOwnPropertyDescriptor(dom.window.HTMLImageElement.prototype, 'src')
+  Object.defineProperty(dom.window.HTMLImageElement.prototype, 'src', { ...imageSrc, set(value) { imageSrc.set.call(this, value); queueMicrotask(() => this.onload?.()) } })
+  const timers = new Map()
+  const { setInterval: realSetInterval, clearInterval: realClearInterval } = globalThis
+  globalThis.setInterval = (fn, ms, ...rest) => { const id = realSetInterval(fn, ms, ...rest); timers.set(id, ms); return id }
+  globalThis.clearInterval = id => { timers.delete(id); realClearInterval(id) }
+  const frameTimers = () => [...timers.values()].filter(ms => Math.round(ms) === 133).length
 
   buildScenario({ selected: 'fff666fff666' })
   scenario.games = answered({ games: [frogPost({ session: { storedId: 'st-frog' }, stages: plan })], device: { hardwareEnabled: false, skipped: true } })
@@ -44,7 +53,10 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, moun
 
   const view = await mount(page)
   await settle(50)
+  await show(isCard)
   const find = selector => view.node.querySelector(selector)
+  let top = 0
+  Object.defineProperty(find('.cs-b-pm-art-scroll'), 'scrollTop', { configurable: true, get: () => top, set: value => { top = value } })
   const rail = () => Object.fromEntries([...view.node.querySelectorAll('.cs-b-pm-rail [role="tab"]')].map(tab => [tab.firstChild.textContent, Number(tab.lastChild.textContent)]))
   const shown = () => [...find('.cs-b-pm-art-scroll').children].map(node => node.matches('small') ? `# ${node.textContent}` : node.matches('.cs-b-pm-set') ? `set ${node.querySelector('b').firstChild.textContent}` : node.textContent)
 
@@ -78,8 +90,36 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, moun
     assert.equal(dom.window.getComputedStyle(name.querySelector('i')).flexShrink, '0')
   })
 
+  await show(() => true)
+  await settle(50)
+  const pictures = () => view.node.querySelectorAll('.cs-b-pm-pic canvas, .cs-b-pm-pic img').length
+  check('a card in view plays its sprites and shows its pictures', () => {
+    assert.equal(frogRow().querySelectorAll('canvas').length, 3)
+    assert.ok(pictures() > 3)
+    assert.equal(frameTimers(), 1)
+  })
+  top = 40
+  await seen(isCard, false)
+  await settle(50)
+  check('a card scrolled out of the chat drops its pictures and timers and keeps its place', () => {
+    assert.equal(pictures(), 0)
+    assert.equal(frameTimers(), 0)
+    assert.deepEqual(frogRow() && [...frogRow().querySelectorAll('.cs-b-pm-tile')].map(node => node.textContent), ['Idle', 'Hop', 'Swim'])
+    assert.equal(top, 40)
+  })
+  await show(isCard)
+  await settle(50)
+  check('back in view, it plays again', () => {
+    assert.equal(frogRow().querySelectorAll('canvas').length, 3)
+    assert.equal(frameTimers(), 1)
+    assert.equal(top, 40)
+  })
+
   await click('Backgrounds', find('.cs-b-pm-rail'))
-  check('a category shows only its own pieces, without headings', () => assert.deepEqual(shown(), ['NewPond', 'Cave']))
+  check('a category shows only its own pieces, without headings, from the top', () => {
+    assert.deepEqual(shown(), ['NewPond', 'Cave'])
+    assert.equal(top, 0)
+  })
   await click('New', find('.cs-b-pm-rail'))
   check('New shows the pieces changed since the last message', () => assert.deepEqual(shown(), ['# Sprites', 'set Frog', '# Backgrounds', 'NewPond']))
 
@@ -114,6 +154,28 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, moun
     assert.deepEqual(shown(), ['# Sprites', 'set Heron'])
     assert.ok(find('.cs-b-pm-set b > em[aria-label="Noted"]'))
   })
+  await act(async () => heronTile().click())
+  await settle(50)
+  await typeInto(popup().querySelector('.cs-v-input'), '')
+  await click('Save note', popup())
+  await act(async () => popup().querySelector('.cs-b-x').click())
+  const selected = () => find('.cs-b-pm-rail [aria-selected="true"]').firstChild.textContent
+  check('when its last note goes, Noted gives way to All', () => {
+    assert.equal(selected(), 'All')
+    assert.equal(rail().Noted, 0)
+  })
+  const caveTile = () => [...view.node.querySelectorAll('.cs-b-pm-tile')].find(node => node.textContent === 'Cave')
+  await act(async () => caveTile().click())
+  await settle(50)
+  await typeInto(popup().querySelector('.cs-v-input'), 'Darker')
+  await click('Save note', popup())
+  await act(async () => popup().querySelector('.cs-b-x').click())
+  check('a later note elsewhere leaves All selected', () => {
+    assert.equal(selected(), 'All')
+    assert.ok(caveTile())
+  })
   await view.close()
+  globalThis.setInterval = realSetInterval
+  globalThis.clearInterval = realClearInterval
   delete globalThis.IntersectionObserver
 })

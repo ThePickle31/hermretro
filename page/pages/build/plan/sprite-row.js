@@ -3,7 +3,7 @@ import { useInList } from '#pages/build/viewer/piece-list.js'
 import { artMarks } from './art-tile.js'
 import { SpriteSet } from './sprite-set.js'
 
-export function SpriteRow({ asset, fresh, noted }) {
+export function SpriteRow({ asset, awake, fresh, noted }) {
   const [ref, near] = useInList()
 
   return jsx('div', {
@@ -11,7 +11,7 @@ export function SpriteRow({ asset, fresh, noted }) {
     ref,
     children: [
       jsxs('b', { children: [jsx('span', { children: asset.name }, 'name'), ...artMarks({ fresh, noted })] }, 'name'),
-      near ? jsx(SpriteSet, { asset }, 'states') : null
+      near ? jsx(SpriteSet, { asset, awake }, 'states') : null
     ]
   })
 }

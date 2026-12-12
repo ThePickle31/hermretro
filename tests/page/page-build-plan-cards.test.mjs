@@ -50,6 +50,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   await settle(50)
   const rail = () => Object.fromEntries([...view.node.querySelectorAll('.cs-b-pm-rail [role="tab"]')].map(tab => [tab.firstChild.textContent, tab.lastChild.textContent]))
   const tiles = () => [...view.node.querySelectorAll('.cs-b-pm-tile')].map(tile => tile.textContent)
+  const pondNoted = () => Boolean([...view.node.querySelectorAll('.cs-b-pm-tile')].find(tile => tile.textContent === 'Pond')?.querySelector('em[aria-label="Noted"]'))
   check('the art card counts its pieces on a rail', () => {
     assert.deepEqual(rail(), { All: '3', Sprites: '2', Backgrounds: '1', Interface: '0', New: '0', Noted: '0' })
   })
@@ -69,6 +70,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   check('a saved note marks its piece in the list and on the card, and Approve becomes Send', () => {
     assert.ok(popup().querySelector('.cs-v-row.on em'))
     assert.equal(rail().Noted, '1')
+    assert.ok(pondNoted())
     assert.equal([...view.node.querySelectorAll('.cs-b-pm-review button')].some(button => button.textContent === 'Approve'), false)
   })
   await key('keydown', 'ArrowUp', popup())
@@ -76,7 +78,10 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   check('the note is there again when its piece comes back', () => assert.equal(popup().querySelector('.cs-v-input').value, 'More reeds'))
   await typeInto(popup().querySelector('.cs-v-input'), '')
   await click('Save note', popup())
-  check('saving it empty removes the note', () => assert.equal(rail().Noted, '0'))
+  check('saving it empty removes the note', () => {
+    assert.equal(rail().Noted, '0')
+    assert.equal(pondNoted(), false)
+  })
   await typeInto(popup().querySelector('.cs-v-input'), 'More reeds')
   await act(async () => { popup().querySelector('.cs-v-input').form.requestSubmit() })
   await key('keydown', 'Escape', popup())
@@ -84,6 +89,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
     assert.ok(!popup())
     assert.ok(dom.window.document.activeElement === find('.cs-b-pm-tile'))
     assert.equal(rail().Noted, '1')
+    assert.ok(pondNoted())
   })
   await act(async () => find('button[aria-label="Look closer at Frog.png"]').click())
   await settle()

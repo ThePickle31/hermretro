@@ -8,15 +8,15 @@ import { projectPiece, spriteStates } from '#pages/build/viewer/pieces.js'
 import { ArtTile } from './art-tile.js'
 import { StateTile } from './state-tile.js'
 
-export function SpriteSet({ asset }) {
+export function SpriteSet({ asset, awake }) {
   const open = useContext(OpenAsset)
   const piece = projectPiece(asset)
   const info = useAssetInfo(asset.path, asset.modifiedAt)
-  const { asset: loaded } = useAsset(piece.path, piece.version)
+  const { asset: loaded } = useAsset(awake ? piece.path : null, piece.version)
   const image = useImage(loaded?.dataUrl, loaded)
   const sprite = info?.sprite ?? null
   const states = useMemo(() => spriteStates(spriteAnimations(sprite)), [sprite])
-  const moving = states.some(state => Object.values(state.byDirection).some(animation => animation.frames.length > 1))
+  const moving = awake && states.some(state => Object.values(state.byDirection).some(animation => animation.frames.length > 1))
   const [tick, setTick] = useState(0)
 
   useEffect(() => {
@@ -42,6 +42,6 @@ export function SpriteSet({ asset }) {
             tick
           }, position)
         )
-      : jsx(ArtTile, { asset })
+      : jsx(ArtTile, { asset, awake })
   })
 }

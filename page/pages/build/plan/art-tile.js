@@ -8,7 +8,7 @@ export function artMarks({ fresh, noted }) {
   return [fresh ? jsx('i', { children: 'New' }, 'new') : null, noted ? jsx('em', { 'aria-label': 'Noted' }, 'noted') : null]
 }
 
-export function ArtTile({ asset, fresh, noted }) {
+export function ArtTile({ asset, awake = true, fresh, noted }) {
   const [ref, near] = useInList()
   const open = useContext(OpenAsset)
   const piece = projectPiece(asset)
@@ -19,7 +19,7 @@ export function ArtTile({ asset, fresh, noted }) {
     ref,
     type: 'button',
     children: [
-      jsxs('span', { className: 'cs-b-pm-pic', children: [near ? jsx(AssetImage, { asset: piece }) : null, ...artMarks({ fresh, noted })] }),
+      jsxs('span', { className: 'cs-b-pm-pic', children: [near && awake ? jsx(AssetImage, { asset: piece }) : null, ...artMarks({ fresh, noted })] }),
       jsx('span', { className: 'cs-b-pm-name', children: asset.name })
     ]
   })

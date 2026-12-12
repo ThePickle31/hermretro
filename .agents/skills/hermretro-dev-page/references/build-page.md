@@ -299,7 +299,8 @@ a tool runs it reads the session's `open_requests` and renders them as cards. A 
   pieces, scrolling inside a card of fixed height so dozens of pieces never stretch the transcript. A sprite is one
   row of its animations (the popup's states, each playing its first direction), its `asset_info` read only once the
   row comes near view; a sprite without any is one tile. Backgrounds and Interface are tiles, each holding its picture
-  only while near view. All, New and Noted show each kind under its name. A tile opens the art popup on its piece,
+  only while near view. A card scrolled away in the chat drops its pictures and stops its animations, keeping its
+  place in the list; a new category starts at the top, and one left empty (the last note removed) goes back to All. All, New and Noted show each kind under its name. A tile opens the art popup on its piece,
   an animation on that state (`OpenAsset`'s request takes `state`, a state's name). Below 520 px the rail is a row
   above the pieces.
 - **The game, in the conversation** (user: "for now it should only ever show up when the agent has
