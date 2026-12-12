@@ -2,30 +2,11 @@
 
 ## Runtime availability
 
-PyBoy is an optional, separately installed LGPL Python runtime. The plugin
-discovers toolchain-local `.local/pyboy-venv/bin/python` on macOS/Linux,
-`.local/pyboy-venv/Scripts/python.exe` on experimental Windows x64, or the
-interpreter explicitly configured with `GB_STUDIO_PYTHON`.
-
-Headless play of an existing ROM needs the `runtime,emulator` components;
-building a ROM also needs `build` for the official GB Studio CLI and GBDK. Linux
-needs no macOS application bundle or graphical desktop. `chromatic_toolchain_doctor` reports compatible
-metadata by default; it does not launch Python or a game. An explicitly selected
-`emulator-import` probe checks isolated PyBoy/Pillow imports and reports its
-result separately. Neither a successful generic compiler check nor an import
-probe proves that the user's ROM has run.
-
-If the emulator is missing or unhealthy, follow the [setup skill](../../setup/SKILL.md)
-and [Packaged setup](../../setup/references/setup.md): use the bundled entrypoint
-directly and review a plan for an external owned root. Use existing task
-authorization for necessary setup; ask only for missing scope or required
-platform approval before `apply --yes`. If setup remains unavailable, report
-that gameplay and real-frame observation did not run. The `emulator` group prepares isolated managed Python,
-PyBoy, and Pillow and reuses healthy tools. Do not run npm in the immutable
-payload, modify global Python, repair an active shared runtime, or rerun setup
-for every session. A prepared future payload needs a separate authorized
-activation handoff. Use only authorized homebrew or licensed ROMs, never
-proprietary boot ROMs.
+Use the managed emulator on Linux or macOS. For missing dependencies see [setup](../../setup/SKILL.md).
+`chromatic_toolchain_doctor` checks metadata. Its `emulator-import` probe checks imports.
+Verify play with the actual ROM. Only use authorized homebrew or licensed ROMs.
+Use [C debugging](../../c-game-development/references/playing-and-faults.md) for symbol inspection.
+Web exports and source debugging below are for GB Studio only.
 
 ## Official browser play
 
