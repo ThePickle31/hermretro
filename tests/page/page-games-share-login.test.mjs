@@ -11,6 +11,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, hold
 
   const clock = holdTimers(1500)
   const actions = []
+  const shareActions = []
   const pendingReview = Promise.withResolvers()
   let signedIn = false
   scenario.byMethod['plugin.hermretro.game_share_setup'] = ({ action }) => {
@@ -20,7 +21,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, hold
     return { ok: true, waiting: true, userCode: 'TEST-CODE' }
   }
   scenario.byMethod['plugin.hermretro.game_share'] = async ({ action, kind, mode }) => {
-    assert.equal(action, 'review')
+    shareActions.push(action)
     const manifest = [{ path: 'build/game.gbc', size: 32768 }]
     if (mode === 'source') manifest.push({ path: 'src/main.c', size: 123 })
     if (kind === 'export') return { ok: true, manifest }
@@ -75,5 +76,6 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, hold
     assert.match(panel.textContent, /Review upload/)
     assert.doesNotMatch(panel.textContent, /TEST-CODE|Cancel sign-in/)
     assert.deepEqual(actions.slice(3), ['login', 'loginStatus'])
+    assert.deepEqual([...new Set(shareActions)], ['review'])
   })
 })
