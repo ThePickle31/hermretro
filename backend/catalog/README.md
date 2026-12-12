@@ -44,7 +44,7 @@ describes the game card, the object the page receives and the publishing contrac
   (`game_delete`).
 - [Install on Chromatic](../library/README.md#install-on-chromatic): `flash_rules.py` (which ROM the page may flash), `device_records.py` (the page flash
   records and flash receipts the broker writes, which Delete empties of a deleted game) and `backend/library/device_rpcs.py` (`device_install`).
-- `backend/library/publish/publish_game.py` [publishes a game with its source to GitHub](../library/README.md#publishing-a-game-to-github): `backend/library/publish/publish_copy.py` (the private copy it is made
+- `backend/library/publish/publish_game.py` [shares Source or Game only](../library/README.md#export-and-github-sharing): `backend/library/publish/publish_copy.py` (the private copy it is made
   from and the release's writes), `backend/library/publish/publish_git.py` (the commit and the atomic push), `publish/publish_github.py` (`gh`: the
   signed-in account, a repository's state), `backend/library/publish/publish_settle.py` (a push whose outcome was not recorded) and
   `backend/library/publish/publish_tools.py` (`chromatic_game_publish`).

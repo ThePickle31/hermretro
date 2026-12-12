@@ -113,3 +113,5 @@ Preview an offline folder or ZIP with `{"action":"preview"}`, or check a public 
 Game only requires a verified ROM. Show the review before asking for confirmation. The corresponding
 `export` or `push` takes just the returned review key and asks for approval. A missing repository is created
 only by the confirmed push. Setup and sign-in are available in Share → GitHub.
+
+- **Example:** `chromatic_game_publish {"action": "preview", "format": "zip", "mode": "source"}`

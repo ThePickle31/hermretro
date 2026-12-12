@@ -1,11 +1,11 @@
 ---
 name: hermretro-game-uploading
-description: "use when the user asks to share, export, publish, upload, make a repo, upload to github or something similar for the game they are making"
+description: "use when the user asks to publish, upload, make a repo, upload to github or something similar for the game they are making"
 version: 0.1.0
 license: MIT
 metadata:
   hermes:
-    tags: [chromatic, modretro, github, publish, upload]
+    tags: [chromatic, modretro, github, publish, upload, export, share]
     related_skills: [hermretro:game-development]
 ---
 
@@ -35,7 +35,7 @@ ask for credentials or create a repository outside the reviewed operation.
    `account`, `repo` (owner/name), `license`, `copyright` or `bump` (patch, minor or major). First releases
    use the card's version. An update stays with the recorded repository. Stop on remote changes.
 5. **Review.** Show the destination and exact contents, ROM availability, warnings and removals. For GitHub include
-   account, visibility, version, license, copyright, changelog, creation or update and a MEDIA line for coverPath
+   account, visibility, version, license, copyright, changelog, creation or update and `MEDIA:<card.coverPath>`
    if available. Earlier source stays in public Git history after switching to Game only. Ask the user to confirm.
    A changed choice or expired review needs a fresh preview or check.
 6. **Creation.** A missing GitHub repository is created by the approved push itself. Do nothing separately.
