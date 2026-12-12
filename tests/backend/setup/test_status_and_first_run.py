@@ -143,7 +143,7 @@ class ProxySettingsReachDownloads(unittest.TestCase):
                 popen.return_value.stdin = io.StringIO()
                 popen.return_value.stdout = io.StringIO("")
                 popen.return_value.stderr = io.StringIO("")
-                lane.LaneMixin.new_engine(broker, "test-client")
+                lane.LaneManager(broker).new_engine("test-client")
         env = popen.call_args.kwargs["env"]
         self.assertEqual({k: env.get(k) for k in PROXY}, PROXY)
         self.assertNotIn("HERMES_GATEWAY_TOKEN", env)

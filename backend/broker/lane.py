@@ -203,25 +203,31 @@ def _chosen_engine(node: str) -> tuple[dict, int | None]:
     raise Denied("ENGINE_COPY_GONE", "hermretro's engine copy was removed while a game was starting. Try again.")
 
 
-class LaneMixin:
+class LaneManager:
+    """Manages per-conversation engine workers, selection restoration, and writer leases for the Broker."""
+
+    def __init__(self, broker):
+        self.broker = broker
+
     def new_engine(self, client_name: str, workspace: str | None = None) -> EngineProcess:
-        if not node_discovery.node_usable(self.node):
+        broker = self.broker
+        if not node_discovery.node_usable(broker.node):
             # A client replaces an idle broker in this state; this one stays for the games it still runs.
             raise Denied(
                 "NODE_MISSING",
-                f"The Node.js hermretro's game tools started with ({self.node}) is no longer installed. Finish or "
+                f"The Node.js hermretro's game tools started with ({broker.node}) is no longer installed. Finish or "
                 "close the chats that are running games: the game tools restart with the current Node.js once "
                 "no game is running, then try again.",
             )
-        selection, lease = _chosen_engine(self.node)
+        selection, lease = _chosen_engine(broker.node)
         try:
             engine = EngineProcess(
                 selection["root"],
-                node=self.node,
+                node=broker.node,
                 client_name=client_name,
                 env=sanitized_environment(
                     {
-                        "PATH": os.pathsep.join([str(Path(self.node).parent), os.environ.get("PATH", "")]),
+                        "PATH": os.pathsep.join([str(Path(broker.node).parent), os.environ.get("PATH", "")]),
                         "GB_STUDIO_SETUP_ROOT": str(paths.setup_root()),
                         # A game installed without its source: its folder is the worker's whole authorization.
                         **({"GB_STUDIO_WORKSPACE_ROOT": workspace} if workspace else {}),
@@ -240,9 +246,10 @@ class LaneMixin:
     def view_lane(self, profile, ids) -> tuple[Lane | None, str | None]:
         """The lane a desktop pane should show: the chat's own, or none. Never another chat's: its game, frame and
         build belong to that chat."""
+        broker = self.broker
         ids = {value for value in ids or [] if isinstance(value, str) and value}
-        with self.table_lock:
-            mine = [lane for lane in self.lanes.values() if lane.owner[0] == profile]
+        with broker.table_lock:
+            mine = [lane for lane in broker.lanes.values() if lane.owner[0] == profile]
         lane = next((l for l in mine if l.owner[1] in ids or ids.intersection(l.sessions_seen)), None)
         return (lane, "chat") if lane is not None else (None, None)
 
@@ -259,17 +266,18 @@ class LaneMixin:
         return preview, None
 
     def refresh_build_player(self, lane: Lane, engine: EngineProcess, receipt) -> dict:
+        broker = self.broker
         if receipt and lane.selected_root:
             root = Path(lane.selected_root)
             try:
-                entry = self.games.entry_for(str(root)) or {}
+                entry = broker.games.entry_for(str(root)) or {}
                 build = entry.get("lastBuild") or {}
                 if build.get("directPlayer") == receipt and library.playable_direct_player(root, build):
-                    self.trace(event="player_direct", owner_key=lane.key)
+                    broker.trace(event="player_direct", owner_key=lane.key)
                     return {"ready": True, "mode": "direct"}
             except OSError:
                 pass  # a missing or unreadable receipt keeps the ordinary web export
-        return self.refresh_player(lane, engine)
+        return broker.refresh_player(lane, engine)
 
     def refresh_player(self, lane: Lane, engine: EngineProcess) -> dict:
         """After a successful project build, rebuild the playable browser copy so the player the
@@ -280,11 +288,12 @@ class LaneMixin:
         the files behind it are already new: that player can no longer install to a Chromatic, and
         every later attempt fails the same way. So a failed replacement is followed by one clean
         close and reopen; if that fails too, the result says the player is stale."""
+        broker = self.broker
         previous = lane.preview_url
         started = time.time()
         preview, error = self._open_preview(engine)
         if error is not None and previous is not None:
-            self.trace(event="player_refresh_failed", owner_key=lane.key, error=error[:200])
+            broker.trace(event="player_refresh_failed", owner_key=lane.key, error=error[:200])
             try:
                 closed = engine.call_tool("web_preview_close", {}, timeout=120)
                 closed_ok = (
@@ -297,12 +306,12 @@ class LaneMixin:
             if closed_ok:
                 preview, error = self._open_preview(engine)
         if error is not None:
-            self.trace(event="player_refresh_failed", owner_key=lane.key, error=error[:200], final=True)
+            broker.trace(event="player_refresh_failed", owner_key=lane.key, error=error[:200], final=True)
             return {"ready": False, "error": error, "stale": previous is not None}
         lane.remember("web_preview", "runtime", preview, time.time() - started)
         url = preview["structuredContent"]["url"]
         moved = previous is not None and url != previous
-        self.trace(
+        broker.trace(
             event="player_refreshed",
             owner_key=lane.key,
             first=previous is None,
@@ -314,11 +323,11 @@ class LaneMixin:
             recorded = None
             if preview["structuredContent"].get("compilerOwnRom") is True:
                 try:
-                    recorded = (self.games.entry_for(str(root)) or {}).get("lastWebExport")
+                    recorded = (broker.games.entry_for(str(root)) or {}).get("lastWebExport")
                 except OSError:
                     pass
             if not library.plays_game_rom(root, recorded):
-                self.trace(event="player_plays_another_rom", owner_key=lane.key)
+                broker.trace(event="player_plays_another_rom", owner_key=lane.key)
                 return {"ready": False, "error": "The playable copy was made, but it does not play this build's ROM."}
         return {"ready": True, "url": url, "first": previous is None, "moved": moved}
 
@@ -330,9 +339,10 @@ class LaneMixin:
         explicit_selection: bool = False,
         allow_unselected: bool = False,
     ) -> EngineProcess:
+        broker = self.broker
         with lane.start_lock:
-            with self.table_lock:
-                if self.lanes.get(lane.owner) is not lane:
+            with broker.table_lock:
+                if broker.lanes.get(lane.owner) is not lane:
                     raise Denied("NO_LANE", "This conversation's worker was closed. Try the call again.")
                 diagnostics_inflight = lane.diagnostics_inflight
             if lane.engine is not None and lane.engine.alive() and lane.engine_workspace == lane.rom_workspace:
@@ -344,13 +354,13 @@ class LaneMixin:
                     raise Denied("BUSY", "Wait for the diagnostic call to finish before reopening the project.")
                 if not lane.selection_pending or allow_unselected:
                     if select_bound and not lane.selection_pending:
-                        self.select_bound_game(lane, lane.engine)
+                        broker.select_bound_game(lane, lane.engine)
                     return lane.engine
             restarted = lane.engine is not None and lane.engine_workspace == lane.rom_workspace
             if lane.engine is not None:
                 lane.engine.close(grace=1.0)  # reap anything the dead worker left behind, or one with another workspace
             if lane.engine is not None and not restarted:  # the new worker opens nothing the old one had
-                self._forget_selection(lane)
+                self.forget_selection(lane)
             engine = self._start_lane_engine(lane)
             try:
                 if (
@@ -368,7 +378,7 @@ class LaneMixin:
                         engine.close()
                         engine = self._start_lane_engine(lane)
                 if select_bound and not lane.selection_pending:
-                    self.select_bound_game(lane, engine)
+                    broker.select_bound_game(lane, engine)
             except Exception:
                 if engine.alive():
                     engine.close()
@@ -377,10 +387,11 @@ class LaneMixin:
             return engine
 
     def _start_lane_engine(self, lane: Lane) -> EngineProcess:
-        engine = self.new_engine("chromatic-studio", lane.rom_workspace)
+        broker = self.broker
+        engine = broker.new_engine("chromatic-studio", lane.rom_workspace)
         try:
             live, _pages = engine.list_tools()
-            if canonical_hash(live) != self.pinned_hash:
+            if canonical_hash(live) != broker.pinned_hash:
                 raise Denied("ENGINE_PIN_MISMATCH", "Live engine contracts differ from the pinned baseline.")
         except Exception:
             engine.close()
@@ -389,7 +400,7 @@ class LaneMixin:
         lane.generation += 1
         lane.recording_until = 0.0
         lane.preview_url = None
-        self.trace(
+        broker.trace(
             event="worker_started",
             owner_key=lane.key,
             engine_pid=engine.pid,
@@ -399,8 +410,9 @@ class LaneMixin:
         return engine
 
     def _restore_selection(self, lane: Lane, engine: EngineProcess, descriptor: str) -> None:
+        broker = self.broker
         try:
-            owned = self.ownership_refusal(lane) is None
+            owned = broker.ownership_refusal(lane) is None
         except Exception:
             raise Denied(
                 "PROJECT_RESELECT_FAILED", "The worker could not verify project ownership. Try again."
@@ -422,7 +434,7 @@ class LaneMixin:
                     "The worker could not verify the previous project. Try again or use chromatic_project_select.",
                 )
         else:
-            self._forget_selection(lane)
+            self.forget_selection(lane)
         lane.selection_pending = False
         notice = (
             "The engine worker for this conversation was restarted. "
@@ -430,69 +442,73 @@ class LaneMixin:
             + "Any running emulator, browser preview and held buttons were reset; start them again if needed."
         )
         lane.pending_notice = f"{lane.pending_notice} {notice}" if lane.pending_notice else notice
-        self.trace(event="worker_reselected", owner_key=lane.key, restored=owned)
+        broker.trace(event="worker_reselected", owner_key=lane.key, restored=owned)
 
     def close_lane_engine(self, lane: Lane, reason: str) -> None:
         """Close the worker with start_lock held. Keep its selection for restart unless the caller clears it."""
         engine = lane.engine
         if engine is not None:
             engine.close()
-            self.trace(event="worker_closed", owner_key=lane.key, reason=reason)
+            self.broker.trace(event="worker_closed", owner_key=lane.key, reason=reason)
 
-    def _release_root(self, lane: Lane) -> None:
-        with self.table_lock:
-            if lane.selected_root and self.writer_leases.get(lane.selected_root) == lane.owner:
-                del self.writer_leases[lane.selected_root]
+    def release_root(self, lane: Lane) -> None:
+        broker = self.broker
+        with broker.table_lock:
+            if lane.selected_root and broker.writer_leases.get(lane.selected_root) == lane.owner:
+                del broker.writer_leases[lane.selected_root]
 
-    def _forget_selection(self, lane: Lane) -> None:
-        self._release_root(lane)
+    def forget_selection(self, lane: Lane) -> None:
+        self.release_root(lane)
         lane.selected_root = lane.selected_project_path = None
         lane.selection_pending = False
 
-    def _sync_selection(self, lane: Lane) -> None:
+    def sync_selection(self, lane: Lane) -> None:
         status = lane.engine.call_tool("session_status", {}, timeout=60)
-        self._apply_selection(lane, status.get("structuredContent") or {})
+        self.apply_selection(lane, status.get("structuredContent") or {})
 
-    def _apply_selection(self, lane: Lane, data: dict) -> None:
+    def apply_selection(self, lane: Lane, data: dict) -> None:
+        broker = self.broker
         root = os.path.realpath(data["projectRoot"]) if data.get("projectRoot") else None
-        with self.table_lock:
+        with broker.table_lock:
             if root != lane.selected_root:
-                self._release_root(lane)
+                self.release_root(lane)
                 lane.selected_root = root
             lane.selected_project_path = data.get("projectPath") if root else None
             lane.selection_pending = False
             if root:
-                self.writer_leases.setdefault(root, lane.owner)
+                broker.writer_leases.setdefault(root, lane.owner)
 
     def holds_writer(self, lane: Lane) -> bool:
-        with self.table_lock:
-            return bool(lane.selected_root) and self.writer_leases.get(lane.selected_root) == lane.owner
+        broker = self.broker
+        with broker.table_lock:
+            return bool(lane.selected_root) and broker.writer_leases.get(lane.selected_root) == lane.owner
 
     def acquire_writer(self, lane: Lane) -> None:
         """Give this lane the writer lease, or refuse while another conversation is actively writing.
 
         A holder that has no write in flight and has been quiet for the handoff interval yields.
         The engine's own revision checks remain the second guard against stale writes."""
-        with self.table_lock:
+        broker = self.broker
+        with broker.table_lock:
             root = lane.selected_root
             if not root:
                 return  # the engine reports "no project selected" itself
-            holder_owner = self.writer_leases.get(root)
+            holder_owner = broker.writer_leases.get(root)
             if holder_owner in (None, lane.owner):
-                self.writer_leases[root] = lane.owner
+                broker.writer_leases[root] = lane.owner
                 # Count the write as begun here, under the same lock that decides handoffs: the
                 # in-flight counter is only raised later, and a quiet holder must not lose the lease
                 # in between.
                 lane.last_write = time.monotonic()
                 return
-            holder = self.lanes.get(holder_owner)
+            holder = broker.lanes.get(holder_owner)
             quiet = holder is None or (
-                holder.inflight_writes == 0 and time.monotonic() - holder.last_write >= self.writer_handoff_idle
+                holder.inflight_writes == 0 and time.monotonic() - holder.last_write >= broker.writer_handoff_idle
             )
             if quiet:
-                self.writer_leases[root] = lane.owner
+                broker.writer_leases[root] = lane.owner
                 lane.last_write = time.monotonic()
-                self.trace(
+                broker.trace(
                     event="writer_handoff",
                     root_hash=hashlib.sha256(root.encode()).hexdigest()[:12],
                     to_owner=lane.key,

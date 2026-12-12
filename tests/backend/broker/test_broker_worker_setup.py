@@ -172,7 +172,7 @@ class AWorkerHoldsItsCopy(unittest.TestCase):
             chosen = {"root": copy, "prepared": True, "check": {"verified": True}}
             broker = mock.Mock(node=node_discovery.find_node()["path"])
             with mock.patch.object(lane.toolchain, "select_engine", return_value=chosen):
-                engine = lane.LaneMixin.new_engine(broker, "lease-test")
+                engine = lane.LaneManager(broker).new_engine("lease-test")
             try:
                 with copy_lease.unused(copy) as unused:
                     self.assertFalse(unused, "the running worker holds the lease")

@@ -20,8 +20,8 @@ import time
 from pathlib import Path
 
 from .. import library
-from .flash_follow import FlashFollowMixin
-from .flash_receipts import NO_DEVICE, WORKER, location
+from .flash_follow import FlashFollower
+from .flash_receipts import NO_DEVICE, WORKER, FlashReceipts, location
 from .lane import Denied
 
 CONFIRM_SECONDS = 120.0
@@ -29,88 +29,98 @@ SESSION_IDLE = 120.0
 BUSY_STATES = ("scanning", "dispatching", "flashing")
 
 
-class PageFlashMixin(FlashFollowMixin):
-    """The Broker's Install on Chromatic for the Games page (its ``page_session``, ``page_engine``,
-    ``flashing_roots``)."""
+class PageFlashCoordinator:
+    """Coordinates Install on Chromatic sessions for the Games page."""
 
-    def page_flash_init(self, device_dir: Path) -> None:
-        self.device_dir = device_dir
-        self.page_lock = threading.RLock()
-        self.page_session: dict | None = None
-        self.page_engine = None  # the session's worker, or one whose exit is not confirmed
-        self.flashing_roots: set[str] = set()
+    def __init__(self, broker):
+        self.broker = broker
+        self.receipts = FlashReceipts(broker)
+        self.follower = FlashFollower(broker, self.receipts)
+
+    def init(self, device_dir: Path) -> None:
+        broker = self.broker
+        broker.device_dir = device_dir
+        broker.page_lock = threading.RLock()
+        broker.page_session = None
+        broker.page_engine = None  # the session's worker, or one whose exit is not confirmed
+        broker.flashing_roots = set()
         try:
             library.device_records.unsettled_unknown(device_dir)  # an earlier broker's flash: not ours to follow
         except OSError as error:
-            self.trace(event="page_flash_records_unreadable", error=str(error)[:200])
+            broker.trace(event="page_flash_records_unreadable", error=str(error)[:200])
 
-    def page_flash_busy(self) -> bool:
+    def busy(self) -> bool:
         """Scanning, dispatching or flashing, or a worker whose exit is not confirmed: the broker does not stop."""
-        with self.page_lock:
-            if self.page_session is not None and self.page_session["state"] in BUSY_STATES:
+        broker = self.broker
+        with broker.page_lock:
+            if broker.page_session is not None and broker.page_session["state"] in BUSY_STATES:
                 return True
-            engine = self.page_engine
-        return engine is not None and self.page_session is None and _still_running(engine)
+            engine = broker.page_engine
+        return engine is not None and broker.page_session is None and _still_running(engine)
 
     def flashing(self, root: str) -> bool:
         """Whether the page flashes the game ``root`` now (a hold of it is ``GAME_BUSY``; under ``table_lock``)."""
-        return root in self.flashing_roots
+        return root in self.broker.flashing_roots
 
-    def page_housekeeping(self) -> None:
-        with self.page_lock:
-            session = self.page_session
+    def housekeeping(self) -> None:
+        broker = self.broker
+        with broker.page_lock:
+            session = broker.page_session
             idle = session is not None and session["state"] not in BUSY_STATES
             expired = idle and time.monotonic() - session["last"] >= SESSION_IDLE
         if expired:
-            self._end_session(session)
-        elif session is None and self.page_engine is not None and not _still_running(self.page_engine):
-            self.page_engine = None
+            broker._end_session(session)
+        elif session is None and broker.page_engine is not None and not _still_running(broker.page_engine):
+            broker.page_engine = None
 
-    def close_page_worker(self) -> None:
-        engine = self.page_engine
+    def close_worker(self) -> None:
+        broker = self.broker
+        engine = broker.page_engine
         if engine is not None:
             try:
                 engine.close()
             except Exception as error:  # recorded; a stopping broker closes everything it can
-                self.trace(event="page_worker_close_failed", error=f"{type(error).__name__}: {error}"[:200])
+                broker.trace(event="page_worker_close_failed", error=f"{type(error).__name__}: {error}"[:200])
 
-    def page_flash(self, request: dict) -> dict:
+    def handle(self, request: dict) -> dict:
+        broker = self.broker
         action = request.get("action")
         if action == "status":
-            return self._status()
+            return self.receipts.status()
         if action == "cancel":
             return self._cancel(request)
-        if self.retiring or self.stopping.is_set():
+        if broker.retiring or broker.stopping.is_set():
             raise Denied("RESTARTING", "hermretro's game tools are restarting. Try again in a moment.")
         if action == "devices":
             return self._devices(request)
         if action == "confirm":
             return self._confirm(request)
         if action == "flash":
-            return self._flash(request)
+            return self.flash(request)
         if action == "check":
-            return self._check(request)
+            return self.receipts.check(request)
         raise Denied("INVALID_ARGUMENTS", "page_flash takes devices, confirm, flash, status, cancel or check.")
 
     def _devices(self, request: dict) -> dict:
+        broker = self.broker
         if not request.get("hardware_enabled"):
             raise Denied("HARDWARE_DISABLED", "Chromatic hardware is turned off in hermretro's settings.")
         root, game, profile = request.get("root"), request.get("game"), request.get("profile")
         if not (isinstance(root, str) and os.path.isabs(root) and library.valid_id(game) and isinstance(profile, str)):
             raise Denied("INVALID_ARGUMENTS", "devices takes the game's library id, its folder and the profile.")
-        with self.page_lock:
-            old = self.page_session
+        with broker.page_lock:
+            old = broker.page_session
             if old is not None and old["state"] in BUSY_STATES:
                 raise Denied("OPERATION_IN_PROGRESS", "Another Install on Chromatic is running. Wait for it to end.")
         if old is not None:
-            self._end_session(old)  # a dialog left open: this one takes its place
-        with self.page_lock:
-            if self.page_session is not None or not self.hardware_lock.acquire(blocking=False):
+            broker._end_session(old)  # a dialog left open: this one takes its place
+        with broker.page_lock:
+            if broker.page_session is not None or not broker.hardware_lock.acquire(blocking=False):
                 raise Denied(
                     "OPERATION_IN_PROGRESS",
                     "Another hardware operation is running on this computer. Wait for it to end.",
                 )
-            session = self.page_session = {
+            session = broker.page_session = {
                 "id": secrets.token_urlsafe(16),
                 "profile": profile,
                 "game": game,
@@ -122,15 +132,15 @@ class PageFlashMixin(FlashFollowMixin):
                 "last": time.monotonic(),
             }
         try:
-            engine = self.new_engine(WORKER, workspace=session["root"])
-            with self.page_lock:
-                self.page_engine = engine
-            scan = self._scan(engine)
+            engine = broker.new_engine(WORKER, workspace=session["root"])
+            with broker.page_lock:
+                broker.page_engine = engine
+            scan = self.receipts.scan(engine)
         except Exception:
-            self._end_session(session)
+            broker._end_session(session)
             raise
-        with self.page_lock:
-            if session["cancelled"] or self.page_session is not session:
+        with broker.page_lock:
+            if session["cancelled"] or broker.page_session is not session:
                 cancelled = True
             else:
                 cancelled = False
@@ -138,7 +148,7 @@ class PageFlashMixin(FlashFollowMixin):
                 session["choices"] = {str(number): row for number, row in enumerate(devices, 1)}
                 session["state"], session["last"] = "choosing", time.monotonic()
         if cancelled:
-            self._end_session(session)
+            broker._end_session(session)
             raise Denied("CANCELLED", "The install was cancelled.")
         shown = {
             "session": session["id"],
@@ -151,7 +161,7 @@ class PageFlashMixin(FlashFollowMixin):
             "diagnostics": scan.get("diagnostics") or [],
         }
         if not shown["devices"]:
-            self._end_session(session)
+            broker._end_session(session)
             return {
                 "ok": False,
                 "code": "NO_DEVICE",
@@ -162,7 +172,7 @@ class PageFlashMixin(FlashFollowMixin):
 
     def _session(self, request: dict) -> dict:
         """Under ``page_lock``."""
-        session = self.page_session
+        session = self.broker.page_session
         if (
             session is None
             or not isinstance(request.get("session"), str)
@@ -174,7 +184,7 @@ class PageFlashMixin(FlashFollowMixin):
 
     def _game_now(self, game: str) -> tuple[str, dict]:
         """The library game ``game``'s folder and its ROM as Install on Chromatic would flash it now."""
-        entry = self.games.get(game)
+        entry = self.broker.games.get(game)
         root = entry.get("projectRoot") if entry else None
         if not isinstance(root, str) or not os.path.isdir(root):
             raise Denied("NO_GAME", "This game is not in the library any more.")
@@ -184,20 +194,21 @@ class PageFlashMixin(FlashFollowMixin):
         return os.path.realpath(root), found
 
     def _confirm(self, request: dict) -> dict:
-        with self.page_lock:
+        broker = self.broker
+        with broker.page_lock:
             session = self._session(request)
             if session["state"] != "choosing":
                 raise Denied("CONFIRM_INVALID", "This install is no longer open. Start it again.")
             row = session["choices"].get(str(request.get("choice")))
             if row is None:
                 raise Denied("INVALID_ARGUMENTS", "Choose one of the devices found.")
-            engine = self.page_engine
-        self._settle_pending(engine)  # a chat's flash nobody followed is settled before its receipt is read
+            engine = broker.page_engine
+        self.receipts.settle_pending(engine)  # a chat's flash nobody followed is settled before its receipt is read
         root, found = self._game_now(session["game"])
         if root != session["root"]:
             raise Denied("CONFIRM_STALE", "This game changed since you chose it. Start again.")
-        entry = self.games.get(session["game"]) or {}
-        with self.page_lock:
+        entry = broker.games.get(session["game"]) or {}
+        with broker.page_lock:
             token = secrets.token_urlsafe(32)
             session["confirm"] = {
                 "token": token,
@@ -216,13 +227,14 @@ class PageFlashMixin(FlashFollowMixin):
             "device": device,
             "sizeBytes": found["sizeBytes"],
             "sha256": found["sha256"],
-            "lastFlashed": library.device_records.last_flashed(self.device_dir, found["identity"]),
+            "lastFlashed": library.device_records.last_flashed(broker.device_dir, found["identity"]),
         }
 
-    def _flash(self, request: dict) -> dict:
+    def flash(self, request: dict) -> dict:
+        broker = self.broker
         if not request.get("hardware_enabled"):
             raise Denied("HARDWARE_DISABLED", "Chromatic hardware is turned off in hermretro's settings.")
-        with self.page_lock:
+        with broker.page_lock:
             session = self._session(request)
             bound, token = session.get("confirm"), request.get("confirm")
             if (
@@ -235,46 +247,48 @@ class PageFlashMixin(FlashFollowMixin):
                 raise Denied("CONFIRM_INVALID", "This confirmation is no longer valid. Start the install again.")
             session["confirm"], session["state"] = None, "dispatching"  # used once; from here cancel is refused
         try:
-            with self.table_lock:  # the broker's life is decided under it: a stop agreed before this one sees it
-                if self.retiring or self.stopping.is_set():
+            with broker.table_lock:  # the broker's life is decided under it: a stop agreed before this one sees it
+                if broker.retiring or broker.stopping.is_set():
                     raise Denied("RESTARTING", "hermretro's game tools are restarting. Try again in a moment.")
-                if session["root"] in self._live_holds():
+                if session["root"] in broker._live_holds():
                     raise Denied("GAME_BUSY", "This game is being changed. Try again when that has finished.")
                 root, now = self._game_now(session["game"])
                 if root != session["root"] or any(now[key] != bound[key] for key in ("identity", "version", "commit")):
                     raise Denied("CONFIRM_STALE", "This game changed since you confirmed. Start the install again.")
                 if (now["sha256"], now["sizeBytes"]) != (bound["sha256"], bound["sizeBytes"]):
                     raise Denied("ROM_CHANGED", "This game's ROM changed since you confirmed. Start the install again.")
-                self.flashing_roots.add(root)
+                broker.flashing_roots.add(root)
         except Exception:  # a refusal, or the library or the ROM unreadable: nothing was written
-            self._end_session(session)
+            broker._end_session(session)
             raise
-        return self._dispatch(session, bound)
+        return self.follower.dispatch(session, bound)
 
-    def _end_session(self, session: dict) -> None:
+    def end_session(self, session: dict) -> None:
         """Release what the session holds: the game's flashing mark, the device lock, its worker."""
-        with self.page_lock:
-            if self.page_session is not session:
+        broker = self.broker
+        with broker.page_lock:
+            if broker.page_session is not session:
                 return
-            self.page_session = None
-            engine = self.page_engine
-        with self.table_lock:
-            self.flashing_roots.discard(session["root"])
-        self.hardware_lock.release()
+            broker.page_session = None
+            engine = broker.page_engine
+        with broker.table_lock:
+            broker.flashing_roots.discard(session["root"])
+        broker.hardware_lock.release()
         if engine is not None:
             try:
                 engine.close()
             except Exception as error:  # recorded; the worker is kept below if it lives on
-                self.trace(event="page_worker_close_failed", error=f"{type(error).__name__}: {error}"[:200])
+                broker.trace(event="page_worker_close_failed", error=f"{type(error).__name__}: {error}"[:200])
             if not _still_running(engine):
-                with self.page_lock:
-                    if self.page_engine is engine:
-                        self.page_engine = None
-        self.last_activity = time.monotonic()
+                with broker.page_lock:
+                    if broker.page_engine is engine:
+                        broker.page_engine = None
+        broker.last_activity = time.monotonic()
 
     def _cancel(self, request: dict) -> dict:
-        with self.page_lock:
-            session = self.page_session
+        broker = self.broker
+        with broker.page_lock:
+            session = broker.page_session
             if session is None or request.get("session") != session["id"]:
                 return {"ok": True, "cancelled": False}
             if session["state"] in ("dispatching", "flashing"):
@@ -283,7 +297,7 @@ class PageFlashMixin(FlashFollowMixin):
             if session["state"] == "scanning":  # the scan ends first; its answer ends the session
                 session["cancelled"] = True
                 return {"ok": True, "cancelled": True}
-        self._end_session(session)
+        broker._end_session(session)
         return {"ok": True, "cancelled": True}
 
 
