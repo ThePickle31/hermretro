@@ -66,12 +66,14 @@ function GameSummary({ game, report, github }) {
   </div>
 }
 
-function ReviewDetails({ files, changed, notices = [] }) {
+function setupProblem(item) {
+  return item.code === 'GH_MISSING' || item.code === 'GH_SIGNED_OUT'
+}
+
+function ReviewDetails({ files, changed, warnings }) {
   const [open, setOpen] = useState(null)
   const details = useRef(null)
   const changedPaths = open === 'files' && changed ? new Set(changed) : null
-  const warnings = notices.filter(item => item.code !== 'PUBLIC_HISTORY')
-  const history = notices.find(item => item.code === 'PUBLIC_HISTORY')
 
   useEffect(() => {
     if (open) details.current?.scrollIntoView?.({ block: 'start' })
@@ -82,7 +84,6 @@ function ReviewDetails({ files, changed, notices = [] }) {
   }
 
   return <div className="cs-share-details" ref={details}>
-    {history ? <div className="cs-share-warn">{history.message}</div> : null}
     <div className="cs-share-review">
       {files ? <button type="button" aria-expanded={open === 'files'} onClick={() => toggle('files')}>
         <Codicon name="file" size={14} />Review files ({files.length})
@@ -159,7 +160,10 @@ function SharePanel({ ctx, game, close, opener }) {
         if (current !== seq.current) return
         if (!status?.ok) throw new Error(status?.error || 'Could not check GitHub setup.')
         setSetup(status)
-        if (!status.git || !status.gh) return
+        if (!status.git || !status.gh) {
+          setReport(null)
+          return
+        }
       }
       const answer = await callStudioOnly(RPC_GAME_SHARE, { ...draft, id: game.id, kind, action: 'review' })
       if (current !== seq.current) return
@@ -245,8 +249,11 @@ function SharePanel({ ctx, game, close, opener }) {
 
   const files = report?.manifest
   const accounts = [...new Set([report?.github?.login, ...(setup?.accounts || [])].filter(Boolean))]
-  const needsSetup = github && setup && (!setup.gh || !setup.git || report?.blocking?.some(item => ['GH_MISSING','GH_SIGNED_OUT'].includes(item.code)))
-  const notices = needsSetup ? [] : report?.warnings
+  const blocking = report?.blocking || []
+  const needsSetup = github && setup && (!setup.gh || !setup.git || blocking.some(setupProblem))
+  const problems = needsSetup ? blocking.filter(item => !setupProblem(item)) : blocking
+  const history = report?.warnings?.find(item => item.code === 'PUBLIC_HISTORY')
+  const warnings = (report?.warnings || []).filter(item => item.code !== 'PUBLIC_HISTORY')
   const publishLabel = report?.repo?.state === 'missing' ? 'Create & publish' : report?.published ? 'Publish update' : 'Publish'
   const exportLabel = draft.format === 'zip' ? 'Export ZIP' : 'Export folder'
   const canSend = report?.review && (!github || confirmed)
@@ -303,10 +310,11 @@ function SharePanel({ ctx, game, close, opener }) {
                 {[report.published,...(report.published.history || [])].map(item => <Row key={item.commit} name={'v' + item.version}><code>{item.commit.slice(0,8)} · {item.source ? 'Source' : 'Game only'}</code></Row>)}
               </details> : null}
             </> : null}
-          {report?.removed?.length ? <details open><summary>Removed from this version ({report.removed.length})</summary>{report.removed.map(name => <div key={name}>{name}</div>)}</details> : null}
-          {!needsSetup ? report?.blocking?.map((item,i) => <div key={i} role="alert">{item.message}</div>) : null}
           {error ? <div role="alert">{error}</div> : null}
-          {files || notices?.length ? <ReviewDetails files={files} changed={github && report.changed} notices={notices} /> : null}
+          {problems.map((item, i) => <div key={i} role="alert">{item.message}</div>)}
+          {history ? <div className="cs-share-warn">{history.message}</div> : null}
+          {report?.removed?.length ? <details open><summary>Removed from this version ({report.removed.length})</summary>{report.removed.map(name => <div key={name}>{name}</div>)}</details> : null}
+          {files || warnings.length ? <ReviewDetails files={files} changed={github && report.changed} warnings={warnings} /> : null}
         </div>
         <div className="cs-share-actions">
           <button type="button" onClick={confirmed ? () => setConfirmed(false) : close}>{confirmed ? 'Back' : 'Cancel'}</button>
