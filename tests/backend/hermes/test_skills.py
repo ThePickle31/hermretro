@@ -220,6 +220,8 @@ class ToolGuideTest(unittest.TestCase):
             ({"minItems": 3}, ["red", "blue"]),
             ({"maxItems": 1}, [1, 2]),
             ({"additionalProperties": {"type": "string"}}, {"A": 2}),
+            ({"maxProperties": 8}, {str(i): i for i in range(9)}),
+            ({"propertyNames": {"pattern": "^[A-Z]+$"}}, {"topdown": "hero"}),
         ):
             with self.subTest(schema=schema):
                 self.assertIsNotNone(schema_problem(schema, bad, "example"))
