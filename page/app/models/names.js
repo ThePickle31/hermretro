@@ -9,7 +9,12 @@ export const EFFORTS = [
   ['max', 'Max', 'Slowest, uses the most of your plan']
 ]
 export const fixedEffort = caps => (caps ? caps.reasoning === false : false)
-export const effortLevels = caps => EFFORTS.filter(([key]) => key !== 'none' || caps?.can_disable_reasoning !== false)
+export function effortLevels(caps) {
+  const allowed = caps?.reasoning_efforts ?? caps?.supported_efforts
+  const levels = allowed?.includes('ultra') ? [...EFFORTS, ['ultra', 'Ultra', 'Maximum reasoning']] : EFFORTS
+  return levels.filter(([key]) => key === 'none' ? caps?.can_disable_reasoning !== false :
+    !Array.isArray(allowed) || allowed.includes(key))
+}
 export const effortLabel = value => EFFORTS.find(([key]) => key === value)?.[1] ?? (value === 'ultra' ? 'Ultra' : value ? value : 'Default')
 
 export function modelName(id) {

@@ -13,7 +13,7 @@ function saved(ctx) {
   return value && typeof value === 'object' ? value : {}
 }
 
-function save(ctx, next) {
+export function saveDraftModel(ctx, next) {
   PICKED.set({ saves: PICKED.get().saves + 1, unsaved: remember(ctx, KEY, next) ? null : next })
 }
 
@@ -43,7 +43,8 @@ export function useDraftPick(ctx, needed) {
   const { unsaved } = useValue(PICKED)
   const options = useModelOptions(null, needed)
   const pick = unsaved ?? saved(ctx)
-  const route = [pick, options.data].find(value => value?.model && value?.provider && value.provider !== 'auto')
+  const route = [pick, options.data].find(value => value?.model && value?.provider && value.provider !== 'auto' &&
+    (!options.data?.selectedIds || options.data.selectedIds.includes(value.provider) || sessionProvider(options.data.providers, value.provider)))
   const providers = signedInProviders(options.data)
   const caps = modelCaps(providers, route?.provider, route?.model)
   const shown = withEffort({ ...pick, model: route?.model, provider: route?.provider }, caps)
@@ -52,7 +53,7 @@ export function useDraftPick(ctx, needed) {
       return
     }
 
-    save(ctx, withEffort(next, modelCaps(providers, next.provider, next.model)))
+    saveDraftModel(ctx, withEffort(next, modelCaps(providers, next.provider, next.model)))
   }
 
   return [shown, update, options]

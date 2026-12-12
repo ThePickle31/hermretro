@@ -87,3 +87,12 @@ export async function readFirstRun(owner) {
   }
   throw new Error('Reconnect to a gateway with the current HermRetro plugin.')
 }
+
+// The installing profile is a valid setup host. Its model catalog is never a studio catalog.
+export async function studioModels(session, refresh = false) {
+  const binding = await readFirstRun(routingVisit())
+  if (!binding.data.studio_route || binding.data.session !== session) throw new Error('Reconnect to HermRetro to load models.')
+  const data = await readAt(binding, 'model.options', refresh ? { refresh: true } : {}, 30_000)
+  if (!Array.isArray(data?.providers)) throw new Error('Studio models are unavailable.')
+  return data.providers
+}

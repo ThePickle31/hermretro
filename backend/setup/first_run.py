@@ -134,6 +134,7 @@ def _view(route, target, profile, record):
         "session": record["session"] if record else None,
         "operation": record["operation"] if record else None,
         "provider_decision": store.provider_decision(record) if record else None,
+        "provider_ids": list(record.get("connections", {})) if record and record.get("selected_providers") else None,
         "image_decision": record.get("image_decision") if record else None,
         "adoptable": first_run_adopt.proof(record, profile) if state == "conflict" else None,
         "manifest": progress.manifest(),
@@ -331,7 +332,13 @@ def _handle(route, params, doctor, ensure_broker):
                 current.pop("provider_request_visit", None)
                 store.save(current)
         return {**_view(route, target, _profile(target), current), "visit": current["provider_visit"]}
-    if action in ("discover_providers", "import_providers", "provider_sign_in"):
+    if action in (
+        "discover_providers",
+        "import_providers",
+        "provider_sign_in",
+        "enable_provider_plugin",
+        "finish_providers",
+    ):
         return provider_import.handle(target, params)
     if action in ("image_options", "image_models", "image_key", "image_select", "skip_image"):
         return image_setup.handle(target, params, profile, _studio_route(route, target, profile))

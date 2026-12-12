@@ -6,7 +6,13 @@ import secrets
 
 from ...hermes import api
 from ...toolchain import first_run_store as store
-from . import provider_inventory as inventory, provider_destination as destination, provider_files, provider_signin
+from . import (
+    provider_inventory as inventory,
+    provider_destination as destination,
+    provider_files,
+    provider_signin,
+    provider_plugins,
+)
 from ..profile import first_run_profile, profile_publication as publication
 
 
@@ -97,8 +103,11 @@ def skip(target, params):
             _target(target, record)
             store.check_visit(record, params)
             _rollback(target, record)
+            record.pop("last_stage", None)
             del record["provider_visit"]
-            record["provider_decision"] = record.pop("provider_before", "skipped")
+            record["provider_decision"] = record.pop(
+                "provider_before", "imported" if record.get("connections") else "skipped"
+            )
             store.save(record)
 
 
@@ -179,6 +188,42 @@ def handle(target, params):
     return answer
 
 
+def _finish(target, record, params, request_id, default):
+    # A later step may have a live-only catalog, while the source only had a static list.
+    connections = record.get("connections", {})
+    if default:
+        provider, model = default.get("provider"), default.get("model")
+        if (
+            not isinstance(provider, str)
+            or provider not in connections
+            or not isinstance(model, str)
+            or not inventory.MODEL.fullmatch(model)
+        ):
+            raise inventory.changed()
+        current = _current(target, ("config", "model"))
+        revision = default.get("revision")
+        if inventory.opaque(record["provider_salt"], current) != revision and not record.get("provider_import"):
+            raise _conflict()
+        row = inventory.Connection(provider, "", "", "", [])
+        new = destination.selected_model(current, row, model)
+        _apply(target, record, request_id, {("config", "model"): new}, revision)
+    else:
+        _rollback(target, record)
+    return _complete(record, params, request_id, "imported" if connections else "empty")
+
+
+def _complete(record, params, request_id, decision):
+    for key in ("provider_import", "provider_visit", "provider_before", "last_stage"):
+        record.pop(key, None)
+    record.update(provider_decision=decision, provider_request=request_id, provider_request_visit=params["visit"])
+    store.save(record)
+    return {
+        "ok": True,
+        "provider_decision": decision,
+        "provider_ids": list(record.get("connections", {})) if record.get("selected_providers") else None,
+    }
+
+
 def _choose(target, params, grant=None):
     action = params["action"]
     record = store.required(params.get("session"))
@@ -189,20 +234,39 @@ def _choose(target, params, grant=None):
         raise inventory.changed()
     if default is not None and not isinstance(default, dict):
         raise inventory.changed()
+    stage = params.get("stage") is True
+    extended = params.get("connections") is True or stage or action == "enable_provider_plugin"
+    if stage and (len(choices) != 1 or default is not None):
+        raise inventory.changed()
     request_id = inventory.digest([sorted(choices), default])
+    if stage or action == "finish_providers":
+        request_id = inventory.digest([request_id, "stage" if stage else "finish"])
     with publication.profiles_directory(target) as (target, profiles):
         publication.lock_profiles(profiles)
         with store.locked():
             record = store.required(params.get("session"))
             _target(target, record)
-            if action in ("import_providers", "provider_sign_in") and _completed_by(record, params, request_id):
-                return {"ok": True, "provider_decision": record["provider_decision"]}
+            if action in ("import_providers", "provider_sign_in", "finish_providers") and _completed_by(
+                record, params, request_id
+            ):
+                return {
+                    "ok": True,
+                    "provider_decision": record["provider_decision"],
+                    "provider_ids": list(record.get("connections", {})) if record.get("selected_providers") else None,
+                }
             store.check_visit(record, params)
             if not record.get("provider_salt"):
                 record["provider_salt"] = secrets.token_hex(32)
                 store.save(record)
+            if action == "finish_providers":
+                return _finish(target, record, params, request_id, default)
+            if stage and record.get("last_stage") == [params["visit"], request_id]:
+                return {"ok": True, "connected": True}
+        warnings = [] if extended else None
         try:
-            found = inventory.scan(target, record["provider_salt"])
+            found = inventory.scan(
+                target, record["provider_salt"], warnings=warnings, profile=params.get("profile") if stage else None
+            )
         except store.FirstRunError:
             raise
         except Exception:
@@ -212,6 +276,8 @@ def _choose(target, params, grant=None):
             return {
                 "ok": True,
                 "providers": inventory.groups(found),
+                "connections": list(record.get("connections", {}).values()),
+                "skipped_profiles": warnings or [],
                 "model_revision": inventory.opaque(record["provider_salt"], cfg.get("model")),
             }
         if any(handle not in found for handle in choices) or (found and not choices):
@@ -219,9 +285,22 @@ def _choose(target, params, grant=None):
         rows = [found[handle] for handle in choices]
         if len({row.provider for row in rows}) != len(rows):
             raise inventory.changed()
+        if action == "enable_provider_plugin":
+            if len(rows) != 1 or rows[0].kind != "plugin":
+                raise inventory.changed()
+            provider_plugins.enable(target, rows[0], profiles)
+            return {"ok": True}
         registry = api.inference_providers(target)
-        root_auth = provider_files.read(api.profile_dir("default"))[2] if rows else {}
+        root_auth = {}
+        if any(row.kind not in ("native", "existing") and not row.provider.startswith("custom:") for row in rows):
+            root_auth = provider_files.read(api.profile_dir("default"))[2]
         for row in rows:
+            if row.kind == "plugin":
+                raise store.FirstRunError("PLUGIN_REQUIRED", "Enable the provider plugin first.")
+            if row.kind in ("native", "existing"):
+                if not stage or params.get("studio_provider") != row.provider:
+                    raise store.FirstRunError("NATIVE_SIGN_IN", "Connect the provider in Hermes first.")
+                continue
             if row.kind == "unavailable":
                 raise store.FirstRunError("CONNECTION_UNAVAILABLE", row.reason)
             if row.kind == "sign_in":
@@ -244,12 +323,20 @@ def _choose(target, params, grant=None):
             store.check_visit(record, params)
             _apply(target, record, request_id, writes, (default or {}).get("revision"))
             _target(target, record)
-            for key in ("provider_import", "provider_visit", "provider_before"):
-                record.pop(key, None)
-            record.update(
-                provider_decision="imported" if rows else "empty",
-                provider_request=request_id,
-                provider_request_visit=params["visit"],
-            )
-            store.save(record)
-            return {"ok": True, "provider_decision": record["provider_decision"]}
+            for row in rows:
+                record.setdefault("connections", {})[row.provider] = {
+                    "provider": row.provider,
+                    "profile": row.source,
+                    "label": row.label,
+                    "account": row.account,
+                    "method": row.method or row.kind,
+                    "plugin": row.plugin[0] if row.plugin else "",
+                }
+            if stage:
+                record["last_stage"] = [params["visit"], request_id]
+                if not record["completed"]:
+                    record["selected_providers"] = True
+                record.pop("provider_import", None)
+                store.save(record)
+                return {"ok": True, "connected": True}
+            return _complete(record, params, request_id, "imported" if rows else "empty")
