@@ -35,7 +35,7 @@ Hermretro supports Linux and macOS. Node.js 22 or newer normally comes with Herm
 | Build and playtest | `["build","emulator"]` if both are missing |
 | Find a device or flash an existing ROM | Only the device CLI below |
 
-The plugin bundles the prebuilt GB Studio CLI. A first toolchain install on Linux x64 downloads
+The plugin bundles the prebuilt GB Studio CLI. A first install of both groups on Linux x64 downloads
 about 135 MB and takes about 470 MB on disk. Other systems vary.
 
 Use `chromatic_toolchain_prepare {"components":["build","emulator"]}` with just the missing components
