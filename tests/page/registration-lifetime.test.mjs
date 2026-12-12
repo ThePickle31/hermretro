@@ -7,6 +7,7 @@ registerAliases()
 const { host, emit, scenario } = await import('./sdk-stub.mjs')
 const { startBackend } = await import('#app/backend.js')
 const { currentRouting } = await import('#app/routing.js')
+const { openBuildChat } = await import('#pages/build/chat/actions.js')
 const { watchBuildChats } = await import('#pages/build/chat/events.js')
 const { buildRuntime, BUILD_CHATS, retainChatRoute } = await import('#pages/build/chat/store.js')
 const { watchBuilds } = await import('#pages/emulator/beside-chat/present.js')
@@ -106,7 +107,7 @@ function busyTurn(t, resume) {
   const requests = []
   scenario.byMethod['session.resume'] = params => {
     requests.push(params)
-    return resume()
+    return resume(params)
   }
   const modelChanges = []
   scenario.byMethod['config.set'] = params => modelChanges.push(params)
@@ -135,31 +136,118 @@ test('disposing before the prompt check cancels the timer on a busy turn', async
   t.mock.timers.tick(10_000)
   await settle()
   assert.deepEqual(requests, [])
-  assert.ok(BUILD_CHATS.get().turn === chat)
+  assert.equal(BUILD_CHATS.get().turn.runtime, null)
+  assert.ok(!buildRuntime.has('polling'))
+})
+
+test('a turn that finished during disposal reloads its final reply without polling', async t => {
+  const { dispose, requests } = busyTurn(t, () => ({
+    session_id: 'reattached', running: false, messages: [{ role: 'assistant', content: 'Done.' }]
+  }))
+  dispose()
+  t.after(register(watchBuildChats))
+  await openBuildChat('turn')
+  t.mock.timers.tick(10_000)
+  await settle()
+  assert.deepEqual(requests, [{ session_id: 'turn', display_projection: true }])
+  assert.equal(BUILD_CHATS.get().turn.busy, false)
+  assert.equal(BUILD_CHATS.get().turn.items[0]?.text, 'Done.')
 })
 
 for (const outcome of ['ended', 'waiting', 'failed']) {
   test('a late prompt check cannot affect a new registration (' + outcome + ')', async t => {
-    const reply = Promise.withResolvers()
-    const { dispose, requests, modelChanges } = busyTurn(t, () => reply.promise)
+    const old = Promise.withResolvers()
+    const fresh = Promise.withResolvers()
+    const replies = [old, fresh]
+    const { dispose, requests, modelChanges } = busyTurn(t, params =>
+      params.display_projection ? { session_id: 'reattached', running: true } : replies.shift().promise
+    )
     const chat = { ...BUILD_CHATS.get().turn, heldPick: { model: 'new', provider: 'provider' } }
     BUILD_CHATS.set({ turn: chat })
     t.mock.timers.tick(1_200)
     assert.deepEqual(requests, [{ session_id: 'turn', omit_messages: true }])
     dispose()
     t.after(register(watchBuildChats))
+    await openBuildChat('turn')
+    await settle()
+    t.mock.timers.tick(1_200)
+    const attached = BUILD_CHATS.get().turn
+    assert.equal(attached.runtime, 'reattached')
+    assert.equal(buildRuntime.get('reattached'), 'turn')
+    assert.deepEqual(requests.slice(1), [
+      { session_id: 'turn', display_projection: true },
+      { session_id: 'turn', omit_messages: true }
+    ])
 
-    if (outcome === 'failed') reply.reject(new Error('offline'))
-    else if (outcome === 'ended') reply.resolve({ running: false })
-    else reply.resolve({ running: true, open_requests: [{ method: 'clarify', id: 'q' }] })
+    if (outcome === 'failed') old.reject(new Error('offline'))
+    else if (outcome === 'ended') old.resolve({ running: false })
+    else old.resolve({ running: true, open_requests: [{ method: 'clarify', id: 'old' }] })
     await settle()
-    t.mock.timers.tick(10_000)
-    await settle()
-    assert.ok(BUILD_CHATS.get().turn === chat)
+    assert.ok(BUILD_CHATS.get().turn === attached)
     assert.deepEqual(modelChanges, [])
-    assert.equal(requests.length, 1)
+
+    if (outcome === 'waiting') {
+      fresh.resolve({ running: false })
+      await settle()
+      assert.equal(BUILD_CHATS.get().turn.busy, false)
+      assert.equal(modelChanges.length, 1)
+      assert.equal(modelChanges[0].session_id, 'reattached')
+      t.mock.timers.tick(10_000)
+      assert.equal(requests.length, 3)
+    } else {
+      fresh.resolve({ running: true, open_requests: [{ method: 'clarify', id: 'fresh' }] })
+      await settle()
+      assert.equal(BUILD_CHATS.get().turn.items[0]?.requestId, 'fresh')
+      assert.ok(BUILD_CHATS.get().turn.busy)
+      assert.deepEqual(modelChanges, [])
+    }
   })
 }
+
+test('a new registration retains the selected studio route again only when the conversation opens', async t => {
+  const { dispose, requests } = busyTurn(t, () => ({}))
+  scenario.appProfile = 'default'
+  const routing = currentRouting()
+  const route = { connectionId: 'studio', targetProfile: 'hermretro' }
+  const calls = []
+  host.retainProfile = target => {
+    calls.push(['retain', target])
+    return () => calls.push(['release', target])
+  }
+  scenario.requestProfileHook = (target, method, params) => {
+    calls.push([method, target, params])
+    return { session_id: 'fresh', running: !params.omit_messages }
+  }
+  t.after(() => {
+    delete host.retainProfile
+    delete scenario.requestProfileHook
+    routing.selection = null
+  })
+  routing.selection = { profile: 'hermretro', route }
+  await retainChatRoute()
+  dispose()
+  const disposeNext = register(watchBuildChats)
+  t.after(disposeNext)
+  routing.selection = { profile: 'hermretro', route: { ...route, connectionId: 'other' } }
+  t.mock.timers.tick(10_000)
+  await settle()
+  assert.deepEqual(calls, [['retain', route], ['release', route]])
+
+  routing.selection = { profile: 'hermretro', route }
+  await openBuildChat('turn')
+  t.mock.timers.tick(1_200)
+  await settle()
+  assert.deepEqual(calls.slice(2), [
+    ['retain', route],
+    ['session.resume', route, { session_id: 'turn', display_projection: true }],
+    ['session.resume', route, { session_id: 'turn', omit_messages: true }]
+  ])
+  assert.deepEqual(requests, [])
+  assert.equal(BUILD_CHATS.get().turn.busy, false)
+  disposeNext()
+  await settle()
+  assert.deepEqual(calls.slice(5), [['release', route]])
+})
 
 test('live replacement keeps pending timers, in-flight replies and the next prompt check', async t => {
   const reply = Promise.withResolvers()

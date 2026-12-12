@@ -74,12 +74,26 @@ export async function retainChatRoute() {
   await pending
 }
 
-export function releaseRetainedChatRoutes() {
+export function detachedChat(chat) {
+  return { ...chat, runtime: null, seq: null, epoch: null, segments: {}, opening: false, unsettled: false, waiting: false, failure: null }
+}
+
+export function releaseBuildChats() {
   // A handle can arrive after disposal. Release exactly the acquisition owned by this registration.
   for (const pending of buildRetained.values()) {
     void pending.then(release => release?.()).catch(() => {}) // already released
   }
   buildRetained.clear()
+
+  // Preserve the transcript, but let the next selection attach on its own studio connection.
+  buildRuntime.clear()
+  const chats = BUILD_CHATS.get()
+  const attached = Object.entries(chats).filter(([, chat]) => chat.runtime)
+  if (attached.length) {
+    const next = { ...chats }
+    for (const [stored, chat] of attached) next[stored] = detachedChat(chat)
+    BUILD_CHATS.set(next)
+  }
 }
 
 export async function chatRequest(method, params = {}, timeoutMs) {

@@ -10,7 +10,7 @@ import { answered, answersSoon, historyAnswers } from './history-answers.js'
 import { endTurn, lostTurns, queuedTurns, sealText } from './reducer.js'
 import { APPROVAL_LABELS, schedulePromptCheck } from './requests.js'
 import { withInfo } from './steps.js'
-import { BUILD_CHATS, buildChatIdle, buildRuntime, chatRequest, newId, patchChat, retainChatRoute } from './store.js'
+import { BUILD_CHATS, buildChatIdle, buildRuntime, chatRequest, detachedChat, newId, patchChat, retainChatRoute } from './store.js'
 
 export async function openBuildChat(stored, game) {
   const known = BUILD_CHATS.get()[stored]
@@ -56,6 +56,8 @@ export async function openBuildChat(stored, game) {
       lastEventAt: Date.now(),
       unreachable: 0
     }))
+    // A turn already running at attachment may never send another start event.
+    if (runtime && running) schedulePromptCheck(stored)
     void refreshHelpers(stored)
 
     const answers = historyAnswers(stored, game, runtime, items)
@@ -91,15 +93,8 @@ export async function reopenBuildChat(stored) {
     }
   }
 
-  patchChat(stored, chat => ({ ...chat, runtime: null, seq: null, epoch: null, segments: {}, failure: null }))
+  patchChat(stored, detachedChat)
   await openBuildChat(stored)
-
-  const chat = BUILD_CHATS.get()[stored]
-
-  // Still working after the reload: keep watching for questions and approvals.
-  if (chat?.runtime && chat.busy) {
-    schedulePromptCheck(stored)
-  }
 }
 
 /** Fast mode is sent only for a ChatGPT or Codex Subscription or OpenAI API model. */

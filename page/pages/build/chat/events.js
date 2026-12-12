@@ -4,7 +4,7 @@ import { reopenBuildChat } from './actions.js'
 import { applyBuildPick } from './model-pick.js'
 import { reduceChat } from './reducer.js'
 import { schedulePromptCheck, startPromptChecks, stopPromptChecks } from './requests.js'
-import { BUILD_CHATS, BUILD_EVENTS, buildRuntime, patchChat, releaseRetainedChatRoutes } from './store.js'
+import { BUILD_CHATS, BUILD_EVENTS, buildRuntime, patchChat, releaseBuildChats } from './store.js'
 
 // Events are applied in batches, once per animation frame: a fast token stream then costs one render
 // per frame, not one per token. Anything that is not text is applied at once with what is queued.
@@ -81,7 +81,7 @@ export function watchBuildChats(ctx) {
     queuedFlush?.cancel()
     queuedFlush = null
     queuedEvents.clear()
-    releaseRetainedChatRoutes()
+    releaseBuildChats()
   })
 
   if (!listen) return

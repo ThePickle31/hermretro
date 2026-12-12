@@ -36,7 +36,8 @@ streaming while the page is closed, and `restoreNewGameDraft(ctx)`, the New Game
 Replacing the listeners preserves queued tokens, open-request checks and the retained profile connection.
 Final disposal cancels queued renders and prompt timers and releases each connection, including handles
 still being acquired. Replies from those checks cannot update the chat, apply held model choices or
-restart polling after disposal.
+restart polling after disposal. Disposal also detaches live sessions. Selecting a conversation again
+retains its current studio route, reloads the transcript and restarts checks for a running turn.
 `transcript/step-words.js` reads backend tool labels and hidden steps from `#app/tool-words.js`. Change
 `Tool.step_words` on the backend declaration and run `node tools/bundle/bundle.mjs` to update it.
 

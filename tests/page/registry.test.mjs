@@ -160,8 +160,12 @@ test('pages listen for their whole life: a cover request, an install request, a 
   assert.equal(buildRuntime.get('rt-1'), 'st-1')
 
   second.forEach(stop => stop())
+  const detached = BUILD_CHATS.get()['st-1']
+  assert.equal(detached.runtime, null)
+  assert.equal(buildRuntime.has('rt-1'), false)
   emit('games.removed', { id: 'toad', part: 'everything', deleted: ['st-1'] })
-  assert.equal(buildRuntime.get('rt-1'), 'st-1')
+  assert.equal(BUILD_CHATS.get()['st-1'], detached)
+  assert.ok(!detached.deleted)
 })
 
 test('an empty slot renders nothing', async () => {
