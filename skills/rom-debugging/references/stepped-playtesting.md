@@ -5,6 +5,9 @@ hermretro plugin. Build the native
 project, choose a short controller input, inspect real frames, and decide what
 to do next. The emulator does not advance while the model is thinking.
 
+The common input loop works on both engines. Web previews, scene predicates, source debug,
+`until` and `watch` are GB Studio only. For C inspect [symbols](../../c-game-development/references/playing-and-faults.md).
+
 ## When browser play is unavailable
 
 If the hermretro emulator is unavailable, locked or unreachable, retain its
