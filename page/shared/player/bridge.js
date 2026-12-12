@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from '#sdk'
 import { backgroundOf } from '#shared/ui/background.js'
 import { cleanImage, cleanMarks, cleanNote } from './frame-values.js'
-import { gameKey } from './keys.js'
+import { bindingsFor, gameKey } from './keys.js'
 import { savers } from './live.js'
 import { CMD, FROM_FRAME, TO_FRAME } from './protocol.js'
 
@@ -29,14 +29,14 @@ function themeCss({ accent, background, ink }) {
   return `:root{--hr-accent:${accent}}body.codex-game-view-mounted{--cgv-background:${background}!important;--cgv-ink:${ink}!important}`
 }
 
-export function forwardsGameKey(event) {
+export function forwardsGameKey(event, bindings) {
   const target = event.target
 
-  if (!gameKey(event.key) || event.metaKey || event.ctrlKey || event.altKey || target?.closest?.(TYPING)) {
+  if (!gameKey(event.key, bindings) || event.metaKey || event.ctrlKey || event.altKey || target?.closest?.(TYPING)) {
     return false
   }
 
-  if (event.key === 'Enter') {
+  if (event.key === 'Enter' || event.key === ' ') {
     return !target?.closest?.(CONTROL)
   }
 
@@ -52,6 +52,7 @@ export function usePlayerBridge({ ctx, frameRef, visible, onAnnotate = null, sco
   const replies = useRef(new Map())
   const sequence = useRef(0)
   const latest = useRef({})
+  const bindings = useRef()
   const armed = useRef(!scopeRef)
   const keeps = useRef(false)
   // Keys sent down to the game, by physical key (a modifier can change the key's value before it comes up): their
@@ -93,6 +94,7 @@ export function usePlayerBridge({ ctx, frameRef, visible, onAnnotate = null, sco
   }, [])
 
   const resetFrame = useCallback(() => {
+    bindings.current = undefined
     setState(IDLE)
     setMarks([])
     held.current.clear()
@@ -167,7 +169,8 @@ export function usePlayerBridge({ ctx, frameRef, visible, onAnnotate = null, sco
       [FROM_FRAME.SNAP]: data => answer(data.id, cleanImage(data.url)),
       [FROM_FRAME.STATE]: data => {
         paint(false)
-        setState({ key: latest.current.frameKey, ready: true, paused: Boolean(data.paused), muted: Boolean(data.muted), annotating: Boolean(data.annotating), recording: Boolean(data.recording) })
+        bindings.current = bindingsFor(data.controls)
+        setState({ key: latest.current.frameKey, buttons: bindings.current.buttons, ready: true, paused: Boolean(data.paused), muted: Boolean(data.muted), annotating: Boolean(data.annotating), recording: Boolean(data.recording) })
       },
       [FROM_FRAME.MARKS]: data => setMarks(cleanMarks(data.marks)),
       [FROM_FRAME.TAKEN]: data => answer(data.id, { image: cleanImage(data.image), marks: cleanMarks(data.marks) }),
@@ -208,7 +211,7 @@ export function usePlayerBridge({ ctx, frameRef, visible, onAnnotate = null, sco
         return
       }
 
-      if (!frameRef.current || !armed.current || !forwardsGameKey(event)) {
+      if (!frameRef.current || !armed.current || !forwardsGameKey(event, bindings.current)) {
         return
       }
 

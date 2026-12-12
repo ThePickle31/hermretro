@@ -54,6 +54,7 @@ export function PlaytestPanel(props) {
   const [page, setPage] = useState('question')
   const [chosen, setChosen] = useState(null)
   const [editing, setEditing] = useState(false)
+  const originalIssue = useRef(null)
   const [capturing, setCapturing] = useState(false)
   const input = useRef(null)
   const panel = useRef(null)
@@ -70,6 +71,7 @@ export function PlaytestPanel(props) {
   const busy = sending || capturing
 
   const select = (entry, edit = false) => {
+    if (entry === issue) originalIssue.current = drafts.get(null)
     setChosen(entry)
     setEditing(edit)
     setPage('question')
@@ -81,7 +83,7 @@ export function PlaytestPanel(props) {
   }
   const change = patch => {
     setChosen(item)
-    const answer = { item: general ? null : item, question: prompt.text, outcome: 'issue', ...draft, ...patch }
+    const answer = { item: general ? null : item, question: prompt.text, ...draft, ...patch }
     const choice = answer.choice === 'Other' ? '' : answer.choice
     answer.text = [choice, answer.note?.trim()].filter(Boolean).join(' · ')
     update(item.key, answer)
@@ -119,6 +121,12 @@ export function PlaytestPanel(props) {
   const reportIssue = () => {
     select(issue)
     if (ready && !drafts.get(null)?.image) void capture(false, issue)
+  }
+  const cancelIssue = () => {
+    update(null, originalIssue.current)
+    setChosen(null)
+    if (editing) showReview()
+    else setOpen(false)
   }
   const submit = async () => {
     if (await send()) {
@@ -181,7 +189,7 @@ export function PlaytestPanel(props) {
           <div className="cs-pt-row">
             {[...prompt.replies, 'Other'].map((label, i) =>
               <button key={label} type="button" className="cs-b-sugg-chip" aria-pressed={draft.choice === label}
-                onClick={() => change({ choice: label, outcome: i === 0 ? 'works' : 'issue' })}>
+                onClick={() => change({ choice: label, outcome: label === 'Other' ? null : i === 0 ? 'works' : 'issue' })}>
                 {label}
               </button>
             )}
@@ -206,7 +214,7 @@ export function PlaytestPanel(props) {
             <Codicon name="note" size={14} />Add note
           </button> : null}
           <span className="cs-grow" />
-          {general ? <button type="button" className="cs-ip-btn" onClick={() => { update(null, null); setOpen(false); setChosen(null) }}>Cancel</button>
+          {general ? <button type="button" className="cs-ip-btn" onClick={cancelIssue}>Cancel</button>
             : draft.text ? <button type="button" className="cs-ip-btn" onClick={() => update(item.key, null)}>Clear</button>
               : <button type="button" className="cs-ip-btn" onClick={next}>Skip</button>}
           {draft.text.trim() ? <button type="button" className="cs-b-pm-btn go" onClick={next}>

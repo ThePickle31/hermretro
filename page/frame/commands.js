@@ -50,10 +50,11 @@ export function listenForCommands(annotate, saves, hold) {
   })
 
   // Both forwarded and native keys pass through the frame. Never forward text entry.
+  let bindings
   const held = new Set()
   const publish = () => post({ cs: FROM_FRAME.KEYS, keys: [...held] })
   const highlight = event => {
-    const key = gameKey(event.key)
+    const key = gameKey(event.key, bindings)
     if (!key || event.repeat) return
     if (event.type === 'keydown') {
       if (event.ctrlKey || event.altKey || event.metaKey || event.target?.closest?.('textarea,input,select,[contenteditable]')) return
@@ -71,4 +72,5 @@ export function listenForCommands(annotate, saves, hold) {
   addEventListener('focus', () => post({ cs: FROM_FRAME.FOCUS, value: true }))
   addEventListener('blur', () => post({ cs: FROM_FRAME.FOCUS, value: false }))
   post({ cs: FROM_FRAME.LISTENING, saves: Boolean(saves) })
+  return value => { bindings = value }
 }

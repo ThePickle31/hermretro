@@ -16,7 +16,7 @@ await runScenario(async ({ act, answered, buildScenario, check, dom, mount, page
     romSha256: 'w1', buildId: 'frog-build', title: 'Frog Post', skins: []
   })
   scenario.byMethod['session.resume'] = resumeConversation(() => reportedRobinBuild('Try flying around.', {
-    ...robinBuildReport(), untested: ['Sound', 'Landing', 'Takeoff'],
+    ...robinBuildReport(), untested: ['Sound', 'Landing', 'Takeoff', 'Tail'],
     questions: [{ check: 'Sound', question: 'Can you hear the wings?', works: 'Clearly', issues: ['Too quiet', 'Silent'] }]
   }))
   const prompts = []
@@ -54,6 +54,7 @@ await runScenario(async ({ act, answered, buildScenario, check, dom, mount, page
   await press('Skip')
   await press('Skip')
   await press('Skip')
+  await press('Skip')
   assert.ok(ip().querySelector('.cs-pt-footer'))
   await press('Playtest')
   assert.equal(ip().querySelector('.cs-pt-question').textContent, 'Can you hear the wings?')
@@ -71,7 +72,10 @@ await runScenario(async ({ act, answered, buildScenario, check, dom, mount, page
   await press('Works')
   await press('Save & next')
   await press('Other')
-  await press('Review (2)')
+  await typeInto(ip().querySelector('textarea'), 'A neutral observation')
+  await press('Save & next')
+  await press('Works')
+  await press('Review (4)')
   check('pinning holds and releases the same frame and leaves chat alone', () => {
     assert.ok(commands.includes('hold') && commands.includes('release'))
     assert.ok(ip().querySelector('iframe').contentWindow === frame)
@@ -88,9 +92,13 @@ await runScenario(async ({ act, answered, buildScenario, check, dom, mount, page
   await typeInto(ip().querySelector('textarea'), 'The bird is stuck')
   await press('Remove frame')
   await press('Review')
+  await press('Edit Report issue')
+  await typeInto(ip().querySelector('textarea'), 'Discard this edit')
+  await press('Cancel')
+  assert.match(ip().querySelector('.cs-pt-list').textContent, /The bird is stuck/)
   await press('Send feedback')
-  check('an unsaved frame keeps both answers for another try', () => {
-    assert.equal(ip().querySelectorAll('.cs-pt-answer').length, 2)
+  check('an unsaved frame keeps the answers for another try', () => {
+    assert.equal(ip().querySelectorAll('.cs-pt-answer').length, 4)
     assert.equal(scenario.storage.playtest, undefined)
     assert.equal(prompts.length, 0)
   })
@@ -99,9 +107,9 @@ await runScenario(async ({ act, answered, buildScenario, check, dom, mount, page
   check('one accepted submission carries the edited replies, screenshot and exact pin', () => {
     assert.equal(prompts.length, 1)
     assert.equal(prompts[0].session_id, 'rt-of-st-play')
-    assert.match(prompts[0].text, /\/captures\/wings.png.*Frog Post.*Build #1.*1\. Can you hear the wings\?.*x=80, y=72.*Too quiet · After landing.*2\. Report issue.*The bird is stuck/s)
-    assert.doesNotMatch(prompts[0].text, /Landing|Takeoff/)
-    assert.equal(scenario.storage.playtest[frog.id][1].reported.sound, 'Sound')
+    assert.match(prompts[0].text, /\/captures\/wings.png.*Frog Post.*Build #1.*1\. Can you hear the wings\?.*x=80, y=72.*Too quiet · After landing.*2\. Takeoff.*A neutral observation.*3\. Tail.*Works.*4\. Report issue.*The bird is stuck/s)
+    assert.doesNotMatch(prompts[0].text, /Landing|Discard this edit/)
+    assert.deepEqual(scenario.storage.playtest[frog.id][1], { ticks: { tail: true }, reported: { sound: 'Sound' } })
     assert.equal(composer().value, 'Keep this draft')
   })
   delete globalThis.getComputedStyle

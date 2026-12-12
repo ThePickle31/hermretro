@@ -206,3 +206,12 @@ test('the frame hears the app colours as soon as it listens, and is ready only f
   await act(async () => root.render(createElement(Host, { frameKey: 'two' })))
   assert.equal(bridge.frame.ready, false)
 })
+
+test('custom bindings replace stock keys and the engine always reserves P for Select', async () => {
+  const { bindingsFor, gameKey } = await import('../../page/shared/player/keys.js')
+  const bindings = bindingsFor({ a: ['u'], up: ['i'], start: [], select: ['Shift'] })
+  const keys = ['ArrowUp', 'w', 'u', 'i', 'z', 'j', 'Enter', 'p', 'Shift']
+  assert.deepEqual(keys.filter(key => forwardsGameKey({ key }, bindings)), ['u', 'i', 'Enter', 'p'])
+  assert.equal(gameKey('u', bindings), 'U')
+  assert.equal(gameKey('z', bindings), null)
+})

@@ -14,8 +14,8 @@ export const PLAYTEST_CSS = `
 .cs-pc-row:last-child { padding-bottom: 0; }
 .cs-pc-name { font-weight: 600; line-height: 1.4; min-width: 0; overflow-wrap: anywhere; }
 .cs-pc-name span { color: var(--ui-text-tertiary); display: block; font-size: 11.5px; font-weight: 400; }
-.cs-pc-caps { display: grid; flex: none; gap: 4px; }
-.cs-pc-caps > div { display: flex; gap: 3px; }
+.cs-pc-caps { display: grid; flex: none; gap: 4px; max-width: 100%; }
+.cs-pc-caps > div { display: flex; flex-wrap: wrap; gap: 3px; }
 .cs-pc-caps kbd { background: var(--ui-bg-tertiary); border: 1px solid var(--ui-stroke-secondary); border-bottom-width: 2px; border-radius: 5px; color: var(--ui-text-primary); display: inline-grid; font: 600 11px/1 ${MONO}; height: 23px; min-width: 21px; padding: 0 4px; place-items: center; }
 .cs-pc-caps kbd.held { background: var(--ui-accent); border-color: var(--ui-accent); color: white; transform: translateY(1px); }
 .cs-ip:not(.narrow) .cs-pc-row:has(.cs-pc-pad) { flex-direction: column; text-align: center; }

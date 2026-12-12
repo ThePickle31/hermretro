@@ -126,7 +126,8 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onSend, o
   const full = useFullScreen(screenRef)
   const beside = Boolean(aside) && !annotate.active && !panelOpen
   const narrow = room.width < (annotate.active ? NARROW : KEYS_WIDTH + 320 + 2 * STAGE_PAD)
-  const sessionKey = JSON.stringify([target, game.id, stored, build?.n, player.data?.buildId ?? player.data?.romSha256])
+  const keyFor = conversation => JSON.stringify([target, game.id, conversation, build?.n, player.data?.buildId ?? player.data?.romSha256])
+  const sessionKey = keyFor(stored)
   const chosenPanel = useRef(prefs.panel)
 
   useEffect(() => {
@@ -211,14 +212,14 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onSend, o
     }
   }
 
-  const keys = jsx(PcControls, { controls: game.card?.controls, frameRef, active: ready && !pin && !bridge.frame.paused }, frameKey)
+  const keys = jsx(PcControls, { controls: game.card?.controls, bindings: bridge.frame.buttons, frameRef, active: ready && !pin && !bridge.frame.paused }, frameKey)
   const panel = annotate.active
     ? jsx(AnnotatePanel, { annotate, layout: narrow ? 'tabs' : 'side' })
     : beside ? jsxs('div', { className: 'cs-ip-aside', children: [keys, aside] }) : keys
 
-  const feedback = jsx(PlaytestPanel, {
+  const feedback = player.data?.url && jsx(PlaytestPanel, {
     bridge, build: build?.n, canUseBackend, ctx, enabled: requestsAllowed && ready, frameRef,
-    game, note, onSend, open: panelOpen, ready, report, sessionKey, setOpen: setPanelOpen,
+    game, keyFor, note, onSend, open: panelOpen, ready, report, sessionKey, setOpen: setPanelOpen,
     onPin: capture => setMark({ ...capture, frame: frameId })
   }, sessionKey)
 

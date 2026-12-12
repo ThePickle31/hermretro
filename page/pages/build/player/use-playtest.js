@@ -1,4 +1,5 @@
 import { atom, host, useEffect, useMemo, useRef, useState, useValue } from '#sdk'
+import { moveBuildDraft } from '#pages/build/composer/composer.js'
 import { saveCapture } from '#app/player/capture.js'
 import { checklist, withReport, withTick } from './checks.js'
 import { messageFor } from './feedback.js'
@@ -37,7 +38,7 @@ function remember(ctx, gameId, build, answers) {
   ctx.storage.set(KEY, Object.fromEntries([...others.slice(-(KEPT_GAMES - 1)), [gameId, saved]]))
 }
 
-export function usePlaytest({ ctx, game, build, report, sessionKey, onSend, canUseBackend, frameRef }) {
+export function usePlaytest({ ctx, game, build, report, keyFor, sessionKey, onSend, canUseBackend, frameRef }) {
   const [session] = useState(() => sessionFor(sessionKey))
   const { entries, sending } = useValue(session)
   const mounted = useRef(false)
@@ -78,7 +79,12 @@ export function usePlaytest({ ctx, game, build, report, sessionKey, onSend, canU
       }
       if (!current()) return false
       const text = messageFor(game, build, answers)
-      if (!await onSend(text, text, attachments, { mustLand: true })) return false
+      const onBound = (from, stored) => {
+        moveBuildDraft(from, stored)
+        sessions.delete(sessionKey)
+        sessions.set(keyFor(stored), session)
+      }
+      if (!await onSend(text, text, attachments, { mustLand: true, retryInPlayer: true, onBound })) return false
       session.set({ entries: [], sending: false })
       if (build) remember(ctx, game.id, build, answers)
       return true
