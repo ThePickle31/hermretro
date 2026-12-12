@@ -86,7 +86,7 @@ class PluginContext:
     def register_rpc(self, name, handler):
         self.rpcs[name] = handler
 
-    def register_skill(self, name, path):
+    def register_skill(self, name, path, *, description):
         pass
 
     def register_system_prompt_section(self, name, text, **options):

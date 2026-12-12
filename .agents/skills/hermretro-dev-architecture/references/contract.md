@@ -35,7 +35,9 @@ the feature README and its tests together. `backend/features.py` lists features 
   Add a new hook name under `provides_hooks` in `plugin.yaml`. A local `@on_studio_start` callback in a hooks or RPC module runs
   only in the named studio profile, even when development mode exposes agent tools in other profiles.
 - `prompt.py` supplies `SECTIONS` and `SKILL_FOLDERS`. The plugin registers skills, tools, prompt sections
-  and hooks only where `profiles.is_studio` allows them.
+  and hooks only where `profiles.is_studio` allows them. For each studio skill, keep `description` on one
+  line as a double-quoted JSON string of at most 60 characters. Registration passes it to `register_skill`
+  so Hermes can show it in the index. Keep entry pages within 800 words and link to details by task.
 
 Run `node tools/bundle/bundle.mjs` after changing declarations. `tools/bundle/rpc_names.py` uses the same
 RPC discovery order and collects tool declarations to generate `page/app/rpc-names.js` and

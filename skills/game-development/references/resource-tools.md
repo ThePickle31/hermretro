@@ -6,61 +6,10 @@ unknown fields, event branches, source assets, and neighboring authored files.
 
 ## The tools by resource
 
-- `chromatic_scene_create`, `chromatic_scene_update`, `chromatic_scene_inspect`, `chromatic_scene_apply`, and
-  `chromatic_scene_delete` manage native scenes and bounded coordinated scene edits.
-- `chromatic_actor_create`, `chromatic_actor_update`, `chromatic_actor_inspect`, and `chromatic_actor_delete`, together
-  with `chromatic_trigger_create`, `chromatic_trigger_update`, `chromatic_trigger_inspect`, and
-  `chromatic_trigger_delete`, preserve resource identities and unrelated scripts.
-- `chromatic_script_inspect`, `chromatic_script_edit`, and `chromatic_script_transition` inspect nested visual
-  events, make focused event edits, and author typed native scene transitions. Name the event as `eventId` beside
-  `target` or inside it (`"target": {"sceneId": "<id>", "eventId": "<id>"}`), the same in a `chromatic_scene_apply`
-  `script.edit` operation; two different ones are refused. An operation that names its scene, actor, trigger,
-  event or branch both in `input` and beside it, or in both targets, must give the same one, or the batch is refused
-  with nothing applied.
-- `chromatic_world_dependencies` traces reusable indexed project relationships without
-  assuming a particular genre, game mechanic, or custom event.
-- `chromatic_variable_inspect`, `chromatic_variable_set`, and `chromatic_variable_delete` manage authored
-  global-variable metadata; they do not map names to hardware addresses or
-  mutate running emulator memory. For `chromatic_variable_set`, omit `variableId` to choose the first free
-  ID in the editor's default 0–511 range. Explicit IDs may be higher, but must
-  be nonnegative decimal strings that JavaScript can represent exactly as safe
-  integers, without leading zeros or other formatting. Higher IDs do not appear
-  in the stock editor's variable selector. The compiler assigns memory slots
-  separately; accepting metadata does not establish compiled-memory fit.
-- `chromatic_engine_field_inspect` and `chromatic_engine_field_update` manage engine overrides,
-  preserve numeric checkbox values, and accept expected resource revisions.
-- `chromatic_collision_inspect` and `chromatic_collision_edit` preserve native hexadecimal
-  run-length collision grids and untouched opaque cell values.
-- `chromatic_asset_import`, `chromatic_asset_inspect`, `chromatic_asset_update`, and `chromatic_asset_delete` manage
-  genuine project-local PNG assets and associated native resource metadata. `chromatic_asset_import`
-  takes one asset or several (`assets`) and returns each one's graphics analysis. It also imports
-  music (`.uge`, `.mod`) and sound effects (`.wav`, `.vgm`, `.vgz`), and `chromatic_music_compose` writes
-  a song from note lists or a bundled track; see [music and sound](music-and-sound.md).
-  `chromatic_asset_import` with `replace: true` and `sourcePath` puts redrawn art of the same size over an
-  imported background or sprite and keeps its ID and metadata, so no scene or actor is repointed; a sprite's
-  redraw stays inside the tiles its frames already use.
-  For replacement background art imported at a new path, `chromatic_asset_update.copyTileColorsFrom` copies an
-  existing background's exact palette assignments, including UI cells, into
-  empty metadata of the same dimensions. Supply `expectedRevision`; preview
-  with `dryRun`. Neither PNG is changed.
-- `chromatic_sprite_inspect`, `chromatic_sprite_edit`, `chromatic_sprite_preview`, and
-  `chromatic_sprite_contact_sheet` support animation authoring and static visual review.
-- `chromatic_palette_inspect`, `chromatic_palette_create`, `chromatic_palette_update`, `chromatic_palette_assign`, and
-  `chromatic_palette_paint` manage native palettes, scene slots, and tile assignments.
-  Use direct `chromatic_palette_paint` only on unbound backgrounds. For a bound tilemap,
-  use `chromatic_tilemap_inspect` and revisioned `chromatic_tilemap_edit.replace_cells`, preserving
-  inspected pixel hashes when only palette assignments change.
-- `chromatic_graphics_analyze` and `chromatic_graphics_analyze_scene` inspect hardware and engine
-  budgets; `chromatic_graphics_preview_scene` produces a static authored-art projection.
-  `chromatic_graphics_reduce` redraws a finished picture as a background PNG within those limits.
-  For an authored overview, `chromatic_graphics_preview_scene` also accepts ordered `sceneIds`
-  (1–16 distinct scenes) and `columns` (1–8) instead of `sceneId`. It writes a new
-  labeled STATIC / NOT GAMEPLAY sheet. Both forms are enlarged 2x unless integer
-  `magnification` (1–4) says otherwise.
-- `chromatic_dialogue_analyze`, `chromatic_dialogue_update`, and `chromatic_dialogue_preview` operate on
-  native dialogue, the selected project font, and static text-box previews.
-- `chromatic_settings_update` patches only requested project settings and rejects an
-  unknown selected font before modifying authored resources.
+Use the [tool map](tool-map.md) for names and examples. Keep numeric checkbox values, opaque collision
+cells and custom event arguments intact. For a bound tilemap [replace cells with the same pixel hashes](tools/palettes.md)
+to change only colours. For a same-size redraw keep the [existing asset ID](tools/art.md) or
+[copy palette assignments](tools/assets.md) to a new path. See also [music and sound](music-and-sound.md).
 
 ## Relationships
 
@@ -70,15 +19,11 @@ Relationship queries use stable project resource identities:
 chromatic_world_dependencies {"node":{"type":"variable","id":"0"},"direction":"incoming","depth":2,"limit":25}
 ```
 
-Follow the top-level `nextCursor` with `cursor` to page relationships. Coverage
-diagnostics have a separate `coverage.pagination.nextCursor`, passed as
-`coverageCursor` with the same query. Their pages contain whole limitations and
-reviewed custom-event evidence, exact totals and returned counts; `coverage.complete`
-always describes aggregate semantic coverage, not whether a page is full. All
-responses stay within 32 KiB. A coverage-cursor request prioritizes diagnostics
-and may return no relationships when both streams cannot fit together. Advance
-each cursor independently; do not treat an empty page as the end of the other
-stream. Freshness or query changes invalidate either cursor.
+Page relationships with `nextCursor` → `cursor` and diagnostics with `coverage.pagination.nextCursor` →
+`coverageCursor`. Advance each independently until its cursor ends. The 32 KiB limit can leave one stream
+empty while the other has more. A coverage request prioritizes whole limitations and reviewed custom events,
+with exact totals and returned counts. `coverage.complete` describes overall semantic coverage. Restart both
+when the query or project freshness changes.
 
 Distinguish executable relationships from conservative structural preservation
 edges. Preserve extension-defined event arguments instead of assigning unknown
@@ -86,6 +31,10 @@ custom events privileged semantics. Dependency evidence never proves that a
 cartridge was compiled or that runtime behavior was observed.
 
 ## Batched scene edits
+
+For `chromatic_script_edit` or a `script.edit` operation, put `eventId` beside `target` or inside it
+(`"target": {"sceneId": "<id>", "eventId": "<id>"}`). If a scene, actor, trigger, event or branch appears
+twice across targets, `input` or the operation, the IDs must match or the batch applies nothing.
 
 `chromatic_scene_apply` accepts 1–100 ordered operations, an optional `dryRun`, and an
 expected project revision. A batch may reference actors or triggers created

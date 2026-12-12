@@ -61,14 +61,22 @@ def anchors(path: Path) -> set[str]:
 
 
 class SkillsTest(unittest.TestCase):
-    def test_every_skill_names_its_folder_and_has_a_description(self):
-        # The folders are the inventory: a new skill must be well formed, not be added to a list here.
-        dirs = sorted(p.name for p in SKILLS.iterdir() if (p / "SKILL.md").is_file())
-        self.assertTrue(dirs)
-        for name in dirs:
-            head = (SKILLS / name / "SKILL.md").read_text().split("\n---\n", 1)[0]
-            self.assertIn(f"\nname: {name}\n", head + "\n")
-            self.assertRegex(head, r"\ndescription: \S")
+    def test_discovery_and_entry_pages(self):
+        # Keep detail in references, loaded by job. Registration checks the indexed descriptions.
+        entries = {p.parent.name: p for p in SKILLS.glob("*/SKILL.md")}
+        self.assertTrue(entries)
+        names = {f"hermretro:{key}" for key in entries}
+        for name, path in entries.items():
+            with self.subTest(skill=name):
+                text = path.read_text()
+                head, end, _ = text.partition("\n---\n")
+                self.assertTrue(head.startswith("---\n") and end)
+                self.assertIn(f"\nname: {name}\n", head + "\n")
+                self.assertLessEqual(len(text.split()), 800)
+                related = re.search(r"^ +related_skills: \[([^\]]+)\]$", head, re.M)
+                self.assertIsNotNone(related)
+                for skill in related[1].split(","):
+                    self.assertIn(skill.strip(), names)
 
     def test_every_chromatic_tool_named_exists(self):
         tools = plugin_tools()
@@ -128,9 +136,10 @@ class SkillsTest(unittest.TestCase):
         self.assertIn("Record (`recording:{}`) only the runs that need it", page)
         self.assertIn("will save checkpoints in", page)
 
-    def test_relative_links_resolve(self):
+    def test_relative_links_resolve_and_every_page_is_reachable(self):
         problems = []
-        for path in markdown_files():
+        links = {path: set() for path in markdown_files()}
+        for path in links:
             for line, inside in fenced(path.read_text().splitlines()):
                 if inside:
                     continue
@@ -142,9 +151,21 @@ class SkillsTest(unittest.TestCase):
                     where = f"{path.relative_to(ROOT)} -> {target}"
                     if not resolved.is_file() or SKILLS.resolve() not in resolved.parents:
                         problems.append(where)
-                    elif anchor and resolved.suffix == ".md" and anchor not in anchors(resolved):
-                        problems.append(where + " (anchor)")
+                    elif resolved.suffix == ".md":
+                        links[path].add(resolved)
+                        if anchor and anchor not in anchors(resolved):
+                            problems.append(where + " (anchor)")
         self.assertEqual(problems, [])
+
+        # Even a pair of pages linking to one another needs a route from an entry page.
+        pending = list(SKILLS.glob("*/SKILL.md"))
+        seen = set()
+        while pending:
+            page = pending.pop()
+            if page not in seen:
+                seen.add(page)
+                pending.extend(links[page])
+        self.assertEqual(sorted(path.relative_to(SKILLS) for path in links.keys() - seen), [])
 
 
 class UploadingSkillTest(unittest.TestCase):
