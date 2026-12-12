@@ -16,7 +16,8 @@ import { effortLabel, modelName, providerMark, providerMarks } from './model-nam
 import { ProviderMark } from './provider-logo.js'
 import { useModelOptions } from './model-options.js'
 import { effortReady, sessionProvider, signedInProviders } from './model-default.js'
-import { connectProvider, ModelList, ProviderRail, STARRED, starKey, useModelRows } from './model-list.js'
+import { connectProvider } from './model-list.js'
+import { ModelBrowser, useModelBrowse } from './model-browser.js'
 import { EffortColumn, SpeedBar } from './model-settings.js'
 
 // The panel's width, the width under which it narrows its Effort column and shortens its words, and the one under
@@ -75,8 +76,6 @@ export function useModelStars(ctx) {
  *  held until the turn ends. */
 function ModelPicker({ ctx, value, pending = null, waiting = false, confirm = null, options, onPick, onEffort, onFast, onConfirm, onCancelConfirm, disabled = false, effortLocked = false, up = true, draft = false }) {
   const [open, setOpen] = useState(false)
-  const [tab, setTab] = useState(null)
-  const [query, setQuery] = useState('')
   const [stars, toggleStar] = useModelStars(ctx)
   const box = useRef(null)
   const search = useRef(null)
@@ -89,13 +88,10 @@ function ModelPicker({ ctx, value, pending = null, waiting = false, confirm = nu
   const slug = current?.slug ?? shown.provider
   const signedOut = Boolean(data && shown.provider && !current && Array.isArray(data.providers))
   const caps = current?.capabilities?.[shown.model] ?? null
-  const activeTab = tab === STARRED || providers.find(item => item.slug === tab) ? tab : (current?.slug ?? providers[0]?.slug ?? null)
-  const activeProvider = providers.find(item => item.slug === activeTab) ?? null
-  const needle = query.trim().toLowerCase()
+  const browse = useModelBrowse(providers, stars, current?.slug)
   // Standard / Fast only on the tab of the model in use (not another provider's, Starred or a search), and only when
   // that model has fast mode: browsing away keeps the conversation's speed, shown by the bolt on the button.
-  const speed = !needle && activeTab === slug && hasFastMode(slug, caps)
-  const groups = useModelRows(providers, activeTab, needle, stars)
+  const speed = !browse.needle && browse.activeTab === slug && hasFastMode(slug, caps)
   const name = shown.model ? modelName(shown.model).name : 'Default model'
   // The panel opens from the button and stays inside the window and the box that scrolls it: where there is too
   // little room it moves left and narrows.
@@ -142,8 +138,7 @@ function ModelPicker({ ctx, value, pending = null, waiting = false, confirm = nu
       return undefined
     }
 
-    setQuery('')
-    setTab(null)
+    browse.openTab(null)
 
     const focus = () => search.current?.focus?.()
 
@@ -191,24 +186,6 @@ function ModelPicker({ ctx, value, pending = null, waiting = false, confirm = nu
     }
   }
   const close = () => setOpen(false)
-  const count = activeProvider ? (activeProvider.total_models ?? activeProvider.models.length) : 0
-  const head = needle
-    ? null
-    : activeTab === STARRED
-      ? [jsx('b', { children: 'Starred' }, 'b'), narrow ? null : jsx('span', { children: '\u00b7 from every provider' }, 'n')]
-      : activeProvider
-        ? [jsx('b', { title: activeProvider.name, children: activeProvider.name }, 'b'), jsx('span', { children: narrow ? `\u00b7 ${count}` : `\u00b7 ${count} ${count === 1 ? 'model' : 'models'}` }, 'n')]
-        : null
-  const empty = needle
-    ? 'No model matches.'
-    : activeTab === STARRED
-      ? 'Star a model with its \u2606 to keep it here.'
-      : !data && !options?.isError
-        ? 'Loading\u2026'
-        : options?.isError
-          ? 'Could not list the models.'
-          : 'No provider is connected.'
-
   return jsxs('div', {
     className: 'cs-b-mp',
     ref: box,
@@ -251,30 +228,21 @@ function ModelPicker({ ctx, value, pending = null, waiting = false, confirm = nu
               jsxs('div', {
                 className: 'cs-b-mp-body',
                 children: [
-                  jsx(ProviderRail, {
+                  jsx(ModelBrowser, {
+                    browse,
+                    failed: options?.isError,
+                    known: Boolean(data),
                     marks,
-                    onConnect: connectProvider(close),
-                    onTab: key => {
-                      setTab(key)
-                      setQuery('')
-                    },
-                    providers,
-                    tab: needle ? null : activeTab
-                  }),
-                  jsx(ModelList, {
-                    empty,
-                    groups,
-                    head,
-                    marks,
+                    narrow,
                     onChoose: choose,
-                    onStar: row => toggleStar(starKey(row.provider, row.model)),
-                    placeholder: 'Search models',
-                    query,
-                    search,
-                    setQuery,
+                    onConnect: connectProvider(close),
+                    onStar: toggleStar,
                     picked: row => row.model === shown.model && row.provider === slug,
+                    providers,
+                    search,
                     stars,
-                    withProvider: !needle && activeTab === STARRED
+                    starredEmpty: 'Star a model with its \u2606 to keep it here.',
+                    starredNote: 'from every provider'
                   }),
                   jsx(EffortColumn, { caps, disabled: disabled || effortLocked, narrow, onEffort, shown })
                 ]
