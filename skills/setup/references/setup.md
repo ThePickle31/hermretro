@@ -21,6 +21,10 @@ overwrite unowned folders, edit receipts or change the active toolchain to work 
 
 ## Failure, retry, and cancellation
 
+For a broken or incompatible component, check the path and run the relevant probe. If the managed
+component fails, prepare only its group and probe again. Keep an external installation intact.
+For an emulator alone, judge `emulator-import` separately from the combined `play` readiness.
+
 - `ready` after preparation means run the named probes and then the original task.
 - `incomplete` preserves components that finished. Read the first failure and check the remaining
   component. Retry it only once the cause is resolved.

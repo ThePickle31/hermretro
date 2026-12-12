@@ -20,7 +20,8 @@ and agreement to ModRetro's terms.
 Confirm the user requested this specific operation. Hermes asks on every setup, live play, flash,
 capture connection and recording start unless Approvals are off. A denial or unanswered prompt stops
 that action. Turning off prompts grants no consent. Use `confirm:true` only for a specifically requested
-setup, live play or write. Give each approved attempt a fresh `requestId`. Keep its operation ID.
+setup, live play or write. For discovery, setup, stream and flash, give each attempt a fresh `requestId`.
+Keep its operation ID. Capture uses its own identifiers.
 
 ## Choose the device and ROM
 
@@ -76,7 +77,9 @@ Report the original write outcome. Mark gameplay unverified until observed.
 
 ## Recover an interrupted action
 
-One hardware or setup operation runs at a time. Read `chromatic_device` with `command:"operation_status"`
+One hardware or setup operation runs at a time. For capture use `chromatic_device_capture` with
+`action:"status"` and the returned `captureId` when known. Never replay a timed-out command.
+For discovery, setup, stream or flash, read `chromatic_device` with `command:"operation_status"`
 using the original `operationId` or the original direct request ID if its reply was lost.
 Use [recovery](references/recovery.md) for preview IDs, cancellations or missing results. Never retry an
 uncertain operation, remove a reservation or infer closure from a process ID.

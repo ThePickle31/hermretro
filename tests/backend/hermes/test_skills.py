@@ -150,7 +150,7 @@ class UploadingSkillTest(unittest.TestCase):
     def test_its_description_distinguishes_local_export_and_github(self):
         head = self.SKILL.read_text().split("\n---\n", 1)[0]
         self.assertIn("\nname: hermretro-game-uploading\n", head)
-        self.assertIn('description: "Export locally or publish a game to GitHub."', head)
+        self.assertIn('description: "Export locally or publish a game to GitHub."', head.splitlines())
 
     def test_its_steps_go_in_order_and_never_push_by_hand(self):
         text = self.SKILL.read_text()
