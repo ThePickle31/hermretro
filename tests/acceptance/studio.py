@@ -14,9 +14,8 @@ import time
 from contextlib import ExitStack, contextmanager
 from unittest import mock
 
-from backend.system import paths
+from tests.acceptance.fixture import toolchain_home
 from tests.backend.hermes.test_registration import load_plugin, plugin_storage
-from tests.support import home_isolation
 
 STUDIO_PROFILE = "hermretro"
 KINDS = {
@@ -250,19 +249,18 @@ def studio_chat(suite, chat: dict):
     the library it writes (``paths.library_dir_for``: a test broker's state folder), with the prepared toolchain
     named by its folder, Hermes's home and scratch folder in the run, and the plugin's data folder in the run."""
     with ExitStack() as stack:
-        isolated = stack.enter_context(home_isolation())
+        isolated = stack.enter_context(toolchain_home())
         profile = isolated.data.parents[1]
         scratch = profile / "cache" / "scratch"
         scratch.mkdir(parents=True, mode=0o700)
         environment = {
             "HERMES_HOME": str(profile),
-            "HERMRETRO_DEPS_ROOT": str(paths.DEPS_ROOT),
             "HERMRETRO_RUNTIME_DIR": str(suite.state),
             "HERMRETRO_LIBRARY_DIR": str(suite.state),
             "HERMRETRO_GAMES_DIR": str(suite.work / "games"),
         }
         stack.enter_context(mock.patch.dict(os.environ, environment))
-        plugin = load_plugin()  # after the environment: its copy of paths reads the toolchain folder as it loads
+        plugin = load_plugin()
         stack.enter_context(plugin_storage(plugin, profile))
         api = importlib.import_module(f"{plugin.__name__}.backend.hermes.api")
         stack.enter_context(mock.patch.object(api, "scratch_dir", lambda: scratch))

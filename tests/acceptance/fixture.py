@@ -8,10 +8,13 @@ import stat
 import subprocess
 import sys
 import time
+from contextlib import contextmanager
 from pathlib import Path
+from unittest import mock
 
 from backend.broker.client import BrokerClient, spawn_broker
 from backend.system import engine_check, fingerprint, host as host_os, node_discovery, paths
+from tests.support import home_isolation
 
 HANDOFF = 3.0
 RUN_SECONDS = 3600  # longer than a run: the broker reclaims no worker while the suite runs
@@ -20,6 +23,14 @@ OWNER_B = {"profile": "s01-profile", "conversation_id": "conv-B"}
 OWNER_C = {"profile": "s01-profile", "conversation_id": "conv-C"}
 OWNER_S = {"profile": "s01-profile", "conversation_id": "conv-S"}
 OWNER_E = {"profile": "s01-profile", "conversation_id": "conv-E"}
+
+
+@contextmanager
+def toolchain_home():
+    """Resolve the suite's toolchain before the temporary studio changes the default dependency directory."""
+    toolchain = paths.setup_root().absolute()
+    with home_isolation() as home, mock.patch.dict(os.environ, {"GB_STUDIO_SETUP_ROOT": str(toolchain)}):
+        yield home
 
 
 class BrokerRun:

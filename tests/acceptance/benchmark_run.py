@@ -20,8 +20,7 @@ from backend.broker.client import ensure_broker
 from backend.hermes.workflow import ON_ITS_OWN
 from backend.catalog import game_card
 from backend.system import paths
-from tests.acceptance.fixture import structured
-from tests.support import home_isolation
+from tests.acceptance.fixture import structured, toolchain_home
 
 PROMPT = "Make a game."
 MODEL = {"provider": "acceptance", "model": "no-model"}
@@ -61,7 +60,7 @@ class RunChat:
 
 
 def check(suite):
-    with home_isolation() as isolated, mock.patch.dict(os.environ, {"HERMRETRO_DEPS_ROOT": str(paths.DEPS_ROOT)}):
+    with toolchain_home() as isolated:
         runtime = isolated.runtime
 
         def made_in_c(text, game):
