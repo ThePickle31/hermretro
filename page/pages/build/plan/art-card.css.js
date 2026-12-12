@@ -26,7 +26,7 @@ export const ART_CARD_CSS = `
 .cs-b-pm-pic > i, .cs-b-pm-set b > i { background: var(--ui-accent); color: var(--ui-bg-editor); font: 700 8.5px/1 ${MONO}; font-style: normal; letter-spacing: .1em; padding: 3px 4px; text-transform: uppercase; }
 .cs-b-pm-pic > i { left: 4px; position: absolute; top: 4px; }
 .cs-b-pm-pic > em { background: var(--ui-yellow); height: 7px; position: absolute; right: 5px; top: 5px; width: 7px; }
-.cs-b-pm-set { border-top: 1px solid var(--ui-stroke-tertiary); display: grid; gap: 12px; grid-column: 1 / -1; grid-template-columns: 104px minmax(0, 1fr); padding: 8px 0; }
+.cs-b-pm-set { border-top: 1px solid var(--ui-stroke-tertiary); display: grid; gap: 12px; grid-column: 1 / -1; grid-template-columns: 188px minmax(0, 1fr); padding: 8px 0; }
 .cs-b-pm-art-scroll > small + .cs-b-pm-set, .cs-b-pm-art-scroll > .cs-b-pm-set:first-child { border-top: 0; }
 .cs-b-pm-set > b:only-child { min-height: 96px; }
 .cs-b-pm-set b { align-items: center; align-self: start; display: flex; flex-wrap: nowrap; font: 400 14px/1.2 ${DISPLAY}; gap: 6px; letter-spacing: .02em; max-width: 100%; min-width: 0; padding-top: 4px; text-transform: uppercase; }

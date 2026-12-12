@@ -5,8 +5,8 @@
  * Shows provider logos from art/providers/, asked of the backend and not embedded: each belongs to its company, is
  * used only to name its provider and is not covered by the MIT licence; its source is in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 99cc9678ef6a90bff5fb2c13c69944771fe5dedb3055edb4cbd3aa0687ea5174
- * body: sha256 a68ef4789b722a574945653b160beebb56bec8a2e74ae7423991e225b72825b8
+ * sources: sha256 4278423ab75195e32deafc0084014770989c66d3dd47c355682f5a493db3b6f3
+ * body: sha256 3d3705c06af3bf89b7a71a677449509a90701327c867570ade061be4f641abe9
  */
 var h1=Object.defineProperty;var o=(e,t)=>h1(e,"name",{value:t,configurable:!0});import{atom as fe,Button as U,Codicon as j,CopyButton as qi,Dialog as Bt,DialogContent as Rt,DialogFooter as Mt,DialogHeader as gt,DialogTitle as bt,host as I,Input as Hi,ListRow as Tu,MessageTextContent as Rs,
 PALETTE_AREA as Pu,randomUuid as jr,ROUTES_AREA as _u,SandboxedFrame as Iu,ScrollArea as Du,SegmentedControl as Ou,SIDEBAR_NAV_AREA as Gu,Tip as xt,useQuery as xe,useQueryClient as Be,useTheme as Fu,useValue as ee}from"@hermes/plugin-sdk";
@@ -2357,7 +2357,7 @@ hite-space:nowrap}
 
 i{left:4px;position:absolute;top:4px}.cs-b-pm-pic>em{background:var(--ui-yellow);height:7px;position:absolute;right:5px;top:5px;width:7px}.cs-b-pm-set{border-top:1px solid var(--ui-stroke-tertiary);di\
 splay:grid;
-gap:12px;grid-column:1 / -1;grid-template-columns:104px minmax(0,1fr);padding:8px 0}.cs-b-pm-art-scroll>small+.cs-b-pm-set,.cs-b-pm-art-scroll>.cs-b-pm-set:first-child{border-top:0}.cs-b-pm-set>b:only\
+gap:12px;grid-column:1 / -1;grid-template-columns:188px minmax(0,1fr);padding:8px 0}.cs-b-pm-art-scroll>small+.cs-b-pm-set,.cs-b-pm-art-scroll>.cs-b-pm-set:first-child{border-top:0}.cs-b-pm-set>b:only\
 -child{
 min-height:96px}.cs-b-pm-set b{align-items:center;align-self:start;display:flex;flex-wrap:nowrap;font:400 14px/1.2 ${Le};gap:6px;letter-spacing:.02em;max-width:100%;min-width:0;padding-top:4px;text-tr\
 ansform:uppercase}
