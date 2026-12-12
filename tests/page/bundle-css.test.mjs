@@ -65,6 +65,18 @@ test('an interpolated declaration keeps the semicolon after it, and a comment be
   ].join('\n'))
 })
 
+test('declaration interpolations side by side stay declarations', async () => {
+  await sameCss([
+    "const GLASS = 'background: red; opacity: .5;'",
+    "const PAD = 'padding: 4px; margin: 0;'",
+    'export const CSS = `.a { ${GLASS} ${PAD} } .b { ${GLASS}${PAD} color: red; }`'
+  ].join('\n'))
+})
+
+test('a comment with an emoji before a declaration interpolation changes nothing', async () => {
+  await sameCss("const GLASS = 'background: red; opacity: .5;'\nexport const CSS = `.c { /* \u{1f579} */ ${GLASS} }`")
+})
+
 test('an interpolation the minifier would lose fails instead of shipping', async () => {
   await assert.rejects(minified("const X = 'a'\nexport const CSS = `.a { color: red; } ${X}`"), /CSS minifier warns/)
   await assert.rejects(minified("const X = 'a'\nexport const CSS = `.a {} .b { color: x }/* ${X} */`"), /inside a CSS comment/)

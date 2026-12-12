@@ -14,8 +14,8 @@ export const CSS_MODULE = /\.css\.js$/
 
 const HOLE = '\0'
 const RESERVED = /__hrp|--hrp|\0/
-const AFTER_DECLARATION = /(?:^|[{;])\s*$/
-const BEFORE_DECLARATION = /^(?!\s*:)(?:\s|[;}]|$)/
+const AFTER_DECLARATION = /(?:^|[{;])[\s\0]*$/
+const BEFORE_DECLARATION = /^(?![\s\0]*:)\0*(?:\s|[;}]|$)/
 const escapeTemplate = text => text.replace(/[\\`]|\$(?=\{)/g, '\\$&')
 
 function templatesOf(ts, file) {
@@ -42,7 +42,7 @@ function templatesOf(ts, file) {
 /** The template's CSS with comments blanked to spaces of the same length, and its quoted strings that hold an
  *  interpolation, as [start, end) spans. */
 function scan(text, label) {
-  const bare = [...text]
+  const bare = text.split('')
   const strings = []
 
   for (let at = 0; at < text.length; at += 1) {
