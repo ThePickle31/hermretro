@@ -197,3 +197,5 @@ export const PALETTE_AREA = 'palette'
 export const ROUTES_AREA = 'routes'
 export const SIDEBAR_NAV_AREA = 'sidebar.nav'
 export { createElement }
+// Share the settings and dialog controls with the page test harness.
+export { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Input, ListRow, SegmentedControl } from '../sdk-stub.mjs'
