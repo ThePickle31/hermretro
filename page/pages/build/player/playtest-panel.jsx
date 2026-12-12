@@ -147,13 +147,16 @@ export function PlaytestPanel(props) {
     const element = panel.current
     const player = element.closest('.cs-ip')
     const transcript = element.closest('.cs-b-tx')
+    let previousHeight = player.offsetHeight
     return watchSize(entries => {
-      // A larger game can push the replies below the composer without resizing the panel.
-      // If only the player changed size, leave readers on other turns alone.
+      const growth = player.offsetHeight - previousHeight
+      previousHeight = player.offsetHeight
+      // The panel sits at the bottom. Check where it was before the game resized,
+      // so we follow visible replies without pulling a reader away from another turn.
       if (!entries.some(entry => entry.target === element)) {
         const panelRect = element.getBoundingClientRect()
         const viewport = transcript.getBoundingClientRect()
-        if (panelRect.top >= viewport.bottom || panelRect.bottom <= viewport.top) return
+        if (panelRect.top - growth >= viewport.bottom || panelRect.bottom - growth <= viewport.top) return
       }
       element.scrollIntoView?.({ block: 'nearest' })
     }, element, player)

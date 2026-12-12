@@ -230,7 +230,14 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   await act(async () => { ip().querySelector('[aria-label="More"]').click() })
   assert.deepEqual([...ip().querySelectorAll('[role=menuitemradio]')].map(node => [node.textContent, node.getAttribute('aria-checked')]), [['Fit', 'true'], ['2×', 'false'], ['3×', 'false'], ['4×', 'false']])
   await act(async () => { ip().querySelector('[aria-label="More"]').click() })
+  let notifyPanel
+  globalThis.ResizeObserver = class {
+    constructor(callback) { this.callback = callback }
+    observe(node) { if (node.matches('.cs-pt-panel')) notifyPanel = this.callback }
+    disconnect() {}
+  }
   await act(async () => { ip().querySelector('[aria-label="Playtest"]').click() })
+  delete globalThis.ResizeObserver
   check('Playtest opens on the untested item, with simple replies for an older report', () => {
     assert.equal(ip().querySelector('.cs-pt-question').textContent, 'Sound')
     assert.deepEqual([...ip().querySelectorAll('.cs-b-sugg-chip')].map(node => node.textContent), ['Works', 'Something’s wrong', 'Other'])
@@ -251,10 +258,36 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
     assert.equal(fit.style.height, '576px')
     assert.ok(ip().querySelector('.cs-ip-body .cs-pc'))
   })
+  const reply = ip().parentElement
+  reply.getBoundingClientRect = () => ({ bottom: 82 })
+  await resize(896, 920)
+  assert.equal(fit.style.height, '432px', 'two rows of suggestions below the game leave the toolbar visible')
+  delete reply.getBoundingClientRect
   await resize(896, 800)
   assert.equal(fit.style.height, '432px', 'a shorter chat leaves room for the question')
   await resize(736, 920)
   assert.equal(fit.style.width, '480px', 'the controls still have their own space in a narrower chat')
+  check('a 2× to 4× resize follows previously visible replies only', () => {
+    const panel = ip().querySelector('.cs-pt-panel')
+    let scrolls = 0
+    panel.scrollIntoView = () => { scrolls++ }
+    transcript.getBoundingClientRect = () => ({ top: 0, bottom: 920 })
+    const grow = top => {
+      Object.defineProperty(ip(), 'offsetHeight', { configurable: true, value: 541 })
+      notifyPanel([{ target: panel }])
+      scrolls = 0
+      Object.defineProperty(ip(), 'offsetHeight', { configurable: true, value: 829 })
+      panel.getBoundingClientRect = () => ({ top: top + 288, bottom: top + 288 + 181 })
+      notifyPanel([{ target: ip() }])
+      return scrolls
+    }
+    assert.equal(grow(710), 1, 'the larger game pushed all replies below the composer')
+    assert.equal(grow(960), 0, 'the reader was already above the player')
+    assert.equal(grow(-420), 0, 'the reader was already below the player')
+    delete transcript.getBoundingClientRect
+    delete panel.getBoundingClientRect
+    delete panel.scrollIntoView
+  })
   await click('All checks (3)', ip())
   check('all checks remain accessible without checkboxes', () => {
     assert.deepEqual([...ip().querySelectorAll('.cs-pt-check')].map(node => node.textContent), ['Sound', 'Robin faces where it flies', 'Camera follows'])

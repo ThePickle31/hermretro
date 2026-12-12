@@ -31,10 +31,10 @@ function useRoom(ref, testing, view) {
 
   useLayoutEffect(() => {
     const element = ref.current
-
+    const reply = element?.parentElement
     const transcript = element?.closest('.cs-b-tx')
     const body = element?.querySelector('.cs-ip-body')
-    if (!transcript || !body) return undefined
+    if (!reply || !transcript || !body) return undefined
 
     const measure = () => {
       let height = Math.round(window.innerHeight * (testing ? 0.38 : HEIGHT_SHARE))
@@ -42,13 +42,15 @@ function useRoom(ref, testing, view) {
         // Leave the toolbar, replies and transcript margins visible. Keep the compact size
         // when a long feedback form would otherwise squeeze the game down to one step.
         const outside = element.offsetHeight - body.offsetHeight
-        const available = transcript.clientHeight - outside - 2 * STAGE_PAD - TRANSCRIPT_PADDING
+        // The transcript follows the end of the reply, including any rows of suggestions.
+        const below = Math.max(0, reply.getBoundingClientRect().bottom - element.getBoundingClientRect().bottom)
+        const available = transcript.clientHeight - below - outside - 2 * STAGE_PAD - TRANSCRIPT_PADDING
         const compact = Math.min(height, 3 * SCREEN_H)
         height = Math.max(compact, Math.min(available, 4 * SCREEN_H))
       }
       setRoom({ width: element.clientWidth, height })
     }
-    const stop = watchSize(measure, element, transcript)
+    const stop = watchSize(measure, element, reply, transcript)
 
     window.addEventListener('resize', measure)
     measure()
