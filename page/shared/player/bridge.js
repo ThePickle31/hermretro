@@ -5,7 +5,7 @@ import { savers } from './live.js'
 import { CMD, FROM_FRAME, TO_FRAME } from './protocol.js'
 
 // Keys typed on the page (not inside the frame) still reach the game.
-const GAME_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'z', 'Z', 'x', 'X', 'Enter', 'p', 'P'])
+const GAME_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'w', 'W', 'a', 'A', 's', 'S', 'd', 'D', 'z', 'Z', 'x', 'X', 'Enter', 'p', 'P'])
 // Where a key keeps its own meaning: typing; Enter on any control (it presses it); arrows in tabs,
 // radio groups and menus (they move between the choices).
 const TYPING = 'input, textarea, select, [contenteditable]'
