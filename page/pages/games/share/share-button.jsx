@@ -1,5 +1,7 @@
 import { Button, Codicon, Dialog, DialogContent, DialogHeader, DialogTitle, useEffect, useRef, useState } from '#sdk'
 import { callStudioOnly, studioError } from '#app/backend.js'
+import { usePageArt } from '#app/art.js'
+import { CartridgeButton } from '#app/games/cartridge.js'
 import { useGameImage } from '#app/game-image.js'
 import { RPC_GAME_SHARE, RPC_GAME_SHARE_SETUP } from '#app/rpc.js'
 import { ExternalLink, revealOrCopy } from '#shared/ui/links.js'
@@ -8,14 +10,21 @@ import { GithubSetup } from './github-setup.jsx'
 
 export function ShareButton({ ctx, game, busy }) {
   const [open, setOpen] = useState(false)
+  const opener = useRef(null)
   if (!game || game.install || game.imported) return null
+
+  function show(event) {
+    opener.current = event.currentTarget
+    setOpen(true)
+  }
+
   return (
     <>
-      <Button variant="outline" size="sm" disabled={busy} onClick={() => setOpen(true)}>
+      <Button variant="outline" size="sm" disabled={busy} onClick={show}>
         <Codicon name="link-external" size={13} />Share
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-      {open ? <SharePanel key={game.id} ctx={ctx} game={game} close={() => setOpen(false)} /> : null}
+        {open ? <SharePanel opener={opener} key={game.id} ctx={ctx} game={game} close={() => setOpen(false)} /> : null}
       </Dialog>
     </>
   )
@@ -37,14 +46,56 @@ function Row({ name, children }) {
   return <div className="cs-share-row"><span>{name}</span>{children}</div>
 }
 
-function Files({ report, github }) {
-  const changed = new Set(report.changed)
-  return <details className="cs-share-files">
-    <summary>Review files ({report.manifest.length})</summary>
-    {report.manifest.map(file => <Row key={file.path} name={file.path}>
-      <code>{github && changed.has(file.path) ? 'Changed · ' : ''}{size(file.size)}</code>
-    </Row>)}
-  </details>
+function GameSummary({ game, report, github }) {
+  const image = useGameImage(game, true)
+  const art = usePageArt()
+  const files = report?.manifest
+  const title = game.displayTitle || game.title
+  const info = [
+    report?.version && 'v' + report.version,
+    files && files.length + (files.length === 1 ? ' file' : ' files'),
+    files && size(files.reduce((sum, file) => sum + file.size, 0))
+  ]
+  return <div className="cs-share-game">
+    <div aria-hidden="true" style={{ '--cs-cart': art ? `url("${art.cart}")` : undefined }}>
+      {art ? <CartridgeButton disabled image={image} title={title} /> : <Codicon name="game" size={36} />}
+    </div>
+    <div className="cs-share-title"><h3>{title}</h3><code>{info.filter(Boolean).join(' · ')}</code></div>
+    {github ? <strong><Codicon name="globe" size={14} />Public repository</strong> :
+      <strong className="cs-share-ok"><Codicon name="shield" size={14} />No GitHub access</strong>}
+  </div>
+}
+
+function ReviewDetails({ files, changed, notices = [] }) {
+  const [open, setOpen] = useState(null)
+  const details = useRef(null)
+  const changedPaths = open === 'files' && changed ? new Set(changed) : null
+  const warnings = notices.filter(item => item.code !== 'PUBLIC_HISTORY')
+  const history = notices.find(item => item.code === 'PUBLIC_HISTORY')
+
+  useEffect(() => {
+    if (open) details.current?.scrollIntoView?.({ block: 'start' })
+  }, [open])
+
+  function toggle(key) {
+    setOpen(old => old === key ? null : key)
+  }
+
+  return <div className="cs-share-details" ref={details}>
+    {history ? <div className="cs-share-warn">{history.message}</div> : null}
+    <div className="cs-share-review">
+      {files ? <button type="button" aria-expanded={open === 'files'} onClick={() => toggle('files')}>
+        <Codicon name="file" size={14} />Review files ({files.length})
+      </button> : null}
+      {warnings.length ? <button type="button" className="cs-share-warn" aria-expanded={open === 'warnings'} onClick={() => toggle('warnings')}>
+        <Codicon name="warning" size={14} />{warnings.length} {warnings.length === 1 ? 'warning' : 'warnings'}
+      </button> : null}
+    </div>
+    {open === 'files' ? files?.map(file => <Row key={file.path} name={file.path}>
+      <code>{changedPaths?.has(file.path) ? 'Changed · ' : ''}{size(file.size)}</code>
+    </Row>) : null}
+    {open === 'warnings' ? warnings.map((item, i) => <div key={i} className="cs-share-warn">{item.message}</div>) : null}
+  </div>
 }
 
 function Result({ ctx, result, close }) {
@@ -63,8 +114,7 @@ function Result({ ctx, result, close }) {
 
 const steps = { starting: 'Starting…', checking: 'Checking files…', saving: 'Saving…', creating: 'Creating repository…', publishing: 'Publishing…', installing: 'Installing…' }
 
-function SharePanel({ ctx, game, close }) {
-  const image = useGameImage(game, true)
+function SharePanel({ ctx, game, close, opener }) {
   const jobs = useJobs(ctx, 'share', [game])
   const started = useStarted(ctx)
   const [request, setRequest] = useState(() => Object.keys(started || {}).find(id => started[id].params.id === game.id && [RPC_GAME_SHARE, RPC_GAME_SHARE_SETUP].includes(started[id].method)))
@@ -184,7 +234,7 @@ function SharePanel({ ctx, game, close }) {
       {key === 'destination' && ctx.os?.pickOpenPath ?
         <div className="cs-share-path">
           <input aria-label={label} value={value} onChange={event => change(key,event.target.value)} />
-          <Button variant="outline" size="sm" onClick={() => void browse()}>Browse</Button>
+          <button type="button" onClick={() => void browse()}><Codicon name="folder" size={14} />Browse</button>
         </div> : confirmed ? <strong>{value}</strong> : options ?
         <select aria-label={label} value={value} onChange={event => change(key, event.target.value)}>
           {options.map(item => <option key={item} value={item}>{item}</option>)}
@@ -196,13 +246,25 @@ function SharePanel({ ctx, game, close }) {
   const files = report?.manifest
   const accounts = [...new Set([report?.github?.login, ...(setup?.accounts || [])].filter(Boolean))]
   const needsSetup = github && setup && (!setup.gh || !setup.git || report?.blocking?.some(item => ['GH_MISSING','GH_SIGNED_OUT'].includes(item.code)))
+  const notices = needsSetup ? [] : report?.warnings
   const publishLabel = report?.repo?.state === 'missing' ? 'Create & publish' : report?.published ? 'Publish update' : 'Publish'
   const exportLabel = draft.format === 'zip' ? 'Export ZIP' : 'Export folder'
   const canSend = report?.review && (!github || confirmed)
-  return <DialogContent className="cs-share" bodyClassName="cs-share-inner">
+
+  function restoreFocus(event) {
+    if (opener.current?.isConnected) {
+      event.preventDefault()
+      opener.current.focus({ preventScroll: true })
+    }
+  }
+
+  return <DialogContent className="cs-share" bodyClassName="cs-share-inner" overlayClassName="cs-share-overlay" onCloseAutoFocus={restoreFocus}>
     <DialogHeader>
-      <DialogTitle>{github ? 'Publish to GitHub' : 'Export game'}</DialogTitle>
-      <span>{github ? 'Publish your files to a public repository using GitHub CLI.' : 'Save your game as a folder or ZIP file without uploading it.'}</span>
+      <DialogTitle>Share game</DialogTitle>
+      {!result && !waiting ? <>
+        <Choices label="Destination" value={kind} change={tab} choices={[[ 'export','Export','desktop-download'],['publish','GitHub','github']]} />
+        <span>{github ? 'Publish your files to a public repository using GitHub CLI.' : 'Save your game as a folder or ZIP file without uploading it.'}</span>
+      </> : null}
     </DialogHeader>
     {result ? <Result ctx={ctx} result={result} close={close} /> : waiting ?
       <div className="cs-share-result" role="status">
@@ -211,19 +273,12 @@ function SharePanel({ ctx, game, close }) {
         {error}
       </div> :
       <>
-        <Choices label="Destination" value={kind} change={tab} choices={[[ 'export','Export','desktop-download'],['publish','GitHub','github']]} />
-        <div className="cs-share-body">
-          <div className="cs-share-game">
-            {image?.thumb ? <img src={image.thumb} alt="" /> : <Codicon name="game" size={36} />}
-            <div><h3>{game.displayTitle || game.title}</h3>
-              <code>{report?.version ? 'v' + report.version : ''}{files ? ' · ' + files.length + ' files · ' + size(files.reduce((sum,f) => sum + f.size,0)) : ''}</code>
-            </div>
-          </div>
+        <div className="cs-share-body" key={kind}>
+          <GameSummary game={game} report={report} github={github} />
           <Row name="Contents">{confirmed ? <strong>{draft.mode === 'source' ? 'Source' : 'Game only'}</strong> :
             <Choices label="Contents" value={draft.mode} change={value => change('mode',value)} choices={[[ 'source','Source'],['game','Game only']]} />}</Row>
           {files ? <Row name="ROM"><code>{report.rom || 'Not included'}</code></Row> : null}
           {!github ? <>
-            <Row name="GitHub account access"><strong className="cs-share-ok"><Codicon name="shield" size={14} /> None</strong></Row>
             <Row name="Format"><Choices label="Format" value={draft.format} change={value => change('format',value)} choices={[[ 'folder','Folder'],['zip','ZIP']]} /></Row>
             {field('Destination','destination',report?.destination)}
             {field('Name','name',report?.name)}
@@ -239,7 +294,6 @@ function SharePanel({ ctx, game, close }) {
             </> :
             report?.github?.signedIn ? <>
               {accounts.length > 1 && !confirmed ? field('Account','account',report.github.login,accounts) : <Row name="Account">@{report.github.login}</Row>}
-              <Row name="Visibility"><strong>Public</strong></Row>
               {report.published || confirmed ? <Row name="Repository"><code>{report.repo.name}</code></Row> : field('Repository','repo',report.repo.name)}
               {field('License','license',report.licence,report.licenses)}
               {field('Copyright','copyright',report.copyright)}
@@ -250,17 +304,17 @@ function SharePanel({ ctx, game, close }) {
               </details> : null}
             </> : null}
           {report?.removed?.length ? <details open><summary>Removed from this version ({report.removed.length})</summary>{report.removed.map(name => <div key={name}>{name}</div>)}</details> : null}
-          {files ? <Files report={report} github={github} /> : null}
-          {!needsSetup ? report?.warnings?.map((item,i) => <div key={i} className="cs-share-warn">{item.message}</div>) : null}
           {!needsSetup ? report?.blocking?.map((item,i) => <div key={i} role="alert">{item.message}</div>) : null}
           {error ? <div role="alert">{error}</div> : null}
+          {files || notices?.length ? <ReviewDetails files={files} changed={github && report.changed} notices={notices} /> : null}
         </div>
         <div className="cs-share-actions">
-          <Button variant="ghost" onClick={confirmed ? () => setConfirmed(false) : close}>{confirmed ? 'Back' : 'Cancel'}</Button>
-          {needsSetup ? <Button variant="outline" disabled={busy} onClick={refresh}>Check again</Button> :
-            <Button disabled={busy || (github && report?.github?.signedIn && !draft.changes?.trim() && !error)} onClick={() => canSend ? void begin('confirm') : void review(true)}>
+          <button type="button" onClick={confirmed ? () => setConfirmed(false) : close}>{confirmed ? 'Back' : 'Cancel'}</button>
+          {needsSetup ? <button type="button" disabled={busy} onClick={refresh}>Check again</button> :
+            <button type="button" className="cs-share-primary" disabled={busy || (github && report?.github?.signedIn && !draft.changes?.trim() && !error)} onClick={() => canSend ? void begin('confirm') : void review(true)}>
+              <Codicon name={github ? 'cloud-upload' : 'desktop-download'} size={15} />
               {busy ? 'Checking…' : canSend ? (github ? publishLabel : exportLabel) : github ? 'Review upload' : 'Review export'}
-            </Button>}
+            </button>}
         </div>
       </>}
   </DialogContent>
