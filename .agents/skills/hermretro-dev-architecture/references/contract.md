@@ -153,7 +153,7 @@ Which profile the page asks is chosen by what the handler reads, not by its feat
 conversations or the plugin data folder (`host.data_dir()`, one per profile: history snapshots, asset versions) is
 called with `callStudioOnly` (the hermretro profile only: `build`, `builds`, `build_restore`, `asset`, `asset_info`,
 `asset_restore`, `assets`, and the downloaded games' `game_inspect`, `game_install`, `game_update`, `game_go_back`,
-`game_updates`, `game_jobs`, which answer `NOT_STUDIO` in any other profile; the Benchmark RPCs use `page/pages/benchmark/target.js`); the others with `callStudio` or
+`game_updates`, `game_jobs`, `game_share`, `game_share_setup`, which answer `NOT_STUDIO` in any other profile; the Benchmark RPCs use `page/pages/benchmark/target.js`); the others with `callStudio` or
 `callBackend` (`page/app/backend.js`).
 Use the generated `RPC_<NAME>` constants through `page/app/rpc.js`. Agent tool names that trigger
 page actions live in `page/app/tools.js`.
@@ -186,6 +186,8 @@ On failure handlers return `{ ok: false, error }`, often with a machine-readable
 | `game_update` | `{ requestId, id, choice?, expect?, repair? }` | `{ ok, job }`: the game's update (its branch's tip), or with `repair` its Reinstall. |
 | `game_go_back` | `{ requestId, id, choice?, expect? }` | `{ ok, job }`: the previous version kept for Go back in place of the game. |
 | `game_updates` | `{}` | `{ ok, checking }`: starts the update check of the downloaded games that are due. |
+| `game_share` | `{ id, kind: export or publish, action: review or confirm or cancel, requestId?, review?, ...options }` | Review returns the [package and destination](game-data.md) and a single-use review key when ready. Confirm starts a job. Cancel takes its request ID. |
+| `game_share_setup` | `{ action: status, installGit, installCli, login, loginStatus or cancelLogin, id?, requestId? }` | Status reports Git, GitHub CLI, available accounts and installer. Installation starts a job. Login returns waiting state, a temporary device code or an error. |
 | `game_jobs` | `{ ids? }` | `{ ok, jobs: [JOB] }`: the jobs this gateway knows (those named in `ids`), newest first. |
 | `game_delete` | `{ action: "plan", id }` or `{ action: "delete", requestId, id, part, revision }` | The plan, or `{ ok, job }` (kind `delete`), see [Delete](installed-games.md#delete). |
 | `device_install` | `{ action, ... }` | [Install on Chromatic](installed-games.md#install-on-chromatic). |

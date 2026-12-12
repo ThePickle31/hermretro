@@ -172,7 +172,10 @@ Every game has one layout from the moment it is made (`layout.py`), so it can be
 source, and updated without being reshaped:
 
 - **game** (every publish): `game.json`, `cover.png`, `README.md`, `CHANGELOG.md`, `LICENSE`, `.gitignore`
-  (`project.GAME_FILES`) and the ROM, `layout.game_rom(root)`: `project.canonical_rom(root)`, or for a game
+  (`project.GAME_FILES`). Game only requires a valid current ROM. It checks any project's build inputs, but only
+  Source requires a publishable project layout. Without a project or build inputs, the ROM must match both
+  the last successful build and the card. Source includes the ROM when available and omits
+  its path, checksum and build provenance otherwise. The ROM path is `project.canonical_rom(root)`, or for a game
   installed without its source the `build/game.gb[c]` its `game.json` names.
 - **source** (a publish with the source): the `.gbsproj`, `project/`, `assets/`, `plugins/`, `art/`; for a game
   written in C, its `gbdk.json`, `src/`, `assets/`, `art/` (`layout.source_folders`).
@@ -206,20 +209,20 @@ script or note that is not UTF-8 with LF line endings and a final newline, or JS
 JSON indented by 2 spaces; GB Studio's own resources are not checked). `organization.tidy` fixes those line endings in place, never JSON (GB Studio's resources there are kept byte
 for byte) and nothing reached through a link.
 
-`backend/library/publish/publish_ready.py` is whether a game may be published: `readiness(root, source=..., last_build=...)` (layout, a
-complete card naming a licence whose `LICENSE` it has, a README of its own, a ROM that is the last build of its sources, fits a Chromatic
-cartridge and is the one `game.json`'s `romSha256` names, the project for a source publish, nothing `scan` blocks, and
-an install of exactly the published files passing the installer's own checks), and `scan(root, source=...)`
+`backend/library/publish/package.py` selects the outgoing files after checking the ROM against the build inputs,
+cartridge and card checksum. A public release needs a complete card, license and original README. A playable
+release also passes installation checks. An unfinished Source project still passes layout, size and file checks.
+Both modes scan the selected manifest
 (`backend/library/publish/publish_scan.py`: secrets and home-folder paths, in text and in the printable strings of binary files, hard links,
 files an install would refuse, and the code under `plugins/`).
 `release.py` is what a publish holds and records (nothing reaches the network): `prepare_release(root, version, notes,
 fields=, date=)` (the release's writes: `gameVersion` and `fields` in the card, the version's changelog entry, added first
 once and never in place of another section (`with_entry`), `organization.tidy` and `layout.ensure`), `files(root, source=...)` (exactly what to
 commit: no hidden files, links or linked folders), and after the push `record_publish` (`.hermretro/publish.json`:
-`{repo, repoId, branch, tag, commit, version, source, payload, t}`, `payload` the `payload_digest` of the copy that went
-out); `published`, `unpublished_changes` and `next_version` read it. `record_pending`, `pending` and `clear_pending`
+`{repo, repoId, branch, tag, commit, version, source, everSource, history, files, baseline, payload, t}`, `payload` the `payload_digest` of the copy that went
+out, `baseline` the local comparison digest and `everSource` retained across the 30-entry history limit); `published`, `unpublished_changes` and `next_version` read it. `record_pending`, `pending` and `clear_pending`
 keep a push under way (`.hermretro/publish-pending.json`: `{repo, repoId, branch, old, commit, tag, version, release,
-payload, t}`, no credential). `record_install`/`installed` keep where an installed game came from, and `local_edits`
+source, original, baseline, files, payload, t}`, no credential). `record_install`/`installed` keep where an installed game came from, and `local_edits`
 compares the game's files with its `fingerprint` (`installed_digest`).
 
 `licence.py` holds the licences a card may name (`LICENSES`) and the `LICENSE` text of each; `layout.ensure` writes

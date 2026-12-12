@@ -29,7 +29,7 @@ FINGERPRINT_VERSION = 3
 INSTALL_MODES = ("game", "game+source")
 
 
-def files(root: Path, *, source: bool) -> list[str]:
+def files(root: Path, *, source: bool, art: bool = True) -> list[str]:
     """Every file a publish holds, relative and sorted: the game files that exist and the game's ROM, and with
     ``source`` its project file under the name it has (``game_project_file``: a ``.gbsproj``, or a game written in
     C's ``gbdk.json``) and every file under the source folders of its kind (``layout.source_folders``). Symbolic links,
@@ -44,6 +44,8 @@ def files(root: Path, *, source: bool) -> list[str]:
         if descriptor is not None and _regular(descriptor):
             found.append(descriptor.name)
         for folder in layout.source_folders(root):
+            if folder == "art" and not art:
+                continue
             if (root / folder).is_symlink():
                 continue
             for directory, folders, names in os.walk(root / folder):
@@ -108,7 +110,9 @@ def publish_preview(root: Path, args: dict) -> dict:
 
 
 @game_card.locked
-def prepare_release(root: Path, version: str, notes: str = "", *, fields: dict | None = None, date: str = "") -> None:
+def prepare_release(
+    root: Path, version: str, notes: str = "", *, fields: dict | None = None, date: str = "", tidy_art: bool = True
+) -> None:
     """The release's writes, before its files are committed: the card's ``gameVersion`` and ``fields`` (``license``,
     ``author``), the ``CHANGELOG.md`` entry for ``version`` (``date``, else today; added first, once: ``with_entry``),
     ``organization.tidy``'s line endings and ``layout.ensure`` (its ``LICENSE``). The same call gives the same bytes,
@@ -125,8 +129,9 @@ def prepare_release(root: Path, version: str, notes: str = "", *, fields: dict |
         changelog = layout.CHANGELOG_HEAD
     entry = f"## {version} ({date or time.strftime('%Y-%m-%d')})\n" + (f"\n{notes.strip()}\n" if notes.strip() else "")
     layout.write_text(root / "CHANGELOG.md", with_entry(changelog, entry))
-    organization.tidy(root)
-    layout.ensure(root)
+    if tidy_art:
+        organization.tidy(root)
+    layout.ensure(root, publishing=True)
 
 
 def with_entry(changelog: str, entry: str) -> str:
@@ -142,6 +147,15 @@ def with_entry(changelog: str, entry: str) -> str:
                 return changelog
     head, _, rest = changelog.partition("\n")
     return head + "\n\n" + entry + rest
+
+
+def ever_shared_source(record: dict) -> bool:
+    """Older receipts predate the permanent flag and may have only the last thirty entries."""
+    return bool(
+        record.get("everSource")
+        or record.get("source")
+        or any(item.get("source") for item in record.get("history", []))
+    )
 
 
 @game_card.locked
@@ -162,6 +176,7 @@ def record_publish(root: Path, *, repo: str, commit: str, version: str, source: 
         "t": time.time(),
     }
     previous = published(root) or {}
+    record["everSource"] = bool(source or ever_shared_source(previous))
     history = list(previous.get("history", []))
     if previous and previous.get("commit") != commit:
         history.insert(0, {k: previous.get(k) for k in ("version", "tag", "commit", "repo", "source", "t")})

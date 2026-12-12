@@ -36,7 +36,7 @@ class Outcome(PublishBase):
             return real_refs(*args, **kwargs)
 
         with mock.patch.object(publish_git, "push", push), mock.patch.object(publish_git, "remote_refs", refs):
-            return self.call(action="push", repo=REPO, changes="A second scene.")
+            return self.reviewed_push(repo=REPO, changes="A second scene.")
 
     def unrecorded_push(self) -> None:
         """A push GitHub took whose record could not be written."""
@@ -44,7 +44,7 @@ class Outcome(PublishBase):
             mock.patch.object(release, "record_publish", side_effect=OSError("disk full")),
             self.assertLogs("backend.hermes.host", "ERROR"),
         ):
-            self.call(action="push", repo=REPO, changes="A second scene.")
+            self.reviewed_push(repo=REPO, changes="A second scene.")
         self.assertIsNotNone(release.pending(self.root))
 
     def test_a_push_whose_outcome_is_unknown_is_never_reported_as_failed(self):

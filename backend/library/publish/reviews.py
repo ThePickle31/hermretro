@@ -1,15 +1,18 @@
-"""Short-lived, single-use authorizations for exactly the reviewed operation."""
+"""A short-lived review can span isolated chat turns. Only one process may consume it."""
 
 from __future__ import annotations
 
 import hashlib
 import json
 import secrets
-import threading
 import time
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 
+from ...system import paths
 from ..jobs import JobError
+
+LIFETIME = 900
+MAX_REVIEWS = 128
 
 
 def digest(value):
@@ -25,28 +28,56 @@ class Review:
     expires: float
 
     def verify(self, value):
-        if self.expires < time.monotonic() or self.fingerprint != digest(value):
+        if self.expires < time.time() or self.fingerprint != digest(value):
             raise JobError("REVIEW_CHANGED", "The game, account or destination changed. Review again.")
 
 
-_lock = threading.Lock()
-_reviews: dict[str, Review] = {}
+def _folder():
+    folder = paths.runtime_dir() / "share-reviews"
+    folder.mkdir(mode=0o700, exist_ok=True)
+    if folder.is_symlink():
+        raise OSError("The share review folder must be a local directory.")
+    return folder
+
+
+def _prune(folder, now):
+    current = []
+    for path in folder.glob("*.json"):
+        try:
+            created = path.lstat().st_mtime
+        except FileNotFoundError:
+            continue
+        if created + LIFETIME < now:
+            path.unlink(missing_ok=True)
+        else:
+            current.append((created, path))
+    for _, path in sorted(current, reverse=True)[MAX_REVIEWS - 1 :]:
+        path.unlink(missing_ok=True)
 
 
 def issue(scope, options, summary, value):
     key = secrets.token_urlsafe(24)
-    with _lock:
-        if len(_reviews) >= 128:
-            _reviews.pop(next(iter(_reviews)))
-        _reviews[key] = Review(scope, dict(options), summary, digest(value), time.monotonic() + 900)
+    folder = _folder()
+    now = time.time()
+    _prune(folder, now)
+    review = Review(scope, dict(options), summary, digest(value), now + LIFETIME)
+    paths.write_json_atomic(folder / (digest(key) + ".json"), asdict(review))
     return key
 
 
 def get(key, scope, *, consume=False):
-    with _lock:
-        review = _reviews.get(key) if isinstance(key, str) else None
-        if not review or review.scope != scope or review.expires < time.monotonic():
-            raise JobError("REVIEW_REQUIRED", "Review the files and destination again.")
+    refused = JobError("REVIEW_REQUIRED", "Review the files and destination again.")
+    if not isinstance(key, str) or len(key) != 32:
+        raise refused
+    path = _folder() / (digest(key) + ".json")
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        review = Review(**{**data, "scope": tuple(data["scope"])})
+        if review.scope != scope or review.expires < time.time():
+            raise refused
+        # Two readers may see the same bytes. Only the process winning unlink can proceed.
         if consume:
-            del _reviews[key]
-        return review
+            path.unlink()
+    except (FileNotFoundError, KeyError, TypeError, ValueError) as error:
+        raise refused from error
+    return review

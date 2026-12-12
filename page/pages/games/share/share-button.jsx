@@ -228,7 +228,15 @@ function SharePanel({ ctx, game, close }) {
             {field('Destination','destination',report?.destination)}
             {field('Name','name',report?.name)}
           </> : needsSetup ?
-            <GithubSetup ctx={ctx} setup={setup} install={begin} refresh={refresh} /> :
+            <>
+              {setup.git && setup.gh && accounts.length ? <Row name="Account">
+                <select aria-label="Account" value="" onChange={event => change('account', event.target.value)}>
+                  <option value="" disabled>Choose account</option>
+                  {accounts.map(login => <option key={login} value={login}>{login}</option>)}
+                </select>
+              </Row> : null}
+              <GithubSetup ctx={ctx} setup={setup} install={begin} refresh={refresh} />
+            </> :
             report?.github?.signedIn ? <>
               {accounts.length > 1 && !confirmed ? field('Account','account',report.github.login,accounts) : <Row name="Account">@{report.github.login}</Row>}
               <Row name="Visibility"><strong>Public</strong></Row>

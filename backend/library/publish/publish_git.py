@@ -67,7 +67,7 @@ def remote_refs(url: str, token: str) -> dict[str, str]:
     return refs
 
 
-def previous_paths(work: Path, url: str, token: str, commit: str) -> list[str]:
+def previous_blobs(work: Path, url: str, token: str, commit: str) -> dict[str, str]:
     """Recover an older receipt's missing file list from the verified parent, without checkout."""
     if not install_git.is_commit(commit):
         raise PublishGitError("NOT_PARENT", "The recorded commit is invalid.")
@@ -79,7 +79,13 @@ def previous_paths(work: Path, url: str, token: str, commit: str) -> list[str]:
         token=token,
         timeout=install_git.CLONE_TIMEOUT,
     )
-    return _git(["ls-tree", "-r", "-z", "--name-only", commit], cwd=previous).rstrip("\0").split("\0")
+    output = _git(["ls-tree", "-r", "-z", commit], cwd=previous)
+    blobs = {}
+    for line in output.split("\0"):
+        if line:
+            details, name = line.split("\t", 1)
+            blobs[name] = details.split()[2]
+    return blobs
 
 
 def blob_id(data: bytes) -> str:

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { runScenario } from './harness.mjs'
 import { libraryGames } from './games-fixture.mjs'
 
-await runScenario(async ({ answered, buildScenario, check, click, dom, mount, page, scenario, settle, typeInto }) => {
+await runScenario(async ({ act, answered, buildScenario, check, click, dom, mount, page, scenario, settle, typeInto }) => {
   buildScenario()
   scenario.storage.page = 'games'
   const game = libraryGames(Math.round(Date.now()/1000))[0]
@@ -16,6 +16,9 @@ await runScenario(async ({ answered, buildScenario, check, click, dom, mount, pa
   }
   scenario.byMethod['plugin.hermretro.game_share'] = params => {
     calls.push(params.action)
+    if (params.kind === 'publish' && params.action === 'review' && !params.account) {
+      return { ok:false, github:{signedIn:false}, blocking:[{code:'GH_SIGNED_OUT'}] }
+    }
     if (params.action === 'confirm') {
       assert.equal(params.review,'pinned')
       return {ok:true, job:{ id:params.requestId, state:'succeeded', game:game.id, kind:'publish', result:{url:'https://github.com/ada/comet', repo:'ada/comet',version:'0.0.1'} }}
@@ -49,6 +52,15 @@ await runScenario(async ({ answered, buildScenario, check, click, dom, mount, pa
   })
   status = {...status,gh:true}
   await click('Check again',panel())
+  await settle()
+  const selector=panel().querySelector('select[aria-label=Account]')
+  check('a failed default leaves the other signed-in account available',()=>{
+    assert.equal(selector.options[1].value,'ada')
+  })
+  await act(async () => {
+    selector.value='ada'
+    selector.dispatchEvent(new dom.window.Event('change',{bubbles:true}))
+  })
   await settle()
   await typeInto(panel().querySelector('[aria-label=Changelog]'),'First release')
   await click('Review upload',panel())

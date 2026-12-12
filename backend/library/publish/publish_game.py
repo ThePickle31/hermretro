@@ -70,6 +70,8 @@ class Plan:
 def check(root: Path, game, options: Options, scope=(), *, review=None, job=None) -> dict:
     """Review the staged bytes, or revalidate and consume an already authorized review."""
     blocking, account = [], None
+    if not catalog.github_setup.git():
+        blocking.append(_finding("NO_GIT", "", "Set up Git in Share → GitHub before publishing."))
     try:
         account = publish_github.identity(options.account) if options.account else publish_github.identity()
         github = account.public()
@@ -123,7 +125,7 @@ def check(root: Path, game, options: Options, scope=(), *, review=None, job=None
                     _finding("NO_CHANGES", "", f"Nothing changed since version {record.get('version')} went out.")
                 )
         destination = {}
-        if account and plan.repo:
+        if account and plan.repo and not any(item["code"] == "NO_GIT" for item in blocking):
             try:
                 destination, found = _destination(account, plan, record)
                 blocking.extend(found)
@@ -134,13 +136,14 @@ def check(root: Path, game, options: Options, scope=(), *, review=None, job=None
         manifest = ready["manifest"]
         files = {item["path"]: item["sha256"] for item in manifest}
         old_files = (record or {}).get("files", {})
+        compared = files
         if record and not old_files and not blocking and destination.get("old"):
-            paths = _git(
-                lambda: publish_git.previous_paths(
+            old_files = _git(
+                lambda: publish_git.previous_blobs(
                     work, publish_git.remote_url(destination["fullName"]), account.token, destination["old"]
                 )
             )
-            old_files = dict.fromkeys(paths)
+            compared = {name: publish_git.blob_id((copy / name).read_bytes()) for name in files}
         removed = sorted(set(old_files) - set(files))
         card = game_card.public(root) or {}
         card.pop("missing", None)
@@ -155,7 +158,7 @@ def check(root: Path, game, options: Options, scope=(), *, review=None, job=None
             "rom": ready["rom"],
             "mode": options.mode,
             "removed": removed,
-            "changed": [name for name, sha in files.items() if old_files.get(name) != sha],
+            "changed": [name for name, sha in compared.items() if old_files.get(name) != sha],
             "card": {**card, "coverPath": str(cover) if cover.is_file() else None},
             "version": plan.version,
             "repo": {"name": plan.repo, **destination},
@@ -166,7 +169,7 @@ def check(root: Path, game, options: Options, scope=(), *, review=None, job=None
             "settled": None,
             "changes": plan.changes,
         }
-        if record and record.get("source") and options.mode == "game":
+        if record and release.ever_shared_source(record) and options.mode == "game":
             answer["warnings"].append(_finding("PUBLIC_HISTORY", "", "Earlier source remains public in Git history."))
         value = [ready, asdict(plan), github, record, destination, blocking, removed]
         if review is None:

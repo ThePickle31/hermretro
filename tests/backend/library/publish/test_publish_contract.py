@@ -10,6 +10,8 @@ EXPECTED_CODES = {
     "ATOMIC_UNSUPPORTED",
     "BRANCH_CHANGED",
     "GAME_BUSY",
+    "REVIEW_CHANGED",
+    "REVIEW_REQUIRED",
     "BAD_RECORD",
     "GAME_CHAT_ONLY",
     "GH_MISSING",
@@ -78,3 +80,11 @@ class Contract(PublishBase):
         for code, step in publish_tools.NEXT_STEPS.items():
             self.assertIsInstance(step, str, code)
             self.assertTrue(step.strip(), code)
+
+    def test_review_refusals_guide_the_user_to_a_fresh_confirmation(self):
+        preview = self.call(action="preview", destination=str(self.home.base))
+        (self.root / "README.md").write_text("# Edited since preview")
+        for code in ("REVIEW_CHANGED", "REVIEW_REQUIRED"):
+            answer = self.call(action="export", review=preview["review"])
+            self.assertEqual(answer["code"], code)
+            self.assertIn("fresh confirmation", answer["nextStep"])

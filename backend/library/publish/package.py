@@ -45,19 +45,33 @@ def manifest(copy, names):
 
 
 def prepare(root: Path, copy: Path, entry: dict, source: bool, written: dict | None = None) -> dict:
-    problems, sources = publish_copy.snapshot(root, copy)
+    problems, sources = publish_copy.snapshot(root, copy, source=source)
     result = {"problems": problems, "warnings": [], "manifest": [], "source": source, "rom": None}
+    result["sources"] = sources
     if problems:
         return result
     if release.installed(root) is not None:
         problems.append(finding("NOT_YOURS", "", "Remix this installed game before sharing it."))
         return result
-    problems.extend(_structure(root, copy))
+    if source:
+        problems.extend(_structure(root, copy))
     build = entry.get("lastBuild")
     # Judge the original snapshot, before changing metadata or filtering the project's files.
     why = publish_ready.rom_problems(copy, build, sources)
     relative = layout.game_rom(copy)
-    result["original"] = release.payload_digest(copy, source=True)
+    if not source and not why and game_project_file(copy) is None:
+        # A ROM kept without a project still needs a successful matching build. A partial
+        # project cannot prove freshness by dropping just its descriptor.
+        inputs = ("src", "project", "assets", "plugins")
+        if (
+            game_project_file(root) is not None
+            or any((root / folder).exists() for folder in inputs)
+            or not isinstance(build, dict)
+            or build.get("ok") is not True
+            or build.get("sha256") != file_sha256(copy / relative)
+        ):
+            why.append(finding("ROM_OLD", relative, "Restore the project and build the game again."))
+    result["original"] = release.payload_digest(copy, source=source)
     if written:
         publish_copy.write_release(copy, written)
         publish_copy.check_licence(copy, written, result)
@@ -71,6 +85,8 @@ def prepare(root: Path, copy: Path, entry: dict, source: bool, written: dict | N
     else:
         result["rom"] = relative
     for item in layout.check(copy)["problems"]:
+        if not source and item["code"] == "NO_SOURCE":
+            continue
         if not written and item["code"] == "NOT_LAID_OUT":
             result["warnings"].append(item)
         else:

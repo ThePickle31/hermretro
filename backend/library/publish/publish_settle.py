@@ -78,8 +78,9 @@ def finish(root: Path, pending: dict) -> None:
             release.clear_pending(root)
             return
         # Never replay a snapshot over edits made while uploading or while offline.
-        if "original" not in pending or release.payload_digest(root, source=True) == pending["original"]:
-            publish_copy.write_release(root, pending["release"])
+        source = pending.get("source", True)
+        if "original" not in pending or release.payload_digest(root, source=source) == pending["original"]:
+            publish_copy.write_release(root, pending["release"], tidy_art=source)
         where = {key: pending[key] for key in ("repoId", "branch", "tag")}
         release.record_publish(
             root,

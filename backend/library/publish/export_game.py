@@ -107,5 +107,6 @@ def export(root, game, options, scope, review=None, job=None):
             "blocking": ready["problems"],
         }
         if answer["ok"]:
-            answer["review"] = reviews.issue(scope, options, summary, value)
+            chosen = {"mode": mode, "format": fmt, "destination": str(folder), "name": name}
+            answer["review"] = reviews.issue(scope, chosen, summary, value)
         return answer

@@ -95,6 +95,9 @@ _PUSH = f"Step 7 of {SKILL}: nothing was published and the game is unchanged; te
 # The git steps' codes: the push did not happen.
 _PUSH_CODES = frozenset({"PUSH_FAILED", "TIMEOUT", "GIT", "NOT_PARENT", "TREE", "ATOMIC_UNSUPPORTED", "NO_GIT"})
 NEXT_STEPS = {
+    "REVIEW_CHANGED": "Run preview or check again, show the new review and ask for fresh confirmation.",
+    "REVIEW_REQUIRED": "Run preview or check again, show the new review and ask for fresh confirmation.",
+    "NO_GIT": "Open Share → GitHub to set up Git, then check again.",
     "BAD_RECORD": "Check the local publication record before sharing again.",
     "GAME_CHAT_ONLY": f"Step 1 of {SKILL}: publish only from the game's own chat; tell the user to open the game on "
     "the hermretro Build page and ask there.",
@@ -251,7 +254,9 @@ def publish_handler(args: dict, **kwargs) -> str:
             {**answer, "nextStep": _check_step(answer, options_for({})) if answer.get("settled") else PUSHED}
         )
     except JobError as error:
-        return json.dumps(error.to_dict())
+        return tool_error(
+            error.message, error.code, NEXT_STEPS.get(error.code, "Correct the export options and preview again.")
+        )
     except publish_game.PublishError as error:
         return _refusal(error)
     except Exception as error:  # a handler must never raise
@@ -259,4 +264,4 @@ def publish_handler(args: dict, **kwargs) -> str:
         return tool_error(f"hermretro adapter error: {type(error).__name__}: {error}", "ADAPTER_ERROR")
 
 
-TOOLS = (Tool(PUBLISH_TOOL, publish_handler, step_words=("Working with GitHub", "Worked with GitHub")),)
+TOOLS = (Tool(PUBLISH_TOOL, publish_handler, step_words=("Preparing to share", "Prepared to share")),)

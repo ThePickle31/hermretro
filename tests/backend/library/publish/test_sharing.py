@@ -3,6 +3,8 @@
 import hashlib
 import io
 import json
+import subprocess
+import sys
 import zipfile
 from pathlib import Path
 from unittest import mock
@@ -10,8 +12,8 @@ from unittest import mock
 from backend.catalog import game_card, github_setup, publish_github, release
 from backend.library import jobs
 from backend.library.publish import publish_git, share_rpcs
-from tests.backend.library.publish.publish_fakes import REPO, PublishBase
-from tests.support import git
+from tests.backend.library.publish.publish_fakes import CHAT, REPO, PublishBase
+from tests.support import git, record_build
 
 
 class Sharing(PublishBase):
@@ -97,6 +99,10 @@ class Sharing(PublishBase):
         self.assertTrue(answer["ok"], answer)
         record = release.published(self.root)
         self.assertFalse(record["source"])
+        self.assertTrue(record["everSource"])
+        (self.root / "README.md").write_text("# Another update")
+        review = self.call(action="check", mode="game", changes="Update.")
+        self.assertIn("PUBLIC_HISTORY", [f["code"] for f in review["warnings"]])
         self.assertEqual(record["history"][0]["commit"], first["commit"])
         tree = git(self.remote(REPO), "ls-tree", "-r", "--name-only", answer["commit"])
         self.assertNotIn(".gbsproj", tree)
@@ -165,6 +171,9 @@ class Sharing(PublishBase):
         check = self.call(action="check", mode="game", changes="ROM only.")
         self.assertTrue(check["ok"], check)
         self.assertEqual(check["repo"]["name"], renamed)
+        self.assertNotIn("cover.png", check["changed"])
+        self.assertNotIn("build/game.gbc", check["changed"])
+        self.assertIn("game.json", check["changed"])
         self.assertTrue(any(path.endswith(".gbsproj") for path in check["removed"]))
         self.assertTrue(self.call(action="push", review=check["review"])["ok"])
         self.assertEqual(release.published(self.root)["repo"], renamed)
@@ -200,3 +209,83 @@ class Sharing(PublishBase):
     def test_project_with_mixed_descriptors_is_never_guessed(self):
         (self.root / "gbdk.json").write_text("{}")
         self.assertIn("AMBIGUOUS_PROJECT", [item["code"] for item in self.preview()["blocking"]])
+
+    def test_game_only_uses_current_build_even_when_source_layout_is_ambiguous(self):
+        (self.root / "gbdk.json").write_text("{}")
+        self.assertFalse(self.preview()["ok"])
+        check = self.preview(mode="game")
+        self.assertTrue(check["ok"], check)
+        out = self.call(action="export", review=check["review"])
+        self.assertTrue(out["ok"], out)
+        self.assertEqual(
+            (Path(out["path"]) / "build/game.gbc").read_bytes(), (self.root / "build/game.gbc").read_bytes()
+        )
+        self.github_repo()
+        answer = self.publish(mode="game")
+        files = git(self.remote(REPO), "ls-tree", "-r", "--name-only", answer["commit"])
+        self.assertIn("build/game.gbc", files)
+        self.assertNotIn("gbdk.json", files)
+        self.assertNotIn(".gbsproj", files)
+        self.assertNotIn("project/", files)
+
+    def test_game_only_without_project_needs_last_successful_build(self):
+        next(self.root.glob("*.gbsproj")).unlink()
+        self.assertFalse(self.preview(mode="game")["ok"])
+        (self.root / "project").rename(self.home.base / "saved-project")
+        self.assertFalse(self.preview()["ok"])
+        check = self.preview(mode="game")
+        self.assertTrue(check["ok"], check)
+        self.github_repo()
+        result = self.publish(mode="game")
+        license_text = git(self.remote(REPO), "show", result["commit"] + ":LICENSE")
+        self.assertIn("Pixel Maker", license_text)
+        self.assertEqual(license_text.strip(), (self.root / "LICENSE").read_text().strip())
+        record_build(self.root, ok=False)
+        self.assertFalse(self.preview(mode="game")["ok"])
+
+    def test_review_survives_a_new_turn_and_is_consumed_once(self):
+        report = self.preview()
+        key = report["review"]
+        scope = ("chat", str(self.root), CHAT, CHAT, "export")
+        script = """
+import json,sys
+from backend.library.publish import reviews
+scope=tuple(json.loads(sys.argv[2]))
+key=sys.argv[1]
+summary=reviews.get(key,scope).summary
+print(json.dumps(reviews.get(key,scope,consume=True).summary==summary))
+"""
+        result = subprocess.run(
+            [sys.executable, "-c", script, key, json.dumps(scope)], capture_output=True, text=True, check=True
+        )
+        self.assertTrue(json.loads(result.stdout))
+        again = self.call(action="export", review=key)
+        self.assertEqual(again["code"], "REVIEW_REQUIRED")
+        self.assertIn("fresh confirmation", again["nextStep"])
+
+    def test_git_must_still_be_available_before_creating_a_public_repository(self):
+        checked = self.call(action="check", changes="First.")
+        with (
+            mock.patch.object(github_setup, "git", return_value=None),
+            mock.patch.object(publish_github, "create") as create,
+        ):
+            refused = self.call(action="check", changes="First.")
+            self.assertNotIn("review", refused)
+            self.assertIn("NO_GIT", [item["code"] for item in refused["blocking"]])
+            answer = self.call(action="push", review=checked["review"])
+            self.assertEqual(answer["code"], "NO_GIT")
+            self.assertIn("Share → GitHub", answer["nextStep"])
+            create.assert_not_called()
+
+    def test_artwork_limits_apply_only_to_source(self):
+        art = self.root / "art"
+        art.mkdir(exist_ok=True)
+        with (art / "original.png").open("wb") as handle:
+            handle.truncate(21 * 1024 * 1024)
+        self.assertIn("FILE_TOO_LARGE", [f["code"] for f in self.preview()["blocking"]])
+        reviewed = self.preview(mode="game")
+        self.assertTrue(reviewed["ok"], reviewed)
+        self.assertTrue(self.call(action="export", review=reviewed["review"])["ok"])
+        self.github_repo()
+        self.publish(mode="game")
+        self.assertFalse(release.unpublished_changes(self.root))
