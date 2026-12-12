@@ -19,6 +19,7 @@ import { effortReady, sessionProvider, signedInProviders } from './model-default
 import { connectProvider } from './model-list.js'
 import { ModelBrowser, useModelBrowse } from './model-browser.js'
 import { EffortColumn, SpeedBar } from './model-settings.js'
+import { later } from './mentions.js'
 
 // The panel's width, the width under which it narrows its Effort column and shortens its words, and the one under
 // which three columns no longer fit, so Effort moves under the models.
@@ -140,13 +141,7 @@ function ModelPicker({ ctx, value, pending = null, waiting = false, confirm = nu
 
     browse.openTab(null)
 
-    const focus = () => search.current?.focus?.()
-
-    if (typeof requestAnimationFrame === 'function') {
-      requestAnimationFrame(focus)
-    } else {
-      focus()
-    }
+    later(() => search.current?.focus?.())
 
     const away = event => {
       if (box.current && !box.current.contains(event.target)) {

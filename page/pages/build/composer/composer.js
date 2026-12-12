@@ -43,13 +43,7 @@ export function BuildComposer({ busy, disabled, placeholder, onSend, onStop, sto
         setText(current => (current.trim() ? `${current.trimEnd()}\n${inject.text}` : inject.text))
       }
 
-      const focus = () => box.current?.focus?.()
-
-      if (typeof requestAnimationFrame === 'function') {
-        requestAnimationFrame(focus)
-      } else {
-        focus()
-      }
+      later(() => box.current?.focus?.())
     }
   }, [inject?.seq, stored])
 

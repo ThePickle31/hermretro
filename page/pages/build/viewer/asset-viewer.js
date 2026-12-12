@@ -11,7 +11,7 @@ import { AssetDetails } from './asset-details.js'
 import { ChangeForm } from './change-form.js'
 import { artChecks } from './checks.js'
 import { CoverInGame, SceneCanvas } from './in-game.js'
-import { useAssetInfo, VIEWER_KIND } from './info.js'
+import { KIND_NAMES, useAssetInfo } from './info.js'
 import { SpriteFrameCanvas } from './sprite-canvas.js'
 import { fitScale, ImageStage, useBoxSize, ZOOM_STEPS } from './stage.js'
 import { StageViewport } from './stage-viewport.js'
@@ -260,7 +260,7 @@ export function AssetViewer({ ctx, assets, index, onIndex, onClose, onSend, open
     className: 'cs-b-dim',
     onClick: onClose,
     children: jsxs('div', {
-      'aria-label': `${name}, ${VIEWER_KIND[kind] ?? 'Image'}`,
+      'aria-label': `${name}, ${KIND_NAMES[kind] ?? 'Image'}`,
       'aria-modal': 'true',
       className: 'cs-v',
       onClick: event => event.stopPropagation(),
@@ -271,7 +271,7 @@ export function AssetViewer({ ctx, assets, index, onIndex, onClose, onSend, open
         jsxs('div', {
           className: 'cs-v-top',
           children: [
-            jsx('span', { className: 'cs-eyebrow', children: VIEWER_KIND[kind] ?? 'Image' }),
+            jsx('span', { className: 'cs-eyebrow', children: KIND_NAMES[kind] ?? 'Image' }),
             jsx('b', { className: 'cs-v-name', title: path, children: name }),
             jsx('span', {
               className: 'cs-faint cs-b-ell',

@@ -1,13 +1,13 @@
 import { jsx, jsxs, useEffect, useState } from '#sdk'
 import { useAsset } from '#pages/build/assets/cache.js'
 import { SheetFrame } from '#pages/build/assets/images.js'
+import { KIND_NAMES } from '#pages/build/viewer/info.js'
 import { callStudioOnly } from '#app/backend.js'
 import { AGENT } from '#app/ids.js'
 import { RPC_ASSETS } from '#app/rpc.js'
 
 export const MENTION_AT = /(^|\s)@([^\s@]{0,40})$/
 export const later = fn => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(fn) : fn())
-const MENTION_KIND = { cover: 'Game cover', sprite: 'Sprite', background: 'Background', ui: 'Interface', image: 'Image' }
 
 export function MentionPicker({ items, query, index, onPick, onHover }) {
   return jsxs('div', {
@@ -27,7 +27,7 @@ export function MentionPicker({ items, query, index, onPick, onHover }) {
                 onMouseEnter: () => onHover(position),
                 role: 'option',
                 type: 'button',
-                children: [jsx(AssetTile, { asset: { path: item.path, version: `list:${item.modifiedAt}` } }), jsx('b', { children: item.name }), jsx('span', { className: 'cs-faint', children: MENTION_KIND[item.kind] ?? 'Image' })]
+                children: [jsx(AssetTile, { asset: { path: item.path, version: `list:${item.modifiedAt}` } }), jsx('b', { children: item.name }), jsx('span', { className: 'cs-faint', children: KIND_NAMES[item.kind] ?? 'Image' })]
               },
               item.path
             )
