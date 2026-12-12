@@ -1,7 +1,7 @@
 """Nothing here reaches the network.
 
 A publish (``publish/publish_game.py``) goes: ``prepare_release`` (the release's writes: version, changelog entry, licence and
-author, ``organization.tidy``) on a private copy of the game, ``publish_ready.readiness`` (may it be published?) and
+author, ``organization.tidy``) on a private copy of the game, ``package.prepare`` (may it be published?) and
 ``files`` (exactly what to commit) on that copy, then, once GitHub accepted the push, the same ``prepare_release`` on
 the game and ``record_publish`` with the copy's ``payload_digest``. ``unpublished_changes`` compares the folder with
 what was published. An install records where it came from with ``record_install``; a remix is
@@ -23,6 +23,7 @@ from .layout import INSTALL_FILE, PENDING_FILE, PUBLISH_FILE
 from .descriptors import game_project_file, project_files
 from .project import GAME_FILES, PYTHON_CACHE, SAVE_LEFTOVERS, file_sha256, game_kind, written_in_c
 
+SHARE_REVIEWS = "share-reviews"
 VERSION_PARTS = ("major", "minor", "patch")
 # installed_digest's version, which an install record names.
 FINGERPRINT_VERSION = 3

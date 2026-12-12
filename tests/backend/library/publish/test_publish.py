@@ -3,7 +3,7 @@
 from unittest import mock
 
 from backend.hermes import host
-from backend.catalog import game_card, release
+from backend.catalog import game_card, publish_github, release
 from backend.catalog.install import install_check
 from backend.library.publish import publish_git
 from tests.backend.library.publish.publish_fakes import NOREPLY, REPO, TOKEN, PublishBase
@@ -108,11 +108,17 @@ class FirstPublish(PublishBase):
         self.assertEqual(refused["code"], "CREATE_UNKNOWN")
         self.assertNotIn("gh repo create", refused["nextStep"])
         for status, headers in ((403, {}), (429, {"Retry-After": "60"})):
+            self.fixture["api"].pop(f"repos/{REPO}", None)
+            self.write_fixture()
+            review = self.call(action="check", repo=REPO, changes="First.")["review"]
             self.github_repo(status=status, headers=headers, empty_bare=False)
             checked = self.call(action="check")
             unknown = [item for item in checked["blocking"] if item["code"] == "REPO_UNKNOWN"]
             self.assertEqual((checked["repo"]["state"], unknown[0]["status"]), ("unknown", status))
-            refused = unknown[0]
+            with mock.patch.object(publish_github, "create") as create:
+                refused = self.call(action="push", review=review)
+                create.assert_not_called()
+            self.assertIn("retryAfter", refused["nextStep"])
             self.assertEqual((refused["code"], refused["status"]), ("REPO_UNKNOWN", status))
         self.assertEqual(refused["retryAfter"], 60)
 

@@ -1,7 +1,7 @@
 """The licences a game may name are the ones below: short enough to write in full, or ones whose text a game may name by
 its address (the Creative Commons licences let a work give their URI instead of a copy). A game made here starts with
 ``DEFAULT``; an older game names none until its author chooses, and publishing waits for one
-(``publish_ready.readiness``: ``NO_LICENSE``).
+(``publish_ready.licence_problems``: ``NO_LICENSE``).
 """
 
 from __future__ import annotations

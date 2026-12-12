@@ -18,6 +18,7 @@ from ..catalog import start_cleanup as _start_install_review_cleanup
 @on_studio_start
 def start_install_review_cleanup() -> None:
     _start_install_review_cleanup()
+    reviews.prune_expired()
 
 
 PUBLISH_TOOL = "chromatic_game_publish"

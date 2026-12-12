@@ -8,6 +8,7 @@ import secrets
 import time
 from dataclasses import asdict, dataclass
 
+from ...catalog import release
 from ...system import paths
 from ..jobs import JobError
 
@@ -33,14 +34,24 @@ class Review:
 
 
 def _folder():
-    folder = paths.runtime_dir() / "share-reviews"
-    folder.mkdir(mode=0o700, exist_ok=True)
+    folder = paths.library_dir() / release.SHARE_REVIEWS
+    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     if folder.is_symlink():
         raise OSError("The share review folder must be a local directory.")
     return folder
 
 
-def _prune(folder, now):
+def prune_expired():
+    """Startup leaves an absent folder alone. Expiry is also checked when a review is used."""
+    folder = paths.library_dir() / release.SHARE_REVIEWS
+    try:
+        if folder.is_dir() and not folder.is_symlink():
+            _prune(folder, time.time(), MAX_REVIEWS)
+    except OSError:
+        pass  # A busy or unavailable library must not prevent startup.
+
+
+def _prune(folder, now, keep):
     current = []
     for path in folder.glob("*.json"):
         try:
@@ -51,7 +62,7 @@ def _prune(folder, now):
             path.unlink(missing_ok=True)
         else:
             current.append((created, path))
-    for _, path in sorted(current, reverse=True)[MAX_REVIEWS - 1 :]:
+    for _, path in sorted(current, reverse=True)[keep:]:
         path.unlink(missing_ok=True)
 
 
@@ -59,7 +70,7 @@ def issue(scope, options, summary, value):
     key = secrets.token_urlsafe(24)
     folder = _folder()
     now = time.time()
-    _prune(folder, now)
+    _prune(folder, now, MAX_REVIEWS - 1)
     review = Review(scope, dict(options), summary, digest(value), now + LIFETIME)
     paths.write_json_atomic(folder / (digest(key) + ".json"), asdict(review))
     return key

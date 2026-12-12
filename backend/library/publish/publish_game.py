@@ -144,7 +144,10 @@ def check(root: Path, game, options: Options, scope=(), *, review=None, job=None
                 )
             )
             compared = {name: publish_git.blob_id((copy / name).read_bytes()) for name in files}
-        removed = sorted(set(old_files) - set(files))
+        # A failed snapshot or a skipped legacy lookup is not an empty tree.
+        comparable = not record or bool(files and old_files)
+        removed = sorted(set(old_files) - set(files)) if comparable else []
+        changed = [name for name, sha in compared.items() if old_files.get(name) != sha] if comparable else []
         card = game_card.public(root) or {}
         card.pop("missing", None)
         cover = catalog.game_card.cover_path(root)
@@ -158,7 +161,7 @@ def check(root: Path, game, options: Options, scope=(), *, review=None, job=None
             "rom": ready["rom"],
             "mode": options.mode,
             "removed": removed,
-            "changed": [name for name, sha in compared.items() if old_files.get(name) != sha],
+            "changed": changed,
             "card": {**card, "coverPath": str(cover) if cover.is_file() else None},
             "version": plan.version,
             "repo": {"name": plan.repo, **destination},

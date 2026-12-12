@@ -54,12 +54,16 @@ def snapshot(root: Path, copy: Path, *, source: bool = True) -> tuple[list[dict]
     ``FILE_TOO_LARGE``, ``HARD_LINK``: a copy missing a file is never published, nor its digest made) and the game's
     source digest (``source_digest``), which the copy's ROM is judged by. Past an install's limits for the files the
     publish holds (``install_check.MAX_FILES`` files, ``install_check.MAX_TOTAL_BYTES`` in all: ``TOO_MANY``,
-    ``TOO_LARGE``) it stops before the write that would cross one."""
+    ``TOO_LARGE``) it stops before the write that would cross one.
+    A Source package stages its candidate ROM separately within the per-file limit. Only the final manifest
+    counts the ROM if it proved current."""
     root, problems, total, read_sha = Path(root), [], 0, {}
     with game_card.folder_lock(root):
         names = release.files(root, source=True, art=source)
         published = set(names if source else release.files(root, source=False))
-        if len(published) > install_check.MAX_FILES:
+        candidate = layout.game_rom(root) if source else None
+        guaranteed = published - {candidate}
+        if len(guaranteed) > install_check.MAX_FILES:
             return [_finding("TOO_MANY", "", f"The publish holds more than {install_check.MAX_FILES} files.")], None
         if len(names) - len(published) > catalog.freshness.MAX_SOURCE_FILES:
             return [_unknown("", "Too many build inputs to verify.")], None
@@ -77,9 +81,9 @@ def snapshot(root: Path, copy: Path, *, source: bool = True) -> tuple[list[dict]
             if data is None:
                 problems.append(_finding("FILE_TOO_LARGE", name, f"{name} is too large to publish ({size} bytes)."))
                 continue
-            if name in published:
+            if name in guaranteed:
                 total += len(data)
-            elif not name.startswith(layout.STATE_DIR + "/"):
+            elif name not in published and not name.startswith(layout.STATE_DIR + "/"):
                 inputs += len(data)
                 if inputs > MAX_UNPUBLISHED_BYTES:
                     return [_unknown(name, "The build inputs are too large to verify.")], None

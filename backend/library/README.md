@@ -429,7 +429,9 @@ and discard the temporary configuration if the CLI falls back to plaintext.
 - A local export can lack finished presentation metadata. It stages under the destination and promotes without
   replacement. A GitHub release requires the public card, cover, license and a README of its own.
   Review pins options, destination, account, repository ID and head, last publication, warnings and file hashes.
-  Reviews expire in 15 minutes and are consumed once. A job retry with the same request ID returns the job.
+  Reviews expire in 15 minutes and are consumed once. Studio startup and new reviews prune expired
+  receipts in the library's private `share-reviews/` folder. Games reset clears that folder.
+  A job retry with the same request ID returns the job.
   Cancellation stops at repository creation, publication or local promotion. Chat asks for approval per call.
 - A confirmed push creates a missing personal public repository, verifies its ID and emptiness, or updates only
   the recorded repository and branch. Git pushes the verified tree and version tag atomically with exact leases.

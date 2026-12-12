@@ -3,15 +3,16 @@
 import hashlib
 import io
 import json
+import os
 import subprocess
 import sys
 import zipfile
 from pathlib import Path
 from unittest import mock
 
-from backend.catalog import game_card, github_setup, publish_github, release
-from backend.library import jobs
-from backend.library.publish import publish_git, share_rpcs
+from backend.catalog import game_card, github_setup, install_check, publish_github, release
+from backend.library import hooks, jobs
+from backend.library.publish import publish_git, reviews, share_rpcs
 from tests.backend.library.publish.publish_fakes import CHAT, REPO, PublishBase
 from tests.support import git, record_build
 
@@ -76,6 +77,27 @@ class Sharing(PublishBase):
         self.assertFalse(card["romAvailable"])
         self.assertFalse(release.unpublished_changes(self.root))
         self.assertNotIn("build/game.gbc", git(self.remote(REPO), "ls-tree", "-r", "--name-only", answer["commit"]))
+
+    def test_source_limits_count_only_the_rom_that_will_ship(self):
+        original = self.preview()
+        scene = self.root / "project/scene.gbsres"
+        scene.write_text("[]")  # same length, different source digest
+        stale = self.preview()
+        self.assertIsNone(stale["rom"])
+        limits = {
+            "MAX_FILES": (len(stale["manifest"]), "TOO_MANY"),
+            "MAX_TOTAL_BYTES": (sum(item["size"] for item in original["manifest"]) - 1, "TOO_LARGE"),
+        }
+        for limit, (maximum, code) in limits.items():
+            with self.subTest(limit=limit), mock.patch.object(install_check, limit, maximum):
+                scene.write_text("[]")
+                ready = self.preview()
+                self.assertTrue(ready["ok"], ready)
+                self.assertEqual(ready["manifest"], stale["manifest"])
+                scene.write_text("{}")
+                blocked = self.preview()
+                self.assertIn(code, [item["code"] for item in blocked["blocking"]])
+                self.assertNotIn("review", blocked)
 
     def test_change_after_review_or_new_target_cannot_be_overwritten(self):
         check = self.preview()
@@ -162,6 +184,9 @@ class Sharing(PublishBase):
 
         record.pop("files")
         layout.write_state(self.root, layout.PUBLISH_FILE, record)
+        unchanged = self.call(action="check", changes="First.")
+        self.assertIn("NO_CHANGES", [item["code"] for item in unchanged["blocking"]])
+        self.assertEqual((unchanged["changed"], unchanged["removed"]), ([], []))
         renamed = "pixel-maker/Comet"
         self.remote(REPO).rename(self.remote(renamed))
         self.github_repo(renamed)
@@ -243,6 +268,17 @@ class Sharing(PublishBase):
         record_build(self.root, ok=False)
         self.assertFalse(self.preview(mode="game")["ok"])
 
+    def test_startup_prunes_abandoned_reviews_and_keeps_current_ones(self):
+        first = self.preview()["review"]
+        second = self.preview()["review"]
+        folder = reviews._folder()
+        abandoned = folder / (reviews.digest(first) + ".json")
+        os.utime(abandoned, (1, 1))
+        hooks.start_install_review_cleanup()
+        self.assertFalse(abandoned.exists())
+        self.assertEqual(self.call(action="export", review=first)["code"], "REVIEW_REQUIRED")
+        self.assertTrue(self.call(action="export", review=second)["ok"])
+
     def test_review_survives_a_new_turn_and_is_consumed_once(self):
         report = self.preview()
         key = report["review"]
@@ -289,3 +325,6 @@ print(json.dumps(reviews.get(key,scope,consume=True).summary==summary))
         self.github_repo()
         self.publish(mode="game")
         self.assertFalse(release.unpublished_changes(self.root))
+        blocked = self.call(action="check", changes="Include source.")
+        self.assertIn("FILE_TOO_LARGE", [item["code"] for item in blocked["blocking"]])
+        self.assertEqual((blocked["changed"], blocked["removed"]), ([], []))

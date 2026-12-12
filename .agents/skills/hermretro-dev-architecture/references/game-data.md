@@ -131,15 +131,19 @@ built game as changed. Unknown keys are kept (later fields need no migration).
 - **The README** is the agent's: hermretro never writes it. A README that still starts with the marker an older
   hermretro wrote, or is a template project's, counts as none (`layout.replaceable`; an install's fingerprint leaves it
   out).
-- **Publishing** (`publish_ready.readiness(root, source=, last_build=)` → `{ ok, problems, warnings }`, `last_build`
-  the library's `lastBuild`): the layout's problems (incl. `FORMAT_NEWER`), `CARD`, `NO_LICENSE`, `NO_LICENSE_TEXT`,
+- **Publishing** (`package.prepare(root, copy, entry, source, written)` → a manifest, problems, warnings and
+  the included ROM path when available). Source checks the project layout. Game only checks the current build
+  against the full inputs before excluding them. A missing, invalid or stale ROM blocks Game only and gives
+  Source a `ROM_OMITTED` warning. The final manifest alone counts against the file and size limits.
+  GitHub also requires a complete card, matching licence and README of the author's own. The checks include
+  the layout's problems (incl. `FORMAT_NEWER`), `CARD`, `NO_LICENSE`, `NO_LICENSE_TEXT`,
   `NO_README` (no `README.md` of its own in the publish),
   `LICENSE_STALE` (the `LICENSE` hermretro wrote, or a made-here game's template one, is another licence), `NO_ROM`, `ROM_OLD` (`pipeline.rom_state`: not
   the last build of the sources by their digest; for a game written in C, the digest its build reported of the
   project file, `src/` and `assets/` it compiled, against those files in the publish's copy), `ROM_UNFIT` (not a ROM a Chromatic cartridge holds, `cartridge.py`),
   `ROM_SHA_STALE` (`romSha256` is not this ROM: build again), `NO_SOURCE`, the scan's blocking findings, and
-  `INSTALL_<code>`: what an install of exactly the published files would refuse (`install_git.tree_problems`,
-  `install_check.take_payload` and `check`). `publish_ready.scan(root, source=)` (`backend/library/publish/publish_scan.py`) → `{ blocking,
+  `INSTALL_<code>`: what an install of the published files with a ROM would refuse (`install_git.tree_problems`,
+  `install_check.take_payload` and `check`). `publish_scan.scan(copy, names)` (`backend/library/publish/publish_scan.py`) → `{ blocking,
   warnings }` over exactly `release.files` (no GB Studio `.bak`/`.new` leftovers), each read without following links:
   `SECRET` and `HOME_PATH` (with `line`; a ROM's printable strings too), `UNREADABLE`, `FILE_TOO_LARGE` (over 20 MB),
   `TOO_LARGE` (over 50 MB in all), `TOO_MANY` (over 5000 files); the warnings `NOT_TEXT` (a file it could not read as
