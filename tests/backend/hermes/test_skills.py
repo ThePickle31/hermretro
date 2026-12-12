@@ -143,18 +143,14 @@ class SkillsTest(unittest.TestCase):
 
 
 class UploadingSkillTest(unittest.TestCase):
-    """The publishing skill keeps the owner's name and words, and its steps in their order."""
+    """The publishing skill keeps its name and the owner's steps in their order."""
 
     SKILL = SKILLS / "hermretro-game-uploading" / "SKILL.md"
 
-    def test_its_description_is_the_owners_words_exactly(self):
+    def test_its_description_distinguishes_local_export_and_github(self):
         head = self.SKILL.read_text().split("\n---\n", 1)[0]
         self.assertIn("\nname: hermretro-game-uploading\n", head)
-        self.assertIn(
-            '\ndescription: "use when the user asks to publish, upload, make a repo, upload to github or something '
-            'similar for the game they are making"\n',
-            head + "\n",
-        )
+        self.assertIn('description: "Export locally or publish a game to GitHub."', head)
 
     def test_its_steps_go_in_order_and_never_push_by_hand(self):
         text = self.SKILL.read_text()

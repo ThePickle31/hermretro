@@ -1,9 +1,8 @@
 # Play your game on a Chromatic
 
-hermretro installs ModRetro's CLI for this computer into its own
-`~/.hermes/hermretro/.cache/engine-<digest>` folder with `chromatic_studio_device_cli`, verified against the
-engine's pinned hashes. An unsafe or damaged entry stops the command; the plugin
-does not silently replace it.
+Use `chromatic_studio_device_cli` status for the selected CLI location. For a missing CLI,
+get agreement to the vendor terms as in [setup](../../setup/SKILL.md#in-hermretro).
+An unsafe or damaged entry stops the command. Never replace it manually.
 
 Use the hermretro plugin to find your device,
 set up required drivers, stream a live demo, or flash a selected homebrew ROM. The official vendor
@@ -98,9 +97,7 @@ hermretro exposes these engine tools:
 ## Capture the physical device
 
 Chromatic exposes a USB video feed. `chromatic_device_capture` supports macOS and Linux
-(x64/ARM64, where the build has its FFmpeg helper), using a native backend and an authenticated local page. Windows
-device capture is unavailable; Emulation and supported Install/flashing remain
-available. Give the capture URL to the
+(x64/ARM64, where the build has its FFmpeg helper). Give the capture URL to the
 user (opening it inside Hermes is not verified yet). The browser never requests camera or microphone access.
 
 The page reuses the emulator preview's eight device colors, compact toolbar,
@@ -211,11 +208,8 @@ does not prove that a driver is missing or that installing one fixed access.
 | --- | --- | --- |
 | macOS | arm64, x64 | No vendor driver installation required. |
 | GNU/Linux | arm64, x64 | glibc 2.39+; vendor udev rules may be needed. musl is unsupported. |
-| Windows | arm64, x64 | Gowin USB driver, Visual C++ runtime (`VCRUNTIME140.dll`), and Universal C Runtime. |
 
 These are vendor binary targets, not full-plugin qualification claims.
-hermretro itself runs on Linux and macOS only; it does not support Windows.
-Windows runtime libraries are not bundled or installed by the driver command.
 A missing runtime or denied elevation can fail before the vendor starts.
 The tool retains the original result without retrying.
 
@@ -226,11 +220,6 @@ the current `sessionId`, a unique `requestId`, and `confirm:true`.
   to run the bundled driver command. It installs udev permissions for the
   supported USB devices. If polkit or its desktop agent is unavailable, setup
   fails without opening a terminal or falling back to `sudo`.
-- **Windows:** the plugin requests administrator consent through Windows UAC,
-  then waits for the bundled driver command. Its receipt records the vendor's
-  process ID and exit code separately from the PowerShell adapter. Vendor
-  console output is unavailable through this route; exit zero is not an
-  independent driver-health check. The embedded Gowin installer is unsigned.
 - **macOS:** the tool returns `not_required` without launching the installer.
   This is not a fix for an unrelated USB error.
 
@@ -238,8 +227,6 @@ Only the operating system may ask for administrator credentials; the plugin
 never requests or handles passwords. Keep the original operation open while
 consent is pending. A denied request, missing result, or lost connection is
 not permission to retry or bypass OS policy.
-The Windows route trusts the host's `SystemRoot` and installed PowerShell. Its
-path checks do not verify Microsoft's executable signature.
 
 There is no vendor driver-status, dry-run, or uninstall command. Passive status
 therefore reports requirements and the last retained attempt, not invented
@@ -293,8 +280,7 @@ or repeats the command automatically.
   supported. Wait for the user to reseat it before a new authorized attempt.
 - **HID input during live play:** distinguish a missing accessible gamepad,
   multiple matches, denied access and an unknown cause. Linux needs readable
-  `hidraw` access to the selected streaming device (`0x374e:0x010f`); Windows
-  users can check USB/HID entries in Device Manager. These are checks to make,
+  `hidraw` access to the selected streaming device (`0x374e:0x010f`). These checks are
   not newly executed probes or proof of driver health.
 
 An unrecognized error stays unclassified. Read the original operation to
@@ -409,8 +395,7 @@ from overlapping device operations. Status lists the recent operations; older
 request IDs remain available without a lifetime operation limit. Available output is saved as it arrives:
 responses contain a 512 KiB preview per stream, and raw files retain up to
 8 MiB per stream. Exceeding a capture or response bound is reported explicitly,
-with the hardware outcome unverified. On Windows, these limits apply to the
-PowerShell adapter's output; the elevated vendor's console streams are not captured.
+with the hardware outcome unverified.
 
 Cancellation before the next vendor command stops that next command. Once a
 vendor write or live demo has started, the plugin waits for its original close

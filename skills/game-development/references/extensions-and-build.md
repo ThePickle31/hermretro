@@ -48,9 +48,6 @@ for missing scope. Do not write into the immutable cache or change shared active
 toolchains. New preparation is not registration, installation, or rebind.
 
 hermretro runs on Linux and macOS only; it does not support Windows.
-The engine's Windows toolchain uses `.local/gbdk/bin/lcc.exe`, the official Node CLI,
-and `.local/pyboy-venv/Scripts/python.exe`. Windows ARM64 is unsupported; prefer
-short local `C:` paths.
 
 The official upstream CLI documents the commands below. In hermretro, never run
 them yourself: `chromatic_rom_build` and `chromatic_web_preview` run them, and
