@@ -25,8 +25,14 @@ export const PLAYTEST_CSS = `
 .cs-ip:not(.narrow) .cs-pc-pad kbd:first-child { grid-area: 2 / 1; }
 .cs-ip:not(.narrow) .cs-pc-pad kbd:nth-child(3) { grid-area: 2 / 2; }
 .cs-ip:not(.narrow) .cs-pc-pad kbd:last-child { grid-area: 2 / 3; }
-.cs-ip.testing .cs-pc-row { padding-block: 6px; }
-.cs-ip.testing .cs-pc-heading { padding-bottom: 10px; }
+/* The game sets the height even with long action descriptions or remapped keys. */
+.cs-ip-stage + .cs-pc.stacked { align-items: safe center; contain: size; overflow-y: auto; }
+.cs-pc.stacked .cs-pc-heading { border: 0; padding-bottom: 8px; }
+.cs-pc.stacked .cs-pc-row { flex-wrap: wrap; font-size: 13px; gap: 6px; padding-top: 12px; }
+.cs-pc.stacked .cs-pc-row:has(.cs-pc-pad) { align-items: stretch; text-align: left; }
+.cs-pc.stacked .cs-pc-caps:has(.cs-pc-pad) { flex-wrap: wrap; gap: 8px; justify-content: space-between; }
+.cs-pc.stacked kbd { height: auto; min-height: 23px; overflow-wrap: anywhere; }
+.cs-pc-action { color: var(--ui-text-secondary); flex-basis: 100%; line-height: 1.4; overflow-wrap: anywhere; text-wrap: pretty; }
 .cs-ip.narrow .cs-pc { border: 0; border-top: 1px solid var(--ui-stroke-tertiary); padding: 10px; width: 100%; }
 .cs-ip.narrow .cs-pc-heading { display: none; }
 .cs-ip.narrow .cs-pc-inner { display: flex; flex-wrap: wrap; gap: 8px 14px; justify-content: space-evenly; }

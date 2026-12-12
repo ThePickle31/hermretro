@@ -33,7 +33,7 @@ function rows(controls, bindings) {
   }))]
 }
 
-export function PcControls({ controls, bindings = BUTTON_KEYS, frameRef, active }) {
+export function PcControls({ controls, bindings = BUTTON_KEYS, frameRef, active, stacked }) {
   const [held, setHeld] = useState([])
 
   useEffect(() => {
@@ -53,13 +53,13 @@ export function PcControls({ controls, bindings = BUTTON_KEYS, frameRef, active 
     return () => window.removeEventListener('message', listen)
   }, [active, frameRef])
 
-  return <aside className="cs-pc" aria-label="PC controls">
+  return <aside className={stacked ? 'cs-pc stacked' : 'cs-pc'} aria-label="PC controls">
     <div className="cs-pc-inner">
       <div className="cs-pc-heading"><Codicon name="record-keys" size={16} />PC controls</div>
       {rows(controls, bindings).map(({ label, button, keys, pad }) =>
         <div className="cs-pc-row" key={button}>
-          <div className="cs-pc-name">{label || button}
-            {label && label !== button ? <span>{button}</span> : null}
+          <div className="cs-pc-name">{stacked ? button : label || button}
+            {!stacked && label && label !== button ? <span>{button}</span> : null}
           </div>
           <div className="cs-pc-caps">
             {keys.map(group =>
@@ -68,6 +68,7 @@ export function PcControls({ controls, bindings = BUTTON_KEYS, frameRef, active 
               </div>
             )}
           </div>
+          {stacked && label && label !== button ? <div className="cs-pc-action">{label}</div> : null}
         </div>
       )}
     </div>
