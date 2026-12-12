@@ -1649,6 +1649,7 @@
                 "type": "object",
                 "properties": {
                   "outputPath": {
+                    "description": "A new folder directly inside artifacts/playtests or artifacts/playtest-runs (the default is artifacts/playtests/session-<id>). It is removed once the game goes idle unless a check binds it, a kept result or accepted report names it, or it is archived.",
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 4096
@@ -1765,6 +1766,7 @@
                 "type": "object",
                 "properties": {
                   "outputPath": {
+                    "description": "A new folder directly inside artifacts/playtests or artifacts/playtest-runs (the default is artifacts/playtests/session-<id>). It is removed once the game goes idle unless a check binds it, a kept result or accepted report names it, or it is archived.",
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 4096

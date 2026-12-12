@@ -43,10 +43,10 @@ def check_playtest(suite, client_b):
                 paths.append(str(path))
         return paths
 
-    route = root / "artifacts" / "plan-routes" / "route"
+    route = root / "artifacts" / "playtests" / "route"
     bound = record_and_bind(client_b, root, call, route)
     # An attempt still being recorded when the run starts: the run ends it and says so.
-    live = root / "artifacts" / "plan-routes" / "live"
+    live = root / "artifacts" / "playtests" / "live"
     rom = str(finish_run.current_rom(root)[0])
     client_b.call(
         OWNER_B, "emulator_run", {"romPath": rom, "restart": True, "recording": {**RECORDING, "outputPath": str(live)}}
@@ -142,7 +142,7 @@ def check_playtest(suite, client_b):
         and reused.get("finishRun") is None
         and len(unjudged) == 1
         and by_hand == []
-        and verified[0].get("playtest", {}).get("verifiedBy") == str(route)
+        and verified[0].get("playtest", {}).get("verifiedBy") == "artifacts/playtests/route"
         and 2 <= len(runs) <= playtest_run.KEEP_RUNS
         and all(finish_run.read_manifest(entry)["limits"]["maxBytes"] == playtest_run.MIN_RUN_BYTES for entry in runs),
         run=moved,

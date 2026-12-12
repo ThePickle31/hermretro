@@ -3,6 +3,7 @@
 "a file that exists": {"refused":"EmulatorError: A clip requires a new .gif output path; existing files are never overwritten"},
 "outside the recording and the artifacts": {"refused":"EmulatorError: Clips must be written inside their recording directory or the authorized artifacts directory"},
 "inside the recording": {"refused":"EmulatorError: The recording directory's package-protection markers are missing or changed"},
+"inside the recording access folder": {"refused":"EmulatorError: Clips must not be written inside artifacts/.recording-access"},
 "startFrame -1": {"refused":"EmulatorError: Clip start frame must be an integer between 0 and 216000"},
 "endFrame past the recording limit": {"refused":"EmulatorError: Clip end frame must be an integer between 0 and 216000"},
 "endFrame before startFrame": {"refused":"EmulatorError: Clip endFrame must not precede startFrame"},

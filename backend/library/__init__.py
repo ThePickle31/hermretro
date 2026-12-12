@@ -34,6 +34,7 @@ from .direct_play import current as direct_player
 from .direct_play import playable as playable_direct_player
 from .direct_play import read_rom as read_direct_rom
 from .pipeline import after_build
+from .recordings import prune as prune_recordings
 from .pipeline import state as pipeline_state
 from .install.install_build import allowed as build_allowed
 from .install.install_build import record_test_build
@@ -110,6 +111,7 @@ __all__ = [
     "plays_in_shell",
     "project_file",
     "project_files",
+    "prune_recordings",
     "publish_preview",
     "record_test_build",
     "rom_only_record",

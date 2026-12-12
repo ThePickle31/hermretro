@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import time
+from contextlib import nullcontext
 from pathlib import Path
 
 from .. import benchmark
@@ -9,7 +10,7 @@ from ..hermes import host
 from ..hermes.declare import Tool
 from ..system.events import emit
 from . import games as library
-from . import finish_run, pipeline, plan_checks, playtest
+from . import finish_run, pipeline, plan_checks, playtest, recordings
 from .report_plan import plan_problems, playtest_problems
 from .tool_args import other_game_refusal, tool_error
 
@@ -71,9 +72,10 @@ BUILD_REPORT_TOOL = {
         "chromatic_playtest's results on this ROM; one it could not judge is passed only with evidence), and "
         "finishRun when its F1 (the one run from power-on the plan describes) passed or failed. It waits until the "
         "game's ROM is its latest build and that plan's bound checks and F1 passed on it (unfinished says why a turn "
-        "ends before that; the card then shows it unfinished). Reads the test plan and the recordings, keeps the "
-        "checks it took on their own evidence for chromatic_present_game, and writes nothing else; never touches a "
-        "device."
+        "ends before that; the card then shows it unfinished). Reads the test plan and the recordings, keeps in the "
+        "game's playtest state the checks it took on their own evidence (for chromatic_present_game) and an accepted "
+        "report's finishRun (its recording is kept), and writes nothing else; the page reads the card from its "
+        "answer. Never touches a device."
     ),
     "parameters": {
         "type": "object",
@@ -318,9 +320,138 @@ def _held(root: Path | None, shown: dict[str, str]) -> dict | None:
     return pipeline.gate("chromatic_build_report", root, (entry or {}).get("lastBuild"), list(shown))
 
 
+def _checked_report(args: dict, root: Path | None, problems: list[str]) -> str:
+    """The report as ``chromatic_build_report`` answers it, checked against the game ``root`` (None: no game)."""
+    report: dict = {}
+    for key in ("title", "summary"):
+        if key not in args:
+            problems.append(f"{key} is required.")
+        else:
+            report[key] = _report_text(args[key], key, REPORT_LIMITS[key], problems)
+    warnings: list[str] = []
+    changes = args.get("changes", [])
+    report["changes"] = []
+    if not isinstance(changes, list):
+        problems.append("changes must be a list.")
+    elif len(changes) > REPORT_COUNTS["changes"]:
+        problems.append(f"changes has {len(changes)} items; at most {REPORT_COUNTS['changes']}.")
+    else:
+        for index, change in enumerate(changes, 1):
+            where = f"changes[{index}]"
+            if not isinstance(change, dict):
+                problems.append(f"{where} must be an object with kind and text.")
+                continue
+            problems += [
+                f"{where} has unknown field {key!r}." for key in sorted(set(change) - {"kind", "text", "asset"})
+            ]
+            if change.get("kind") not in REPORT_KINDS:
+                problems.append(f"{where}.kind must be one of {', '.join(REPORT_KINDS)}.")
+            item = {
+                "kind": change.get("kind"),
+                "text": _report_text(change.get("text"), f"{where}.text", REPORT_LIMITS["change"], problems),
+            }
+            asset = change.get("asset")
+            if asset is not None:
+                if not isinstance(asset, str) or not asset.strip() or len(asset) > 4096:
+                    problems.append(f"{where}.asset must be a file path.")
+                else:
+                    resolved, why = _report_asset(asset, root)
+                    if resolved:
+                        item["asset"] = resolved
+                    else:
+                        warnings.append(f"{where}.asset left out ({why}).")
+            report["changes"].append(item)
+    for key in ("tested", "untested", "notes", "suggestions"):
+        values = args.get(key, [])
+        report[key] = []
+        if not isinstance(values, list):
+            problems.append(f"{key} must be a list of strings.")
+        elif len(values) > REPORT_COUNTS[key]:
+            problems.append(f"{key} has {len(values)} items; at most {REPORT_COUNTS[key]}.")
+        else:
+            report[key] = [
+                _report_text(value, f"{key}[{index}]", REPORT_LIMITS[key], problems)
+                for index, value in enumerate(values, 1)
+            ]
+    report["checks"] = _report_checks(args.get("checks", []), problems)
+    report["difficulty"] = (
+        _report_text(args["difficulty"], "difficulty", REPORT_LIMITS["difficulty"], problems)
+        if "difficulty" in args
+        else None
+    )
+    report["finishRun"] = None
+    if "finishRun" in args:
+        value = args["finishRun"]
+        if not isinstance(value, str) or not value.strip() or len(value) > 4096:
+            problems.append("finishRun must be a recording's path or session id.")
+        elif root is None:
+            problems.append("finishRun: this chat has no game project to check the recording against.")
+        else:
+            report["finishRun"], why = finish_run.read_run(root, value.strip())
+            if why:
+                problems.append(why)
+    if root is not None:
+        missed, unplanned = plan_problems(
+            root, report["checks"], "difficulty" in args, report["finishRun"], "finishRun" in args
+        )
+        problems += missed
+        warnings += unplanned
+        refuted, unplayed = playtest_problems(root, report["checks"])
+        problems += refuted
+        warnings += unplayed
+    unfinished, why = pipeline.override(args.get(pipeline.OVERRIDE))
+    if why:
+        problems.append(why)
+    shown = _shown(report)
+    held = _held(root, shown)
+    if held and unfinished:
+        # The card shows both: an overridden report never looks fully tested.
+        report[pipeline.OVERRIDE] = unfinished
+        report["notVerified"] = held["reasons"]
+        warnings.append(f"Reported unfinished ({unfinished}): {held['error']}")
+    elif held and not problems:
+        return json.dumps(held)
+    elif held:
+        problems.append(f"{held['error']} {held['nextStep']}")
+    if problems:
+        return json.dumps(
+            {
+                "ok": False,
+                "code": "INVALID_REPORT",
+                "problems": problems,
+                "error": "The build report was not shown. " + " ".join(problems),
+                "nextStep": "Fix every listed problem and call chromatic_build_report again with the whole report.",
+            }
+        )
+    if root is not None:
+        plan = plan_checks.read_plan(root) if shown else None
+        rom_sha256 = finish_run.current_rom(root)[1] if plan is not None else None
+        checks = playtest.verifications(root, plan, rom_sha256, shown) if rom_sha256 else {}
+        playtest.report(root, report["finishRun"], checks)  # chromatic_present_game counts the checks on this ROM
+    # The card shows each image as it is now, even after a later turn rewrites it (assets listens).
+    emit(
+        "library.build_reported",
+        game=library.game_id(root) if root else None,
+        assets=[change["asset"] for change in report["changes"] if change.get("asset")],
+    )
+    answer = {
+        "ok": True,
+        "report": report,
+        "reportedAt": time.time_ns() / 1_000_000,
+        "project": str(root) if root else None,
+        "message": REPORT_MESSAGE,
+    }
+    if tally := _tally(report):
+        answer["tally"] = tally
+        answer["message"] += TALLY_MESSAGE
+    if warnings:
+        answer["warnings"] = warnings
+    return json.dumps(answer)
+
+
 def build_report_handler(args: dict, **kwargs) -> str:
-    """``chromatic_build_report``: check the turn's build card and hand it back for the Build page.
-    Stores nothing; the page reads it from the tool call."""
+    """``chromatic_build_report``: check the turn's build card and hand it back for the Build page, which reads it
+    from the tool call. Keeps only the checks it took on their own evidence and an accepted report's finishRun."""
     try:
         args = args if isinstance(args, dict) else {}
         if host._is_child(str(kwargs.get("session_id") or "")):
@@ -372,130 +503,8 @@ def build_report_handler(args: dict, **kwargs) -> str:
             )
             if refused:
                 return refused
-        report: dict = {}
-        for key in ("title", "summary"):
-            if key not in args:
-                problems.append(f"{key} is required.")
-            else:
-                report[key] = _report_text(args[key], key, REPORT_LIMITS[key], problems)
-        warnings: list[str] = []
-        changes = args.get("changes", [])
-        report["changes"] = []
-        if not isinstance(changes, list):
-            problems.append("changes must be a list.")
-        elif len(changes) > REPORT_COUNTS["changes"]:
-            problems.append(f"changes has {len(changes)} items; at most {REPORT_COUNTS['changes']}.")
-        else:
-            for index, change in enumerate(changes, 1):
-                where = f"changes[{index}]"
-                if not isinstance(change, dict):
-                    problems.append(f"{where} must be an object with kind and text.")
-                    continue
-                problems += [
-                    f"{where} has unknown field {key!r}." for key in sorted(set(change) - {"kind", "text", "asset"})
-                ]
-                if change.get("kind") not in REPORT_KINDS:
-                    problems.append(f"{where}.kind must be one of {', '.join(REPORT_KINDS)}.")
-                item = {
-                    "kind": change.get("kind"),
-                    "text": _report_text(change.get("text"), f"{where}.text", REPORT_LIMITS["change"], problems),
-                }
-                asset = change.get("asset")
-                if asset is not None:
-                    if not isinstance(asset, str) or not asset.strip() or len(asset) > 4096:
-                        problems.append(f"{where}.asset must be a file path.")
-                    else:
-                        resolved, why = _report_asset(asset, root)
-                        if resolved:
-                            item["asset"] = resolved
-                        else:
-                            warnings.append(f"{where}.asset left out ({why}).")
-                report["changes"].append(item)
-        for key in ("tested", "untested", "notes", "suggestions"):
-            values = args.get(key, [])
-            report[key] = []
-            if not isinstance(values, list):
-                problems.append(f"{key} must be a list of strings.")
-            elif len(values) > REPORT_COUNTS[key]:
-                problems.append(f"{key} has {len(values)} items; at most {REPORT_COUNTS[key]}.")
-            else:
-                report[key] = [
-                    _report_text(value, f"{key}[{index}]", REPORT_LIMITS[key], problems)
-                    for index, value in enumerate(values, 1)
-                ]
-        report["checks"] = _report_checks(args.get("checks", []), problems)
-        report["difficulty"] = (
-            _report_text(args["difficulty"], "difficulty", REPORT_LIMITS["difficulty"], problems)
-            if "difficulty" in args
-            else None
-        )
-        report["finishRun"] = None
-        if "finishRun" in args:
-            value = args["finishRun"]
-            if not isinstance(value, str) or not value.strip() or len(value) > 4096:
-                problems.append("finishRun must be a recording's path or session id.")
-            elif root is None:
-                problems.append("finishRun: this chat has no game project to check the recording against.")
-            else:
-                report["finishRun"], why = finish_run.read_run(root, value.strip())
-                if why:
-                    problems.append(why)
-        if root is not None:
-            missed, unplanned = plan_problems(
-                root, report["checks"], "difficulty" in args, report["finishRun"], "finishRun" in args
-            )
-            problems += missed
-            warnings += unplanned
-            refuted, unplayed = playtest_problems(root, report["checks"])
-            problems += refuted
-            warnings += unplayed
-        unfinished, why = pipeline.override(args.get(pipeline.OVERRIDE))
-        if why:
-            problems.append(why)
-        shown = _shown(report)
-        held = _held(root, shown)
-        if held and unfinished:
-            # The card shows both: an overridden report never looks fully tested.
-            report[pipeline.OVERRIDE] = unfinished
-            report["notVerified"] = held["reasons"]
-            warnings.append(f"Reported unfinished ({unfinished}): {held['error']}")
-        elif held and not problems:
-            return json.dumps(held)
-        elif held:
-            problems.append(f"{held['error']} {held['nextStep']}")
-        if problems:
-            return json.dumps(
-                {
-                    "ok": False,
-                    "code": "INVALID_REPORT",
-                    "problems": problems,
-                    "error": "The build report was not shown. " + " ".join(problems),
-                    "nextStep": "Fix every listed problem and call chromatic_build_report again with the whole report.",
-                }
-            )
-        if root is not None and shown and (plan := plan_checks.read_plan(root)) is not None:
-            rom_sha256 = finish_run.current_rom(root)[1]
-            if rom_sha256:
-                playtest.verify(root, plan, rom_sha256, shown)  # chromatic_present_game counts it on this ROM
-        # The card shows each image as it is now, even after a later turn rewrites it (assets listens).
-        emit(
-            "library.build_reported",
-            game=library.game_id(root) if root else None,
-            assets=[change["asset"] for change in report["changes"] if change.get("asset")],
-        )
-        answer = {
-            "ok": True,
-            "report": report,
-            "reportedAt": time.time_ns() / 1_000_000,
-            "project": str(root) if root else None,
-            "message": REPORT_MESSAGE,
-        }
-        if tally := _tally(report):
-            answer["tally"] = tally
-            answer["message"] += TALLY_MESSAGE
-        if warnings:
-            answer["warnings"] = warnings
-        return json.dumps(answer)
+        with recordings.lock(root) if root is not None else nullcontext():
+            return _checked_report(args, root, problems)
     except Exception as error:  # a handler must never raise
         logger.exception("chromatic_build_report failed")
         return tool_error(f"hermretro adapter error: {type(error).__name__}: {error}", "ADAPTER_ERROR")

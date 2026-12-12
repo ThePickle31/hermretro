@@ -49,7 +49,7 @@ async function project(t) {
   return { emulator, root, outside, names: [[root, "<root>"], [outside, "<outside>"], [path.dirname(root), "<tmp>"]] };
 }
 
-test("a recording's new output path stays inside the project", async (t) => {
+test("a recording's new output path is a folder directly inside artifacts/playtests or artifacts/playtest-runs", async (t) => {
   const { emulator, root, names } = await project(t);
   const record = (outputPath) => () => emulator.run("roms/game.gb", { recording: { outputPath } });
   await matches(
@@ -62,8 +62,11 @@ test("a recording's new output path stays inside the project", async (t) => {
         ["a path up and out", record("../attempt")],
         ["an absolute path outside", record("/etc/attempt")],
         ["through a link out", record("away/attempt")],
-        ["in a folder not yet made", record("artifacts/new/later/attempt")],
-        ["given absolute", record(path.join(root, "artifacts/attempt"))],
+        ["in a folder not yet made", record("artifacts/playtests/attempt")],
+        ["given absolute", record(path.join(root, "artifacts/playtest-runs/attempt"))],
+        ["elsewhere in the artifacts", record("artifacts/attempt")],
+        ["a folder deeper in the playtests", record("artifacts/playtests/later/attempt")],
+        ["beside the artifacts", record("shots/attempt")],
       ],
       names,
     ),

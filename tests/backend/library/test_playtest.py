@@ -219,9 +219,9 @@ class Results(PlaytestCase):
         self.recording()
         self.bind()
         state = playtest.read(self.root)
-        self.assertEqual(set(state), {"bindings", "results", "verified"})
+        self.assertEqual(set(state), {"bindings", "results", "verified", "reported"})
         layout.write_state(self.root, playtest.STATE_FILE, {"bindings": [], "results": {"T1": "x"}})
-        self.assertEqual(playtest.read(self.root), {"bindings": {}, "results": {}, "verified": {}})
+        self.assertEqual(playtest.read(self.root), {"bindings": {}, "results": {}, "verified": {}, "reported": {}})
 
     def test_a_goal_check_bound_before_reach_was_removed_reads_as_unbound(self):
         self.recording()

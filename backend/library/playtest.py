@@ -46,14 +46,15 @@ def engine_answer(response: dict) -> tuple[dict | None, dict, str | None]:
 
 def read(root: Path) -> dict:
     """The game's playtest state as one snapshot: ``{"bindings": {key: binding}, "results": {key: result},
-    "verified": {key: verification}}``, by check key (``plan_checks.check_key``). A goal check's binding (``kind``
-    ``reach``, no longer made) reads as unbound."""
+    "verified": {key: verification}}``, by check key (``plan_checks.check_key``), and ``"reported": {"finishRun":
+    run}``, the last accepted build report's (``report``). A goal check's binding (``kind`` ``reach``, no longer
+    made) reads as unbound."""
     state = layout.state(root, STATE_FILE)
     read_state = {
         name: {key: value for key, value in (state.get(name) or {}).items() if isinstance(value, dict)}
         if isinstance(state.get(name), dict)
         else {}
-        for name in ("bindings", "results", "verified")
+        for name in ("bindings", "results", "verified", "reported")
     }
     read_state["bindings"] = {
         key: binding for key, binding in read_state["bindings"].items() if binding.get("kind") != "reach"
@@ -118,7 +119,7 @@ def current(plan: plan_checks.Plan, state: dict, rom_sha256: str | None) -> dict
 
 def verified(plan: plan_checks.Plan, state: dict, rom_sha256: str | None) -> set[str]:
     """The keys of the checks a build report showed passed on the ROM ``rom_sha256`` with its own evidence
-    (``verify``), while their words are still the ones it showed."""
+    (``report``), while their words are still the ones it showed."""
     return {
         key
         for key, item in state["verified"].items()
@@ -126,21 +127,35 @@ def verified(plan: plan_checks.Plan, state: dict, rom_sha256: str | None) -> set
     }
 
 
-def verify(root: Path, plan: plan_checks.Plan, rom_sha256: str, shown: dict[str, str]) -> None:
-    """Keep the checks a build report showed passed on the ROM ``rom_sha256`` with its own evidence, ``{check ID:
-    the recording}``, over their earlier verifications."""
+def verifications(root: Path, plan: plan_checks.Plan, rom_sha256: str, shown: dict[str, str]) -> dict[str, dict]:
+    """The verifications of the checks a build report showed passed on the ROM ``rom_sha256`` with its own evidence,
+    ``{check ID: the recording}`` (kept relative to the game), by check key."""
     at = int(time.time() * 1000)
-    entries = {
+    return {
         plan_checks.check_key(identifier): {
             "id": identifier,
             "romSha256": rom_sha256,
             "check": definition(plan, plan_checks.check_key(identifier)),
-            "evidence": evidence,
+            "evidence": finish_run.reference(root, evidence),
             "at": at,
         }
         for identifier, evidence in shown.items()
     }
-    _change(root, lambda state: state["verified"].update(entries))
+
+
+def report(root: Path, run: dict | None, checks: dict[str, dict]) -> None:
+    """Keep an accepted build report in one write: its ``finishRun`` (``finish_run.read_run``), its recording relative
+    to the game, or none when it named none, and its ``checks`` (``verifications``) over their earlier verifications.
+    The game's recordings keep what they name (``recordings.kept``)."""
+    if not checks and run is None and "finishRun" not in read(root)["reported"]:
+        return
+    reported = {"finishRun": {**run, "recordingPath": finish_run.reference(root, run["recordingPath"])}} if run else {}
+
+    def change(state: dict) -> None:
+        state["reported"] = reported
+        state["verified"].update(checks)
+
+    _change(root, change)
 
 
 def _expectation(expect, problems: list[str], in_c: bool) -> dict:
@@ -262,7 +277,7 @@ def bind_many(
     if problems:
         return [], problems
     shared = {
-        "recording": folder.relative_to(Path(root).resolve()).as_posix(),
+        "recording": finish_run.reference(Path(root), folder),
         "sessionId": manifest.get("sessionId"),
         "romSha256": finish_run.played_rom(manifest),
         "boundAt": int(time.time() * 1000),

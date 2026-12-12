@@ -131,6 +131,10 @@ test("a clip is checked before it is sent", async (t) => {
         ["a file that exists", clip({ outputPath: path.join(root, "artifacts/clips/taken.gif") })],
         ["outside the recording and the artifacts", clip({ outputPath: path.join(root, "elsewhere/new.gif") })],
         ["inside the recording", clip({ outputPath: path.join(recordingPath, "new.gif") })],
+        [
+          "inside the recording access folder",
+          clip({ outputPath: path.join(root, "artifacts/.recording-access/removing/kept/new.gif") }),
+        ],
         ["startFrame -1", clip({ startFrame: -1 })],
         ["endFrame past the recording limit", clip({ endFrame: 216_001 })],
         ["endFrame before startFrame", clip({ startFrame: 10, endFrame: 9 })],

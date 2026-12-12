@@ -17,8 +17,12 @@ chromatic_emulator_recording {"action":"export","actionOffset":0,"limit":64}
 ```
 
 The default output is a unique directory under the authorized workspace's
-`artifacts/playtests/`. An explicit `recording.outputPath` must be an unused
-authorized directory. Retain the returned absolute `recordingPath`.
+`artifacts/playtests/`. An explicit `recording.outputPath` must be a new folder
+directly inside `artifacts/playtests/` or `artifacts/playtest-runs/`. Retain the
+returned absolute `recordingPath`.
+Once the game has had no tool call for 5 minutes and its emulator is closed, hermretro removes each
+recording no check binds, no kept result or accepted report names, and that is not archived: bind or
+archive one to keep it.
 All boots, including unrecorded boots, preserve adjacent cartridge save files.
 
 While recording, the last frame of every input in an `inputs` list is kept as evidence, sampled or not: a
@@ -244,7 +248,7 @@ Nothing is kept when a build finished during the run or a call was refused:
 run it again.
 
 F1's replay is recorded (in `artifacts/playtest-runs/`, which keeps the newest
-four within the folder's budget, never a bound one) and stopped in the same
+four within the folder's budget, never a kept one) and stopped in the same
 call with its result as the outcome. When it passed or failed, `finishRun`
 names it: give it to `chromatic_build_report` as `finishRun` with F1's result.
 The report is held to the results on its ROM: a check that failed cannot be
@@ -389,8 +393,8 @@ CPU-cycle performance. The minimum byte budget is 64 KiB. Use
 Frame limits count work across branches, not only the current rewindable frame.
 Byte accounting includes evidence and derived clips. Within one recording
 parent, new attempts are refused at 64 directories or when reserved byte
-budgets would exceed 1 GiB. This is not a machine-wide quota, and old attempts
-are not pruned automatically.
+budgets would exceed 1 GiB. This is not a machine-wide quota. hermretro removes
+the attempts nothing keeps once the game goes idle (above).
 
 Each attempt owns `recording.json`, an append-only `events.jsonl`, sampled
 `frames/`, opaque `checkpoints/`, and a derived-output quota ledger. Preserve
@@ -511,8 +515,9 @@ original reservation becomes chargeable again. Mapping metadata stays for audit.
 
 An incomplete move/publication is a failure: bytes and recovery mapping remain
 retained and the lease stays unresolved. Stop for owner reconciliation; do not
-repeat the call, remove a lease, or overwrite a reported path. There is no automatic
-pruning, deletion, cross-filesystem copy, quota increase, or old-runtime relabeling.
+repeat the call, remove a lease, or overwrite a reported path. An archive and its
+restored attempt are never removed automatically. There is no automatic
+cross-filesystem copy, quota increase, or old-runtime relabeling.
 Source/unit coverage does not expose the new actions in an installed host. Use
 the normal installation owner and fresh deployed validation before maintaining
 any real retained recording.

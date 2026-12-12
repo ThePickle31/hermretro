@@ -158,7 +158,9 @@ class Gate(PlaytestCase):
         self.bind("T1")
         self.play(FakeEngine(emulator_replay=[replayed()]))
         plan = playtest.plan_checks.read_plan(self.root)
-        playtest.verify(self.root, plan, ROM_SHA, {"F1": "artifacts/playtests/session-1"})
+        playtest.report(
+            self.root, None, playtest.verifications(self.root, plan, ROM_SHA, {"F1": "artifacts/playtests/session-1"})
+        )
         self.assertIsNone(self.gate())
         self.plan("T1 | the gate stays shut | not run", "F1 | the ending, in other words | not run")
         self.assertIn("is bound to none", self.gate()["error"])  # F1's words changed after it was shown
@@ -350,7 +352,7 @@ class Tools(unittest.TestCase):
         ]
         taken = self.report(checks=checks, finishRun=str(run))
         self.assertTrue(taken["ok"], taken)
-        self.assertEqual(playtest.read(self.root)["verified"]["F1"]["evidence"], str(run.resolve()))
+        self.assertEqual(playtest.read(self.root)["verified"]["F1"]["evidence"], "artifacts/playtests/f1")
         shown = self.present()
         self.assertTrue(shown["ok"], shown)
         self.assertNotIn("unfinished", shown)

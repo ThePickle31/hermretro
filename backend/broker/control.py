@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import functools
 import hashlib
 import os
 import time
 from contextlib import nullcontext
 from pathlib import Path
 
+from .. import library
+from . import leases
 from .engine import EngineError, EngineProcess
 from .install import InstallMixin
 from .lane import Denied, Lane
@@ -205,6 +208,7 @@ class ControlMixin(InstallMixin):
         for lane in candidates:
             if self.close_lane_if_idle(lane, pressure=live > WORKER_SOFT_CAP):
                 live -= 1
+        self.prune_idle_games()
         with self.table_lock:
             retention = max(self.lane_idle * 4, self.preview_idle, LANE_RESUME_SECONDS * 4)
             dead = [
@@ -236,6 +240,56 @@ class ControlMixin(InstallMixin):
                 self.trace(event="broker_idle_exit")
                 self.stopping.set()
 
+    def game_used(self, lane: Lane, takes_lock: bool) -> None:
+        """Under table_lock, at each call's end: the time its game was last used, or None for good once a client that
+        takes no recordings lock (a gateway of an older release) used it."""
+        root = lane.selected_root or lane.engine_workspace
+        if root:
+            used = self.idle_games.get(root, 0.0)
+            self.idle_games[root] = time.monotonic() if takes_lock and used is not None else None
+
+    def _game_in_use(self, root: str) -> bool:
+        return any(
+            root in (lane.selected_root, lane.engine_workspace)
+            and (lane.inflight or (lane.engine is not None and lane.engine.alive()))
+            for lane in self.lanes.values()
+        )
+
+    def prune_idle_games(self) -> None:
+        """Prune the recordings of each game no chat has used for lane_idle and no worker of this broker holds. One
+        that skipped stays to be tried again; one pruned, or no library game, leaves the table."""
+        now = time.monotonic()
+        with self.table_lock:
+            due = [
+                (root, used)
+                for root, used in self.idle_games.items()
+                if used is not None and now - used >= self.lane_idle and not self._game_in_use(root)
+            ]
+            self.pruning.update(root for root, _used in due)
+        if not due:
+            return
+        exclusive = functools.partial(leases.exclusive, own_groups=self.own_process_groups())
+        for root, used in due:
+            outcome = {"outcome": "skipped"}
+            try:
+                outcome = library.prune_recordings(self.games, root, exclusive)
+            except Exception as error:  # the prune is housekeeping; it must never stop the broker
+                self.trace(event="recordings_prune_failed", error=f"{type(error).__name__}: {error}"[:200])
+            finally:
+                with self.table_lock:
+                    self.pruning.discard(root)
+                    self.pruned.notify_all()
+                    if outcome["outcome"] != "skipped" and self.idle_games.get(root) == used:
+                        del self.idle_games[root]
+            if outcome.get("removed"):
+                self.trace(event="recordings_pruned", removed=outcome["removed"])
+
+    def wait_for_prune(self, lane: Lane) -> None:
+        """A call on a game whose recordings are being pruned waits for the prune to end before its engine call."""
+        with self.table_lock:
+            while (lane.selected_root or lane.engine_workspace) in self.pruning:
+                self.pruned.wait()
+
     def own_process_groups(self) -> set[int]:
         """Process groups of this broker's live engine workers (each worker is its own session)."""
         with self.table_lock:
@@ -251,3 +305,4 @@ class ControlMixin(InstallMixin):
                 lane.engine.close()
         self.close_install_worker()  # an install cut short by a stopping broker
         self.close_page_worker()  # a page flash's worker (a stopping broker waited for its flash)
+        self.prune_idle_games()  # only games already idle: a stop between two calls of a turn prunes nothing of it

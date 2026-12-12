@@ -17,6 +17,8 @@ def bare_broker(**fields):
     broker.pressure_idle = 60
     broker.table_lock = threading.RLock()
     broker.settled = threading.Condition(broker.table_lock)
+    broker.idle_games, broker.pruning = {}, set()
+    broker.pruned = threading.Condition(broker.table_lock)
     broker.events = []
     broker.trace = lambda **record: broker.events.append(record)
     # The Games page's Install on Chromatic (page_flash.py): no session, nothing flashing.

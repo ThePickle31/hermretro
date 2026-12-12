@@ -143,7 +143,8 @@ class BrokerClient:
         policy: dict | None = None,
         timeout: float | None = None,
     ) -> dict:
-        request: dict = {"op": "call", "tool": tool, "arguments": arguments or {}}
+        # recordingsLock: this client's tools take a game's recordings lock, so the broker may prune its recordings.
+        request: dict = {"op": "call", "tool": tool, "arguments": arguments or {}, "recordingsLock": True}
         if timeout is not None:
             request["timeout"] = timeout
         if owner is not None:

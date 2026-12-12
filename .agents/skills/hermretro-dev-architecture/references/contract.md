@@ -747,8 +747,8 @@ the conversation creates its project, then on the game (`games[id].stages`, `pla
 The agent calls `chromatic_build_report` once at the end of every turn that changed or built the game
 (after `chromatic_rom_build`, its own playtest and `chromatic_present_game`), never in a subagent
 (`PARENT_ONLY`). The Build page draws the call as the turn's build card, so the written reply after it stays
-one or two sentences. The page reads the tool call and its result; the report stores only the checks it took on their
-own evidence (`playtest.verify`, below, "The pipeline gate").
+one or two sentences. The page reads the tool call and its result; the report stores, in one write, its `finishRun` and
+only the checks it took on their own evidence (`playtest.report`, below, "The pipeline gate").
 
 ```
 args   { title (1–48), summary (1–280), changes?: [{ kind: added|changed|removed, text (1–100), asset? }] (≤8),
@@ -772,7 +772,7 @@ All or nothing: any invalid field (unknown keys included) refuses the whole repo
 their whitespace collapsed. `asset` (absolute, or relative to the project) becomes an absolute path inside
 the project; one outside it or missing is left out of that change and listed in `warnings`. Without a
 resolvable project the report is still accepted (`project: null`) and no asset is kept (it could be another game's). Each
-kept asset's current version is saved like a delivered image, so the card keeps showing it after a rewrite.
+kept asset's current version is saved like a delivered image, so the card keeps showing it after a rewrite, and after its file is gone (a frame of a recording the prune removed: the `asset` RPC answers with the version kept at the report's time).
 
 A game with a test plan (`docs/game/TEST-PLAN.md`, `backend/library/plan_checks.py`) holds every report to it:
 `difficulty` is required, and `checks` names each open check exactly once and nothing else. A check is a row of a
@@ -836,7 +836,7 @@ GATE { ok: false, code: "BUILD_FIRST" | "PLAYTEST_FIRST", error, reasons[] /* wh
 holds while a bound check has no result on this ROM (`notRun`), `failed` or `error`, or F1 is open but not bound for
 its words (`finishUnbound`); `sampled` counts as passed, and an unbound check other than F1 holds nothing. A report's
 own evidence of this ROM counts as `verified`: an `error` check with `evidence` (its `playtest.verifiedBy`), and F1
-reported `passed` with a `finishRun` that ended `passed`. An accepted report keeps them (`playtest.verify`: the game's
+reported `passed` with a `finishRun` that ended `passed`. An accepted report keeps them (`playtest.report`: the game's
 `.hermretro/playtest.json` `verified`, by check, with the ROM's hash and the check's words), and the gate counts them
 for both tools while the ROM and the words stay (`playtest.verified`), so a check no replay can judge is shown by a
 report and then presented. `nextStep` names what to do (no `chromatic_playtest` step for a game without a plan) and
@@ -926,8 +926,8 @@ session. F1's replay is recorded in `artifacts/playtest-runs/<id>-<time>/` with 
 F1's evidence (and the run's `finishRun`) only when `finish_run.read_run` takes it (this ROM, ended, no restore,
 journal agrees) with outcome `passed` (all of the run's actions replayed) or `failed`; else F1 is `error`. Before it,
 the oldest finished recordings this module named there (`RUN_NAME`) are removed until one more fits by count
-(`KEEP_RUNS`, 4) and by reserved bytes (1 GiB, the engine's bound per folder); never one a binding or a kept result
-names. `endedSession` is the session the run's first replay ended; a recording with `status: "recording"` there was
+(`KEEP_RUNS`, 4) and by reserved bytes (1 GiB, the engine's bound per folder); only ones the prune would remove
+(below). `endedSession` is the session the run's first replay ended; a recording with `status: "recording"` there was
 an attempt still being made, which the replay stopped (and kept).
 
 Nothing is kept when the broker refused a call before it ran (`denied`, or not dispatched): the run answers `NOT_RUN`
@@ -948,9 +948,31 @@ its `romSha256` is the game's ROM, its `revision` its check's binding's and its 
 digest of the check's words. A run of some checks leaves the others' results. `chromatic_build_report` holds each
 reported check to the result that stands: `passed` is refused for `failed`, and for `error` unless the check gives
 `evidence` (a recording in the project of this ROM, a path or session id; the check's `playtest` then has
-`verifiedBy`); `not run` is refused for `passed`, `sampled` or `failed`; `passed` for `sampled` adds a warning, as
+`verifiedBy`, its folder relative to the game); `not run` is refused for `passed`, `sampled` or `failed`; `passed` for `sampled` adds a warning, as
 does `passed` for a bound check with no result on this ROM. Each reported check with a result gets
 `playtest: { result, ranAt, verifiedBy? }`.
+
+## A game's recordings, pruned (`backend/library/recordings.py`)
+
+A recording is made only as a new folder directly inside `artifacts/playtests/` or `artifacts/playtest-runs/` (the
+engine refuses any other `outputPath`, and a clip under `artifacts/.recording-access/`). The broker keeps each game's
+last call from any chat (`idle_games`, memory only); every call from this release's client carries
+`recordingsLock: true`, and a game a call without it touched is never pruned by that broker. Housekeeping prunes a game
+idle for `lane_idle` (5 min) that no lane holds (a call in flight or a live worker on it); at the broker's stop, only
+games already idle that long. A call on a game being pruned waits for it before its engine call.
+
+The prune (`library.prune_recordings`) takes the game's id lock (no wait) and library path lock, checks the game's
+identity against its library entry, holds the engine's lease (`leases.exclusive`) and `.hermretro/recordings.lock`
+(no wait), then removes each attempt in the two folders that is not kept. Kept: what `bindings.*.recording`,
+`results.*.recordingPath`, `verified.*.evidence`, `reported.finishRun.recordingPath` (the last accepted report's; gone when it named none) and
+each archive mapping's `originalPath` name (a report keeps each relative to the game; a path, normalized, that ends in
+`artifacts/<folder>/<attempt>` or its `recording.json` is read from there in the game, as after Keep both, and one
+outside the game that does not skips the prune; compared by folder identity), an attempt still `recording`, and
+anything that is not an attempt the engine made holding only its own entries. A removed attempt is renamed into
+`.recording-access/removing/` under a generated name, then deleted there; the next prune deletes what a stop left
+there under such a name. A game with no `artifacts/` is done. Not a library game, a game without its source (its chat
+cannot archive), a Benchmark game, or unreadable state, mappings or a reference that cannot be resolved: nothing is
+removed. `chromatic_playtest` (bind, run) and `chromatic_build_report` hold the recordings lock for their whole call.
 
 ## Publishing to GitHub (`chromatic_game_publish`)
 

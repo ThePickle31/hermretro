@@ -5,6 +5,9 @@
 "a path up and out": {"refused":"EmulatorError: The emulator path must remain inside <root>"},
 "an absolute path outside": {"refused":"EmulatorError: The emulator path must remain inside <root>"},
 "through a link out": {"refused":"EmulatorError: The emulator path must remain inside <root>"},
-"in a folder not yet made": {"sent":{"method":"open","params":{"romPath":"<root>/roms/game.gb","initialFrames":120,"recording":{"outputPath":"<root>/artifacts/new/later/attempt"}}}},
-"given absolute": {"sent":{"method":"open","params":{"romPath":"<root>/roms/game.gb","initialFrames":120,"recording":{"outputPath":"<root>/artifacts/attempt"}}}}
+"in a folder not yet made": {"sent":{"method":"open","params":{"romPath":"<root>/roms/game.gb","initialFrames":120,"recording":{"outputPath":"<root>/artifacts/playtests/attempt"}}}},
+"given absolute": {"sent":{"method":"open","params":{"romPath":"<root>/roms/game.gb","initialFrames":120,"recording":{"outputPath":"<root>/artifacts/playtest-runs/attempt"}}}},
+"elsewhere in the artifacts": {"refused":"EmulatorError: A recording's outputPath must be a folder directly inside artifacts/playtests or artifacts/playtest-runs"},
+"a folder deeper in the playtests": {"refused":"EmulatorError: A recording's outputPath must be a folder directly inside artifacts/playtests or artifacts/playtest-runs"},
+"beside the artifacts": {"refused":"EmulatorError: A recording's outputPath must be a folder directly inside artifacts/playtests or artifacts/playtest-runs"}
 }

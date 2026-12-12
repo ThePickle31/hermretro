@@ -17,8 +17,9 @@ emulator_recording {"action":"export","actionOffset":0,"limit":64}
 ```
 
 The default output is a unique directory under the authorized workspace's
-`artifacts/playtests/`. An explicit `recording.outputPath` must be an unused
-authorized directory. Retain the returned absolute `recordingPath`.
+`artifacts/playtests/`. An explicit `recording.outputPath` must be a new folder
+directly inside `artifacts/playtests/` or `artifacts/playtest-runs/`. Retain the
+returned absolute `recordingPath`.
 All boots, including unrecorded boots, preserve adjacent cartridge save files.
 
 Export reports bounded pages of normalized input history and retained evidence.
@@ -164,8 +165,8 @@ CPU-cycle performance. The minimum byte budget is 64 KiB. Use
 Frame limits count work across branches, not only the current rewindable frame.
 Byte accounting includes evidence and derived clips. Within one recording
 parent, new attempts are refused at 64 directories or when reserved byte
-budgets would exceed 1 GiB. This is not a machine-wide quota, and old attempts
-are not pruned automatically.
+budgets would exceed 1 GiB. This is not a machine-wide quota. hermretro removes
+the attempts nothing keeps once the game goes idle.
 
 Each attempt owns `recording.json`, an append-only `events.jsonl`, sampled
 `frames/`, opaque `checkpoints/`, and a derived-output quota ledger. Preserve
@@ -285,8 +286,9 @@ original reservation becomes chargeable again. Mapping metadata stays for audit.
 
 An incomplete move/publication is a failure: bytes and recovery mapping remain
 retained and the lease stays unresolved. Stop for owner reconciliation; do not
-repeat the call, remove a lease, or overwrite a reported path. There is no automatic
-pruning, deletion, cross-filesystem copy, quota increase, or old-runtime relabeling.
+repeat the call, remove a lease, or overwrite a reported path. An archive and its
+restored attempt are never removed automatically. There is no automatic
+cross-filesystem copy, quota increase, or old-runtime relabeling.
 Source/unit coverage does not expose the new actions in an installed host. Use
 the normal installation owner and fresh deployed validation before maintaining
 any real retained recording.

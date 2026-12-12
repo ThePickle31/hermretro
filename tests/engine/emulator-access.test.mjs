@@ -73,17 +73,17 @@ test("a worker that stops in a recorded session leaves a line in its journal and
     "journal",
     await listed(
       [
-        ["a recorded session", () => emulator.run("roms/game.gb", { recording: { outputPath: "artifacts/attempt" } })],
+        ["a recorded session", () => emulator.run("roms/game.gb", { recording: { outputPath: "artifacts/playtests/attempt" } })],
         ["a step the worker stops in", () => emulator.playStep({ buttons: ["a"], frames: 13 })],
-        ["the attempt's journal", () => journal("artifacts/attempt")],
+        ["the attempt's journal", () => journal("artifacts/playtests/attempt")],
         // The worker is gone and the lease still held, until a close gives it back.
         ["with only the lease", () => stable(emulator.recordingAccessDiagnostic())],
-        ["maintenance with only the lease", () => emulator.recordingMaintain({ action: "archive", recordingPath: "artifacts/attempt" })],
+        ["maintenance with only the lease", () => emulator.recordingMaintain({ action: "archive", recordingPath: "artifacts/playtests/attempt" })],
         ["closed after the stop", () => emulator.close()],
         ["after that close", () => stable(emulator.recordingAccessDiagnostic())],
-        ["another recorded session", () => emulator.run("roms/game.gb", { recording: { outputPath: "artifacts/again" } })],
+        ["another recorded session", () => emulator.run("roms/game.gb", { recording: { outputPath: "artifacts/playtests/again" } })],
         ["closed", () => emulator.close()],
-        ["the closed attempt's journal", () => journal("artifacts/again")],
+        ["the closed attempt's journal", () => journal("artifacts/playtests/again")],
       ],
       root,
     ),

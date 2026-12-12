@@ -16,6 +16,7 @@ from backend.library import game_card, layout, release
 from backend.library.install import install_build
 from backend.system import paths
 from tests.backend.broker.bare import EngineStub, bare_broker
+from tests.backend.broker.test_leases import dead_pid, write_lease
 from tests.support import isolated_home, make_installed_game, make_library_game, make_rom
 
 PINNED = json.loads(paths.PINNED_TOOLS.read_text())["tools"]
@@ -100,6 +101,23 @@ class WithoutSource(Base):
         self.assertTrue(self.call("st-rom", "rom_inspect", {"romPath": self.rom})["ok"])
         self.assertTrue(self.call("st-rom", "emulator_run", {"romPath": self.rom})["ok"])
         self.assertEqual(self.started, [self.real])  # one worker, with the game's folder
+
+    def test_a_lease_its_dead_worker_left_in_the_games_folder_is_cleared(self):
+        lease = write_lease(Path(self.real), dead_pid())
+        conflict = {"recordingAccessFailure": {"operation": "create-exclusive-lease", "category": "already-exists"}}
+        answers = [{"content": [], "structuredContent": conflict, "isError": True}]
+        real_call = Engine.call_tool
+
+        def call_tool(engine, tool, arguments, timeout=None):
+            if tool == "emulator_run" and answers:
+                return answers.pop()
+            return real_call(engine, tool, arguments, timeout)
+
+        self.broker.install_engine = None
+        with mock.patch.object(Engine, "call_tool", call_tool):
+            answer = self.call("st-rom", "emulator_run", {"romPath": self.rom})
+        self.assertFalse(answer["result"].get("isError"), answer)
+        self.assertFalse(lease.exists())
 
     def test_only_its_checked_rom_and_only_while_it_is_those_bytes(self):
         other = Path(self.real) / "build" / "other.gbc"

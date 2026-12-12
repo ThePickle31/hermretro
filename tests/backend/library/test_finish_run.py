@@ -1,3 +1,4 @@
+import errno
 import hashlib
 import json
 import tempfile
@@ -7,7 +8,7 @@ from unittest import mock
 
 from backend.hermes import host as hermes_host
 from backend.assets import versions as host_assets
-from backend.library import plan_checks, report_plan, report_tools
+from backend.library import plan_checks, playtest, report_plan, report_tools
 from tests.support import isolated_home, record_build
 
 REPORT = {"title": "Burrow Run", "summary": "Three mazes to the den."}
@@ -94,6 +95,12 @@ class FinishRun(unittest.TestCase):
                 },
             )
             self.assertNotIn("warnings", answer)
+            state = playtest.read(self.root)
+            self.assertEqual(
+                (state["verified"]["F1"]["evidence"], state["reported"]["finishRun"]["recordingPath"]),
+                ("artifacts/playtests/session-1",) * 2,
+                "kept as the recording's folder in the game, however it was named",
+            )
 
     def test_a_played_finish_check_needs_its_recording(self):
         for result in ("passed", "failed"):
@@ -201,6 +208,42 @@ class FinishRun(unittest.TestCase):
             self.assertIn("give the recordingPath chromatic_emulator_run returned", error)
             self.assertIn("the archivePath chromatic_emulator_recording retrieve returned", error)
         self.assertTrue(self.planned("passed", finishRun=str(archive))["ok"])
+
+    def test_an_accepted_reports_run_is_kept_as_its_evidence(self):
+        def reported():
+            return playtest.read(self.root)["reported"].get("finishRun", {}).get("recordingPath")
+
+        standalone = self.recording()
+        self.assertTrue(self.report(finishRun=str(standalone))["ok"])
+        self.assertEqual(reported(), "artifacts/playtests/session-1")
+        failed = self.recording("failed", status="failed", outcome="failed")
+        self.assertTrue(self.planned("failed", finishRun=str(failed), unfinished=UNFINISHED)["ok"])
+        self.assertEqual(reported(), "artifacts/playtests/failed")
+        self.assertEqual(self.planned("passed", finishRun=str(standalone))["code"], "INVALID_REPORT")
+        self.assertEqual(reported(), "artifacts/playtests/failed", "a refused report keeps the one before")
+        self.assertTrue(self.planned("not run", unfinished=UNFINISHED)["ok"])
+        self.assertIsNone(reported(), "an accepted report without finishRun keeps none")
+
+    def test_a_report_keeps_its_run_and_its_checks_in_one_write(self):
+        def reported():
+            return playtest.read(self.root)["reported"]["finishRun"]["recordingPath"]
+
+        failed = self.recording("failed", status="failed", outcome="failed")
+        self.assertTrue(self.planned("failed", finishRun=str(failed), unfinished=UNFINISHED)["ok"])
+        write = playtest.layout.write_state
+
+        def full_disk(root, name, data):
+            if data["verified"]:
+                raise OSError(errno.ENOSPC, "No space left on device")
+            write(root, name, data)
+
+        passed = self.recording(outcome="passed")
+        with mock.patch.object(playtest.layout, "write_state", full_disk):
+            self.assertEqual(self.planned("passed", finishRun=str(passed))["code"], "ADAPTER_ERROR")
+        self.assertEqual(reported(), "artifacts/playtests/failed")
+        self.assertTrue(self.planned("passed", finishRun=str(passed))["ok"])
+        self.assertEqual(reported(), "artifacts/playtests/session-1")
+        self.assertEqual(playtest.read(self.root)["verified"]["F1"]["evidence"], "artifacts/playtests/session-1")
 
     def test_without_a_plan_the_run_is_optional_but_still_checked(self):
         answer = self.report()

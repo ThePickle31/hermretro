@@ -6,13 +6,13 @@ nothing."""
 
 from __future__ import annotations
 
+import os
 import re
-import shutil
 import time
 from collections.abc import Callable
 from pathlib import Path
 
-from . import finish_run, plan_checks, playtest
+from . import finish_run, plan_checks, playtest, recordings
 from .playtest import RESULTS, engine_answer
 
 # Where the finishable check's replays are recorded. Its own folder: the engine bounds the recordings one folder holds
@@ -46,36 +46,36 @@ def _reserved(manifest: dict) -> int:
     return limit if type(limit) is int and limit > 0 else MAX_RUN_BYTES
 
 
-def _make_room(root: Path, reserve: int, protected: set[Path]) -> None:
+def _make_room(root: Path, reserve: int, state: dict) -> None:
     """Remove the oldest recorded replays this module made in ``RUNS`` until one more reserving ``reserve`` bytes
-    fits beside the rest by count and by bytes. Only finished ones, and none a binding or a kept result names."""
-    folder = Path(root).resolve() / RUNS
+    fits beside the rest by count and by bytes: only those the game's recordings may lose (``recordings``)."""
     try:
-        entries = [entry for entry in folder.iterdir() if entry.is_dir() and not entry.is_symlink()]
-    except OSError:
+        with recordings.opened(root) as (_top, artifacts, access), recordings.child(artifacts, RUNS.name) as runs:
+            keep = recordings.kept(root, state, recordings.mappings(artifacts))
+            found = [(name, manifest) for name in os.listdir(runs) if (manifest := _manifest(runs, name)) is not None]
+            count, reserved = len(found), sum(_reserved(manifest) for _name, manifest in found)
+            owned = sorted(
+                (str(manifest.get("createdAt") or ""), name, manifest)
+                for name, manifest in found
+                if RUN_NAME.match(name)
+                and recordings.identity(runs, name) not in keep
+                and recordings.removable(runs, name)
+            )
+            for _created, name, manifest in owned:
+                if count < KEEP_RUNS and reserved + reserve <= MAX_RESERVED:
+                    return
+                recordings.remove(runs, name, access)
+                count, reserved = count - 1, reserved - _reserved(manifest)
+    except (OSError, ValueError):
         return
-    recordings = [(entry, manifest) for entry in entries if (manifest := finish_run.read_manifest(entry)) is not None]
-    count, reserved = len(recordings), sum(_reserved(manifest) for _entry, manifest in recordings)
-    owned = sorted(
-        (
-            (str(manifest.get("createdAt") or ""), entry, manifest)
-            for entry, manifest in recordings
-            if RUN_NAME.match(entry.name) and manifest.get("status") != "recording" and entry not in protected
-        ),
-        key=lambda item: item[:2],
-    )
-    for _created, entry, manifest in owned:
-        if count < KEEP_RUNS and reserved + reserve <= MAX_RESERVED:
-            return
-        shutil.rmtree(entry, ignore_errors=True)
-        count, reserved = count - 1, reserved - _reserved(manifest)
 
 
-def _protected(root: Path, state: dict) -> set[Path]:
-    """The recording folders a binding or a kept result names."""
-    paths = [binding.get("recording") for binding in state["bindings"].values()]
-    paths += [result.get("recordingPath") for result in state["results"].values()]
-    return {(Path(root).resolve() / path).resolve() for path in paths if isinstance(path, str) and path}
+def _manifest(folder: int, name: str) -> dict | None:
+    try:
+        with recordings.child(folder, name) as attempt:
+            return finish_run.read_manifest(attempt)
+    except OSError:
+        return None
 
 
 def _outcome(verdict: dict, expect: dict, coverage) -> str:
@@ -145,7 +145,7 @@ def _run_one(root: Path, call: Call, save: Save, rom: Path, binding: dict, recor
         arguments["toActionIndex"] = binding["toActionIndex"]
     if record:
         reserve = _reservation(finish_run.read_manifest(source))
-        _make_room(root, reserve, _protected(root, state))
+        _make_room(root, reserve, state)
         name = f"{binding['id'].lower()}-{time.strftime('%Y%m%d-%H%M%S')}-{time.time_ns() // 1000 % 1_000_000:06d}"
         arguments["recording"] = {"outputPath": str(Path(root).resolve() / RUNS / name), "maxBytes": reserve}
         arguments["finishRecording"] = True

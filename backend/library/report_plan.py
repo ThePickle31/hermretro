@@ -65,17 +65,18 @@ def plan_problems(
     return problems, warnings
 
 
-def _verified(root: Path, check: dict, sha256: str | None) -> str | None:
-    """Why ``check``'s evidence is no recording of this ROM in the project, None when it is one."""
+def _verified(root: Path, check: dict, sha256: str | None) -> tuple[str | None, str | None]:
+    """``(the recording folder relative to the game, None)`` when ``check``'s evidence is a recording of this ROM in
+    the project, ``(None, why it is none)`` otherwise."""
     value = check.get("evidence")
     if not value:
-        return "give the recording that shows it as its evidence"
-    _folder, manifest, why = finish_run.find_recording(Path(root), value, f"checks {check['id']} evidence")
+        return None, "give the recording that shows it as its evidence"
+    folder, manifest, why = finish_run.find_recording(Path(root), value, f"checks {check['id']} evidence")
     if why:
-        return why
+        return None, why
     if finish_run.played_rom(manifest or {}) != sha256:
-        return f"its evidence {value} played another ROM: give a recording of this ROM"
-    return None
+        return None, f"its evidence {value} played another ROM: give a recording of this ROM"
+    return finish_run.reference(Path(root), folder), None
 
 
 def playtest_problems(root: Path, checks: list[dict]) -> tuple[list[str], list[str]]:
@@ -109,14 +110,14 @@ def playtest_problems(root: Path, checks: list[dict]) -> tuple[list[str], list[s
                 "purpose, bind a new recording of the check)."
             )
         elif reported == "passed" and ran["result"] == "error":
-            why = _verified(root, check, sha256)
+            verified_by, why = _verified(root, check, sha256)
             if why:
                 problems.append(
                     f"checks gives {check['id']} passed, but chromatic_playtest could not judge it on this ROM "
                     f"({'; '.join(ran.get('problems') or []) or 'error'}): {why}, or fix what it said and run it again."
                 )
             else:
-                check["playtest"]["verifiedBy"] = check["evidence"]
+                check["playtest"]["verifiedBy"] = verified_by
         elif reported == "not run" and ran["result"] in ("passed", "sampled", "failed"):
             problems.append(
                 f"checks gives {check['id']} not run, but chromatic_playtest replayed it on this ROM and it "

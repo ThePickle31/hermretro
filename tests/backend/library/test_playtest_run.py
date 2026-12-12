@@ -22,6 +22,7 @@ from tests.backend.library.playtest_fakes import (
     replayed,
     write_recording,
 )
+from tests.backend.library.recording_fakes import archived
 
 DENIED = {"ok": False, "dispatched": False, "denied": {"code": "LEASE_REQUIRED", "message": "Not from a subagent."}}
 
@@ -221,6 +222,35 @@ class FinishRun(PlaytestCase):
         for kept in ("f1-20250101-000000-000000", "f1-20250102-000000-000000", "mine"):
             self.assertIn(kept, left)
 
+    def test_room_is_never_made_from_what_the_prune_keeps(self):
+        old = "2026-01-01T00:00:00+00:00"
+        for index in range(2):  # two big replays made since, so the old ones are the first to go
+            write_recording(self.runs / f"f1-2026010{index}-000000-000000", limits={"maxBytes": 512 * MiB})
+        restored = write_recording(self.runs / "f1-20250101-000000-000000", createdAt=old)
+        archived(self.root, restored)
+        clipped = write_recording(self.runs / "f1-20250102-000000-000000", createdAt=old)
+        (clipped / "clip.gif").write_bytes(b"GIF89a")
+        self.play(FakeEngine(emulator_replay=[finished()]))
+        left = sorted(entry.name for entry in self.runs.iterdir())
+        self.assertIn("f1-20250101-000000-000000", left)
+        self.assertIn("f1-20250102-000000-000000", left)
+        self.assertNotIn("f1-20260100-000000-000000", left)
+
+    def test_room_waits_for_a_reference_it_cannot_resolve_and_follows_a_moved_games(self):
+        big = {f"f1-2026010{index}-000000-000000" for index in range(2)}  # 1 GiB reserved: the next run needs room
+        for name in big:
+            write_recording(self.runs / name, limits={"maxBytes": 512 * MiB})
+        unresolved = archived(self.root, self.base / "elsewhere")
+        self.play(FakeEngine(emulator_replay=[finished()]))
+        self.assertLessEqual(big, {entry.name for entry in self.runs.iterdir()})
+        shutil.rmtree(unresolved)
+        restored = write_recording(self.runs / "f1-20250101-000000-000000", createdAt="2026-01-01T00:00:00+00:00")
+        archived(self.root, self.base / "before-the-move" / restored.relative_to(self.root))
+        self.play(FakeEngine(emulator_replay=[finished()]))
+        left = {entry.name for entry in self.runs.iterdir()}
+        self.assertIn(restored.name, left)
+        self.assertNotIn("f1-20260100-000000-000000", left)
+
 
 class Report(PlaytestCase):
     def report(self, **results):
@@ -263,7 +293,7 @@ class Report(PlaytestCase):
         refused = self.report(T1="passed", T2="not run", F1="not run")
         self.assertIn("could not judge it on this ROM (emulator_replay: source debug missing)", refused["error"])
         self.recording("by-hand")
-        accepted = self.report(T1=("passed", "artifacts/playtests/by-hand"), T2="not run", F1="not run")
+        accepted = self.report(T1=("passed", "artifacts/playtests/by-hand/recording.json"), T2="not run", F1="not run")
         self.assertTrue(accepted["ok"], accepted)
         verified = accepted["report"]["checks"][0]["playtest"]
         self.assertEqual(
