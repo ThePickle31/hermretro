@@ -75,7 +75,7 @@ export async function retainChatRoute() {
 }
 
 export function detachedChat(chat) {
-  return { ...chat, runtime: null, seq: null, epoch: null, segments: {}, opening: false, unsettled: false, waiting: false, failure: null }
+  return { ...chat, openId: null, runtime: null, seq: null, epoch: null, segments: {}, opening: false, unsettled: false, waiting: false, failure: null }
 }
 
 export function releaseBuildChats() {
@@ -88,7 +88,7 @@ export function releaseBuildChats() {
   // Preserve the transcript, but let the next selection attach on its own studio connection.
   buildRuntime.clear()
   const chats = BUILD_CHATS.get()
-  const attached = Object.entries(chats).filter(([, chat]) => chat.runtime)
+  const attached = Object.entries(chats).filter(([, chat]) => chat.runtime || chat.opening)
   if (attached.length) {
     const next = { ...chats }
     for (const [stored, chat] of attached) next[stored] = detachedChat(chat)
@@ -122,7 +122,7 @@ export function forgetDeletedChats(stored = []) {
 
   for (const id of gone) {
     if (BUILD_CHATS.get()[id]) {
-      patchChat(id, chat => ({ ...chat, runtime: null, opening: false, busy: false, missing: true, deleted: true }))
+      patchChat(id, chat => ({ ...detachedChat(chat), busy: false, missing: true, deleted: true }))
     }
   }
 }

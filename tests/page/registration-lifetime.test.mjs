@@ -7,7 +7,7 @@ registerAliases()
 const { host, emit, scenario } = await import('./sdk-stub.mjs')
 const { startBackend } = await import('#app/backend.js')
 const { currentRouting } = await import('#app/routing.js')
-const { openBuildChat } = await import('#pages/build/chat/actions.js')
+const { openBuildChat, sendBuildChat } = await import('#pages/build/chat/actions.js')
 const { watchBuildChats } = await import('#pages/build/chat/events.js')
 const { buildRuntime, BUILD_CHATS, retainChatRoute } = await import('#pages/build/chat/store.js')
 const { watchBuilds } = await import('#pages/emulator/beside-chat/present.js')
@@ -269,4 +269,145 @@ test('live replacement keeps pending timers, in-flight replies and the next prom
   t.mock.timers.tick(4_000)
   await settle()
   assert.equal(requests.length, 2)
+})
+
+for (const stage of ['retain', 'resume', 'rejected resume']) {
+  test('disposing during ' + stage + ' abandons the initial open before the next studio can be polled', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] })
+    const delayed = Promise.withResolvers()
+    const started = Promise.withResolvers()
+    const requests = []
+    const released = []
+    const routing = currentRouting()
+    const select = connectionId => {
+      routing.selection = { profile: 'hermretro', route: { connectionId, targetProfile: 'hermretro' } }
+    }
+    host.retainProfile = async route => {
+      if (stage === 'retain' && route.connectionId === 'old') {
+        started.resolve()
+        await delayed.promise
+      }
+      return () => released.push(route.connectionId)
+    }
+    scenario.requestProfileHook = (route, method, params) => {
+      requests.push([route.connectionId, method, params.session_id])
+      if (route.connectionId === 'old') {
+        started.resolve()
+        return delayed.promise
+      }
+      return { session_id: 'fresh', running: false }
+    }
+    t.after(() => {
+      delete host.retainProfile
+      delete scenario.requestProfileHook
+      routing.selection = null
+      BUILD_CHATS.set({})
+    })
+
+    select('old')
+    const dispose = register(watchBuildChats)
+    const opening = openBuildChat('pending')
+    await started.promise
+    dispose()
+    select('other')
+    t.after(register(watchBuildChats))
+    const detached = BUILD_CHATS.get().pending
+    if (stage === 'rejected resume') delayed.reject(new Error('old failure'))
+    else delayed.resolve({ session_id: 'stale', running: true })
+    await opening
+    t.mock.timers.tick(10_000)
+    await settle()
+    assert.deepEqual(requests, stage === 'retain' ? [] : [['old', 'session.resume', 'pending']])
+    assert.equal(detached.opening, false)
+    assert.equal(BUILD_CHATS.get().pending, detached)
+    assert.equal(buildRuntime.has('stale'), false)
+    assert.deepEqual(released, ['old'])
+    await openBuildChat('pending')
+    assert.equal(BUILD_CHATS.get().pending.runtime, 'fresh')
+  })
+}
+
+for (const failure of ['model switch', 'submit']) {
+  test('a rejected ' + failure + ' keeps the retry and attachments through reattachment', async t => {
+    scenario.appProfile = 'hermretro'
+    const stored = 'retry-' + failure
+    const submissions = []
+    const attachments = [{ path: 'assets/frog.png' }]
+    const reject = () => { throw new Error('Rejected') }
+    scenario.byMethod['prompt.submit'] = params => {
+      submissions.push(params)
+      if (failure === 'submit' && submissions.length === 1) reject()
+    }
+    scenario.byMethod['config.set'] = reject
+    scenario.byMethod['session.resume'] = {
+      session_id: 'fresh', running: false, messages: [{ role: 'user', content: 'previous turn' }]
+    }
+    t.after(() => {
+      scenario.appProfile = undefined
+      delete scenario.byMethod['session.resume']
+      delete scenario.byMethod['prompt.submit']
+      delete scenario.byMethod['config.set']
+      BUILD_CHATS.set({})
+    })
+    const dispose = register(watchBuildChats)
+    const heldPick = failure === 'model switch' ? { model: 'next', provider: 'example' } : null
+    BUILD_CHATS.set({ [stored]: { stored, runtime: 'old', heldPick, busy: false, items: [], segments: {} } })
+    assert.ok(await sendBuildChat(stored, 'make the frog jump', 'Jump', attachments))
+    assert.equal(submissions.length, failure === 'model switch' ? 0 : 1)
+    dispose()
+
+    const second = register(watchBuildChats)
+    t.after(second)
+    await openBuildChat(stored)
+    const items = BUILD_CHATS.get()[stored].items
+    assert.deepEqual(items.filter(item => item.kind === 'user').map(item => item.text), ['previous turn', 'Jump'])
+    const retry = items.find(item => item.resend)?.resend
+    assert.deepEqual(retry, { text: 'make the frog jump', shown: 'Jump', attachments })
+    assert.equal(items.at(-1).status, 'error')
+    await sendBuildChat(stored, retry.text, retry.shown, retry.attachments)
+    assert.equal(submissions.at(-1).session_id, 'fresh')
+    assert.equal(submissions.at(-1).text, 'About assets/frog.png:\nmake the frog jump')
+    second()
+    t.after(register(watchBuildChats))
+    await openBuildChat(stored)
+    assert.ok(!BUILD_CHATS.get()[stored].items.some(item => item.resend))
+  })
+}
+
+test('a fresh open of the same stored chat owns its runtime even when the previous resume answers last', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const started = Promise.withResolvers()
+  const stale = Promise.withResolvers()
+  scenario.appProfile = 'hermretro'
+  scenario.byMethod['session.resume'] = () => {
+    started.resolve()
+    return stale.promise
+  }
+  t.after(() => {
+    scenario.appProfile = undefined
+    delete scenario.byMethod['session.resume']
+    BUILD_CHATS.set({})
+  })
+  const dispose = register(watchBuildChats)
+  buildRuntime.set('before', 'same')
+  BUILD_CHATS.set({ same: { stored: 'same', runtime: 'before', busy: true, items: [] } })
+  emit({ type: 'session.replay_gap', session_id: 'before' })
+  await started.promise
+  dispose()
+  t.after(register(watchBuildChats))
+  const calls = []
+  scenario.byMethod['session.resume'] = params => {
+    calls.push(params)
+    return { session_id: 'after', running: false, messages: [{ role: 'assistant', content: 'complete' }] }
+  }
+  await openBuildChat('same')
+  const current = BUILD_CHATS.get().same
+  assert.equal(current.runtime, 'after')
+  stale.resolve({ session_id: 'obsolete', running: true })
+  await settle()
+  t.mock.timers.tick(10_000)
+  await settle()
+  assert.equal(BUILD_CHATS.get().same, current)
+  assert.equal(buildRuntime.has('obsolete'), false)
+  assert.deepEqual(calls, [{ session_id: 'same', display_projection: true }])
 })

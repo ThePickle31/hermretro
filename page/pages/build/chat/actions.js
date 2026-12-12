@@ -20,11 +20,17 @@ export async function openBuildChat(stored, game) {
   }
 
   game ??= known?.game
-  patchChat(stored, chat => ({ ...chat, game, opening: true, failure: null }))
-  await retainChatRoute()
+  // A stored id can be opened again while the old connection is still answering.
+  const openId = Symbol()
+  const active = () => BUILD_CHATS.get()[stored]?.openId === openId
+  patchChat(stored, chat => ({ ...chat, game, openId, opening: true, failure: null }))
 
   try {
+    await retainChatRoute()
+    if (!active()) return
+
     const result = await chatRequest('session.resume', { session_id: stored, display_projection: true }, 60_000)
+    if (!active()) return
     const runtime = result?.session_id
 
     if (runtime) {
@@ -43,7 +49,8 @@ export async function openBuildChat(stored, game) {
       runtime,
       opening: unsettled,
       unsettled,
-      items,
+      // Rejected submissions exist only in this page, never in the gateway's history.
+      items: chat.failedTurn ? [...items, ...chat.failedTurn] : items,
       queued: queuedTurns(pending, at),
       lost: lostTurns(pending),
       lostFailure: null,
@@ -56,6 +63,7 @@ export async function openBuildChat(stored, game) {
       lastEventAt: Date.now(),
       unreachable: 0
     }))
+    if (!active()) return
     // A turn already running at attachment may never send another start event.
     if (runtime && running) schedulePromptCheck(stored)
     void refreshHelpers(stored)
@@ -63,14 +71,18 @@ export async function openBuildChat(stored, game) {
     const answers = historyAnswers(stored, game, runtime, items)
 
     for (const answer of answers) {
-      void answer.then(known => patchChat(stored, chat => ({ ...chat, items: answered(chat.items, known) })))
+      void answer.then(known => {
+        if (active()) patchChat(stored, chat => ({ ...chat, items: answered(chat.items, known) }))
+      })
     }
 
     if (unsettled) {
       await answersSoon(stored, answers)
+      if (!active()) return
       patchChat(stored, chat => ({ ...chat, opening: false, unsettled: false }))
     }
   } catch (error) {
+    if (!active()) return
     const { message } = describeRequestError(error)
 
     // Only a definite "no such session" means it was removed; anything else can be retried.
@@ -166,29 +178,38 @@ export async function sendBuildChat(stored, text, shown = text, attachments = []
   const behindTurn = Boolean(chat?.busy) || paused
   const submission = newId()
 
+  const user = {
+    kind: 'user',
+    text: shown,
+    at: now,
+    submission,
+    followup: Boolean(chat?.busy),
+    ...(assetChange ? { assetChange } : {}),
+    ...(chat?.info?.model ? { model: chat.info.model, effort: chat.info.effort ?? '' } : {}),
+    ...(attachments.length ? { attachments } : {})
+  }
+
   patchChat(stored, current => ({
     ...current,
     busy: live && !paused,
     activity: live && !paused ? 'thinking' : current.activity,
     turnStartedAt: live && !paused ? (current.busy && current.turnStartedAt ? current.turnStartedAt : now) : current.turnStartedAt,
     lastEventAt: now,
-    items: [
-      ...sealText(current).items,
-      {
-        kind: 'user',
-        text: shown,
-        at: now,
-        submission,
-        followup: Boolean(current.busy),
-        ...(assetChange ? { assetChange } : {}),
-        ...(current.info?.model ? { model: current.info.model, effort: current.info.effort ?? '' } : {}),
-        ...(attachments.length ? { attachments } : {})
-      }
-    ]
+    failedTurn: null,
+    items: [...sealText(current).items, user]
   }))
 
+  function failed(message) {
+    const error = { kind: 'error', text: message, resend: { text, shown, attachments } }
+
+    patchChat(stored, current => {
+      const ended = endTurn({ ...current, items: [...current.items, error] }, 'error')
+      return { ...ended, failedTurn: [{ ...user, followup: false }, error, ended.items.at(-1)] }
+    })
+  }
+
   if (!chat?.runtime) {
-    patchChat(stored, current => ({ ...current, items: [...current.items, { kind: 'error', text: 'This conversation could not be opened, so the message was not sent.' }] }))
+    failed('This conversation could not be opened, so the message was not sent.')
 
     return !mustLand
   }
@@ -196,7 +217,7 @@ export async function sendBuildChat(stored, text, shown = text, attachments = []
   // The change it waited for failed ("Could not switch" says why): the message is kept to send again, not sent on
   // settings the user just moved away from.
   if (!settled.ok) {
-    patchChat(stored, current => endTurn({ ...current, items: [...current.items, { kind: 'error', text: 'The model change did not go through, so the message was not sent.', resend: { text, shown, attachments } }] }, 'error'))
+    failed('The model change did not go through, so the message was not sent.')
 
     return !mustLand
   }
@@ -239,7 +260,7 @@ export async function sendBuildChat(stored, text, shown = text, attachments = []
   } catch (error) {
     const { message } = describeRequestError(error)
 
-    patchChat(stored, current => endTurn({ ...current, items: [...current.items, { kind: 'error', text: message, resend: { text, shown, attachments } }] }, 'error'))
+    failed(message)
 
     // The runtime went away (gateway restart): attach again so the next message works.
     if (/not.?found|4007|unknown session/i.test(message)) {

@@ -84,9 +84,11 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
           ]
         })
 
-  // An open question or approval is asked in the message box (one at a time, the oldest first); only while a turn
-  // runs: one its turn ended without settling has expired and must not hold the box.
-  const openPrompt = shownChat?.busy ? (shownChat.items?.find(item => (item.kind === 'clarify' || item.kind === 'approval') && !item.answered) ?? null) : null
+  // Ask the oldest open request only while attached to its running turn. A detached
+  // transcript can still contain unanswered cards until the next resume.
+  const openPrompt = shownChat?.runtime && shownChat.busy
+    ? shownChat.items?.find(item => (item.kind === 'clarify' || item.kind === 'approval') && !item.answered)
+    : null
   const emptyState = jsx('div', {
     className: 'cs-b-hello',
     children: jsxs('div', {
