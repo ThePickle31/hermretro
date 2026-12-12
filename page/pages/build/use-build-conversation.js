@@ -263,7 +263,7 @@ export function useBuildConversation({
         buildRpc({ action: 'bind', game: id, stored: target, ...(replaces ? { replace: replaces } : {}) }),
         cursor
       ])
-
+      inlinePlayer.onBound(target)
       options?.onBound?.(stored ?? id, target)
       setLocal(current => ({ ...current, bound: { ...current.bound, [id]: { stored: target, replaces: stored } } }))
       onLibraryChanged()

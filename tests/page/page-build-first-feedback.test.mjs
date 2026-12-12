@@ -56,6 +56,23 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, moun
     assert.doesNotMatch(controls, /Move|buttonZ/)
   })
   await click('Report issue', ip())
+  await typeInto(ip().querySelector('textarea'), 'First draft')
+  await press('[aria-label="Back to free play"]')
+  await press('[aria-label="Playtest"]')
+  await typeInto(ip().querySelector('textarea'), 'Discard me')
+  await click('Cancel', ip())
+  await click('Review (1)', ip())
+  check('Cancel on a game without checks restores its previous issue', () => {
+    assert.match(ip().textContent, /First draft/)
+    assert.doesNotMatch(ip().textContent, /Discard me/)
+  })
+  await press('[aria-label="Remove Report issue"]')
+  await click('Cancel', ip())
+  check('Cancel after removing the last issue leaves it removed', () => {
+    assert.doesNotMatch(ip().textContent, /Review/)
+  })
+  await click('Report issue', ip())
+  assert.equal(ip().querySelector('textarea').value, '')
   await typeInto(ip().querySelector('textarea'), 'Engine cuts out')
   await press('.cs-pt-panel .go')
   await press('.cs-pt-panel .go')
@@ -77,10 +94,15 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, moun
   await ready()
   await click('Review (1)', ip())
   assert.match(ip().textContent, /Engine cuts out/)
-  scenario.byMethod['prompt.submit'] = { ok: true }
+  const retries = []
+  scenario.byMethod['prompt.submit'] = params => { retries.push(params); return { ok: true } }
   await press('.cs-pt-panel .go')
   await settle()
-  assert.equal(scenario.paramsByMethod['prompt.submit'].session_id, 'rt-of-' + stored)
+  check('retry submits the retained report once to the new conversation', () => {
+    assert.equal(retries.length, 1)
+    assert.equal(retries[0].session_id, 'rt-of-' + stored)
+    assert.match(retries[0].text, /Engine cuts out/)
+  })
   delete globalThis.getComputedStyle
   await view.close()
 })

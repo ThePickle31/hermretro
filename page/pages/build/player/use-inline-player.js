@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useValue } from '#sdk'
+import { useCallback, useContext, useEffect, useValue } from '#sdk'
+import { StudioPlayerTarget } from '#app/player/query.js'
 import { BUILD_PRESENTED } from '#app/player/inline-visit.js'
 import { buildRuntime } from '#pages/build/chat/store.js'
 import { canPlayInBuild } from './play-card.js'
+import { bindPlaytest } from './use-playtest.js'
 
 export function useInlinePlayer({ state, mountedGame, leave }, game, chat, visible) {
   const gameId = game?.id
+  const { key: target } = useContext(StudioPlayerTarget)
   const mounted = useValue(mountedGame)
   const onFrame = useCallback(frame => mountedGame.set(frame ? gameId : null), [mountedGame, gameId])
   const { openFor, since, capture } = useValue(state)
@@ -38,6 +41,7 @@ export function useInlinePlayer({ state, mountedGame, leave }, game, chat, visib
 
   return {
     playerOpen,
+    onBound: stored => bindPlaytest(target, gameId, stored),
     onFrame,
     onPlay: () => gameId && state.set({ ...state.get(), openFor: gameId }),
     onClosePlayer: () => leave(() => state.set({ ...state.get(), openFor: null, seen: BUILD_PRESENTED.get() }))

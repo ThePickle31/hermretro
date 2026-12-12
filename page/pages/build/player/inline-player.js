@@ -8,6 +8,7 @@ import { PlayerAway, PlayerNotice, PlayerStage } from '#app/player/stage.js'
 import { AnnotateBar, AnnotatePanel } from './annotate-panel.js'
 import { sendMarks, useAnnotate } from './annotate.js'
 import { ControlBar } from './control-bar.js'
+import { playtestKey } from './use-playtest.js'
 import { PlaytestPanel } from './playtest-panel.jsx'
 import { PinEditor } from './pin-editor.jsx'
 import { PcControls } from './pc-controls.jsx'
@@ -126,8 +127,7 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onSend, o
   const full = useFullScreen(screenRef)
   const beside = Boolean(aside) && !annotate.active && !panelOpen
   const narrow = room.width < (annotate.active ? NARROW : KEYS_WIDTH + 320 + 2 * STAGE_PAD)
-  const keyFor = conversation => JSON.stringify([target, game.id, conversation, build?.n, player.data?.buildId ?? player.data?.romSha256])
-  const sessionKey = keyFor(stored)
+  const sessionKey = playtestKey(target, game.id, stored, build?.n, player.data?.buildId ?? player.data?.romSha256)
   const chosenPanel = useRef(prefs.panel)
 
   useEffect(() => {
@@ -219,7 +219,7 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onSend, o
 
   const feedback = player.data?.url && jsx(PlaytestPanel, {
     bridge, build: build?.n, canUseBackend, ctx, enabled: requestsAllowed && ready, frameRef,
-    game, keyFor, note, onSend, open: panelOpen, ready, report, sessionKey, setOpen: setPanelOpen,
+    game, note, onSend, open: panelOpen, ready, report, sessionKey, setOpen: setPanelOpen,
     onPin: capture => setMark({ ...capture, frame: frameId })
   }, sessionKey)
 

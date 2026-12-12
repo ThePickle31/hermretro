@@ -1,4 +1,4 @@
-import { Codicon, host, useEffect, useRef, useState } from '#sdk'
+import { Codicon, host, useEffect, useLayoutEffect, useRef, useState } from '#sdk'
 import { watchSize } from '#shared/ui/watch-size.js'
 import { usePlaytest } from './use-playtest.js'
 import { promptFor } from './feedback.js'
@@ -70,8 +70,14 @@ export function PlaytestPanel(props) {
   const count = answers.length
   const busy = sending || capturing
 
+  // Snapshot the committed draft when the editor opens, including fallback and post-removal
+  // renders. Edits within the same visit must not replace the value Cancel will restore.
+  const issueOpen = open && general && !list && !review
+  useLayoutEffect(() => {
+    if (issueOpen) originalIssue.current = drafts.get(null)
+  }, [issueOpen])
+
   const select = (entry, edit = false) => {
-    if (entry === issue) originalIssue.current = drafts.get(null)
     setChosen(entry)
     setEditing(edit)
     setPage('question')

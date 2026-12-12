@@ -15,6 +15,19 @@ const readAll = ctx => {
 // notes in memory across that handoff and closing/reopening the player. Never store frames on disk as drafts.
 const sessions = new Map()
 
+export const playtestKey = (target, game, stored, build, rom) => JSON.stringify([target, game, stored, build, rom])
+
+// Either the composer or the player can start the conversation. Only move this game's
+// unbound sessions on the same gateway, preserving each ROM's separate drafts.
+export function bindPlaytest(target, game, stored) {
+  for (const [key, session] of [...sessions]) {
+    const [gateway, id, conversation, build, rom] = JSON.parse(key)
+    if (gateway !== target || id !== game || conversation !== null) continue
+    sessions.delete(key)
+    sessions.set(playtestKey(target, game, stored, build, rom), session)
+  }
+}
+
 function sessionFor(key) {
   const session = sessions.get(key) ?? atom({ entries: [], sending: false })
   sessions.delete(key)
@@ -38,7 +51,7 @@ function remember(ctx, gameId, build, answers) {
   ctx.storage.set(KEY, Object.fromEntries([...others.slice(-(KEPT_GAMES - 1)), [gameId, saved]]))
 }
 
-export function usePlaytest({ ctx, game, build, report, keyFor, sessionKey, onSend, canUseBackend, frameRef }) {
+export function usePlaytest({ ctx, game, build, report, sessionKey, onSend, canUseBackend, frameRef }) {
   const [session] = useState(() => sessionFor(sessionKey))
   const { entries, sending } = useValue(session)
   const mounted = useRef(false)
@@ -79,12 +92,8 @@ export function usePlaytest({ ctx, game, build, report, keyFor, sessionKey, onSe
       }
       if (!current()) return false
       const text = messageFor(game, build, answers)
-      const onBound = (from, stored) => {
-        moveBuildDraft(from, stored)
-        sessions.delete(sessionKey)
-        sessions.set(keyFor(stored), session)
-      }
-      if (!await onSend(text, text, attachments, { mustLand: true, retryInPlayer: true, onBound })) return false
+      const options = { mustLand: true, retryInPlayer: true, onBound: moveBuildDraft }
+      if (!await onSend(text, text, attachments, options)) return false
       session.set({ entries: [], sending: false })
       if (build) remember(ctx, game.id, build, answers)
       return true
