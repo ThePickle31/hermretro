@@ -66,7 +66,7 @@ page of its own: the player's controls and keys belong to the Emulator page (a t
 setup explanations and setup chat actions belong to Setup. The keys a game answers to are the `customControls` of its web
 export's `gbstudio.json` (read by `player/web/js/script.js` inside the frame; `player/web/gbstudio.json` is the demo
 cartridge's); `GAME_KEYS` in `page/shared/player/bridge.js` are the keys forwarded to the frame while focus is on
-the page outside it (arrows, Z, X, Enter, P: not all of the default map, and P is not in it).
+the page outside it (arrows, W, A, S, D, Z, X, Enter, P: not all of the default map, and P is not in it).
 
 ## A tab
 
