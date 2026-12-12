@@ -19,7 +19,8 @@ Use the returned root. Keep the source in this project even if a feature is diff
 
 1. Read `gbdk.json` and `src/main.c`. Write C and headers under `src/`, included data under `assets/`,
    art sources in `art/` and local helpers in `scratch/`. Keep regular files only. Never change generated
-   `build/` files, `.hermretro/`, licence or managed card fields. Use absolute paths for file tools.
+   `build/` files, `.hermretro/`, licence or managed card fields. For `write_file` and `patch` use absolute paths
+   from `projectRoot`.
 2. Get input, movement, one mechanic, failure, retry and a win working early. Use the pieces below
    selectively. Author controls and game state in C. Scene, event and asset-import tools are for other projects.
 3. For art, keep PNGs under `assets/`. Run `chromatic_graphics_analyze` without `colorMode`, then

@@ -36,16 +36,17 @@ probe. Explain the fallback once if the user requested generation.
 
 ## In hermretro
 
-Keep editable sources and drawing scripts together in `art/`, mirroring the asset path. Put the cover in
-`art/cover/`. Use lowercase filenames with dashes. Check source colours, tile budgets and palettes with
-[hardware guidance](references/hardware-and-imports.md) and [`chromatic_graphics_analyze`](../game-development/references/tools/art.md). Fix violations
+Mirror asset paths under `art/` for sources and scripts. Keep covers in `art/cover/`. Use lowercase dashed
+filenames. Give file and image inspection tools absolute paths from `projectRoot`.
+Check [hardware limits](references/hardware-and-imports.md) with
+[`chromatic_graphics_analyze`](../game-development/references/tools/art.md). Fix colour and tile violations
 before importing. Specify `kind:"sprite"` for sprites and `kind:"background"` for backgrounds in both engines.
 Use the tool's tile count, which accounts for flips and hardware colour conversion.
 
 - **GB Studio**. Pass the actual `colorMode`. Import a checked PNG with `chromatic_asset_import` using
-  `sourcePath` and `assetPath`. A rejected analysis can still leave a written asset. Use `replace:true` only for
-  a compatible same-size redraw. Check sprite palette entries 0, 1 and 3, metadata and the existing frame
-  tiles. Use `chromatic_sprite_preview` or `chromatic_graphics_preview_scene` before building.
+  project-relative `sourcePath` and `assetPath`. A rejected analysis can still leave a written asset.
+  Use `replace:true` only for a compatible same-size redraw. Check sprite palette entries 0, 1 and 3,
+  metadata and existing frame tiles. Use `chromatic_sprite_preview` or `chromatic_graphics_preview_scene` before building.
 - **C**. Put runtime PNGs under `assets/sprites/` or `assets/backgrounds/`. Omit `colorMode` in analysis.
   Use [`chromatic_graphics_to_c`](../game-development/references/tools/conversion.md) and its returned drawing instructions. See [C art](../c-game-development/references/art.md).
   Reconvert after edits and check the running ROM.
