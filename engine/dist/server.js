@@ -66582,7 +66582,7 @@ async function prepareToolchain(packageRoot, components, options = {}) {
 }
 
 // src/build/c-build.js
-import { lstat as lstat32, mkdir as mkdir23, mkdtemp as mkdtemp7, readFile as readFile22, realpath as realpath35, rename as rename10, rm as rm16, writeFile as writeFile8 } from "node:fs/promises";
+import { lstat as lstat32, mkdir as mkdir23, mkdtemp as mkdtemp7, readdir as readdir16, readFile as readFile22, realpath as realpath35, rename as rename10, rm as rm16, writeFile as writeFile8 } from "node:fs/promises";
 import path82 from "node:path";
 
 // src/build/c-cartridge.js
@@ -66930,13 +66930,22 @@ function refuseOtherArguments(project, { colorMode, captureDebugArtifacts, proje
   }
 }
 async function onDiskName(file3) {
+  const name3 = path82.basename(file3);
+  let selected;
   try {
-    if ((await lstat32(file3)).isSymbolicLink()) return path82.basename(file3);
-    return path82.basename(await realpath35(file3));
+    selected = await lstat32(file3);
   } catch (error62) {
-    if (isMissing(error62)) return path82.basename(file3);
+    if (isMissing(error62)) return name3;
     throw error62;
   }
+  const folder = path82.dirname(file3);
+  const entries2 = await readdir16(folder);
+  if (entries2.includes(name3)) return name3;
+  for (const entry of entries2.filter((entry2) => entry2.toLowerCase() === name3.toLowerCase())) {
+    const found = await lstat32(path82.join(folder, entry));
+    if (found.dev === selected.dev && found.ino === selected.ino) return entry;
+  }
+  return name3;
 }
 async function buildCGame(project, options) {
   refuseOtherArguments(project, options);
@@ -75044,7 +75053,7 @@ import path97 from "node:path";
 // src/device-capture/linux-device.js
 import { createHash as createHash40 } from "node:crypto";
 import { constants as constants19 } from "node:fs";
-import { lstat as lstat44, open as open31, readdir as readdir16, realpath as realpath46 } from "node:fs/promises";
+import { lstat as lstat44, open as open31, readdir as readdir17, realpath as realpath46 } from "node:fs/promises";
 import path95 from "node:path";
 var SYSFS = "/sys/class/video4linux";
 function identity5(stat11) {
@@ -75110,7 +75119,7 @@ async function describe3(name3) {
 async function scanChromaticVideoNodes() {
   let names;
   try {
-    names = (await readdir16(SYSFS)).filter((name3) => /^video\d{1,4}$/.test(name3)).sort();
+    names = (await readdir17(SYSFS)).filter((name3) => /^video\d{1,4}$/.test(name3)).sort();
   } catch (error62) {
     if (isMissing2(error62)) return { total: 0, candidates: [] };
     throw error62;

@@ -1,4 +1,4 @@
-import { lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
+import { lstat, mkdir, mkdtemp, readdir, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { GameStudioProjectError } from "../project/project-error.js";
 import { isMissing } from "../project/project-creation.js";
@@ -108,20 +108,30 @@ function refuseOtherArguments(project, { colorMode, captureDebugArtifacts, proje
   }
 }
 
-/** Builds a C game from a staged copy of its project file, src/ and assets/: the result and the staged sources'
- * digest. */
 /** The project file's name as the disk holds it: on a disk that ignores letter case `gbdk.json` opens a file named
- * `GBDK.JSON`, which the build reads by its own name. A link or a missing file keeps the name given. */
+ * `GBDK.JSON`, which the build reads by its own name, the folder entry that is the very file the selected name opens
+ * (neither followed if a link). A missing file keeps the name given. */
 async function onDiskName(file) {
+  const name = path.basename(file);
+  let selected;
   try {
-    if ((await lstat(file)).isSymbolicLink()) return path.basename(file);
-    return path.basename(await realpath(file));
+    selected = await lstat(file);
   } catch (error) {
-    if (isMissing(error)) return path.basename(file);
+    if (isMissing(error)) return name;
     throw error;
   }
+  const folder = path.dirname(file);
+  const entries = await readdir(folder);
+  if (entries.includes(name)) return name;
+  for (const entry of entries.filter((entry) => entry.toLowerCase() === name.toLowerCase())) {
+    const found = await lstat(path.join(folder, entry));
+    if (found.dev === selected.dev && found.ino === selected.ino) return entry;
+  }
+  return name;
 }
 
+/** Builds a C game from a staged copy of its project file, src/ and assets/: the result and the staged sources'
+ * digest. */
 export async function buildCGame(project, options) {
   refuseOtherArguments(project, options);
   const { outputPath, timeoutMs = DEFAULT_TIMEOUT_MS, toolchainRoot, signal } = options;
