@@ -84,9 +84,7 @@ jobs:
         with:
           node-version: "24"
           cache: npm
-          cache-dependency-path: |
-            tools/npm/package-lock.json
-            tools/engine/npm/package-lock.json
+          cache-dependency-path: tools/npm/package-lock.json
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14"
@@ -95,7 +93,6 @@ jobs:
       - name: Install the pinned dev tools
         run: |
           npm ci --prefix tools/npm --ignore-scripts --no-audit --no-fund || { echo "FIX: install the pinned repository tools from tools/npm/package-lock.json"; exit 1; }
-          npm ci --prefix tools/engine/npm --ignore-scripts --no-audit --no-fund || { echo "FIX: install the pinned engine build tools from tools/engine/npm/package-lock.json"; exit 1; }
           python tools/py/setup.py
       - name: python tools/check.py finish
         run: |

@@ -61,13 +61,6 @@ export function auditTargets() {
     target({
       ref: "dev",
       commit: dev,
-      lock: "tools/engine/npm/package-lock.json",
-      packageFile: "tools/engine/npm/package.json",
-      production: false,
-    }),
-    target({
-      ref: "dev",
-      commit: dev,
       lock: "tools/npm/package-lock.json",
       packageFile: "tools/npm/package.json",
       production: false,

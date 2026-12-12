@@ -30,7 +30,7 @@ LIMITS = ENGINE_ROOT / "src" / "emulator" / "emulator-limits.js"
 PROTOCOL = ENGINE_ROOT / "src" / "emulator" / "emulator-protocol.js"
 SERVICE = ENGINE_ROOT / "src" / "emulator" / "emulator.js"
 VALUES = ENGINE_ROOT / "src" / "shared" / "values.js"
-ACORN = ROOT / "tools" / "engine" / "npm" / "node_modules" / "acorn" / "dist" / "acorn.mjs"
+ACORN = ROOT / "tools" / "npm" / "node_modules" / "acorn" / "dist" / "acorn.mjs"
 
 # Each JavaScript limit and the worker's name for the same limit.
 SHARED = {

@@ -2,19 +2,18 @@
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
  "distribution_directory_name": "engine",
- "file_count": 367,
+ "file_count": 345,
  "symlink_count": 0,
- "total_bytes": 32616204,
+ "total_bytes": 32641640,
  "suffix_counts": {
   ".js": 260,
-  ".md": 33,
+  ".md": 17,
   ".json": 16,
   ".gbsres": 15,
-  ".mjs": 10,
+  ".mjs": 9,
   ".txt": 8,
   "(none)": 6,
-  ".png": 6,
-  ".yaml": 4,
+  ".png": 5,
   ".br": 2,
   ".c": 2,
   ".RUNTIME": 1,
@@ -23,7 +22,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "7ba6f314f259b857dc92790dfebb5095f35637009baad951987039d60b5d5376",
+ "aggregate_sha256": "20c651e2655eae5e174f9fc7a399a7ca5d6370fe50bd9e2150bdb334b21db5b8",
  "entries": [
   {
    "path": "LICENSE",
@@ -31,13 +30,6 @@
    "size": 1072,
    "mode": "0o644",
    "sha256": "c46a5f93c655d8a890391242058d050cbc6ff575d751f27477f22d1f8d53fba4"
-  },
-  {
-   "path": "README.md",
-   "type": "file",
-   "size": 19039,
-   "mode": "0o644",
-   "sha256": "ca74c1dfc7785ffb56d9d277c2ea5f9b0f6ed95c8a044833c51a87fc75f84537"
   },
   {
    "path": "THIRD_PARTY_NOTICES.md",
@@ -84,9 +76,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3417518,
+   "size": 3644923,
    "mode": "0o644",
-   "sha256": "76ebd73713b9abec0ae1d660995074b0cc8fd7f62e2096fade4f8d2c425c5e55"
+   "sha256": "2521655d1bc912429fa8f5224980ed71146ca7eeacc5f6fda477533d651df2ad"
   },
   {
    "path": "examples/SAMPLE-PROVENANCE.json",
@@ -591,153 +583,6 @@
    "size": 13473,
    "mode": "0o644",
    "sha256": "6bb41604a00d68ece658d0dfe88038a5ce9534f44b4f0cac17eafc6d92832955"
-  },
-  {
-   "path": "skills/chromatic-deployment/SKILL.md",
-   "type": "file",
-   "size": 12742,
-   "mode": "0o644",
-   "sha256": "8203d7ca1edd76cdc69dac88a0f351dd3fc7f25e93d168fde0ba23c34766efd8"
-  },
-  {
-   "path": "skills/chromatic-deployment/agents/openai.yaml",
-   "type": "file",
-   "size": 290,
-   "mode": "0o644",
-   "sha256": "3f24c640669b376277cbe87f356b8be45207c6501dc6888bef32be757af8157b"
-  },
-  {
-   "path": "skills/modretro-chromatic-authoring/SKILL.md",
-   "type": "file",
-   "size": 6473,
-   "mode": "0o644",
-   "sha256": "e389b01d7401437f4d905c50621cd4486ee0e5cb84561d850d2c295a823cf755"
-  },
-  {
-   "path": "skills/modretro-chromatic-authoring/agents/openai.yaml",
-   "type": "file",
-   "size": 238,
-   "mode": "0o644",
-   "sha256": "ad3dc42ab9e43cd2892fac8726ef4060758b823d20a908d6a9370ae48c062a32"
-  },
-  {
-   "path": "skills/modretro-chromatic-authoring/references/extensions-and-build.md",
-   "type": "file",
-   "size": 10188,
-   "mode": "0o644",
-   "sha256": "52f23d0beea58441c28c20d798e3d2731ef1714af2bd9507c35f28d7f4cd1164"
-  },
-  {
-   "path": "skills/modretro-chromatic-authoring/references/project-authoring.md",
-   "type": "file",
-   "size": 18079,
-   "mode": "0o644",
-   "sha256": "fdd2b4c40858d09f4cd940103aa22511fb4072cfab4c43cb88913ba155436c9e"
-  },
-  {
-   "path": "skills/modretro-chromatic-pixel-art/SKILL.md",
-   "type": "file",
-   "size": 3619,
-   "mode": "0o644",
-   "sha256": "499d5e27bd57f601e6a2811aef6e9f3d8e90eee0b13af440ab2a68d66fb07e03"
-  },
-  {
-   "path": "skills/modretro-chromatic-pixel-art/agents/openai.yaml",
-   "type": "file",
-   "size": 260,
-   "mode": "0o644",
-   "sha256": "9abc4bb1437d6a8e1ef49e48a6788cb2a715cfe23909b663fba86de1f69de47b"
-  },
-  {
-   "path": "skills/modretro-chromatic-pixel-art/assets/keyed-grid-32x32.png",
-   "type": "file",
-   "size": 11842,
-   "mode": "0o644",
-   "sha256": "a28c2df7107e0fb6570790280c2a792881d04eaa31b1f594e7d16174877f6b25"
-  },
-  {
-   "path": "skills/modretro-chromatic-pixel-art/references/authoring-and-interchange.md",
-   "type": "file",
-   "size": 8674,
-   "mode": "0o644",
-   "sha256": "4620e7a2d1c6a1fd7da10ffd353e8939abee5204c67ed523a6b23af268ec9d9a"
-  },
-  {
-   "path": "skills/modretro-chromatic-pixel-art/references/genre-art-direction.md",
-   "type": "file",
-   "size": 6421,
-   "mode": "0o644",
-   "sha256": "f1b062e59f8b63c40a0c2434d12a3ccb770ef2183608167a8cc35c986b524c2b"
-  },
-  {
-   "path": "skills/modretro-chromatic-pixel-art/references/hardware-and-imports.md",
-   "type": "file",
-   "size": 9857,
-   "mode": "0o644",
-   "sha256": "3d9871204f651689b55c3684727fa88b1a94ab4ede940535ec291f469c2be26b"
-  },
-  {
-   "path": "skills/modretro-chromatic-pixel-art/references/native-pixel-tools.md",
-   "type": "file",
-   "size": 5859,
-   "mode": "0o644",
-   "sha256": "ed0d32d669c97e26802183e641fc371497b82c33e3ee66c5147d3ad83b155626"
-  },
-  {
-   "path": "skills/modretro-chromatic-pixel-art/references/prompting-grid-animation.md",
-   "type": "file",
-   "size": 5302,
-   "mode": "0o644",
-   "sha256": "03f0a950736a2e1973ec0dbac0df3f64d2bb26cd1a678a84864c46557ad2cf95"
-  },
-  {
-   "path": "skills/modretro-chromatic-pixel-art/references/prompting-recoverable-grids.md",
-   "type": "file",
-   "size": 8376,
-   "mode": "0o644",
-   "sha256": "db07c083fa741dcc1a94250c32fd859dd0b497f3a4cd18763d4f2b94d32822eb"
-  },
-  {
-   "path": "skills/modretro-chromatic-pixel-art/scripts/evaluate-grid.mjs",
-   "type": "file",
-   "size": 45005,
-   "mode": "0o644",
-   "sha256": "5a87f14c4676f3b91fc3dea738211939a835f179023508e2b48b898d5611f998"
-  },
-  {
-   "path": "skills/modretro-chromatic-rom-debugging/SKILL.md",
-   "type": "file",
-   "size": 8071,
-   "mode": "0o644",
-   "sha256": "94fbcfddf5e0891d51c2f534d6b7da75df1f70f50118dcc6744af10c941833e9"
-  },
-  {
-   "path": "skills/modretro-chromatic-rom-debugging/agents/openai.yaml",
-   "type": "file",
-   "size": 277,
-   "mode": "0o644",
-   "sha256": "8703849c904b980710d1b861dae67149f439138ed460051f14e70849cab196a5"
-  },
-  {
-   "path": "skills/modretro-chromatic-rom-debugging/references/emulation-and-regression.md",
-   "type": "file",
-   "size": 9102,
-   "mode": "0o644",
-   "sha256": "14c9b45da93b6a60ad9d37547b057f01230a8037b2d6f854ef97917d032b1047"
-  },
-  {
-   "path": "skills/modretro-chromatic-rom-debugging/references/hardware-and-cartridge.md",
-   "type": "file",
-   "size": 8257,
-   "mode": "0o644",
-   "sha256": "e5793a2f53f61f5e4a4c2b3d58db907eb2d8b451cc67afc0ddc964ba1a9238dd"
-  },
-  {
-   "path": "skills/modretro-chromatic-setup/SKILL.md",
-   "type": "file",
-   "size": 3998,
-   "mode": "0o644",
-   "sha256": "15c0593b0b0f6987a2878bd46b4155fc2c40fbf801358deb428f0c58f867c729"
   },
   {
    "path": "src/assets/asset-common.js",

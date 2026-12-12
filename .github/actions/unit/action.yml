@@ -25,9 +25,7 @@ runs:
       with:
         node-version: "24"
         cache: npm
-        cache-dependency-path: |
-          tools/npm/package-lock.json
-          tools/engine/npm/package-lock.json
+        cache-dependency-path: tools/npm/package-lock.json
     # The repository unit tests use tools/npm's pinned packages. The engine's build tools let
     # tests/tools/engine/test_engine_bundle.py build a small engine, and the engine check builds and tests
     # dist/server.js.
@@ -35,7 +33,6 @@ runs:
       shell: bash
       run: |
         npm ci --prefix tools/npm --ignore-scripts --no-audit --no-fund || { echo "FIX: install the pinned repository test tools from tools/npm/package-lock.json"; exit 1; }
-        npm ci --prefix tools/engine/npm --ignore-scripts --no-audit --no-fund || { echo "FIX: install the pinned engine build tools from tools/engine/npm/package-lock.json"; exit 1; }
     # The unit tests are dealt into processes by each module's recorded time (tools/check/unit_shards.py), which a
     # fresh checkout does not have: by file size, an Intel runner's processes ended between 115 and 327 seconds.
     # So a system's times are kept in a cache: each week's first passing run on dev that recorded any saves them

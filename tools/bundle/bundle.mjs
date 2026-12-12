@@ -162,7 +162,80 @@ export const artDataUrl = {
   }
 }
 
-const options = target => ({
+function wrapCssLines(css, limit = 160) {
+  let out = ''
+  let lineLen = 0
+  let inString = null
+  let escaped = false
+  for (let i = 0; i < css.length; i += 1) {
+    const ch = css[i]
+    out += ch
+    lineLen += 1
+    if (escaped) {
+      escaped = false
+      continue
+    }
+    if (ch === '\\') {
+      escaped = true
+      continue
+    }
+    if (inString) {
+      if (ch === inString) inString = null
+      continue
+    }
+    if (ch === '"' || ch === "'") {
+      inString = ch
+      continue
+    }
+    if (ch === '}' && lineLen >= limit && i + 1 < css.length && css[i + 1] !== '\n') {
+      out += '\n'
+      lineLen = 0
+    }
+  }
+  return out
+}
+
+function minifyCssModule(source, esbuild, ts) {
+  const sf = ts.createSourceFile('style.css.js', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS)
+  const edits = []
+  const visit = node => {
+    if (ts.isNoSubstitutionTemplateLiteral(node)) {
+      const { code } = esbuild.transformSync(node.text, { loader: 'css', minifyWhitespace: true })
+      const out = wrapCssLines(code.trim()).replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$\{/g, '\\${')
+      edits.push({ start: node.getStart(sf), end: node.getEnd(), text: `\`${out}\`` })
+      return
+    }
+    if (ts.isTemplateExpression(node)) {
+      const exprs = []
+      let masked = node.head.text
+      for (const span of node.templateSpans) {
+        const token = `__HERMRETRO_CSS_EXPR_${exprs.length}__`
+        exprs.push(source.slice(span.expression.getStart(sf), span.expression.getEnd()))
+        masked += token + span.literal.text
+      }
+      const { code } = esbuild.transformSync(masked, { loader: 'css', minifyWhitespace: true })
+      const escaped = wrapCssLines(code.trim()).replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$\{/g, '\\${')
+      const restored = escaped.replace(/__HERMRETRO_CSS_EXPR_(\d+)__/g, (_, index) => `\${${exprs[Number(index)]}}`)
+      edits.push({ start: node.getStart(sf), end: node.getEnd(), text: `\`${restored}\`` })
+      return
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(sf)
+  return edits.reduceRight((out, edit) => out.slice(0, edit.start) + edit.text + out.slice(edit.end), source)
+}
+
+const cssMinify = tools => ({
+  name: 'css-minify',
+  setup(build) {
+    build.onLoad({ filter: /\.css\.js$/ }, async ({ path: file }) => {
+      const source = await readFile(file, 'utf8')
+      return { contents: minifyCssModule(source, tools.esbuild, tools.ts), loader: 'js' }
+    })
+  }
+})
+
+const options = (target, tools) => ({
   absWorkingDir: ROOT,
   entryPoints: [target.entry],
   bundle: true,
@@ -176,10 +249,10 @@ const options = target => ({
   metafile: true,
   logLevel: 'warning',
   alias: Object.fromEntries(Object.entries(ALIASES).map(([alias, target]) => [alias, `./${target}`])),
-  plugins: [artDataUrl]
+  plugins: target.esbuild.minify ? [artDataUrl, cssMinify(tools)] : [artDataUrl]
 })
 
-const buildAll = tools => Promise.all(TARGETS.map(target => tools.esbuild.build(options(target))))
+const buildAll = tools => Promise.all(TARGETS.map(target => tools.esbuild.build(options(target, tools))))
 
 function sourcesHash(target) {
   const hash = createHash('sha256')

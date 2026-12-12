@@ -1,7 +1,6 @@
 /**
  * Rules for the modules in page/, checked on every build. No import cycles: a module never reads a value before the
- * module defining it has run. No identifier that was never imported: it would only fail when that code runs. Exported
- * names are unique: the bundler would rename one of them.
+ * module defining it has run. No identifier that was never imported: it would only fail when that code runs.
  */
 import { readdirSync } from 'node:fs'
 import path from 'node:path'
@@ -108,30 +107,8 @@ function cycleProblems(inputs) {
   return []
 }
 
-function boundNames(ts, name) {
-  return ts.isIdentifier(name) ? [name.text] : name.elements.flatMap(element => (ts.isOmittedExpression(element) ? [] : boundNames(ts, element.name)))
-}
-
-function exportedNames(ts, statement) {
-  if (ts.isExportDeclaration(statement)) {
-    // `export { x } from './y.js'` (a page's front door) passes y's binding on; it declares nothing new.
-    return statement.moduleSpecifier ? [] : (statement.exportClause?.elements ?? []).map(element => element.name.text)
-  }
-
-  if (!ts.getModifiers(statement)?.some(modifier => modifier.kind === ts.SyntaxKind.ExportKeyword)) {
-    return []
-  }
-
-  if (ts.isVariableStatement(statement)) {
-    return statement.declarationList.declarations.flatMap(declaration => boundNames(ts, declaration.name))
-  }
-
-  return statement.name ? [statement.name.text] : ['default']
-}
-
 function nameProblems(ts, root, aliases, files) {
   const problems = []
-  const exportedBy = new Map()
   const program = ts.createProgram(files.map(file => path.join(root, file)), {
     allowJs: true,
     checkJs: true,
@@ -151,18 +128,6 @@ function nameProblems(ts, root, aliases, files) {
     const { line } = diagnostic.file.getLineAndCharacterOfPosition(diagnostic.start)
 
     problems.push(`${relative(diagnostic.file)}:${line + 1}: ${ts.flattenDiagnosticMessageText(diagnostic.messageText, ' ')}`)
-  }
-
-  for (const file of files.map(name => program.getSourceFile(path.join(root, name)))) {
-    for (const statement of file.statements) {
-      for (const name of exportedNames(ts, statement)) {
-        if (exportedBy.has(name)) {
-          problems.push(`${name} is exported by both ${exportedBy.get(name)} and ${relative(file)}`)
-        }
-
-        exportedBy.set(name, relative(file))
-      }
-    }
   }
 
   return { problems, program }

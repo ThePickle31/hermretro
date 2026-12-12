@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Compare the live engine's tool contracts with the pinned baseline.
+"""Compare (or update with --write) the live engine's tool contracts against the pinned baseline.
 
 Starts one private engine process, enumerates every tool, and diffs name,
 description, inputSchema, outputSchema and annotations against the pinned file.
 The server's name and title are pinned there too.
 Exits non-zero on any missing, extra, duplicate or altered contract.
 
-    python tools/engine/reconcile_schemas.py engine/contract/tools.json [report.json]
+    python tools/engine/reconcile_schemas.py [--write] [engine/contract/tools.json] [report.json]
 """
 
 from __future__ import annotations
@@ -39,6 +39,13 @@ def live_contracts(root: Path) -> dict:
         }
     finally:
         engine.close()
+
+
+def pinned_document(live: dict) -> dict:
+    init = dict(live["initialize"])
+    server_info = {k: v for k, v in (init.get("serverInfo") or {}).items() if k != "version"}
+    init["serverInfo"] = server_info
+    return {"initialize": init, "tools": live["tools"]}
 
 
 def compare(pinned_doc: dict, live: dict, pinned_path: Path) -> dict:
@@ -83,15 +90,27 @@ def compare(pinned_doc: dict, live: dict, pinned_path: Path) -> dict:
 
 
 def main() -> int:
-    if len(sys.argv) not in (2, 3):
+    argv = list(sys.argv[1:])
+    write_mode = "--write" in argv
+    argv = [a for a in argv if a != "--write"]
+    if len(argv) > 2:
         print(__doc__)
         return 2
-    pinned_path = Path(sys.argv[1])
-    report = compare(json.loads(pinned_path.read_text()), live_contracts(paths.ENGINE_ROOT), pinned_path)
+    pinned_path = Path(argv[0]) if argv else paths.ENGINE_ROOT / "contract" / "tools.json"
+    report_path = (
+        Path(argv[1])
+        if len(argv) == 2
+        else (paths.ENGINE_ROOT / "contract" / "schema-reconcile.json" if write_mode else None)
+    )
+    live = live_contracts(paths.ENGINE_ROOT)
+    if write_mode:
+        doc = pinned_document(live)
+        pinned_path.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
+    report = compare(json.loads(pinned_path.read_text()), live, pinned_path)
     text = json.dumps(report, indent=2)
     print(text)
-    if len(sys.argv) == 3:
-        Path(sys.argv[2]).write_text(text + "\n")
+    if report_path is not None:
+        report_path.write_text(text + "\n", encoding="utf-8")
     return 0 if report["passed"] else 1
 
 
