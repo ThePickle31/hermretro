@@ -29,8 +29,8 @@ never touches USB, drivers or a device.
 
 - **Use it:** first, when the user wants hardware. In the status result, `device_cli.state` `installed` or `bundled`
   needs nothing more; `unsupported` means ModRetro publishes no CLI for this computer; for `missing`, tell the user it
-  is ModRetro's proprietary software, give them the `terms` link, and install once they agree. Hermes asks the user to
-  approve the download. The hardware tools pick the CLI up in a new chat.
+  is ModRetro's proprietary software, give them the `terms` link, and install once they agree. Require agreement even with Approvals off.
+  Respect any additional download prompt. The hardware tools pick the CLI up in a new chat.
 - **Refusals:** `TERMS_NOT_ACCEPTED`: the user has not agreed, or `acceptVendorTerms` was left out. `UNSUPPORTED_HOST`:
   no CLI for this computer. `DOWNLOAD_FAILED`, `CHECKSUM_MISMATCH`: nothing was installed; tell the user what it
   said. `BUSY`: another hermretro setup is running; wait. `IN_USE`: chats are running games from the engine copy; the
@@ -66,7 +66,7 @@ Installs device drivers or detects the cartridge in a selected Chromatic, when t
 ## `chromatic_device_capture`
 
 Opens a local page with the physical Chromatic's USB video feed (video only on Linux; optional USB audio on macOS),
-and takes screenshots and recordings of it. Not available on Windows, or on Linux without its FFmpeg helper.
+and takes screenshots and recordings of it. Linux needs its FFmpeg helper.
 
 - **Use it:** for "watch me play" on the device: `open`, and give the user its URL at once, never claiming it
   opened; on macOS the user then enables capture in Connection settings and grants the system's access (no tool can

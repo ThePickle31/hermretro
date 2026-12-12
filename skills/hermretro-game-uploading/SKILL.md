@@ -1,6 +1,6 @@
 ---
 name: hermretro-game-uploading
-description: "use when the user asks to publish, upload, make a repo, upload to github or something similar for the game they are making"
+description: "Export locally or publish a game to GitHub."
 version: 0.1.0
 license: MIT
 metadata:

@@ -87,7 +87,7 @@ observations as the other backend's evidence.
 
 Preview URLs belong to the engine worker (one per chat) that opened them. A plugin
 update, a restart, an idle worker shutdown, or a fresh chat can leave an old browser tab pointing at a closed server.
-On every platform, including Windows, inspect `chromatic_web_preview {"action":"status"}`
+Inspect `chromatic_web_preview {"action":"status"}`
 in the owning session before reusing a URL. A connection-refused page alone is
 not evidence of browser policy, a missing emulator, or a device-driver problem.
 
