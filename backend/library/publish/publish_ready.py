@@ -1,14 +1,5 @@
-"""Nothing here reaches the network.
-
-A game is ready when its layout has no problem; its card is complete and names a licence whose ``LICENSE`` text it
-has; it has a README of its own (``readme_problems``); its ROM is the last build of its sources (for a game with its source, ``pipeline.rom_state``: digests, never file
-times), fits a Chromatic cartridge and is the one ``game.json``'s ``romSha256`` names; a publish with the source has
-the project; the pre-publish scan (``publish_scan``) blocks nothing; and the files a publish would hold pass the very
-checks an install of them runs (``installable``: ``install_git.tree_problems``, ``install_check.take_payload`` and
-``install_check.check``), so a ready game is one others can install.
-
-Two warnings never block: a README link to a file the publish does not hold (``readme_links``), and an asset of a
-GB Studio game's publish with the source that nothing in the project uses (``unused_assets``).
+"""Checks used by package.prepare. Game only needs a current ROM. Source omits an unavailable ROM.
+A publish with a ROM also passes the installer's checks on exactly the files being shared.
 """
 
 from __future__ import annotations
@@ -24,24 +15,13 @@ from urllib.parse import unquote
 from ... import catalog
 from ...catalog import cartridge, game_card, layout, licence, pipeline, release
 from ...catalog import install_check, install_git
-from . import publish_scan
 from ...catalog import game_project_file
 from ...catalog import file_sha256
 
 
-def readiness(root: Path, *, source: bool, last_build: dict | None = None, sources: str | None = None) -> dict:
-    """``{ok, problems, warnings}`` (module docstring). ``last_build`` is the library's record of the game's last build
-    (``games.json``'s ``lastBuild``), which says what a game with its source was built from; ``sources`` the source
-    digest to hold it to (a publish's copy: the game's), else the folder's own. Each finding is ``{code, path,
-    message}``; the warnings are the scan's."""
-    root = Path(root)
-    problems = list(layout.check(root)["problems"])
-    card = game_card.status(root, strict=True)
-    if not card["complete"]:
-        problems.append(_finding("CARD", game_card.CARD_FILE, "The game card is missing " + ", ".join(card["missing"])))
+def rom_problems(root: Path, last_build: dict | None, sources: str | None) -> list[dict]:
+    problems = []
     stored = game_card.load(root)
-    problems += licence_problems(root, stored)
-    problems += readme_problems(root)
     relative = layout.game_rom(root)
     rom = root / relative
     if not (rom.is_file() and not rom.is_symlink()):
@@ -54,20 +34,7 @@ def readiness(root: Path, *, source: bool, last_build: dict | None = None, sourc
             problems.append(_finding("ROM_UNFIT", relative, problem["message"]))
         if stored.get("romSha256") != file_sha256(rom):
             problems.append(_finding("ROM_SHA_STALE", relative, "game.json's romSha256 is not this ROM; build again."))
-    if source and game_project_file(root) is None:
-        problems.append(_finding("NO_SOURCE", "", "The game has no source to publish."))
-    found = scan(root, source=source)
-    problems += found["blocking"]
-    if not problems:
-        problems += installable(root, source=source)
-    names = release.files(root, source=source)
-    warnings = found["warnings"] + readme_links(root, names) + unused_assets(root, names)
-    return {"ok": not problems, "problems": problems, "warnings": warnings}
-
-
-def scan(root: Path, *, source: bool) -> dict:
-    """``{blocking, warnings}``: what a publish of the game would carry that it must not (``publish_scan``)."""
-    return publish_scan.scan(Path(root), release.files(root, source=source))
+    return problems
 
 
 def readme_problems(root: Path) -> list[dict]:

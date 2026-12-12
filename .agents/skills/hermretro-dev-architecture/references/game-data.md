@@ -4,16 +4,21 @@
 
 ## Publishing to GitHub (`chromatic_game_publish`)
 
-The chat's own game, with its source, to a public GitHub repository through the user's signed-in `gh`
-(`backend/library/publish/`; the skill `hermretro-game-uploading` gives the steps). Main conversation
-only (`PARENT_ONLY`), only from the chat bound to the registered game (`GAME_CHAT_ONLY`). `pre_tool_call` asks Hermes's
-approval for every `push`, whatever `hardware_enabled` says: the message names the game, the repository, the version,
-the licence, the changelog line and the number of files (`catalog.release.publish_preview`), and the rule key is
-`hermretro:chromatic_game_publish:<tool call id>`, so no "session" or "always" answer covers another push.
+The main conversation of a registered game can preview and export offline, or check and publish to a public
+repository through GitHub CLI. The studio uses the same package builder. Default mode `source` includes a current
+ROM when available. Mode `game` requires a current ROM and excludes source. Each review is valid for 15 minutes,
+bound to the originating chat or studio and game. The private runtime folder holds options, the approval summary
+and a fingerprint so a new chat turn can confirm the same bytes. Confirmation consumes the review once.
+`pre_tool_call` asks for approval on every push and export using a distinct rule key for each tool call.
 
 ```
-check args   { action: "check", repo?, changes?, bump?, license?, copyright? }
-      result { ok /* nothing blocks */, github: { installed, signedIn, login, name, id },
+preview args { action: "preview", mode?, format?: folder|zip, destination?, name? }
+      result { ok, review?, name, destination, path, format, mode, version, rom, manifest, files, blocking, warnings }
+export args  { action: "export", review }
+      result { ok, name, destination, path, format, mode, version, rom, files }
+check args   { action: "check", mode?, account?, repo?, changes?, bump?, license?, copyright? }
+      result { ok, review?, mode, rom, manifest: [{path, size, sha256}], changed: [path], removed: [path], changes,
+               github: { installed, signedIn, login, name, id },
                blocking: [FINDING], warnings: [FINDING], files: [path] /* what the commit would hold */,
                card: { ...games[].card, coverPath }, version, licence, copyright,
                licenceKept /* the game's own LICENSE goes out as it is, and must name copyright */,
@@ -24,18 +29,17 @@ check args   { action: "check", repo?, changes?, bump?, license?, copyright? }
            | { ok: false, github, blocking: [], warnings: [], published, settled /* an earlier push this check
                settled: it answers only that, at once, and nextStep reports it; no next release is planned */,
                nextStep }
-push  args   { action: "push", repo /* owner/name; required on a first publish */, changes /* one line, ≤300 */,
-               bump?: patch|minor|major /* an update's; patch by default */, license?, copyright? /* ≤100, no email */ }
-      result { ok: true, repo, url, branch, commit, version, tag /* v<version> */, files /* count */, nextStep }
+push  args   { action: "push", review }
+      result { ok: true, repo, url, branch, commit, version, tag /* v<version> */, files /* count */, mode, rom, nextStep }
            | { ok: false, code, error, nextStep /* names the skill's step */, problems?: [FINDING], status?, retryAfter?,
                fullName? /* REPO_RENAMED */, repo?, version? /* PUBLISH_UNCONFIRMED: the push not yet settled */ }
 FINDING { code, path, message, line?, status?, retryAfter?, fullName?, repo?, version? }
-PUBLISH .hermretro/publish.json { repo, repoId, branch, tag, commit, version, source: true, payload, t }
-PENDING .hermretro/publish-pending.json { repo, repoId, branch, old, commit, tag, version,
+PUBLISH .hermretro/publish.json { repo, repoId, branch, tag, commit, version, source, everSource, history, files, baseline, payload, t }
+PENDING .hermretro/publish-pending.json { repo, repoId, branch, old, commit, tag, version, source, original, baseline, files,
                                           release: { version, notes, fields: { license, author? }, date }, payload, t }
 ```
 
-Codes: `GH_MISSING`, `GH_SIGNED_OUT`, `GITHUB_UNAVAILABLE`; `NOT_READY` (several `problems`: readiness on the private
+Codes: `REVIEW_CHANGED`, `REVIEW_REQUIRED`, `NO_GIT`, `GH_MISSING`, `GH_SIGNED_OUT`, `GITHUB_UNAVAILABLE`; `NOT_READY` (several `problems`: readiness on the private
 copy, `UNREADABLE`, `FILE_TOO_LARGE`, `HARD_LINK`, `TOO_MANY`, `TOO_LARGE` (counting exactly the files the publish
 holds), `SOURCE_UNREADABLE` (a source a build reads that the publish cannot hold or read safely: a linked source
 folder or file, a hard link, a leftover too large, so the ROM cannot be held to the sources; for a game written in C,
@@ -43,7 +47,7 @@ a link or a special file anywhere in its project file, `src/`, `assets/` or `art
 to do), `BAD_NAME`) or a single problem's own code (`NO_README`, `HOME_PATH`, `SECRET`, …); `NOT_YOURS`,
 `NO_CHANGES`, `LICENSE_CONFLICT` (the game's own `LICENSE` does not state the licence being published, or its
 copyright line, CC0's waiver, names another holder than `copyright`);
-`REPO_MISSING`, `REPO_GONE`, `REPO_NOT_EMPTY` (any ref, tags too), `REPO_UNKNOWN`, `NO_ACCESS`, `OTHER_ACCOUNT` (not
+`CREATE_UNKNOWN`, `REPO_GONE`, `REPO_NOT_EMPTY` (any ref, tags too), `REPO_UNKNOWN`, `NO_ACCESS`, `OTHER_ACCOUNT` (not
 a repository of the signed-in account itself: an organization's or another account's), `REPO_PRIVATE`,
 `REPO_RENAMED` (GitHub's name for it is `fullName`), `OTHER_REPO`, `BRANCH_CHANGED`, `REMOTE_MOVED`, `TAG_EXISTS`;
 `PUBLISH_UNCONFIRMED` (whether an earlier push of `version` to `repo` went out is not known: its record is kept, a 404
@@ -127,15 +131,19 @@ built game as changed. Unknown keys are kept (later fields need no migration).
 - **The README** is the agent's: hermretro never writes it. A README that still starts with the marker an older
   hermretro wrote, or is a template project's, counts as none (`layout.replaceable`; an install's fingerprint leaves it
   out).
-- **Publishing** (`publish_ready.readiness(root, source=, last_build=)` → `{ ok, problems, warnings }`, `last_build`
-  the library's `lastBuild`): the layout's problems (incl. `FORMAT_NEWER`), `CARD`, `NO_LICENSE`, `NO_LICENSE_TEXT`,
+- **Publishing** (`package.prepare(root, copy, entry, source, written)` → a manifest, problems, warnings and
+  the included ROM path when available). Source checks the project layout. Game only checks the current build
+  against the full inputs before excluding them. A missing, invalid or stale ROM blocks Game only and gives
+  Source a `ROM_OMITTED` warning. The final manifest alone counts against the file and size limits.
+  GitHub also requires a complete card, matching licence and README of the author's own. The checks include
+  the layout's problems (incl. `FORMAT_NEWER`), `CARD`, `NO_LICENSE`, `NO_LICENSE_TEXT`,
   `NO_README` (no `README.md` of its own in the publish),
   `LICENSE_STALE` (the `LICENSE` hermretro wrote, or a made-here game's template one, is another licence), `NO_ROM`, `ROM_OLD` (`pipeline.rom_state`: not
   the last build of the sources by their digest; for a game written in C, the digest its build reported of the
   project file, `src/` and `assets/` it compiled, against those files in the publish's copy), `ROM_UNFIT` (not a ROM a Chromatic cartridge holds, `cartridge.py`),
   `ROM_SHA_STALE` (`romSha256` is not this ROM: build again), `NO_SOURCE`, the scan's blocking findings, and
-  `INSTALL_<code>`: what an install of exactly the published files would refuse (`install_git.tree_problems`,
-  `install_check.take_payload` and `check`). `publish_ready.scan(root, source=)` (`backend/library/publish/publish_scan.py`) → `{ blocking,
+  `INSTALL_<code>`: what an install of the published files with a ROM would refuse (`install_git.tree_problems`,
+  `install_check.take_payload` and `check`). `publish_scan.scan(copy, names)` (`backend/library/publish/publish_scan.py`) → `{ blocking,
   warnings }` over exactly `release.files` (no GB Studio `.bak`/`.new` leftovers), each read without following links:
   `SECRET` and `HOME_PATH` (with `line`; a ROM's printable strings too), `UNREADABLE`, `FILE_TOO_LARGE` (over 20 MB),
   `TOO_LARGE` (over 50 MB in all), `TOO_MANY` (over 5000 files); the warnings `NOT_TEXT` (a file it could not read as

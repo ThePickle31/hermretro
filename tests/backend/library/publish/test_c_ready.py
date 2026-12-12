@@ -10,6 +10,7 @@ from backend.catalog import build_record, cartridge, game_card, layout, release
 from backend.catalog.freshness import source_digest
 from backend.catalog.project import file_sha256
 from backend.library.publish import publish_copy, publish_ready
+from tests.backend.library.publish.publish_fakes import prepare_release
 from tests.support import complete_card, isolated_home, make_c_game, make_rom
 
 
@@ -51,10 +52,10 @@ class CReady(unittest.TestCase):
         self.built = last_build(self.root)
 
     def readiness(self, last=None) -> dict:
-        return publish_ready.readiness(self.root, source=True, last_build=last or self.built)
+        return prepare_release(self.root, last or self.built)
 
-    def problems(self, last=None) -> list[str]:
-        return codes(self.readiness(last)["problems"])
+    def game_problems(self, last=None) -> list[str]:
+        return codes(prepare_release(self.root, last or self.built, source=False)["problems"])
 
     def test_a_built_c_game_is_ready_and_installable(self):
         ready = self.readiness()
@@ -96,19 +97,19 @@ class CReady(unittest.TestCase):
             with self.subTest(name):
                 saved = {path: path.read_bytes() for path in self.root.rglob("*") if path.is_file()}
                 edit()
-                self.assertIn("ROM_OLD", self.problems())
+                self.assertIn("ROM_OLD", self.game_problems())
                 for path in self.root.rglob("*"):
                     if path.is_file() and path not in saved:
                         path.unlink()
                 for path, data in saved.items():
                     path.write_bytes(data)
-                self.assertNotIn("ROM_OLD", self.problems())
+                self.assertNotIn("ROM_OLD", self.game_problems())
 
     def test_an_edit_the_build_never_reads_leaves_the_rom_current(self):
         for name in ("scratch/tool.py", "art/sprites/hero.mjs", "docs/plan.md", "src/main.c.bak", "src/.notes.c"):
             (self.root / name).parent.mkdir(parents=True, exist_ok=True)
             (self.root / name).write_text("changed")
-        self.assertEqual(self.problems(), [])
+        self.assertEqual(self.game_problems(), [])
 
     def test_an_asset_with_a_gbsres_beside_it_is_never_called_unused(self):
         (self.root / "assets" / "hero.h").write_text("const unsigned char hero[] = {0};\n")
@@ -118,13 +119,17 @@ class CReady(unittest.TestCase):
         self.assertEqual(ready["problems"], [])
         self.assertNotIn("UNUSED_ASSET", codes(ready["warnings"]))
 
-    def test_an_unbuilt_c_game_is_not_ready(self):
+    def test_an_unbuilt_c_game_can_share_only_source(self):
         (self.root / "build" / "game.gbc").unlink()
-        self.assertIn("NO_ROM", self.problems())
+        self.assertIn("NO_ROM", self.game_problems())
+        ready = self.readiness()
+        self.assertEqual(ready["problems"], [])
+        self.assertIn("ROM_OMITTED", codes(ready["warnings"]))
+        self.assertNotIn("build/game.gbc", [item["path"] for item in ready["manifest"]])
 
     def test_a_failed_or_unrecorded_build_is_not_its_rom(self):
-        self.assertIn("ROM_OLD", self.problems({**self.built, "ok": False}))
-        self.assertIn("ROM_OLD", self.problems({**self.built, "sources": None}))
+        self.assertIn("ROM_OLD", self.game_problems({**self.built, "ok": False}))
+        self.assertIn("ROM_OLD", self.game_problems({**self.built, "sources": None}))
 
     def test_a_c_game_without_src_has_no_source(self):
         shutil.rmtree(self.root / "src")
@@ -139,7 +144,7 @@ class CReady(unittest.TestCase):
                 self.assertEqual((info["problems"], info["cartridgeType"]), ([], kind))
                 (self.root / "build" / "game.gbc").write_bytes(rom)
                 record(self.root)
-                self.assertEqual(self.problems(last_build(self.root)), [])
+                self.assertEqual(self.game_problems(last_build(self.root)), [])
 
     def test_a_rom_no_cartridge_can_be_is_refused(self):
         for name, rom in (
@@ -150,7 +155,7 @@ class CReady(unittest.TestCase):
             with self.subTest(name):
                 (self.root / "build" / "game.gbc").write_bytes(rom)
                 record(self.root)
-                self.assertIn("ROM_UNFIT", self.problems(last_build(self.root)))
+                self.assertIn("ROM_UNFIT", self.game_problems(last_build(self.root)))
 
     def test_a_linked_source_leaves_the_rom_unheld_to_it(self):
         outside = self.home.base / "outside"
@@ -183,6 +188,6 @@ class CReady(unittest.TestCase):
         (self.root / "gbdk.json").rename(self.root / "GBDK.json")
         self.assertIn("GBDK.json", release.files(self.root, source=True))
         built = last_build(self.root)
-        self.assertEqual(self.problems(built), [])
+        self.assertEqual(self.game_problems(built), [])
         (self.root / "GBDK.json").write_text(json.dumps({"name": "Dot", "saveKiB": 8}))
-        self.assertIn("ROM_OLD", self.problems(built), "its build compiled GBDK.json under that name")
+        self.assertIn("ROM_OLD", self.game_problems(built), "its build compiled GBDK.json under that name")

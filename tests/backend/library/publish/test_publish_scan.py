@@ -5,7 +5,7 @@ from unittest import mock
 
 from backend.catalog import freshness, release
 from backend.catalog.install import install_check
-from backend.library.publish import publish_copy, publish_ready
+from backend.library.publish import publish_copy, publish_scan
 from tests.backend.library.publish.test_publish_ready import Base, codes
 from tests.support import make_rom
 
@@ -14,7 +14,7 @@ class Scan(Base):
     def scanned(self, name: str, content, *, warnings=False) -> list[str]:
         path = self.root / "project" / name
         path.write_bytes(content if isinstance(content, bytes) else content.encode())
-        found = publish_ready.publish_scan.scan(self.root, [f"project/{name}"])
+        found = publish_scan.scan(self.root, [f"project/{name}"])
         return codes(found["warnings" if warnings else "blocking"])
 
     def test_the_scan_finds_tokens_of_every_known_shape(self):
@@ -53,10 +53,10 @@ class Scan(Base):
         rom = bytearray(make_rom())
         rom[0x200 : 0x200 + 40] = f"{token}".encode()[:40]
         self.rom.write_bytes(bytes(rom))
-        self.assertIn("SECRET", codes(publish_ready.publish_scan.scan(self.root, ["build/game.gbc"])["blocking"]))
+        self.assertIn("SECRET", codes(publish_scan.scan(self.root, ["build/game.gbc"])["blocking"]))
         (self.root / "project" / "linked").symlink_to(self.root / "project")
         self.assertEqual(
-            codes(publish_ready.publish_scan.scan(self.root, ["project/linked/scene.gbsres"])["blocking"]),
+            codes(publish_scan.scan(self.root, ["project/linked/scene.gbsres"])["blocking"]),
             ["UNREADABLE"],
         )
 
@@ -78,13 +78,17 @@ class Scan(Base):
             stream.truncate(21 * 1024 * 1024)
         (self.root / "plugins" / "fx" / "events").mkdir(parents=True)
         (self.root / "plugins" / "fx" / "events" / "eventShake.js").write_text("module.exports = {};")
-        found = publish_ready.scan(self.root, source=True)
+        found = publish_scan.scan(self.root, release.files(self.root, source=True))
         self.assertEqual(codes(found["blocking"]), ["FILE_TOO_LARGE"])
         self.assertEqual(found["warnings"][0]["files"], ["plugins/fx/events/eventShake.js"])
-        with mock.patch.object(publish_ready.publish_scan.install_check, "MAX_TOTAL_BYTES", 1024):
-            self.assertIn("TOO_LARGE", codes(publish_ready.scan(self.root, source=False)["blocking"]))
-        with mock.patch.object(publish_ready.publish_scan.install_check, "MAX_FILES", 2):
-            self.assertIn("TOO_MANY", codes(publish_ready.scan(self.root, source=False)["blocking"]))
+        with mock.patch.object(install_check, "MAX_TOTAL_BYTES", 1024):
+            self.assertIn(
+                "TOO_LARGE", codes(publish_scan.scan(self.root, release.files(self.root, source=False))["blocking"])
+            )
+        with mock.patch.object(install_check, "MAX_FILES", 2):
+            self.assertIn(
+                "TOO_MANY", codes(publish_scan.scan(self.root, release.files(self.root, source=False))["blocking"])
+            )
 
 
 class LinksMetadataAndSize(Base):
@@ -97,7 +101,7 @@ class LinksMetadataAndSize(Base):
 
     def test_a_hard_link_is_refused_unread_by_the_scan_and_the_snapshot(self):
         os.link(self.outside("my bank pin is 1234"), self.root / "project" / "notes.gbsres")
-        found = publish_ready.scan(self.root, source=True)["blocking"]
+        found = publish_scan.scan(self.root, release.files(self.root, source=True))["blocking"]
         self.assertEqual([(item["code"], item["path"]) for item in found], [("HARD_LINK", "project/notes.gbsres")])
         copy = self.home.base / "copy"
         with mock.patch.object(freshness, "file_sha256", side_effect=AssertionError("reopened")):
@@ -115,7 +119,7 @@ class LinksMetadataAndSize(Base):
         )
         (art / "boom.wav").write_bytes(b"RIFF\x00\x01WAVEINFOISFT\x00/home/u/sounds/boom.wav\x00\xff")
         (art / "clean.png").write_bytes(bytes(range(256)) * 64)
-        found = publish_ready.publish_scan.scan(
+        found = publish_scan.scan(
             self.root, [f"assets/sprites/{name}" for name in ("ship.png", "boom.wav", "clean.png")]
         )
         self.assertEqual(
@@ -130,7 +134,7 @@ class LinksMetadataAndSize(Base):
         for pad in (506, 4090, 70_000):  # the token or the path at, and far past, any window's edge
             (art / "ship.png").write_bytes(b"\x89PNG\x00" + b" " * pad + token.encode() + b"\x00")
             (art / "boom.wav").write_bytes(b"RIFF\x00" + b" " * (pad + 2) + b"/home/u/sounds/boom.wav\x00")
-            found = publish_ready.publish_scan.scan(self.root, ["assets/sprites/ship.png", "assets/sprites/boom.wav"])
+            found = publish_scan.scan(self.root, ["assets/sprites/ship.png", "assets/sprites/boom.wav"])
             self.assertEqual(codes(found["blocking"]), ["SECRET", "HOME_PATH"], pad)
 
     def test_the_snapshot_stops_before_it_would_cross_an_installs_limits(self):

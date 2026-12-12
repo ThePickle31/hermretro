@@ -89,8 +89,8 @@ def publish(suite, client, root: Path) -> tuple[str | None, str | None]:
     push: its files copied by the publish's own reads, the release written on that copy, and its readiness and install
     checks run there against the library's record of the build. The copy's files go to a local repository."""
     from backend.hermes import host
-    from backend.catalog import game_card, layout, release
-    from backend.library.publish import publish_copy
+    from backend.catalog import game_card, layout
+    from backend.library.publish import package, publish_copy
 
     complete_card(root)
     (root / "README.md").write_text("# Dot\n\nSteer the dot with the D-pad.\n")
@@ -105,9 +105,9 @@ def publish(suite, client, root: Path) -> tuple[str | None, str | None]:
     repo = suite.work / "published" / "dot"
     with publish_copy.staging(root) as work:
         copy = work / "game"
-        problems, sources = publish_copy.snapshot(root, copy)
-        ready = publish_copy.prepare(copy, RELEASE, last, sources) if not problems else {"problems": problems}
-        names = release.files(copy, source=True)
+        ready = package.prepare(root, copy, entry, source=True, written=RELEASE)
+        sources = ready["sources"]
+        names = [file["path"] for file in ready["manifest"]]
         repo.mkdir(parents=True)
         git(repo, "init", "-q")
         for name in names:

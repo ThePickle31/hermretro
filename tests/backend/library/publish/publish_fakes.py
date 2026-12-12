@@ -11,7 +11,7 @@ from unittest import mock
 
 from backend.hermes import host as hermes_host
 from backend.catalog import build_record, game_card, layout
-from backend.library.publish import publish_git, publish_tools
+from backend.library.publish import package, publish_copy, publish_git, publish_tools
 from backend.catalog.publish import publish_github
 from backend.catalog.project import file_sha256
 from tests.support import git, isolated_home, make_library_game, make_rom, recorded_build
@@ -46,6 +46,20 @@ if args[:1] == ["api"]:
     sys.exit(0 if answer["status"] < 400 else 1)
 sys.exit(2)
 """
+
+
+def prepare_release(root: Path, last_build: dict | None, *, source=True, checkout=None) -> dict:
+    """Stage an ordinary GitHub release. Optionally keep the reviewed files for a local installation."""
+    written = {"version": "0.0.1", "notes": "First.", "date": "2026-12-10", "fields": {"license": "MIT"}}
+    with publish_copy.staging(root) as work:
+        copy = work / "game"
+        report = package.prepare(root, copy, {"lastBuild": last_build}, source, written)
+        if checkout is not None:
+            for item in report["manifest"]:
+                name = item["path"]
+                (checkout / name).parent.mkdir(parents=True, exist_ok=True)
+                (checkout / name).write_bytes((copy / name).read_bytes())
+        return report
 
 
 class PublishBase(unittest.TestCase):
@@ -91,8 +105,13 @@ class PublishBase(unittest.TestCase):
     def call(self, chat: str = CHAT, **args) -> dict:
         return json.loads(publish_tools.publish_handler(args, conversation_id=chat, session_id=chat))
 
+    def reviewed_push(self, chat: str = CHAT, **args) -> dict:
+        checked = self.call(chat, action="check", **args)
+        self.assertIn("review", checked, checked)
+        return self.call(chat, action="push", review=checked["review"])
+
     def publish(self, changes: str = "First release.", **args) -> dict:
-        answer = self.call(action="push", repo=REPO, changes=changes, **args)
+        answer = self.reviewed_push(repo=REPO, changes=changes, **args)
         self.assertTrue(answer.get("ok"), answer)
         return answer
 

@@ -6,8 +6,8 @@ export const TOOL_WORDS = {
     "Wrote the game card"
   ],
   "game_publish": [
-    "Working with GitHub",
-    "Worked with GitHub"
+    "Preparing to share",
+    "Prepared to share"
   ],
   "plan_ask": null,
   "plan_progress": null,

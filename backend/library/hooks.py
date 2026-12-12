@@ -11,12 +11,14 @@ from ..hermes import host, workflow
 from ..hermes.declare import hook, on_studio_start
 from ..catalog import bindings, plan_stages, release
 from . import file_guard
+from .publish import reviews
 from ..catalog import start_cleanup as _start_install_review_cleanup
 
 
 @on_studio_start
 def start_install_review_cleanup() -> None:
     _start_install_review_cleanup()
+    reviews.prune_expired()
 
 
 PUBLISH_TOOL = "chromatic_game_publish"
@@ -27,23 +29,38 @@ def approve_publish(tool_name=None, args=None, **kwargs):
     """A push to GitHub asks every time, whatever ``hardware_enabled`` says: the message names what goes out
     (``release.publish_preview``), and the rule key is this tool call's own, so neither "session" nor "always"
     covers another push. ``check`` changes nothing on GitHub and does not ask."""
-    if tool_name != PUBLISH_TOOL or not isinstance(args, dict) or args.get("action") != "push":
+    if tool_name != PUBLISH_TOOL or not isinstance(args, dict) or args.get("action") not in ("push", "export"):
         return None
     bound = None
     try:
         bound = host.bound_game(str(kwargs.get("conversation_id") or ""), str(kwargs.get("session_id") or ""))
         root = Path(bound["projectRoot"]) if bound and isinstance(bound.get("projectRoot"), str) else None
-        planned = release.publish_preview(root, args) if root is not None and root.is_dir() else {}
+        if args.get("review"):
+            scope = (
+                "chat",
+                str(root),
+                str(kwargs.get("conversation_id") or ""),
+                str(kwargs.get("session_id") or ""),
+                "export" if args["action"] == "export" else "publish",
+            )
+            planned = reviews.get(args["review"], scope).summary
+        else:
+            planned = release.publish_preview(root, args) if root is not None and root.is_dir() else {}
     except Exception:  # the prompt still asks; the tool refuses what it cannot read
         host.logger.debug("hermretro: could not read the publish for its approval", exc_info=True)
         planned = {}
     title = (bound or {}).get("title") or "this chat's game"
+    contents = "Game only" if planned.get("mode") == "game" else "Source"
     message = (
-        f"Publish {title} with its source to GitHub, as public files anyone can read. "
+        f"Publish {title} ({contents}) to GitHub, as public files anyone can read. "
+        f"Account: {planned.get('login')}. Create repository: {bool(planned.get('create'))}. "
+        f"ROM: {planned.get('rom') or 'none'}. Removed files: {planned.get('removed', 0)}. Earlier versions remain public. "
         f"Repository: {planned.get('repo') or args.get('repo') or 'not named'}; "
         f"version: {planned.get('version') or 'unknown'}; licence: {planned.get('licence') or args.get('license')}; "
-        f"changelog: {json.dumps(str(args.get('changes') or ''))}; files: {planned.get('files', 'unknown')}."
+        f"changelog: {json.dumps(str(planned.get('changes') or args.get('changes') or ''))}; files: {planned.get('files', 'unknown')}."
     )
+    if args["action"] == "export":
+        message = f"Export {title} ({contents}, {planned.get('files')} files) to {planned.get('path')}?"
     call = str(kwargs.get("tool_call_id") or "") or secrets.token_hex(16)
     return {"action": "approve", "message": message, "rule_key": f"hermretro:{PUBLISH_TOOL}:{call}"}
 

@@ -1,3 +1,4 @@
+import { ShareButton } from './share/share-button.jsx'
 import { Codicon, jsx, jsxs, Tip, useEffect, useRef, useState } from '#sdk'
 import { chatless, openGameChat } from '#app/chat-insert.js'
 import { useVisibleGameImage } from '#app/game-image.js'
@@ -265,7 +266,10 @@ export function GameCard({ ctx, game, job = null, changes = null, deviceOp = nul
           })
         ]
       }),
-      jsx(GameActions, { ctx, game, image, busy, changes, deviceOp, hardwareOn, onCheck, onDelete, onInstall, onMakeCover, onPlay })
+      jsxs('div', {className: 'cs-game-actions',children: [
+        jsx(GameActions, { ctx, game, image, busy, changes, deviceOp, hardwareOn, onCheck, onDelete, onInstall, onMakeCover, onPlay }),
+        jsx(ShareButton, {ctx,game,busy})
+      ]})
     ]
   })
 }

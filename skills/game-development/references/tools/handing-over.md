@@ -107,22 +107,11 @@ you work.
 
 ## `chromatic_game_publish`
 
-Publishes the game with its source to a public GitHub repository, through the GitHub CLI (`gh`) the user signed in
-with. Use it only by following the skill
-[hermretro-game-uploading](../../../hermretro-game-uploading/SKILL.md), step by step: never `git push` by hand.
+Use the [sharing steps](../../../hermretro-game-uploading/SKILL.md#steps) for the game's own conversation.
+Preview an offline folder or ZIP with `{"action":"preview"}`, or check a public GitHub release with
+`{"action":"check","changes":"First release."}`. Source includes the current ROM when available.
+Game only requires a verified ROM. Show the review before asking for confirmation. The corresponding
+`export` or `push` takes just the returned review key and asks for approval. A missing repository is created
+only by the confirmed push. Setup and sign-in are available in Share → GitHub.
 
-- **Use it:** after the user asked to publish, in the skill's order: check, fix what blocks it, check with the
-  planned options and show its summary and ask, create a missing repository with `gh repo create <repo> --public`, push, give the link.
-  A first publish keeps the card's `version` (`0.0.1` for a new game); each update raises the last one. `push`
-  answers `{ok, repo, url, branch, commit, version, tag, files}`.
-- **Refusals:** each names the skill's step in `nextStep`. `GH_MISSING`, `GH_SIGNED_OUT` (the user runs
-  `gh auth login`), `GITHUB_UNAVAILABLE` (try again later); `NOT_READY` with `problems` (a build, the card, the README, the scan); `NOT_YOURS` (an installed
-  game: remix it first); `NO_CHANGES`; `LICENSE_CONFLICT` (the game's own `LICENSE` states another licence or name:
-  ask the user, never delete it); `REPO_MISSING` (create it), `REPO_NOT_EMPTY` (choose another name), `OTHER_ACCOUNT`
-  (only a repository of the signed-in account itself), `REPO_PRIVATE`, `REPO_RENAMED`, `NO_ACCESS`, `REPO_UNKNOWN` (GitHub did not
-  answer: `status`, `retryAfter`); `REMOTE_MOVED`, `BRANCH_CHANGED`, `TAG_EXISTS`, `OTHER_REPO`, `REPO_GONE`
-  (someone else changed the repository: stop and tell the user); `PUBLISH_UNCONFIRMED` (whether GitHub took the push
-  is not known: check again before telling the user anything); `PUSH_FAILED` and the other git codes (nothing was
-  published; the game is as it was).
-- **Example:** `chromatic_game_publish {"action": "push", "repo": "pixel-maker/Space-Game", "changes": "First release: four meteor fields and a space station."}`
-- **More:** [the publishing steps](../../../hermretro-game-uploading/SKILL.md#steps).
+- **Example:** `chromatic_game_publish {"action": "preview", "format": "zip", "mode": "source"}`

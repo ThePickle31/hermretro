@@ -227,6 +227,12 @@ class Reset(unittest.TestCase):
         self.assertTrue(reset.clear("games", self.data, [])["ok"])
         self.assertNotEqual(catalog.saves.save_epoch(), read)
 
+    def test_games_reset_discards_pending_share_reviews(self):
+        pending = self.places.home / "library" / catalog.release.SHARE_REVIEWS / "review.json"
+        write(pending, 12)
+        self.assertTrue(reset.clear("games", self.data, [])["ok"])
+        self.assertFalse(pending.exists())
+
     def test_games_also_drop_the_update_cache(self):
         library = self.places.home / "library"
         for name in ("updates.json", "updates.lock", "updates.batch.lock"):
