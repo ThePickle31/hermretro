@@ -1,28 +1,19 @@
-/** Authenticate the embedded vendor files. No discovery, execution or downloads. */
+/** Authenticate the Chromatic CLI vendor files. No discovery, execution or downloads. */
 import { createHash } from "node:crypto";
 import {
   accessSync,
   closeSync,
   constants,
-  fchmodSync,
   fstatSync,
-  linkSync,
   lstatSync,
-  mkdirSync,
-  mkdtempSync,
   openSync,
   readFileSync,
   readSync,
   readdirSync,
   realpathSync,
-  rmdirSync,
-  unlinkSync,
-  writeFileSync,
 } from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { brotliDecompressSync, constants as zlibConstants } from "node:zlib";
 
 export const CHROMATIC_VERSION = "1.2.1";
 export const CHROMATIC_ROOT = "third-party/chromatic-cli";
@@ -118,120 +109,6 @@ export const CHROMATIC_MEMBERS = Object.freeze(
 export const CHROMATIC_FILES = Object.freeze(
   Object.fromEntries(Object.entries(CHROMATIC_MEMBERS).map(([name, member]) => [name, member.sha256])),
 );
-// This fixed-order stream changes storage, not any supplier executable bytes.
-export const CHROMATIC_PACKED = Object.freeze({
-  format: "brotli-concat-v1",
-  member: "executables.br",
-  source: "assets/chromatic-cli/1.2.1.br",
-  size: 15452255,
-  sha256: "73c7da79cd50f7b60dcb90b7f2cbea54f04607a77cdb484baccd2aeac1d66176",
-  mode: 0o644,
-  decodedSize: 92557292,
-  windowBytes: 134217728,
-  targets: Object.freeze(Object.keys(CHROMATIC_TARGETS)),
-});
-// V2 keeps the old stream readable and adds independently decoded resources.
-export const CHROMATIC_PACKED_V2 = Object.freeze({
-  format: "brotli-concat-v2",
-  member: "executables-v2.br",
-  source: "assets/chromatic-cli/1.2.1-v2.br",
-  size: 15419258,
-  sha256: "fd6a1b542a510f3ee1e047e83d31e1ad96bd4580fe7c59fbc558befba778beae",
-  mode: 420,
-  decodedSize: 92557292,
-  windowBytes: 134217728,
-  targets: ["darwin-arm64", "linux-arm64-gnu", "win32-arm64", "darwin-x64", "linux-x64-gnu", "win32-x64"],
-});
-Object.freeze(CHROMATIC_PACKED_V2.targets);
-export const CHROMATIC_NOTICE_PACK = Object.freeze({
-  member: "notices.br",
-  source: "assets/chromatic-cli/notices-1.2.1.br",
-  size: 24102,
-  sha256: "92e4592cfc2d53ea03aec32b358d1d5d290f2b7702bc6abf4f82d17936c7bb4f",
-  mode: 420,
-  decodedSize: 9787406,
-  windowBytes: 134217728,
-});
-export const CHROMATIC_ARTWORK_PACK = Object.freeze({
-  member: "images.br",
-  source: "assets/chromatic-cli/artwork-v1.br",
-  size: 2882968,
-  sha256: "31914bd053e6a121634f7935fa758e761d5cf694298eed356fdb09a9e17252d6",
-  mode: 420,
-  decodedSize: 3078168,
-  windowBytes: 134217728,
-});
-export const CHROMATIC_ARTWORK_MEMBERS = Object.freeze(
-  Object.fromEntries(
-    Object.entries({
-      "chromatic-bubblegum.webp": {
-        size: 148700,
-        sha256: "ac3ccc1a73bcb80f54bebcb8faa8d83c8e703f47b621c37e2c0a8a49f4758873",
-        mode: 420,
-      },
-      "chromatic-cloud.webp": {
-        size: 147432,
-        sha256: "e4a9080466a23208e019007b2ffe516ffa7a42cdc1ac92d78d0904d5edabf7dd",
-        mode: 420,
-      },
-      "chromatic-codex.webp": {
-        size: 147612,
-        sha256: "fc485392a920aee5b546aca91b92fcf6cef1f87ac389171f9f5510ed978670c0",
-        mode: 420,
-      },
-      "chromatic-inferno.webp": {
-        size: 171008,
-        sha256: "3607a9393e0dcf57ed3775639ed6aad1ca5298d085e1234963169ff52f0b5aab",
-        mode: 420,
-      },
-      "chromatic-leaf.webp": {
-        size: 153560,
-        sha256: "0ac4e6bf8f0e6d4006f84c446daf72ba3b25f3d1e55fbe5b342686c490e1b50b",
-        mode: 420,
-      },
-      "chromatic-midnight.webp": {
-        size: 154918,
-        sha256: "32d6e4e4af68baa5de7de76dd11fcf340a48a6be37ad985c6a9586a1228bc03d",
-        mode: 420,
-      },
-      "chromatic-volt.webp": {
-        size: 165532,
-        sha256: "ae2223bb23fc32b1f53a55b54ed80c437301cd62d79590686341c8752529971b",
-        mode: 420,
-      },
-      "chromatic-wave.webp": {
-        size: 151646,
-        sha256: "572803bae96f0d73a2585b92040730d355af797f342e8768766a167e5fbba8c4",
-        mode: 420,
-      },
-      "chromatic-transparent-green.webp": {
-        size: 154880,
-        sha256: "0645ca9d2c6b74adbe8bea1014ce1b670b373469ed7933181c6c0817b1815e6f",
-        mode: 420,
-      },
-      "chromatic-transparent-red.webp": {
-        size: 128886,
-        sha256: "c22e1faac4fb4f2c83c0ef49f7b38ccd0045082eab71e0b4b53c880a6b2fcf57",
-        mode: 420,
-      },
-      "chromatic-transparent-smoke.webp": {
-        size: 116890,
-        sha256: "d8440ac983cb1e80784c914c36eed695f33e631404ca74567fe5c025b1eb7030",
-        mode: 420,
-      },
-      "chromatic-transparent-purple.webp": {
-        size: 127246,
-        sha256: "d4e188e94d24dd8a8ac6fc7ef7fd893df2523650e43c490a1c16c57c55f4ab7b",
-        mode: 420,
-      },
-      "chromatic-supply-co.png": {
-        size: 1309858,
-        sha256: "af032a209a7620a93c0b0072628b6b3023570bf4a0f1a2bb48262722b20ed75f",
-        mode: 420,
-      },
-    }).map(([name, pin]) => [name, Object.freeze(pin)]),
-  ),
-);
 
 const commonMembers = ["NOTICE.md", "PROVENANCE.json", "SBOM.json"];
 function validatedTarget(target) {
@@ -262,35 +139,12 @@ export function chromaticTargetFromManifest(manifest) {
 }
 
 export function chromaticFormatFromManifest(manifest) {
-  const target = chromaticTargetFromManifest(manifest);
+  chromaticTargetFromManifest(manifest);
   if (!Object.hasOwn(manifest, "bundledChromaticFormat")) return undefined;
-  if (
-    ![CHROMATIC_PACKED.format, CHROMATIC_PACKED_V2.format].includes(manifest.bundledChromaticFormat) ||
-    target !== undefined ||
-    manifest.bundledChromatic !== CHROMATIC_VERSION
-  ) {
-    throw new Error("The packed Chromatic format requires the exact universal bundled release.");
-  }
-  return manifest.bundledChromaticFormat;
+  throw new Error("Packed Chromatic bundles are not supported in hermretro.");
 }
 
-function executablePack(format) {
-  if (format === CHROMATIC_PACKED.format) return CHROMATIC_PACKED;
-  if (format === CHROMATIC_PACKED_V2.format) return CHROMATIC_PACKED_V2;
-  throw new Error("Unsupported packed Chromatic selection.");
-}
-
-function selectedMemberNames(target, format) {
-  if (format !== undefined) {
-    executablePack(format);
-    if (target !== undefined) throw new Error("Unsupported packed Chromatic selection.");
-    if (format === CHROMATIC_PACKED_V2.format)
-      return [...commonMembers, CHROMATIC_PACKED_V2.member, CHROMATIC_NOTICE_PACK.member];
-    return [
-      ...Object.keys(CHROMATIC_FILES).filter((name) => !Object.values(CHROMATIC_TARGETS).includes(name)),
-      CHROMATIC_PACKED.member,
-    ];
-  }
+function selectedMemberNames(target) {
   if (target === undefined) return Object.keys(CHROMATIC_FILES);
   validatedTarget(target);
   return [...commonMembers, `${target}/THIRD_PARTY_NOTICES.txt`, CHROMATIC_TARGETS[target]];
@@ -302,11 +156,7 @@ const same = (a, b) =>
 // The largest 1.2.1 executable is 18,786,816 bytes; size, digest, type and mode checks still apply below 24 MiB.
 const MAX_MEMBER_BYTES = 24 * 1024 * 1024;
 const MAX_MANIFEST_BYTES = 1024 * 1024;
-const executableMembers = new Set(Object.values(CHROMATIC_TARGETS));
-const allowedModes = (name, member, platform) =>
-  platform === "win32" && executableMembers.has(name) ? [0o644, 0o755] : [member.mode];
 
-/** Windows does not expose POSIX group/other permission bits faithfully. */
 export function chromaticDiskMode(mode, platform = process.platform) {
   return platform === "win32" ? (mode & 0o111 ? 0o755 : 0o644) : mode & 0o777;
 }
@@ -344,69 +194,6 @@ export function requireChromaticHostTarget(target, options) {
     );
   }
   return target;
-}
-
-function physicalMember(name, format) {
-  if (format !== undefined && name === executablePack(format).member) return executablePack(format);
-  if (format === CHROMATIC_PACKED_V2.format && name === CHROMATIC_NOTICE_PACK.member) return CHROMATIC_NOTICE_PACK;
-  return CHROMATIC_MEMBERS[name];
-}
-
-// A fixed reviewed layout, never names or sizes from compressed input; authenticated before the larger allocation.
-function decodePack(bytes, pack, layout, copy = false) {
-  if (
-    !Buffer.isBuffer(bytes) ||
-    bytes.length !== pack.size ||
-    createHash("sha256").update(bytes).digest("hex") !== pack.sha256
-  ) {
-    throw new Error(`Packed Chromatic bytes differ from the pinned stream: ${pack.member}`);
-  }
-  const decoded = brotliDecompressSync(bytes, {
-    params: { [zlibConstants.BROTLI_DECODER_PARAM_LARGE_WINDOW]: 1 },
-    maxOutputLength: pack.decodedSize,
-    info: true,
-  });
-  if (decoded.buffer.length !== pack.decodedSize || decoded.engine.bytesWritten !== bytes.length) {
-    throw new Error("Packed Chromatic stream has a missing or trailing payload.");
-  }
-  const members = new Map();
-  let offset = 0;
-  for (const [name, member] of layout) {
-    const contents = decoded.buffer.subarray(offset, offset + member.size);
-    if (
-      contents.length !== member.size ||
-      member.size > MAX_MEMBER_BYTES ||
-      createHash("sha256").update(contents).digest("hex") !== member.sha256
-    ) {
-      throw new Error(`Decoded Chromatic member differs from its original pin: ${name}`);
-    }
-    members.set(name, copy ? Buffer.from(contents) : contents);
-    offset += member.size;
-  }
-  if (offset !== decoded.buffer.length) throw new Error("Unexpected decoded Chromatic bytes.");
-  return members;
-}
-
-export function decodeChromaticExecutables(bytes, format = CHROMATIC_PACKED.format) {
-  const pack = executablePack(format);
-  return decodePack(
-    bytes,
-    pack,
-    pack.targets.map((target) => [target, CHROMATIC_MEMBERS[CHROMATIC_TARGETS[target]]]),
-  );
-}
-
-export function decodeChromaticNotices(bytes) {
-  return decodePack(
-    bytes,
-    CHROMATIC_NOTICE_PACK,
-    Object.keys(CHROMATIC_TARGETS).map((target) => [target, CHROMATIC_MEMBERS[`${target}/THIRD_PARTY_NOTICES.txt`]]),
-    true,
-  );
-}
-
-export function decodeDeviceArtwork(bytes) {
-  return decodePack(bytes, CHROMATIC_ARTWORK_PACK, Object.entries(CHROMATIC_ARTWORK_MEMBERS), true);
 }
 
 function readBounded(fd, maximum) {
@@ -463,63 +250,28 @@ function readStorageFile(filename, maximum, pin) {
   }
 }
 
-/** Passive storage selection; unlike executable resolution, no host gate or cache. */
-export function readChromaticPackageFormat(root = packageRoot) {
-  const manifest = JSON.parse(readStorageFile(path.join(root, "package.json"), MAX_MANIFEST_BYTES).toString("utf8"));
-  if (manifest.bundledChromatic !== CHROMATIC_VERSION)
-    throw new Error("The package does not declare the bundled Chromatic release.");
-  return chromaticFormatFromManifest(manifest);
-}
-
 export function readChromaticNotices(target, { root = packageRoot } = {}) {
   validatedTarget(target);
-  const format = readChromaticPackageFormat(root);
-  if (format === CHROMATIC_PACKED_V2.format) {
-    return decodeChromaticNotices(
-      readStorageFile(
-        path.join(root, CHROMATIC_ROOT, CHROMATIC_NOTICE_PACK.member),
-        CHROMATIC_NOTICE_PACK.size,
-        CHROMATIC_NOTICE_PACK,
-      ),
-    ).get(target);
-  }
-  const name = `${target}/THIRD_PARTY_NOTICES.txt`,
-    pin = CHROMATIC_MEMBERS[name];
+  const name = `${target}/THIRD_PARTY_NOTICES.txt`;
+  const pin = CHROMATIC_MEMBERS[name];
   return readStorageFile(path.join(root, CHROMATIC_ROOT, name), pin.size, pin);
 }
 
-/** Call only for a declared packed-artwork package. Missing/corrupt packs fail. */
-export function readPackedDeviceArtwork(directory) {
-  return decodeDeviceArtwork(
-    readStorageFile(
-      path.join(directory, CHROMATIC_ARTWORK_PACK.member),
-      CHROMATIC_ARTWORK_PACK.size,
-      CHROMATIC_ARTWORK_PACK,
-    ),
-  );
-}
-
-function inspectChromaticBundle(root, { target, format }, materializePacked) {
-  const members = new Set(selectedMemberNames(target, format));
-  const base = unlinked(path.join(root, CHROMATIC_ROOT));
+function inspectChromaticBundle(baseDirectory, target) {
+  const members = new Set(selectedMemberNames(target));
+  const base = unlinked(baseDirectory);
   const directories = new Set([""]);
   for (const name of members) {
     const parts = name.split("/");
     for (let i = 1; i < parts.length; i++) directories.add(parts.slice(0, i).join("/"));
   }
   const found = [];
-  let decoded, notices;
   function visit(relative) {
     const filename = unlinked(path.join(base, ...relative.split("/")));
     const before = lstatSync(filename);
-    // Plugin installers may recreate source folders with mode 0775: only pinned packed input, captured in memory, is read
-    // from them; never execute a file from a writable source folder or relax file modes.
-    const writableSourceDirectory =
-      materializePacked && format !== undefined && directories.has(relative) && before.isDirectory();
-    const forbiddenWriteBits = writableSourceDirectory ? 0o002 : 0o022;
     if (
       (typeof process.getuid === "function" && before.uid !== process.getuid()) ||
-      (process.platform !== "win32" && before.mode & forbiddenWriteBits)
+      (process.platform !== "win32" && before.mode & 0o022)
     )
       throw new Error(
         `Unsafe Chromatic runtime ownership or permissions: ${filename} (mode ${(before.mode & 0o7777).toString(8)}, uid ${before.uid}, gid ${before.gid}; expected current-user ownership${typeof process.getuid === "function" ? ` uid ${process.getuid()}` : ""} and no group/other write permission)`,
@@ -530,7 +282,7 @@ function inspectChromaticBundle(root, { target, format }, materializePacked) {
       if (entries.length > members.size) throw new Error(`Unexpected Chromatic runtime entries: ${relative}`);
       for (const name of entries.sort()) visit(relative ? `${relative}/${name}` : name);
     } else {
-      const member = physicalMember(relative, format);
+      const member = CHROMATIC_MEMBERS[relative];
       if (
         !members.has(relative) ||
         !member ||
@@ -540,9 +292,8 @@ function inspectChromaticBundle(root, { target, format }, materializePacked) {
         before.size > MAX_MEMBER_BYTES
       )
         throw new Error(`Unexpected Chromatic runtime member or size: ${relative}`);
-      if (!allowedModes(relative, member, process.platform).includes(chromaticDiskMode(before.mode)))
+      if (chromaticDiskMode(before.mode) !== member.mode)
         throw new Error(`Chromatic runtime member has an unexpected mode: ${relative}`);
-      // A writable source folder could swap a regular file for a FIFO between lstat and open: never block before the recheck.
       const fd = openSync(filename, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0));
       try {
         const opened = fstatSync(fd);
@@ -551,10 +302,6 @@ function inspectChromaticBundle(root, { target, format }, materializePacked) {
         if (bytes.length !== before.size || createHash("sha256").update(bytes).digest("hex") !== member.sha256)
           throw new Error(`Chromatic runtime checksum mismatch: ${relative}`);
         if (!same(opened, fstatSync(fd))) throw new Error(`Chromatic runtime changed while reading: ${relative}`);
-        if (format !== undefined && relative === executablePack(format).member)
-          decoded = decodeChromaticExecutables(bytes, format);
-        if (format === CHROMATIC_PACKED_V2.format && relative === CHROMATIC_NOTICE_PACK.member)
-          notices = decodeChromaticNotices(bytes);
         found.push(relative);
       } finally {
         closeSync(fd);
@@ -566,200 +313,22 @@ function inspectChromaticBundle(root, { target, format }, materializePacked) {
   }
   visit("");
   if (found.length !== members.size) throw new Error("Chromatic runtime is missing a pinned file.");
-  if (format === CHROMATIC_PACKED_V2.format) readPackedDeviceArtwork(path.join(root, "assets", "devices"));
-  return { version: CHROMATIC_VERSION, files: found, decoded, notices };
-}
-
-const CACHE_MARKER = Buffer.from(
-  '{"schemaVersion":1,"owner":"modretro-chromatic","purpose":"verified-chromatic-executables"}' +
-    String.fromCharCode(10),
-);
-function maybeStat(filename) {
-  try {
-    return lstatSync(filename);
-  } catch (error) {
-    if (error.code === "ENOENT") return undefined;
-    throw error;
-  }
-}
-function ownedDirectory(filename, privateMode = false) {
-  unlinked(filename);
-  const info = lstatSync(filename);
-  if (
-    !info.isDirectory() ||
-    (typeof process.getuid === "function" && info.uid !== process.getuid()) ||
-    (process.platform !== "win32" && ((info.mode & 0o022) !== 0 || (privateMode && (info.mode & 0o777) !== 0o700)))
-  ) {
-    throw new Error("Unsafe Chromatic cache directory: " + filename);
-  }
-  return info;
-}
-function ensureOwnedDirectory(filename, privateMode = true) {
-  let created = false;
-  if (!maybeStat(filename)) {
-    const parent = path.dirname(filename);
-    if (parent === filename) throw new Error("No owned parent for the Chromatic cache.");
-    ensureOwnedDirectory(parent, false);
-    try {
-      mkdirSync(filename, { mode: 0o700 });
-      created = true;
-    } catch (error) {
-      if (error.code !== "EEXIST") throw error;
-    }
-  }
-  return { identity: ownedDirectory(filename, privateMode), created };
-}
-function assertDirectoryIdentity(filename, before) {
-  const after = ownedDirectory(filename, true);
-  if (!["dev", "ino", "uid", "gid", "mode"].every((key) => before[key] === after[key])) {
-    throw new Error("Chromatic cache directory identity changed.");
-  }
-}
-function readCacheFile(filename, size, sha256, mode) {
-  unlinked(filename);
-  const before = lstatSync(filename);
-  if (
-    !before.isFile() ||
-    before.nlink !== 1 ||
-    before.size !== size ||
-    size > MAX_MEMBER_BYTES ||
-    (typeof process.getuid === "function" && before.uid !== process.getuid()) ||
-    (process.platform !== "win32" && (before.mode & 0o777) !== mode)
-  ) {
-    throw new Error("Unsafe or partial Chromatic cache file: " + filename);
-  }
-  const fd = openSync(filename, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0));
-  try {
-    if (!same(before, fstatSync(fd))) throw new Error("Chromatic cache file changed while opening.");
-    const bytes = readBounded(fd, size);
-    if (
-      bytes.length !== size ||
-      createHash("sha256").update(bytes).digest("hex") !== sha256 ||
-      !same(before, fstatSync(fd)) ||
-      !same(before, lstatSync(filename))
-    ) {
-      throw new Error("Chromatic cache file failed verification: " + filename);
-    }
-    unlinked(filename);
-    return before;
-  } finally {
-    closeSync(fd);
-  }
-}
-
-// Only for an actual vendor invocation; a corrupt cache entry is a refusal, never an overwrite or fallback.
-export function materializeChromaticExecutable(
-  target,
-  bytes,
-  { cacheRoot = path.join(os.homedir(), ".modretro-chromatic-runtime"), notices } = {},
-) {
-  validatedTarget(target);
-  const member = CHROMATIC_MEMBERS[CHROMATIC_TARGETS[target]];
-  if (
-    !Buffer.isBuffer(bytes) ||
-    bytes.length !== member.size ||
-    createHash("sha256").update(bytes).digest("hex") !== member.sha256
-  ) {
-    throw new Error("Cannot materialize an unverified Chromatic executable.");
-  }
-  const noticePin = CHROMATIC_MEMBERS[`${target}/THIRD_PARTY_NOTICES.txt`];
-  if (
-    notices !== undefined &&
-    (!Buffer.isBuffer(notices) ||
-      notices.length !== noticePin.size ||
-      createHash("sha256").update(notices).digest("hex") !== noticePin.sha256)
-  ) {
-    throw new Error("Cannot materialize unverified Chromatic notices.");
-  }
-  const base = path.resolve(cacheRoot);
-  const { identity: baseIdentity, created } = ensureOwnedDirectory(base);
-  const marker = path.join(base, ".owner.json");
-  if (created) {
-    let fd;
-    try {
-      fd = openSync(
-        marker,
-        constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | (constants.O_NOFOLLOW ?? 0),
-        0o600,
-      );
-      writeFileSync(fd, CACHE_MARKER);
-    } catch (error) {
-      if (error.code !== "EEXIST") throw error;
-    } finally {
-      if (fd !== undefined) closeSync(fd);
-    }
-  }
-  readCacheFile(marker, CACHE_MARKER.length, createHash("sha256").update(CACHE_MARKER).digest("hex"), 0o600);
-  const bundle = path.join(base, notices === undefined ? CHROMATIC_PACKED.sha256 : CHROMATIC_PACKED_V2.sha256);
-  const { identity: bundleIdentity } = ensureOwnedDirectory(bundle);
-  const directory = path.join(bundle, target + "-" + member.sha256);
-  const { identity: directoryIdentity } = ensureOwnedDirectory(directory);
-  const executable = path.join(directory, path.basename(CHROMATIC_TARGETS[target]));
-  // The target notice is published before its executable, by the same no-overwrite, identity-checked path.
-  const files = [
-    ...(notices === undefined
-      ? []
-      : [{ filename: path.join(directory, "THIRD_PARTY_NOTICES.txt"), bytes: notices, pin: noticePin }]),
-    { filename: executable, bytes, pin: member },
-  ];
-  for (const file of files) {
-    if (!maybeStat(file.filename)) {
-      const staging = mkdtempSync(path.join(directory, ".stage-"));
-      const stagingIdentity = ownedDirectory(staging, true);
-      const temporary = path.join(staging, path.basename(file.filename));
-      let temporaryIdentity;
-      try {
-        const fd = openSync(
-          temporary,
-          constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | (constants.O_NOFOLLOW ?? 0),
-          0o600,
-        );
-        try {
-          temporaryIdentity = fstatSync(fd);
-          writeFileSync(fd, file.bytes);
-          fchmodSync(fd, file.pin.mode);
-        } finally {
-          closeSync(fd);
-        }
-        readCacheFile(temporary, file.pin.size, file.pin.sha256, file.pin.mode);
-        assertDirectoryIdentity(directory, directoryIdentity);
-        try {
-          linkSync(temporary, file.filename);
-        } catch (error) {
-          if (error.code !== "EEXIST") throw error;
-        }
-      } finally {
-        assertDirectoryIdentity(staging, stagingIdentity);
-        if (temporaryIdentity) {
-          const current = lstatSync(temporary);
-          if (
-            current.dev !== temporaryIdentity.dev ||
-            current.ino !== temporaryIdentity.ino ||
-            current.uid !== temporaryIdentity.uid
-          ) {
-            // hermretro: allow no-unsafe-finally — a temporary file whose identity changed is never removed; refusing outranks the error before it
-            throw new Error("Chromatic staging identity changed; refusing cleanup.");
-          }
-          unlinkSync(temporary);
-        }
-        rmdirSync(staging);
-      }
-    }
-    // The winning entry (ours or a concurrent producer's) must independently pass.
-    readCacheFile(file.filename, file.pin.size, file.pin.sha256, file.pin.mode);
-  }
-  assertDirectoryIdentity(directory, directoryIdentity);
-  assertDirectoryIdentity(bundle, bundleIdentity);
-  assertDirectoryIdentity(base, baseIdentity);
-  return executable;
+  return { version: CHROMATIC_VERSION, files: found };
 }
 
 export function resolveChromaticRuntime(options = {}) {
   if ("target" in options)
     throw new Error("Chromatic runtime selection comes from package.json; a caller target override is not permitted.");
-  const { root = packageRoot, ...targetOptions } = options;
+  const { root = packageRoot, cliDir = process.env.HERMRETRO_CHROMATIC_CLI_DIR, ...targetOptions } = options;
   // Preserve host/libc refusal before any package or native-file access.
   const hostTarget = selectChromaticTarget(targetOptions);
+  if (typeof cliDir === "string" && cliDir.trim()) {
+    const base = path.resolve(cliDir.trim());
+    const result = inspectChromaticBundle(base, hostTarget);
+    const executable = path.join(base, CHROMATIC_TARGETS[hostTarget]);
+    accessSync(executable, constants.X_OK);
+    return { ...result, platform: hostTarget, executable };
+  }
   const filename = unlinked(path.join(root, "package.json"));
   const before = lstatSync(filename);
   if (
@@ -786,17 +355,14 @@ export function resolveChromaticRuntime(options = {}) {
     unchanged();
     const manifest = JSON.parse(bytes.toString("utf8"));
     const target = chromaticTargetFromManifest(manifest);
-    const format = chromaticFormatFromManifest(manifest);
+    chromaticFormatFromManifest(manifest);
     if (manifest.bundledChromatic !== CHROMATIC_VERSION) {
       throw new Error(`The package must declare bundledChromatic ${CHROMATIC_VERSION}.`);
     }
     requireChromaticHostTarget(target, targetOptions);
-    const { decoded, notices, ...result } = inspectChromaticBundle(root, { target, format }, format !== undefined);
+    const result = inspectChromaticBundle(path.join(root, CHROMATIC_ROOT), target);
     unchanged();
-    const executable =
-      decoded === undefined
-        ? path.join(root, CHROMATIC_ROOT, CHROMATIC_TARGETS[hostTarget])
-        : materializeChromaticExecutable(hostTarget, decoded.get(hostTarget), { notices: notices?.get(hostTarget) });
+    const executable = path.join(root, CHROMATIC_ROOT, CHROMATIC_TARGETS[hostTarget]);
     accessSync(executable, constants.X_OK);
     unchanged();
     return { ...result, platform: hostTarget, executable };

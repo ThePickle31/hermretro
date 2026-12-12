@@ -31,11 +31,9 @@ tag `engine-upstream-1.0.34` holds that release as published.
 | `CHANGES.md` | Also part of the record: where the engine came from and how to read hermretro's changes to it |
 | `scripts/` | The launcher, setup and doctor, the emulator worker and the Chromatic CLI runtime, used as they are (the bundle imports some of them) |
 | `skills/` | ModRetro's original agent skills, archived as published: they describe ModRetro's plugin, including parts this engine no longer has (Wrecklight, `native_graphics_update`). The ones hermretro gives its agent are adapted from them, in the repository's `skills/` |
-| `docs/` | Guides to the tools, setup, playtesting and the device |
-| `examples/` | The templates new games are made from (`starter`, GB Studio; `c`, a game written in C), the `hello-color` demo ROM, and ModRetro's samples |
+| `examples/` | The templates new games are made from (`starter`, GB Studio; `c`, a game written in C) and the `hello-color` demo ROM |
 | `assets/music/` | The bundled music tracks |
 | `native/capture/` | The macOS and Linux helpers that capture a Chromatic's video |
-| `native-game-plugin/` | An optional GB Studio plugin with a hardware-profile event |
 | `third-party/chromatic-cli/` | The provenance, SBOM and notice of ModRetro's Chromatic CLI, which setup downloads |
 | `licenses/`, `LICENSE`, `THIRD_PARTY_NOTICES.md` | The licence and the notices of everything the engine includes |
 
@@ -112,8 +110,8 @@ helper. hermretro's player and page share several of them.
 ## Checking setup
 
 In hermretro, the agent's `chromatic_toolchain_doctor` reports the toolchain without changing anything, and the page or
-`chromatic_toolchain_prepare` repairs it. [docs/setup.md](docs/setup.md) explains the components, their pins, readiness
-and recovery, and the setup manager's own commands for inspecting or repairing a setup root by hand.
+`chromatic_toolchain_prepare` repairs it. `skills/setup/references/setup.md` explains the components, their pins,
+readiness and recovery.
 
 ## Developer Mode activation
 

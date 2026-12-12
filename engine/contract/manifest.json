@@ -2,29 +2,28 @@
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
  "distribution_directory_name": "engine",
- "file_count": 446,
+ "file_count": 367,
  "symlink_count": 0,
- "total_bytes": 33143943,
+ "total_bytes": 32616204,
  "suffix_counts": {
-  ".js": 262,
-  ".md": 60,
-  ".gbsres": 42,
-  ".json": 22,
-  ".png": 17,
-  ".mjs": 13,
+  ".js": 260,
+  ".md": 33,
+  ".json": 16,
+  ".gbsres": 15,
+  ".mjs": 10,
   ".txt": 8,
-  "(none)": 7,
+  "(none)": 6,
+  ".png": 6,
   ".yaml": 4,
   ".br": 2,
   ".c": 2,
-  ".gbsproj": 2,
   ".RUNTIME": 1,
   ".gbc": 1,
-  ".ps1": 1,
+  ".gbsproj": 1,
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "84a5f024184569c6c3be961a1371ce6d6d015dc05862581ff1bd7022f1d039b7",
+ "aggregate_sha256": "7ba6f314f259b857dc92790dfebb5095f35637009baad951987039d60b5d5376",
  "entries": [
   {
    "path": "LICENSE",
@@ -36,9 +35,9 @@
   {
    "path": "README.md",
    "type": "file",
-   "size": 19299,
+   "size": 19039,
    "mode": "0o644",
-   "sha256": "2ccba4d4039e0fe582fbfe97aaf69b94e21afa55e744fd464f445db8ecd1f0f9"
+   "sha256": "ca74c1dfc7785ffb56d9d277c2ea5f9b0f6ed95c8a044833c51a87fc75f84537"
   },
   {
    "path": "THIRD_PARTY_NOTICES.md",
@@ -46,34 +45,6 @@
    "size": 4170,
    "mode": "0o644",
    "sha256": "4c38eb1f5581ed3a7e75a2ae76cb10711fdb40f2a352c0450fc38d13204fa936"
-  },
-  {
-   "path": "assets/devices/README.md",
-   "type": "file",
-   "size": 1082,
-   "mode": "0o644",
-   "sha256": "23b2b32dd909e697d6c0519bd8f037c7f5642e7cd7f5d26ca2ea1ef42f91a288"
-  },
-  {
-   "path": "assets/devices/chromaguy.png",
-   "type": "file",
-   "size": 478,
-   "mode": "0o644",
-   "sha256": "08e01db8065472d55a28f3928c09b6d2d5d6556879207ebc3b46e129edf1105a"
-  },
-  {
-   "path": "assets/devices/codex-generation.md",
-   "type": "file",
-   "size": 3288,
-   "mode": "0o644",
-   "sha256": "277f143a2bd5b97e802c51f6537033e760042f6294ce3d0a4408ec167d920895"
-  },
-  {
-   "path": "assets/devices/provenance.json",
-   "type": "file",
-   "size": 4013,
-   "mode": "0o644",
-   "sha256": "827644f3e073b1a6b7c5d920a430aa2e14060946cbabb9339ef5bb2979f6017b"
   },
   {
    "path": "assets/music/README.md",
@@ -118,90 +89,6 @@
    "sha256": "76ebd73713b9abec0ae1d660995074b0cc8fd7f62e2096fade4f8d2c425c5e55"
   },
   {
-   "path": "docs/agent-guide.md",
-   "type": "file",
-   "size": 58063,
-   "mode": "0o644",
-   "sha256": "cb91ef9391f5072cefeb6ebf6b941a1f2a57f137bcb2864b23481453a92269b9"
-  },
-  {
-   "path": "docs/architecture.md",
-   "type": "file",
-   "size": 26118,
-   "mode": "0o644",
-   "sha256": "5fff2b99753f0f14c3faf162c647b58c3fde7a1fe387605f45736a7bd3a9ac43"
-  },
-  {
-   "path": "docs/chromatic-device-testing.md",
-   "type": "file",
-   "size": 27979,
-   "mode": "0o644",
-   "sha256": "434f988af5c8943fd40b51481de738eb8f02f65cbda27504a2134c55cb8ce741"
-  },
-  {
-   "path": "docs/native-device-capture.md",
-   "type": "file",
-   "size": 8731,
-   "mode": "0o644",
-   "sha256": "84df19d2dd983a533934c74a01862a6494bf98c1c42b7bb9c913c6d8faeb104f"
-  },
-  {
-   "path": "docs/native-sprite-import.md",
-   "type": "file",
-   "size": 7143,
-   "mode": "0o644",
-   "sha256": "db4921ea3b095dddd6454a8acedd9045f5901efb7917e47e6cf187120f04d3f0"
-  },
-  {
-   "path": "docs/recorded-playtesting.md",
-   "type": "file",
-   "size": 16151,
-   "mode": "0o644",
-   "sha256": "6bc2b45b33b6b9d64f6f6995c728051a705c5662f150f0efab95c8230fd61092"
-  },
-  {
-   "path": "docs/reviewed-custom-events.md",
-   "type": "file",
-   "size": 7841,
-   "mode": "0o644",
-   "sha256": "b461ed0f67aaa2d59a9aeb9dc38cb732f61acba9919da7c787ad91003567e810"
-  },
-  {
-   "path": "docs/runtime-validation.md",
-   "type": "file",
-   "size": 12322,
-   "mode": "0o644",
-   "sha256": "90418f8bb1b03c23e17fbfe3be7c91b29fda5120ed4622b737aab240388a2906"
-  },
-  {
-   "path": "docs/setup.md",
-   "type": "file",
-   "size": 15286,
-   "mode": "0o644",
-   "sha256": "9897fe00f4fd4301f3625364c3612e79d677cac3be63acc4550e6efee71f800a"
-  },
-  {
-   "path": "docs/stepped-playtesting.md",
-   "type": "file",
-   "size": 11406,
-   "mode": "0o644",
-   "sha256": "c4976d323787511ee2b47d08bc0611f1407ac7d1543431c745824f79d13ca807"
-  },
-  {
-   "path": "docs/tilemaps.md",
-   "type": "file",
-   "size": 19702,
-   "mode": "0o644",
-   "sha256": "a8bd92adc1e50715f87ebb6ef26bf42d8673720334ff225e29055a29f1921bd9"
-  },
-  {
-   "path": "docs/windows-setup.md",
-   "type": "file",
-   "size": 4663,
-   "mode": "0o644",
-   "sha256": "6b205fd1001e05bed777663a4b655fd96e666e03c77ef54ab98bc7c51293fb26"
-  },
-  {
    "path": "examples/SAMPLE-PROVENANCE.json",
    "type": "file",
    "size": 5059,
@@ -223,384 +110,6 @@
    "sha256": "3b4d41c2222fc7d3ea31b3f3a618eb6f745bd4244a398b1a2c2b35f80982aa55"
   },
   {
-   "path": "examples/dogfood-signal-lost/LICENSE",
-   "type": "file",
-   "size": 1073,
-   "mode": "0o644",
-   "sha256": "6fc7dd0727262618eb53594406b778aa4fd4cde9eb1d978736fe7c07b5607e79"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/README.md",
-   "type": "file",
-   "size": 3130,
-   "mode": "0o644",
-   "sha256": "cf6dcf77c360a7ad51d8732e847d3d1a5527bdefc4f8c25773eb8f3eb625ada0"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/assets/avatars/README.md",
-   "type": "file",
-   "size": 143,
-   "mode": "0o644",
-   "sha256": "8d21f717f26c5c641533dd3d35463802874bc78fd5c0f708175ecc2fb00e5267"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/assets/backgrounds/README.md",
-   "type": "file",
-   "size": 131,
-   "mode": "0o644",
-   "sha256": "3ba8e88d6f8fde5dc5a21a6ba61e53549b929a5c7c5f48ffce5e4b3057055259"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/assets/backgrounds/beacon.png",
-   "type": "file",
-   "size": 5615,
-   "mode": "0o644",
-   "sha256": "64cb2cfa62a3e62c82f697c83e491c72e5b8ac83dc7ed2a8ade94347c3f2a53d"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/assets/backgrounds/beacon.png.gbsres",
-   "type": "file",
-   "size": 498,
-   "mode": "0o644",
-   "sha256": "b501bbe07863c92aea8ef632037fe28a4a6da5b9b206b3d374e912f27cd19bc0"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/assets/backgrounds/cove.png",
-   "type": "file",
-   "size": 5812,
-   "mode": "0o644",
-   "sha256": "bb88feeb9fc9585a539e35c77720b61f023bf537105c94a83777ee97eb8b2b82"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/assets/backgrounds/cove.png.gbsres",
-   "type": "file",
-   "size": 512,
-   "mode": "0o644",
-   "sha256": "1a1e0fa0795b83420017aaafc94ae28443b3c58ed20adec0de7ceb1099bde136"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/assets/backgrounds/title.png",
-   "type": "file",
-   "size": 2920,
-   "mode": "0o644",
-   "sha256": "b29c48503bfbafaae94b05b0568dd7c97046871b9a5a503878dab66cb6f2a20c"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/assets/backgrounds/title.png.gbsres",
-   "type": "file",
-   "size": 460,
-   "mode": "0o644",
-   "sha256": "212a4cdd335737a39b247c38740d127fc20bfa2c6ca1e78a973d12465af68c84"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/assets/emotes/README.md",
-   "type": "file",
-   "size": 136,
-   "mode": "0o644",
-   "sha256": "b8c5226927e87703fa139f487cc927a96a0ca2fb9b8f4073bde5556195490c9a"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/assets/fonts/README.md",
-   "type": "file",
-   "size": 155,
-   "mode": "0o644",
-   "sha256": "dc7b0a156b4a08cd811a0d01530c28bfc2dd55b08d43b8617c98131f20084f3f"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/assets/fonts/bench-mono.json",
-   "type": "file",
-   "size": 49,
-   "mode": "0o644",
-   "sha256": "fe07b62939eaf26f4b9cb299d1e774e7aa2d24a5404afdc2c74e5b2194ce0415"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/assets/fonts/bench-mono.png",
-   "type": "file",
-   "size": 6047,
-   "mode": "0o644",
-   "sha256": "5ef84106e16f70e7843ccaea5ee6b1a6b96e6c833067fa11c8c596431e0c8c7d"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/assets/fonts/bench-mono.png.gbsres",
-   "type": "file",
-   "size": 225,
-   "mode": "0o644",
-   "sha256": "acb6a3b673ada695d54fc0f86e19c5eaccf8be87699e7a3cfdd327e7fa2f3921"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/assets/music/README.md",
-   "type": "file",
-   "size": 126,
-   "mode": "0o644",
-   "sha256": "4ea64405fb856e03947f1be834db73b1e3785427298e35ef3f56cc170a31b227"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/assets/sounds/README.md",
-   "type": "file",
-   "size": 146,
-   "mode": "0o644",
-   "sha256": "40589906fa6ff73337406a3c12c48271f88c1fb25eb0f6234d115c5c2c888e5a"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/assets/sprites/README.md",
-   "type": "file",
-   "size": 130,
-   "mode": "0o644",
-   "sha256": "6fffcb09ce378f3bd1572b15104fc9f283a2a8e66c4470ccfec143e433284d0d"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/assets/sprites/keeper.png",
-   "type": "file",
-   "size": 478,
-   "mode": "0o644",
-   "sha256": "aac02fbba9587f80a518e31e23df1f5d74c6a64c2edd72e16ae48facd89620d0"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/assets/sprites/keeper.png.gbsres",
-   "type": "file",
-   "size": 5045,
-   "mode": "0o644",
-   "sha256": "025aeab4550ef627761a5545fcb6284c359c028c6885d59875bcc3697f70f5f7"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/assets/sprites/player.png",
-   "type": "file",
-   "size": 389,
-   "mode": "0o644",
-   "sha256": "a42b4eac09560a57820ebe87c1b731ed096dcd53431dab30a0040a469cc1988e"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/assets/sprites/player.png.gbsres",
-   "type": "file",
-   "size": 5045,
-   "mode": "0o644",
-   "sha256": "7b1bf2a4b5e611f9c91361448eb8a1303ef22484394b0273844e381aadd49e91"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/assets/sprites/relay.png",
-   "type": "file",
-   "size": 205,
-   "mode": "0o644",
-   "sha256": "6a4c6703eed8b55614c936b391eb45594212164a76304adbb9bcc6e6918019c3"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/assets/sprites/relay.png.gbsres",
-   "type": "file",
-   "size": 3299,
-   "mode": "0o644",
-   "sha256": "072ef9ca4be5ff22809b52fca6b878448667df8aecfab779fe98f655317a275e"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/assets/sprites/spark.png",
-   "type": "file",
-   "size": 337,
-   "mode": "0o644",
-   "sha256": "da2a522d648ccb5968b01a4734457e656cc7e0ef8d95d57163f7ec83ad7e7147"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/assets/sprites/spark.png.gbsres",
-   "type": "file",
-   "size": 3299,
-   "mode": "0o644",
-   "sha256": "17eb9c3ef74156089d0b4385838f228d14e97f5d2977a3d4d1bb4ce5ef8559ec"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/assets/tilesets/README.md",
-   "type": "file",
-   "size": 123,
-   "mode": "0o644",
-   "sha256": "9d9596e07276574b38e6e80d7797a5403005ed2ec26e9e845682a8a701916576"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/assets/ui/README.md",
-   "type": "file",
-   "size": 128,
-   "mode": "0o644",
-   "sha256": "aaca4e0da660c9fc7e66ac55e3c0adf56343f8be74bbd3167f3902291a57c11c"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/assets/ui/cursor.png",
-   "type": "file",
-   "size": 142,
-   "mode": "0o644",
-   "sha256": "a1cd08f8a5dc8a0a19c74f9fc36ef3d1e77c25be0746c9de0dc4c7dc5d044b5f"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/assets/ui/frame.png",
-   "type": "file",
-   "size": 199,
-   "mode": "0o644",
-   "sha256": "cdebcc3e1a3a6827db29d6cd74a19d785980a5bef18a87589f8eb878457e311c"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/dogfood-manifest.json",
-   "type": "file",
-   "size": 2510,
-   "mode": "0o644",
-   "sha256": "fde8c5b784ff58600b3525fd639e05652177af866b870a1d346ff898cd5d533d"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/plugins/README.md",
-   "type": "file",
-   "size": 140,
-   "mode": "0o644",
-   "sha256": "6fcd1de584237e28305f21cce86a0999db68de05ca18b87ffa798677e7ef547d"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/plugins/modretro-chromatic/events/eventCodexHardwareProfile.js",
-   "type": "file",
-   "size": 1551,
-   "mode": "0o644",
-   "sha256": "a125ee40ac4d3eafda5d27824bb6c94bcab0871654bc60cd3eb5294b11973a21"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/plugins/modretro-chromatic/plugin.json",
-   "type": "file",
-   "size": 293,
-   "mode": "0o644",
-   "sha256": "a06859b8911b0901a2463bce67ba9c7177eb32c258938492baf73e74e3a8f575"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/project/engine_field_values.gbsres",
-   "type": "file",
-   "size": 557,
-   "mode": "0o644",
-   "sha256": "ee78aa547788ec80cfa8cd49b5fa2813325e86a9747d834abc08244fab23e4a0"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/project/palettes/default_bg_1.gbsres",
-   "type": "file",
-   "size": 271,
-   "mode": "0o644",
-   "sha256": "dce9a0c035138da5292ae276c80f4276056966c4bd415eb80fa1ea2cf3d6d7e6"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/project/palettes/default_bg_2.gbsres",
-   "type": "file",
-   "size": 271,
-   "mode": "0o644",
-   "sha256": "d3f3fbbc1914695eade3977aa24d4b7061202d75a3a53a32e17db05143f4160c"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/project/palettes/default_bg_3.gbsres",
-   "type": "file",
-   "size": 271,
-   "mode": "0o644",
-   "sha256": "28a288a98a889f8f54587d4474141c164f7ec4c9eb1f7c771b749f8fe75da94f"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/project/palettes/default_bg_4.gbsres",
-   "type": "file",
-   "size": 271,
-   "mode": "0o644",
-   "sha256": "dadb781b6336470e6870acf93ff1968751f5a208f5d1a00bcf23ba09cba660bd"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/project/palettes/default_bg_5.gbsres",
-   "type": "file",
-   "size": 271,
-   "mode": "0o644",
-   "sha256": "6609cd840dc6b001a144b2096c3f72d71d6d6b029bec80f61cb45a2f1f38820f"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/project/palettes/default_bg_6.gbsres",
-   "type": "file",
-   "size": 271,
-   "mode": "0o644",
-   "sha256": "4a51b88f60e5968b07d2637386eea81e4a7319a9027ccf8efcdff66c480d7203"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/project/palettes/default_sprites.gbsres",
-   "type": "file",
-   "size": 279,
-   "mode": "0o644",
-   "sha256": "55f1ca3be9c233d00efde53dee58fff4d271533204a4c4a9a9d028fa1212db4a"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/project/palettes/default_ui.gbsres",
-   "type": "file",
-   "size": 264,
-   "mode": "0o644",
-   "sha256": "1c2d303fc92dfd8d56a0bcfc94acbc247359979137a23827ba632cd300d0d24f"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/project/scenes/codex_landing/actors/east_signal_spark.gbsres",
-   "type": "file",
-   "size": 2511,
-   "mode": "0o644",
-   "sha256": "3883c21c33fd9c4389cdc4a7a1be0fa015f78270703a34be04c93a134acafa8b"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/project/scenes/codex_landing/actors/moss_the_lighthouse_keeper.gbsres",
-   "type": "file",
-   "size": 2404,
-   "mode": "0o644",
-   "sha256": "d2313044740c07f58ebf15e2f293331e3bf6af3625c1139523de77681f1a2d7a"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/project/scenes/codex_landing/actors/sleeping_beacon_relay.gbsres",
-   "type": "file",
-   "size": 3238,
-   "mode": "0o644",
-   "sha256": "40b9ba457b2d048066f8bc39e071b70d1f9deeb664fd01ba0ae646fae41520d0"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/project/scenes/codex_landing/actors/west_signal_spark.gbsres",
-   "type": "file",
-   "size": 2510,
-   "mode": "0o644",
-   "sha256": "6946e76e1424c20544e1e9fd8d24a91dfef8b3b7fbdd1e06ddc1379755608e94"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/project/scenes/codex_landing/scene.gbsres",
-   "type": "file",
-   "size": 988,
-   "mode": "0o644",
-   "sha256": "8284dd63d7351aa578c5245b8679326e05a0d51914c9d7459c3a702e61ac395e"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/project/scenes/signal_lost_title/scene.gbsres",
-   "type": "file",
-   "size": 1332,
-   "mode": "0o644",
-   "sha256": "88506b790b0a6474f06ff676d0dbf0abc411faa36e656ba5e741910cc9d71248"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/project/scenes/starfall_beacon/actors/a_grateful_moon_moth.gbsres",
-   "type": "file",
-   "size": 893,
-   "mode": "0o644",
-   "sha256": "608769915623093b58c9b68b86d72e5fba7119df255c95ba26ef7bf33b6c4a55"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/project/scenes/starfall_beacon/scene.gbsres",
-   "type": "file",
-   "size": 1006,
-   "mode": "0o644",
-   "sha256": "f867366078c04526ff8b676ae3b124a153bacce3a179d4ce0271577e0c316abb"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/project/settings.gbsres",
-   "type": "file",
-   "size": 2522,
-   "mode": "0o644",
-   "sha256": "1ee2c9896d5c79e4e9579bf5e1412b347020c402d9c49284c4937997c5432744"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/project/variables.gbsres",
-   "type": "file",
-   "size": 386,
-   "mode": "0o644",
-   "sha256": "3f85de3b1277349a27a73ab4617547c51324afd4d4c0a0efb350294481df97c4"
-  },
-  {
-   "path": "examples/dogfood-signal-lost/project.gbsproj",
-   "type": "file",
-   "size": 236,
-   "mode": "0o644",
-   "sha256": "e3a37a8abde81ca75d48fb99979c329362c46fc73f7b76a593927c2437e9ff21"
-  },
-  {
    "path": "examples/hello-color/README.md",
    "type": "file",
    "size": 683,
@@ -620,27 +129,6 @@
    "size": 1285,
    "mode": "0o644",
    "sha256": "c2108780dcda768960eb2377635494353b9768ed6ada6bd0a582f384b3fc5b03"
-  },
-  {
-   "path": "examples/original-art/README.md",
-   "type": "file",
-   "size": 962,
-   "mode": "0o644",
-   "sha256": "99c8aff0ebde10de5983f7f07581fa8498547ed6c1e4a9e5afb3c2d98945f275"
-  },
-  {
-   "path": "examples/original-art/native-cells.json",
-   "type": "file",
-   "size": 76044,
-   "mode": "0o644",
-   "sha256": "854e238f42839764f10bc6046af26336c66db0c241f4c869e15f209ca52abfa1"
-  },
-  {
-   "path": "examples/original-art/recipes.mjs",
-   "type": "file",
-   "size": 8358,
-   "mode": "0o644",
-   "sha256": "94c792a276434db59f02e30c4d967e673600e2343fba75f3858f31fd18aa1ca3"
   },
   {
    "path": "examples/starter/LICENSE",
@@ -1007,46 +495,25 @@
    "sha256": "17fa39b21b1de990beb1d26869c31a761a3bf5ca1ad4c38cdd309a42c37549f4"
   },
   {
-   "path": "native-game-plugin/README.md",
-   "type": "file",
-   "size": 2181,
-   "mode": "0o644",
-   "sha256": "397c4285cc9708a397ab5e6fc2a1d2e3c6a53542bf549fddd6bee071c8f07041"
-  },
-  {
-   "path": "native-game-plugin/plugins/modretro-chromatic/events/eventCodexHardwareProfile.js",
-   "type": "file",
-   "size": 1544,
-   "mode": "0o644",
-   "sha256": "3ea709cc81638161cd7435c5c069a24ce1883b719cfaa2c3cae4e1e09857e201"
-  },
-  {
-   "path": "native-game-plugin/plugins/modretro-chromatic/plugin.json",
-   "type": "file",
-   "size": 280,
-   "mode": "0o644",
-   "sha256": "3dee6a9976682ddd582181a19b608828aa680002cae1f617adcbf08cd257181d"
-  },
-  {
    "path": "package.json",
    "type": "file",
-   "size": 2718,
+   "size": 2017,
    "mode": "0o644",
-   "sha256": "7ce45142ad1dce7f9fd63ecc547b81f4e87ddd815c4f893bcc8619b92eb00845"
+   "sha256": "2bfa11c8912c859ff71d231e859a6913df9f48715ff3bfbde974aa5784598f8c"
   },
   {
    "path": "scripts/chromatic-runtime.mjs",
    "type": "file",
-   "size": 32387,
+   "size": 15599,
    "mode": "0o644",
-   "sha256": "a395bfec4debd0d86959a67cb11f38ea18f87a956f2e44a91aeb3a2b593c5566"
+   "sha256": "89130a4eb6564a21bc1dee14d0750f3a0ad01c4e373f435d02a80edc80c070c0"
   },
   {
    "path": "scripts/chromatic.mjs",
    "type": "file",
-   "size": 20761,
+   "size": 16151,
    "mode": "0o644",
-   "sha256": "c46ffdb0a8739aee46e207d224c6d46a3b509ffcd88ab512d12b32498051ef99"
+   "sha256": "62da0b54953dec9b668b563446487143f4ca4d5d32888097944d65038aefc465"
   },
   {
    "path": "scripts/dependency-catalog.mjs",
@@ -1061,13 +528,6 @@
    "size": 40174,
    "mode": "0o644",
    "sha256": "b4071ad99c70350a1d4b6275ca7cac1faf3665253fa684dead135c59f19184f1"
-  },
-  {
-   "path": "scripts/doctor.mjs",
-   "type": "file",
-   "size": 4335,
-   "mode": "0o755",
-   "sha256": "0eeb280bd8c8d44c67d39cc31a17bb37b0905a9ca91d191523b284e1e14232ab"
   },
   {
    "path": "scripts/emulator_worker.py",
@@ -1100,9 +560,9 @@
   {
    "path": "scripts/setup-compiler.mjs",
    "type": "file",
-   "size": 64578,
+   "size": 9252,
    "mode": "0o644",
-   "sha256": "f5a0448c5ae0190dee4c2dcbfd41cbd2274a962ed1cf699adbda8c88f76c8e1f"
+   "sha256": "e3428a2d5125ae6ebda8d8ca5ca117765804a0e0ec19eb5434383003fb529984"
   },
   {
    "path": "scripts/setup-components.mjs",
@@ -1110,13 +570,6 @@
    "size": 31703,
    "mode": "0o644",
    "sha256": "27db35928a0990e3b1a99e632348a47021e5bccd02b33b3ade315807fc2b4b51"
-  },
-  {
-   "path": "scripts/setup-emulator.mjs",
-   "type": "file",
-   "size": 16806,
-   "mode": "0o644",
-   "sha256": "c86d4346036e680af3d4b52c5d191381a3289f8501e1703a0b67424a3310a232"
   },
   {
    "path": "scripts/setup-io.mjs",
@@ -1131,13 +584,6 @@
    "size": 40622,
    "mode": "0o644",
    "sha256": "643f283dd9b51637a6bdec0aa93b3865816777f25ceb842427fe161d9222127f"
-  },
-  {
-   "path": "scripts/setup.ps1",
-   "type": "file",
-   "size": 44035,
-   "mode": "0o644",
-   "sha256": "d64ac25631656da7b1be38f51ce830db8d1b815f053cd85d850f1f1720495af0"
   },
   {
    "path": "scripts/start-mcp.mjs",

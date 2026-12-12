@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import { lstatSync, realpathSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { CHROMATIC_FILES, CHROMATIC_TARGETS, resolveChromaticRuntime } from "./chromatic-runtime.mjs";
+import { resolveChromaticRuntime } from "./chromatic-runtime.mjs";
 
 export const CHROMATIC_LIVE_DEFAULT_DURATION_SECONDS = 60;
 export const CHROMATIC_LIVE_MIN_DURATION_SECONDS = 0.1;
@@ -92,87 +92,7 @@ export function chromaticInvocation(
         note: "OS desktop consent only; no terminal/password fallback. Numeric exit codes alone do not distinguish a polkit refusal from a vendor exit.",
       },
     };
-  const sha256 = CHROMATIC_FILES[CHROMATIC_TARGETS[runtime.platform]];
-  if (!sha256) throw new Error("Driver setup requires an exact bundled Windows target.");
-  const configuration = Buffer.from(
-    JSON.stringify({ executable: runtime.executable, sha256, operationId }),
-    "utf8",
-  ).toString("base64");
-  const script = `
-$ErrorActionPreference = 'Stop'
-[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
-$config = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${configuration}')) | ConvertFrom-Json
-$result = [ordered]@{ schemaVersion = 1; source = 'codex-chromatic-uac'; operationId = $config.operationId; executable = $config.executable; sha256 = $config.sha256; args = @('install-drivers','--format','json','--yes'); phase = 'verify'; launchAttempted = $false; vendorStdout = 'unobserved'; vendorStderr = 'unobserved' }
-$child = $null
-$locked = $null
-$hasher = $null
-try {
-  $cursor = [IO.Path]::GetFullPath($config.executable)
-  if ($cursor -cne $config.executable) { throw 'The bundled executable path changed.' }
-  while ($cursor) {
-    if (([IO.File]::GetAttributes($cursor) -band [IO.FileAttributes]::ReparsePoint) -ne 0) { throw 'A bundled executable ancestor is redirected.' }
-    $parent = [IO.Path]::GetDirectoryName($cursor)
-    if ($parent -eq $cursor) { break }
-    $cursor = $parent
-  }
-  $locked = [IO.File]::Open($config.executable, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
-  $hasher = [Security.Cryptography.SHA256]::Create()
-  $actual = [BitConverter]::ToString($hasher.ComputeHash($locked)).Replace('-','').ToLowerInvariant()
-  if ($actual -cne $config.sha256) { throw 'The bundled driver executable changed before OS consent.' }
-  $start = New-Object Diagnostics.ProcessStartInfo
-  $start.FileName = $config.executable
-  $start.Arguments = 'install-drivers --format json --yes'
-  $start.WorkingDirectory = [IO.Path]::GetDirectoryName($config.executable)
-  $start.UseShellExecute = $true
-  $start.Verb = 'runas'
-  $child = New-Object Diagnostics.Process
-  $child.StartInfo = $start
-  $result.phase = 'request'
-  $result.launchAttempted = $true
-  [Console]::Error.WriteLine((@{ source = 'codex-chromatic-uac'; operationId = $config.operationId; event = 'consent-requested'; at = [DateTime]::UtcNow.ToString('o') } | ConvertTo-Json -Compress))
-  if (-not $child.Start()) { throw 'Windows did not return a process handle.' }
-  $result.phase = 'running'
-  $result.vendorPid = $child.Id
-  $result.startObservedAt = [DateTime]::UtcNow.ToString('o')
-  [Console]::Error.WriteLine((@{ source = 'codex-chromatic-uac'; operationId = $config.operationId; event = 'vendor-started'; pid = $child.Id; at = $result.startObservedAt } | ConvertTo-Json -Compress))
-  $child.WaitForExit()
-  $result.vendorExitCode = $child.ExitCode
-  $result.exitObservedAt = [DateTime]::UtcNow.ToString('o')
-  $result.phase = 'closed'
-  [Console]::Error.WriteLine((@{ source = 'codex-chromatic-uac'; operationId = $config.operationId; event = 'vendor-exited'; pid = $child.Id; exitCode = $child.ExitCode; at = $result.exitObservedAt } | ConvertTo-Json -Compress))
-} catch {
-  $failure = $_.Exception
-  while ($failure.InnerException) { $failure = $failure.InnerException }
-  $result.error = [ordered]@{ name = $failure.GetType().FullName; message = $failure.Message }
-  if ($failure -is [ComponentModel.Win32Exception]) { $result.error.nativeErrorCode = $failure.NativeErrorCode }
-} finally {
-  $disposalErrors = @()
-  foreach ($handle in @($child, $hasher, $locked)) {
-    if ($handle) { try { $handle.Dispose() } catch { $disposalErrors += $_.Exception.Message } }
-  }
-  if ($disposalErrors.Count -eq 0) { $result.handlesDisposed = $true }
-  else { $result.disposalError = $disposalErrors -join '; ' }
-}
-$result | ConvertTo-Json -Compress -Depth 4
-if ($result.phase -eq 'closed' -and $result.vendorExitCode -eq 0 -and $result.handlesDisposed -eq $true -and -not $result.error) { exit 0 }
-exit 1
-`;
-  const encoded = Buffer.from(script, "utf16le").toString("base64");
-  if (encoded.length > 24000) throw new Error("Driver setup command exceeds its Windows argument bound.");
-  return {
-    command: executable,
-    args: ["-NoLogo", "-NoProfile", "-NonInteractive", "-EncodedCommand", encoded],
-    environment,
-    elevation: {
-      method: "windows-run-as",
-      operationId,
-      requestedExecutable: runtime.executable,
-      requestedArgs: [...args],
-      sha256,
-      outputScope: "os-broker-only",
-      note: "Vendor stdout/stderr are unavailable through direct UAC. The broker reports only its observed vendor process handle and exit; this is not driver-health proof.",
-    },
-  };
+  throw new Error("Windows driver elevation is not supported in hermretro.");
 }
 
 export function validateChromaticArguments(args) {

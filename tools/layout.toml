@@ -24,6 +24,7 @@
 "tools/py/requirements.txt" = "The pinned, hash-checked Python dev tools"
 "tools/dev/bench_games/*.txt" = "The benchmark's games, one prompt each (python tools/dev bench)"
 "tools/review/*.md" = "How a change is reviewed: the process, the rules and the reviewers' briefs"
+"tests/engine/fixtures/*.md" = "Fixtures for the engine's tests"
 
 [size]
 warn = 400
