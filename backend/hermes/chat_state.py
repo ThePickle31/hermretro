@@ -268,17 +268,10 @@ def note_for(state: dict, project: str | None = None) -> str:
         ]
         parts.append(f"Recording: {recording.get('path') or 'path unknown'} ({', '.join(details)}).")
     if state.get("skills"):
-        mains = [page for page in state["skills"] if _is_main(page)]
-        others = [page for page in state["skills"] if not _is_main(page)]
-        if mains:
-            parts.append(
-                "The skills you were working from are gone from the context: load " + ", ".join(mains) + " again "
-                "with skill_view before your next step, since the summary keeps what you did, not the rules."
-            )
-        if others:
-            parts.append(
-                "Their pages you had loaded: " + ", ".join(others) + ". Load again only the ones your next step needs."
-            )
+        parts.append(
+            "Previously viewed: " + ", ".join(state["skills"]) + ". Use skill_view again only for the active "
+            "rules and pages needed for the next step."
+        )
     schemas = (
         "The tool schemas tool_describe returned are gone from the context too: call it again for the tools your "
         "next step needs."

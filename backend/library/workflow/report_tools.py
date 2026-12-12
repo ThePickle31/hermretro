@@ -41,8 +41,7 @@ REPORT_KINDS = ("added", "changed", "removed")
 CHECK_RESULTS = ("passed", "failed", "not run", "blocked", "needs review")
 REPORT_MESSAGE = (
     "The Build page shows this as the build card. Keep your written reply to one or two short "
-    "sentences; do not repeat the report. When nobody will answer (the user asked you to work on your own, or you "
-    "have no clarify tool), end with what you did and chose, never a question."
+    "sentences; do not repeat the report. When nobody will answer (an explicitly unattended run), end with what you did and chose, never a question."
 )
 TALLY_MESSAGE = " Claim only what tally counts: how many checks passed, and by name each one that did not."
 # The Game Boy's frames in a second: its clock over the cycles of one frame.
@@ -61,9 +60,10 @@ def _report_list(key: str, limit: int, item_description: str, description: str) 
 BUILD_REPORT_TOOL = {
     "name": "chromatic_build_report",
     "description": (
-        "Report what this turn did to the game, for the hermretro Build page. Call it once at the end of every "
-        "turn that changed or built the game: after chromatic_rom_build and your own playtest, and after "
-        "chromatic_present_game when you present. Never call it in a subagent. The page draws the title, summary, "
+        "Report what this turn did to the game, for the hermretro Build page. Skip open planning and review stages. "
+        "On delivery call once after chromatic_rom_build, your own playtest and chromatic_present_game. "
+        "If presentation needs evidence for a replay error or a passing finishRun for unbound F1, report first "
+        "and present the same ROM afterwards. Never call it in a subagent. The page draws the title, summary, "
         "changes (with the images they made or edited), tested and untested checks, notes and suggestions as a "
         "build card, so the written reply after it should be one or two short sentences (for example a "
         "question about a note, when someone will answer it), not a recap. When the game has a test plan "

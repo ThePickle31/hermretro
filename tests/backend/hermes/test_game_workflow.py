@@ -61,7 +61,10 @@ class OneWorkflow(unittest.TestCase):
         section = workflow.SYSTEM_PROMPT_SECTION
         self.assertLessEqual(len(section), 2000)
         self.assertIn(workflow.GAME_STEPS, section)
-        self.assertIn(workflow.GAME_RULES, section)
+        self.assertIn("Keep that kind even when blocked", section)
+        for rules in workflow.KIND_RULES.values():
+            self.assertNotIn(rules, section)
+        self.assertIn("Only an explicitly unattended run", section)
 
     def test_the_prompt_section_says_the_game_is_presented_not_opened_by_itself(self):
         section = workflow.SYSTEM_PROMPT_SECTION
@@ -136,7 +139,9 @@ class OneWorkflow(unittest.TestCase):
         for player in ({"ready": True}, {"ready": False, "error": "export failed"}, None):
             response = {**built, "player": player} if player else {k: v for k, v in built.items() if k != "player"}
             step = json.loads(results.encode(response, "chromatic_rom_build", None, False))["nextStep"]
+            self.assertLess(step.index("open review stage"), step.index("keep authoring until everything agreed"))
             self.assertLess(step.index("keep authoring until everything agreed"), step.index("chromatic_emulator_"))
+            self.assertIn("report once first, then present the same ROM", step)
         failed = {"ok": True, "result": {"content": [], "isError": True, "structuredContent": {"success": False}}}
         self.assertNotIn("keep authoring", results.encode(failed, "chromatic_rom_build", None, False))
 

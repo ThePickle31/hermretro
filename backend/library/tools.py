@@ -33,8 +33,7 @@ PRESENT_TOOL = {
         "changes the user should test; each call loads the newest build there. Nothing opens by itself after a "
         "build. Needs a fresh playable copy (run chromatic_rom_build first), for a game with a test plan its bound "
         "checks and F1 passed on this build (chromatic_playtest after every rebuild, or a chromatic_build_report "
-        "that showed one no replay can judge with its own evidence; unfinished only when the user asked to see it "
-        "before that), and a complete game card (cover art, title, tagline, description, genres; "
+        "that showed one no replay can judge with its own evidence; unfinished for a first-level review or when the user asked to see it early), and a complete game card (cover art, title, tagline, description, genres; "
         "set them with chromatic_game_info). Never touches a device. Do not open "
         "the game with desktop_preview instead or reload it with drive_preview; only if the user says they cannot "
         "see the emulator, open the returned studio.playerUrl with desktop_preview (action \"open\"), and without "
@@ -52,8 +51,8 @@ PRESENT_TOOL = {
                 "type": "string",
                 "minLength": 1,
                 "maxLength": pipeline.MAX_OVERRIDE,
-                "description": "Only when the user asked to see the game before its bound test-plan checks and F1 "
-                "pass on this build: their request in a few words. The game is shown as it is (the last intact "
+                "description": "Only for the first-level review or a user request to see an early build. "
+                "Give the reason in a few words. The game is shown as it is (the last intact "
                 "playable copy when this build has none), marked unfinished for the user with what is not verified.",
             },
             "project": {

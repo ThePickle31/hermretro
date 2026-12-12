@@ -79,8 +79,8 @@ class ChatState(unittest.TestCase):
             f"Last build: {ROM} (sha256 {BUILD_SHA[:12]}…).",
             f"Emulator: frame 5620 of {ROM}",
             f"Recording: {RECORDING} (session {SESSION}, branch-0001, recording).",
-            "load hermretro:game-development again with skill_view before your next step",
-            "Their pages you had loaded: hermretro:game-development references/event-cookbook.md.",
+            "Use skill_view again only for the active rules and pages needed for the next step",
+            "hermretro:game-development references/event-cookbook.md",
             "The tool schemas tool_describe returned are gone from the context too",
         ):
             self.assertIn(part, text)
@@ -93,7 +93,7 @@ class ChatState(unittest.TestCase):
             self.viewed({"name": "hermretro:game-development", "file_path": f"references/page-{number}.md"})
         chat_state.compacted(session_id="s1", old_session_id="", kind="summarize")
         text = self.note("project_inspect", {"projectRoot": "/games/Lantern"})
-        self.assertIn("load hermretro:game-development again", text)
+        self.assertIn("Previously viewed: hermretro:game-development", text)
         self.assertNotIn("references/page-2.md", text, "the oldest pages are still let go")
         self.assertIn("references/page-3.md", text)
 

@@ -154,12 +154,15 @@ def gate(tool: str, root: Path, last_build: dict | None, shown=(), sources: str 
 
 
 def _refusal(tool: str, code: str, reasons: list[str], steps: list[str], where: dict) -> dict:
+    override = OVERRIDE_STEP
+    if tool == "chromatic_present_game":
+        override = f"For a first-level review, pass {OVERRIDE} with that reason. Outside that review: " + OVERRIDE_STEP
     return {
         "ok": False,
         "code": code,
         "error": f"{tool} waits until the game's latest build passes its checks: " + " ".join(reasons),
         "reasons": reasons,
-        "nextStep": " ".join([*steps, OVERRIDE_STEP]),
+        "nextStep": " ".join([*steps, override]),
         "pipeline": where,
     }
 

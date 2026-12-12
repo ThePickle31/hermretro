@@ -14,8 +14,8 @@ The studio gateway for games. Shared registry and project code lives in backend/
   push a publish to GitHub, below).
 - Hooks (`hooks.py`): `pre_llm_call` — tells a game's Build conversation which game it works on and the rules of its
   kind (`workflow.KIND_RULES`, by `project.written_in_c`), a New Game conversation how to start the kind its pending
-  record names (`bindings.NEW_PROJECT`), any other studio chat the kind of game it makes (`make_chat_context`, below:
-  C only, since the system prompt's rules are GB Studio's), and a Plan first game's where its planning session is (it
+  record names (`bindings.NEW_PROJECT`), any other studio chat the kind of game it makes (`make_chat_context`, below,
+  the creator and rules for either kind), and a Plan first game's where its planning session is (it
   also notes the user's answer there); `post_compaction` — a conversation that moved into a new session keeps its
   game or New Game record and its kept kind there (`note_alias`), before that session's first turn; `pre_tool_call` — holds a Plan
   first game's tools while its session waits for the user, project creation until the brief is approved and

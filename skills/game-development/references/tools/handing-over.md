@@ -29,8 +29,9 @@ user after a build: this is how the game reaches them.
 - **Use it:** once everything agreed with the user is built and tested, the game card is complete and, for a game
   with `docs/game/TEST-PLAN.md`, its bound checks and F1 passed on this build (`chromatic_playtest {}` after every
   rebuild); again after later changes the user should test.
-  Present at a safe point: never during the user's play, saves or recordings. Then end the turn with
-  `chromatic_build_report`. You never see that player: do not claim what it shows.
+  Present at a safe point: never during the user's play, saves or recordings. Normally report once afterwards.
+  For a replay error requiring evidence or an unbound F1 requiring a passing `finishRun`, report first,
+  then present the same ROM. Never report during an open planning review. You never see that player: do not claim what it shows.
 - **Refusals:** `BUILD_FIRST`: the playable copy is not the current build (sources changed, the last build failed, or
   the copy was not refreshed); do what its `nextStep` says, usually `chromatic_rom_build`. `PLAYTEST_FIRST`: a bound
   test-plan check or F1 has not passed on this ROM; `reasons` and `nextStep` say which and how. `GAME_INFO_INCOMPLETE`:
@@ -46,7 +47,7 @@ user after a build: this is how the game reaches them.
 Reports what this turn did to the game; the Build page draws it as the build card. Stores nothing beyond the checks
 it took on their own evidence and its `finishRun`, whose recording is kept.
 
-- **Use it:** phrase `suggestions` as the user's own request. When the report has checks, its `tally` lists them by
+- **Use it:** skip open review stages. Phrase `suggestions` as the user's own request. When the report has checks, its `tally` lists them by
   result: claim no more than it counts. With a finish run that reached the ending it also gives `finishRunSeconds`:
   where the brief promised a longer game than that, say so.
 - **Refusals:** `INVALID_REPORT`: `problems` lists every bad or missing field (a missing check, a result that
@@ -54,7 +55,7 @@ it took on their own evidence and its `finishRun`, whose recording is kept.
   `BUILD_FIRST`, `PLAYTEST_FIRST`: as for `chromatic_present_game`; follow `nextStep`, or pass `unfinished` when one
   of its cases applies.
 - **Example:** `chromatic_build_report {"title": "Gate and seeds", "summary": "The meadow gate now opens once all three seeds are found.", "changes": [{"kind": "added", "text": "Locked gate in the east meadow"}], "checks": [{"id": "T3", "text": "Locked gate with 2 of 3 seeds", "result": "passed"}, {"id": "F1", "text": "Power-on to the ending", "result": "passed"}], "difficulty": "Finished in one run from power-on with no restores; the hose screen is the hardest part.", "finishRun": "<the run's recordingPath>", "suggestions": ["Add a second level"]}`
-- **More:** [report against the plan](../../../game-planning/SKILL.md#workflow) (step 6),
+- **More:** [report against the plan](../../../game-planning/SKILL.md#workflow) (step 5),
   [finishable](../../../rom-debugging/SKILL.md#finishable),
   [the test plan, replayed](../../../rom-debugging/references/recorded-playtesting.md#the-test-plan-replayed).
 

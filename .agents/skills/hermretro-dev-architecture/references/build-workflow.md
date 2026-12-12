@@ -60,8 +60,9 @@ the conversation creates its project, then on the game (`games[id].stages`, `pla
 
 ## The build card (`chromatic_build_report`)
 
-The agent calls `chromatic_build_report` once at the end of every turn that changed or built the game
-(after `chromatic_rom_build`, its own playtest and `chromatic_present_game`), never in a subagent
+An open review stage ends without a build report. For delivery the agent builds and playtests, then calls
+`chromatic_present_game` and one `chromatic_build_report`. When a replay error or unbound F1 needs evidence
+accepted first, it reports once before presenting the same ROM. Subagents cannot submit reports
 (`PARENT_ONLY`). The Build page draws the call as the turn's build card, so the written reply after it stays
 one or two sentences. The page reads the tool call and its result; the report stores, in one write, its `finishRun` and
 only the checks it took on their own evidence (`playtest.report`, below, "The pipeline gate").
@@ -160,8 +161,9 @@ reported `passed` with a `finishRun` that ended `passed`. An accepted report kee
 `.hermretro/playtest.json` `verified`, by check, with the ROM's hash and the check's words), and the gate counts them
 for both tools while the ROM and the words stay (`playtest.verified`), so a check no replay can judge is shown by a
 report and then presented. `nextStep` names what to do (no `chromatic_playtest` step for a game without a plan) and
-ends with the override: `unfinished` (1–160 characters), given only when the user asked for the game as it is (or, in
-a report, a failure the turn could not fix or a turn that built nothing), passes the gate; the game is shown with
+ends with the override. `unfinished` (1–160 characters) passes the gate when the user asked for the game as it is.
+Presentation alone also allows it for the first-level review. A report also allows it for a failure the turn could
+not fix or a turn that built nothing. The game is shown with
 `unfinished` (above), the report with `report.unfinished`, `report.notVerified` (the gate's `reasons`) and a warning,
 and the Build card shows both. In a report with other problems the gate's error and next step are one more problem
 (`INVALID_REPORT`).

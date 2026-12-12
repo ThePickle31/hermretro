@@ -363,7 +363,9 @@ class BuildReport(unittest.TestCase):
         )
         self.assertFalse(parameters["properties"]["changes"]["items"]["additionalProperties"])
         for needed in (
-            "once at the end of every turn",
+            "Skip open planning and review stages",
+            "On delivery call once",
+            "report first",
             "chromatic_rom_build",
             "chromatic_present_game",
             "subagent",

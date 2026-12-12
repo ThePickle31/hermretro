@@ -3,11 +3,12 @@ from unittest import mock
 
 from backend.benchmark import driver
 from backend.runs import batches
-from backend.hermes.workflow import ON_ITS_OWN
+from backend.hermes.workflow import GAME_RULES, ON_ITS_OWN
 from tests.support import isolated_home
 
 # What a run's chat is sent for the batch prompt "Make a game.".
-SENT = "Make a game.\n\n" + ON_ITS_OWN
+PREFIX = "Make a game.\n\n" + ON_ITS_OWN
+SENT = PREFIX + " Create its project with chromatic_project_create or chromatic_project_create_blank. " + GAME_RULES
 OPUS = {"provider": "claude-sub", "model": "claude-opus-5-5[1m]"}
 SOL = {"provider": "openai-codex", "model": "gpt-6.1-sol"}
 # One model, its effort, turn limit and kind: what a GB Studio batch of Opus alone is started with.

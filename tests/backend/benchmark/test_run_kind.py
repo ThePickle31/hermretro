@@ -7,13 +7,13 @@ from unittest import mock
 from backend import runs
 from backend.benchmark import driver, rpcs, told
 from backend.runs import batches, kinds, store
-from backend.hermes.workflow import C_GAME_RULES, ON_ITS_OWN
-from tests.backend.benchmark.driving import DONE, OPUS, SENT, SOL, Gateway
+from backend.hermes.workflow import C_GAME_RULES, GAME_RULES, ON_ITS_OWN
+from tests.backend.benchmark.driving import DONE, OPUS, PREFIX, SENT, SOL, Gateway
 from tests.backend.benchmark.test_kinds import MAKERS
 from tests.backend.library.kind_words import foreign
 from tests.support import isolated_home
 
-C_SENT = SENT + ' Create its project with chromatic_project_create, template "c". ' + C_GAME_RULES
+C_SENT = PREFIX + ' Create its project with chromatic_project_create, template "c". ' + C_GAME_RULES
 ASK = {
     "request": "a" * 16,
     "prompt": {"name": None, "text": "Make a game."},
@@ -113,17 +113,17 @@ class Switch(unittest.TestCase):
 class Context(unittest.TestCase):
     """What a run's chat is sent after the batch's prompt, by its batch's kind."""
 
-    def test_a_gb_studio_runs_context_is_what_it_was_before_kinds_and_names_no_c(self):
+    def test_a_gb_studio_runs_context_names_its_kind_and_no_c(self):
         for batch in ({"prompt": {"text": "Make a game."}}, {"prompt": {"text": "Make a game."}, "kind": "gbstudio"}):
             with self.subTest(batch=batch):
                 self.assertEqual(told.sent(batch), SENT)
                 self.assertEqual(foreign("gbstudio", told.sent(batch)), [])
-        self.assertEqual(told.kind_context("gbstudio"), "")
+        self.assertIn(GAME_RULES, told.kind_context("gbstudio"))
 
     def test_a_c_runs_context_names_template_c_and_the_c_skill_and_no_gb_studio_creator(self):
         sent = told.sent({"prompt": {"text": "Make a game."}, "kind": "gbdk"})
         self.assertEqual(sent, C_SENT)
-        self.assertTrue(sent.startswith(SENT + " "))
+        self.assertTrue(sent.startswith(PREFIX + " "))
         for words in ('chromatic_project_create, template "c"', "hermretro:c-game-development", C_GAME_RULES):
             self.assertIn(words, sent)
         self.assertEqual(foreign("gbdk", sent), [])
