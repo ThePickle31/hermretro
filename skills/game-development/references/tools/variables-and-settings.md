@@ -23,12 +23,15 @@ Creates a named global variable or renames an existing one. Returns its ID.
 
 - **Use it:** before scripts that use the variable, so it has a name in the editor and in `chromatic_emulator_debug`.
   Without a `variableId` it takes the first free ID in 0 to 511, the range the editor shows.
+  Explicit IDs can be higher. Use a nonnegative decimal string without leading zeros within JavaScript's
+  safe integer range. IDs name metadata only. The compiler assigns memory slots separately and may run out.
+  Changing metadata leaves running emulator memory untouched.
   For several variables with other scene edits, use `variable.upsert` operations in `chromatic_scene_apply`.
 - **Refusals:** `DUPLICATE_VARIABLE_SYMBOL`: another variable has that symbol; pick another name or symbol.
   `VARIABLE_LIMIT_EXCEEDED`: IDs 0 to 511 are all taken; give an explicit `variableId`. `STALE_RESOURCE`: the
   variables changed; inspect again.
 - **Example:** `chromatic_variable_set {"name": "coins"}`
-- **More:** [resource tools](../resource-tools.md#the-tools-by-resource).
+- **More:** [variable and event examples](../project-authoring.md#semantic-tool-calls).
 
 ## `chromatic_variable_delete`
 

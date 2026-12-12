@@ -14,7 +14,7 @@ For example, to make a door go to another room: find both scene IDs, inspect the
 What the tool cards link to, for the detail a step needs.
 
 - [Native resource layout and tool examples](project-authoring.md): scenes, actors, events, variables, collision, palettes, settings, and focused edits.
-- [Resource tools](resource-tools.md): the authoring tools by resource, relationship queries, `chromatic_scene_apply` batches and operations files.
+- Find authoring tools in the [tool map](tool-map.md). See [resource tools](resource-tools.md) for relationship queries, `chromatic_scene_apply` batches and operations files.
 - [Event cookbook](event-cookbook.md): working event JSON for a HUD, pickups, hazards, patrolling enemies, gated exits, menus, threads, held buttons, sound effects and scene switches. `chromatic_event_describe` gives any other event's args; never read GB Studio's source for them.
 - [GB Studio behaviours](gb-studio-behaviours.md): what builds but misbehaves in play (sprite palettes, text in `LOGO` scenes and text tokens, start scripts, sounds before the fade-in, sprites over menus, respawns, collision boxes, projectiles, actors off screen, button presses).
 - Scene types, open the game's own: [platformer](platformer.md) (GB Studio's default jump in numbers), [top-down](top-down.md) (how the grid lines up and blocks), [shoot-'em-up](shoot-em-up.md) (how it scrolls, stops and moves the player); [shooting](shooting.md) for a shoot-'em-up's player shots and enemies that fire back. A scene none of them can run gets its own type in C: [custom scene types](custom-scene-types.md).
