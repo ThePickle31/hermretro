@@ -1,5 +1,10 @@
 # Prompting Image Generation for recoverable pixel grids
 
+**C project**. Use the drawing guidance here for source pixels only. Skip the GB Studio selection,
+inventory, palette and import steps. Keep a source in `art/`, place the runtime PNG in `assets/`,
+analyze it with `kind:"sprite"` or `kind:"background"` and no `colorMode`, then reconvert and check
+the running game as in [C art](../../c-game-development/references/art.md).
+
 Use this route for a **new static sprite** when Image Generation should design
 it and a deterministic process should recover individual native pixels. There
 are two generation steps: make a coarse ungridded design, then rebuild it on an

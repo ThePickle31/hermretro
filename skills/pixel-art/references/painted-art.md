@@ -2,7 +2,7 @@
 
 Use this route for a picture seen whole: a **title screen, an ending, a story still or the cover**. Image
 Generation paints it, and `chromatic_graphics_reduce` redraws it within the Game Boy Color's limits (four colours
-in each 8 × 8 tile, seven palettes, the tile budget). It needs [image generation](../SKILL.md#check-for-image-generation)
+in each 8 × 8 tile, seven palettes by default in GB Studio or eight in C, and the tile budget). It needs [image generation](../SKILL.md#check-for-image-generation)
 and a color project; without either, draw the picture natively.
 
 Not for gameplay rooms (build them from [tiles](../../game-development/references/tilemaps.md): they need
@@ -20,7 +20,7 @@ matters near the edges.
 
 ## 2. Prompt for a picture that survives
 
-Each tile keeps four colours and the whole picture twenty-eight, so ask for what reduces well and name it:
+Each tile keeps four colours and the whole picture up to 28 in GB Studio or 32 in C by default, so ask for what reduces well and name it:
 
 ```text
 [Subject and place], 16-bit console pixel art. Large flat areas of colour, bold shapes, dark outlines, a strong
@@ -65,14 +65,15 @@ Change the painting (the result's `source.path`), and reduce it again to a new `
 
 ## 4. Bring it into the game
 
-- **C background.** Reduce to a PNG in `assets/backgrounds/`, analyze without `colorMode` and use
+- **C background.** Keep the painting and reduced source under `art/backgrounds/`. Copy only the checked,
+  reduced PNG into `assets/backgrounds/`, analyze with `kind:"background"` and no `colorMode` and use
   `chromatic_graphics_to_c` as in [C art](../../c-game-development/references/art.md).
 - **GB Studio background.** `chromatic_asset_import` with `kind: "background"`, `assetPath:
   "assets/backgrounds/title.png"`, `sourcePath` the reduced PNG and `background.autoColor: true`, then
   `chromatic_scene_update` with its `backgroundId`. Its analysis must report no
   violations. Seven palettes (the default) leave the scene's eighth to its text; ask for `palettes: 8` only for a
   scene that shows none, such as a [`LOGO` scene](../../game-development/references/project-authoring.md).
-- **The cover:** a picture reduced to 160 × 144 is at most 28 colours and opaque, as a cover must be; a cover also
+- **The cover:** a picture reduced to 160 × 144 is opaque with up to 32 colours, as a cover must be; a cover also
   needs at least 3 colours, which only a nearly blank picture lacks. Give it a picture of its own, not the title
   screen's file. A cover has no tile rule: when the title is missing from it,
   letter it on with a script in colours the picture already has. Pass the PNG to `chromatic_game_info` as `cover`.

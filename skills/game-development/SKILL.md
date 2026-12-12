@@ -36,7 +36,7 @@ schemas needed next. For sibling references use their skill name and a path insi
 ## Select and edit
 
 1. Check `chromatic_session_status {}` if uncertain. For an approved new game,
-   `chromatic_project_create {"name":"Lantern","select":true}` starts from the starter.
+   `chromatic_project_create {"name":"Lantern","template":"starter","select":true}` starts from the starter.
    Use `chromatic_project_create_blank` for an empty project with chosen game type and colour mode.
    Omit `destinationPath` unless the user named a new folder. Use the returned `projectRoot`.
    See [selection](references/project-selection.md) for existing projects.

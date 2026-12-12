@@ -39,7 +39,8 @@ probe. Explain the fallback once if the user requested generation.
 Keep editable sources and drawing scripts together in `art/`, mirroring the asset path. Put the cover in
 `art/cover/`. Use lowercase filenames with dashes. Check source colours, tile budgets and palettes with
 [hardware guidance](references/hardware-and-imports.md) and `chromatic_graphics_analyze`. Fix violations
-before importing. Use the tool's tile count, which accounts for flips and hardware colour conversion.
+before importing. Specify `kind:"sprite"` for sprites and `kind:"background"` for backgrounds in both engines.
+Use the tool's tile count, which accounts for flips and hardware colour conversion.
 
 - **GB Studio**. Pass the actual `colorMode`. Import a checked PNG with `chromatic_asset_import` using
   `sourcePath` and `assetPath`. A rejected analysis can still leave a written asset. Use `replace:true` only for
@@ -60,6 +61,6 @@ Step one animation cycle and watch it at speed. Look for foot sliding, flashing 
 lost contrast and a visible loop seam. See [art direction](references/genre-art-direction.md) when choosing a style.
 
 Use `colorCorrection:"chromatic"` where supported. For existing art show the actual file on its own line
-as `MEDIA:<absolute path>`. The Build page handles animation. During a staged review use the requested
+as `MEDIA:<absolute path>`. The Build page animates GB Studio sprites with frame metadata. Check C motion in the running game. During a staged review use the requested
 assets or captures with `chromatic_plan_review` and stop. For final delivery verify the running game in
 the emulator and follow `hermretro:rom-debugging`.

@@ -206,6 +206,24 @@ class ToolGuideTest(unittest.TestCase):
             "a card with no body or no example call",
         )
 
+    def test_authoring_entry_calls_match_the_registered_parameters(self):
+        schemas = {tool.name: tool.schema["parameters"] for tool in declare.collect("backend", FEATURES).tools}
+        calls = re.findall(r"`(chromatic_\w+) (\{[^`]*\})`", (self.GUIDE / "SKILL.md").read_text())
+        self.assertIn("chromatic_project_create", [name for name, _ in calls])
+        for name, example in calls:
+            self.assertIsNone(schema_problem(schemas[name], json.loads(example), name))
+
+    def test_example_validation_checks_lengths_counts_and_values_in_maps(self):
+        for schema, bad in (
+            ({"minLength": 1}, ""),
+            ({"maxLength": 1}, "ab"),
+            ({"minItems": 3}, ["red", "blue"]),
+            ({"maxItems": 1}, [1, 2]),
+            ({"additionalProperties": {"type": "string"}}, {"A": 2}),
+        ):
+            with self.subTest(schema=schema):
+                self.assertIsNotNone(schema_problem(schema, bad, "example"))
+
     def test_each_tool_card_example_matches_its_schema(self):
         schemas = {tool.name: tool.schema["parameters"] for tool in declare.collect("backend", FEATURES).tools}
         for name, cards in self.cards().items():
