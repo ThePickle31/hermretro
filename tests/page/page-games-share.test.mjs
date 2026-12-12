@@ -9,6 +9,8 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, moun
   scenario.games = answered({ ok: true, games: [game], pending: [], device: { hardwareEnabled: false } })
   scenario.gameJobs = answered({ ok: true, jobs: [] })
   const calls = []
+  const manifest = Array.from({ length: 99 }, (_, i) => ({ path: 'src/level' + i + '.c', size: 100 }))
+  const warnings = Array.from({ length: 8 }, (_, i) => ({ code: 'NOT_TEXT', message: 'Binary asset ' + i }))
   let status = {ok:true, git:true, gh:true, accounts:['ada']}
   scenario.byMethod['plugin.hermretro.game_share_setup'] = params => {
     calls.push(params.action)
@@ -23,7 +25,9 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, moun
       assert.equal(params.review,'pinned')
       return {ok:true, job:{ id:params.requestId, state:'succeeded', game:game.id, kind:'publish', result:{url:'https://github.com/ada/comet', repo:'ada/comet',version:'0.0.1'} }}
     }
-    return {ok:true,version:'0.0.1',manifest:[{path:'game.json',size:100}],rom:null,review:'pinned',name:'comet',destination:'/Downloads',
+    return {ok:true,version:'0.0.1',manifest,rom:null,review:'pinned',name:'comet',destination:'/Downloads',
+      warnings: params.kind === 'publish' ? [{code:'PUBLIC_HISTORY',message:'Earlier source remains public in Git history.'}] : warnings,
+      removed: params.kind === 'publish' ? ['old.txt'] : [],
       github:{signedIn:true,login:'ada'},repo:{name:'ada/comet',state:'missing'},licenses:['MIT'],licence:'MIT',copyright:'Ada'}
   }
   await mount(page)
@@ -34,10 +38,26 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, moun
   await settle()
   check('Share opens offline in Source mode and makes no GitHub call',()=>{
     assert.deepEqual(calls,['review'])
+    assert.equal(panel().querySelector('h2').textContent, 'Share game')
+    assert.match(panel().textContent, /No GitHub access/)
+    assert.match(panel().textContent, /99 files/)
+    assert.match(panel().textContent, /8 warnings/)
+    assert.doesNotMatch(panel().textContent, /Binary asset|level98/)
     assert.equal(panel().querySelector('[aria-label=Contents] [aria-pressed=true]').textContent,'Source')
     assert.match(panel().textContent,/Not included/)
     assert.match(panel().textContent,/Export folder/)
     assert.doesNotMatch(panel().textContent,/Manual|Automatic/)
+  })
+  await click('Review files (99)', panel())
+  check('the file list opens without expanding the warnings', () => {
+    assert.match(panel().textContent, /src\/level98\.c/)
+    assert.doesNotMatch(panel().textContent, /Binary asset/)
+  })
+  await click('8 warnings', panel())
+  check('warnings replace the file list without starting an export', () => {
+    assert.match(panel().textContent, /Binary asset 7/)
+    assert.doesNotMatch(panel().textContent, /level98/)
+    assert.deepEqual(calls, ['review'])
   })
   await click('ZIP',panel())
   await settle()
@@ -47,6 +67,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, moun
   await settle()
   check('only missing tools are offered and nothing installs automatically',()=>{
     assert.match(panel().textContent,/Install GitHub CLI for HermRetro/)
+    assert.doesNotMatch(panel().textContent, /No GitHub access|Binary asset|8 warnings/)
     assert.doesNotMatch(panel().textContent,/Install Git with/)
     assert.equal(calls.at(-1),'status')
   })
@@ -67,7 +88,9 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, moun
   await settle()
   check('a ready account skips sign-in and requires confirmation for a new public repository',()=>{
     assert.match(panel().textContent,/Create & publish/)
-    assert.match(panel().textContent,/Public/)
+    assert.match(panel().textContent,/Public repository/)
+    assert.match(panel().textContent, /Earlier source remains public in Git history/)
+    assert.match(panel().querySelector('details[open]').textContent, /old.txt/)
     assert.match(panel().textContent,/@ada/)
     assert.equal(calls.includes('confirm'),false)
   })
