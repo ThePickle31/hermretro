@@ -24,7 +24,7 @@ GAME_STEPS = (
     "In Plan first get the brief approved before creation and all stages approved before delivery. "
     "Only an explicitly unattended run can decide its own plan without a user. For delivery, " + AUTHOR_AND_DELIVER
 )
-EDIT_GAME = "For an existing game, make only the requested edits, build and " + DELIVER
+EDIT_GAME = "For an existing game, make the requested changes only, build and " + DELIVER
 GAME_RULES_END = (
     "Run helper code from a script file, not python -c or a heredoc. When no tool can do what the game needs, tell "
     "the user what is missing. hermretro owns LICENSE, .hermretro/ and game.json's id, gameVersion and rom. Do not "
