@@ -38,7 +38,8 @@ schemas needed next. For sibling references use their skill name and a path insi
 1. Check `chromatic_session_status {}` if uncertain. For an approved new game,
    `chromatic_project_create {"name":"Lantern","template":"starter","select":true}` starts from the starter.
    Use `chromatic_project_create_blank` for an empty project with chosen game type and colour mode.
-   Omit `destinationPath` unless the user named a new folder. Use the returned `projectRoot`.
+   Omit `destinationPath` unless the user named a new folder. For `write_file` and `patch` build absolute
+   paths from the returned `projectRoot`. Keep references inside files relative.
    See [selection](references/project-selection.md) for existing projects.
 2. Start with `chromatic_project_inspect {}`, then narrow the inventory. Read and write `.gbsres` and
    `.gbsproj` only through the tools. For `chromatic_scene_apply` use the project revision, for script edits
@@ -52,7 +53,7 @@ schemas needed next. For sibling references use their skill name and a path insi
    [scrolling shooter](references/shoot-em-up.md) or [projectiles](references/shooting.md) as needed.
    The [authoring index](references/authoring-index.md) covers other resources.
 4. Keep sources in `art/` mirroring `assets/`. Analyze before `chromatic_asset_import`.
-   Write helper scripts in `scratch/`. Use absolute file tool paths and relative references inside files.
+   Keep helpers in `scratch/`.
    Follow [studio conventions](references/studio.md) for starter cleanup, files and previews.
    Never edit `build/`. If a tool cannot express a change, explain the gap.
 

@@ -43,7 +43,8 @@ or the user's Skip the rest, maintain `chromatic_plan_progress` and finish the w
 
 ## Workflow
 
-Keep the plan under `docs/game/`. Read only the template needed, for example
+Give `write_file` and `patch` absolute paths like `<projectRoot>/docs/game/TEST-PLAN.md` using the returned
+root. Load only the template needed, e.g.
 `skill_view("hermretro:game-planning", file_path="templates/TEST-PLAN.md")`.
 
 1. In the [brief](templates/GAME-BRIEF.md) record scope, exclusions, controls, loop, world, art, sound,
