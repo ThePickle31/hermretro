@@ -9,6 +9,9 @@ export function SpriteRow({ asset, fresh, noted }) {
   return jsx('div', {
     className: 'cs-b-pm-set',
     ref,
-    children: near ? jsx(SpriteSet, { asset, fresh, noted }) : jsxs('b', { children: [asset.name, ...artMarks({ fresh, noted })] })
+    children: [
+      jsxs('b', { children: [jsx('span', { children: asset.name }, 'name'), ...artMarks({ fresh, noted })] }, 'name'),
+      near ? jsx(SpriteSet, { asset }, 'states') : null
+    ]
   })
 }

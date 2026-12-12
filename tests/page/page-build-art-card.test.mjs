@@ -66,11 +66,16 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, moun
   await show(node => node.matches('.cs-b-pm-set') && node.textContent.startsWith('Frog'))
   await settle(50)
   const frogRow = () => [...view.node.querySelectorAll('.cs-b-pm-set')].find(node => node.textContent.startsWith('Frog'))
-  check('a sprite row shows each of its animations, once, with the count', () => {
+  check('a sprite row shows each of its animations, once, and no count', () => {
     assert.deepEqual(infos, [frog.path])
     assert.deepEqual([...frogRow().querySelectorAll('.cs-b-pm-tile')].map(node => node.textContent), ['Idle', 'Hop', 'Swim'])
-    assert.equal(frogRow().querySelector('b small').textContent, '3')
-    assert.ok(frogRow().querySelector('b > i'), 'the new sprite is marked New')
+    assert.equal(frogRow().querySelector('b').textContent, 'FrogNew')
+  })
+  check('New stays on the name’s line, the name giving way first', () => {
+    const name = frogRow().querySelector('b')
+    assert.equal(dom.window.getComputedStyle(name).flexWrap, 'nowrap')
+    assert.equal(dom.window.getComputedStyle(name.querySelector('span')).textOverflow, 'ellipsis')
+    assert.equal(dom.window.getComputedStyle(name.querySelector('i')).flexShrink, '0')
   })
 
   await click('Backgrounds', find('.cs-b-pm-rail'))

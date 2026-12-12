@@ -1,14 +1,14 @@
-import { jsx, jsxs, useContext, useEffect, useMemo, useState } from '#sdk'
+import { jsx, useContext, useEffect, useMemo, useState } from '#sdk'
 import { useAsset } from '#pages/build/assets/cache.js'
 import { useImage } from '#pages/build/assets/images.js'
 import { spriteAnimations, spriteFrameMs } from '#pages/build/assets/sprite.js'
 import { useAssetInfo } from '#pages/build/viewer/info.js'
 import { OpenAsset } from '#pages/build/viewer/open-asset.js'
 import { projectPiece, spriteStates } from '#pages/build/viewer/pieces.js'
-import { ArtTile, artMarks } from './art-tile.js'
+import { ArtTile } from './art-tile.js'
 import { StateTile } from './state-tile.js'
 
-export function SpriteSet({ asset, fresh, noted }) {
+export function SpriteSet({ asset }) {
   const open = useContext(OpenAsset)
   const piece = projectPiece(asset)
   const info = useAssetInfo(asset.path, asset.modifiedAt)
@@ -29,22 +29,19 @@ export function SpriteSet({ asset, fresh, noted }) {
     return () => clearInterval(id)
   }, [moving, sprite?.animSpeed])
 
-  return [
-    jsxs('b', { children: [asset.name, ...artMarks({ fresh, noted }), states.length ? jsx('small', { children: states.length }, 'count') : null] }, 'name'),
-    jsx('div', {
-      className: 'cs-b-pm-states',
-      children: states.length
-        ? states.map((state, position) =>
-            jsx(StateTile, {
-              colors: info?.palette?.colors ?? null,
-              image,
-              onOpen: opener => open({ assets: [piece], index: 0, opener, state: state.name }),
-              sprite,
-              state,
-              tick
-            }, position)
-          )
-        : jsx(ArtTile, { asset })
-    }, 'states')
-  ]
+  return jsx('div', {
+    className: 'cs-b-pm-states',
+    children: states.length
+      ? states.map((state, position) =>
+          jsx(StateTile, {
+            colors: info?.palette?.colors ?? null,
+            image,
+            onOpen: opener => open({ assets: [piece], index: 0, opener, state: state.name }),
+            sprite,
+            state,
+            tick
+          }, position)
+        )
+      : jsx(ArtTile, { asset })
+  })
 }

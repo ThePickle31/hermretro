@@ -29,9 +29,10 @@ export const ART_CARD_CSS = `
 .cs-b-pm-set { border-top: 1px solid var(--ui-stroke-tertiary); display: grid; gap: 12px; grid-column: 1 / -1; grid-template-columns: 104px minmax(0, 1fr); padding: 8px 0; }
 .cs-b-pm-art-scroll > small + .cs-b-pm-set, .cs-b-pm-art-scroll > .cs-b-pm-set:first-child { border-top: 0; }
 .cs-b-pm-set > b:only-child { min-height: 96px; }
-.cs-b-pm-set b { align-items: flex-start; align-self: start; display: flex; flex-wrap: wrap; font: 400 14px/1.2 ${DISPLAY}; gap: 4px 6px; letter-spacing: .02em; min-width: 0; overflow-wrap: anywhere; padding-top: 4px; text-transform: uppercase; }
-.cs-b-pm-set b > em { background: var(--ui-yellow); flex: none; height: 7px; margin-top: 4px; width: 7px; }
-.cs-b-pm-set b > small { color: var(--ui-text-tertiary); flex-basis: 100%; font: 600 10px/1 ${MONO}; letter-spacing: .1em; }
+.cs-b-pm-set b { align-items: center; align-self: start; display: flex; flex-wrap: nowrap; font: 400 14px/1.2 ${DISPLAY}; gap: 6px; letter-spacing: .02em; max-width: 100%; min-width: 0; padding-top: 4px; text-transform: uppercase; }
+.cs-b-pm-set b > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-b-pm-set b > i { flex: none; }
+.cs-b-pm-set b > em { background: var(--ui-yellow); flex: none; height: 7px; width: 7px; }
 .cs-b-pm-states { display: flex; flex-wrap: wrap; gap: 8px; }
 .cs-b-pm-states .cs-b-pm-tile { width: 80px; }
 .cs-b-pm-states .cs-b-pm-pic { height: 80px; }
