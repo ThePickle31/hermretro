@@ -21,8 +21,8 @@ const frogSprite = {
 await runScenario(async ({ act, answered, buildScenario, check, click, dom, mount, page, scenario, settle, typeInto }) => {
   const watched = []
   globalThis.IntersectionObserver = class {
-    constructor(callback) { this.callback = callback }
-    observe(node) { watched.push({ node, callback: this.callback }) }
+    constructor(callback, options) { this.callback = callback; this.root = options?.root }
+    observe(node) { watched.push({ node, callback: this.callback, root: this.root }) }
     unobserve() {}
     disconnect() {}
   }
@@ -53,7 +53,6 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, moun
 
   const view = await mount(page)
   await settle(50)
-  await show(isCard)
   const find = selector => view.node.querySelector(selector)
   let top = 0
   Object.defineProperty(find('.cs-b-pm-art-scroll'), 'scrollTop', { configurable: true, get: () => top, set: value => { top = value } })
@@ -76,6 +75,15 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, moun
   check('a sprite reads its info only once its row comes into view', () => assert.deepEqual(infos, []))
 
   await show(node => node.matches('.cs-b-pm-set') && node.textContent.startsWith('Frog'))
+  await settle(50)
+  check('a card out of the chat’s view asks nothing, even for a row in view in its grid', () => assert.deepEqual(infos, []))
+  const rootOf = test => watched.find(entry => entry.node.isConnected && test(entry.node)).root
+  check('the card watches the chat’s view and its rows watch its grid', () => {
+    assert.equal(rootOf(isCard), null)
+    assert.ok(rootOf(node => node.matches('.cs-b-pm-set')) === find('.cs-b-pm-art-scroll'), 'a row watches the grid')
+    assert.ok(rootOf(node => node.matches('.cs-b-pm-tile')) === find('.cs-b-pm-art-scroll'), 'a tile watches the grid')
+  })
+  await show(isCard)
   await settle(50)
   const frogRow = () => [...view.node.querySelectorAll('.cs-b-pm-set')].find(node => node.textContent.startsWith('Frog'))
   check('a sprite row shows each of its animations, once, and no count', () => {

@@ -11,7 +11,13 @@ import { StateTile } from './state-tile.js'
 export function SpriteSet({ asset, awake }) {
   const open = useContext(OpenAsset)
   const piece = projectPiece(asset)
-  const info = useAssetInfo(asset.path, asset.modifiedAt)
+  const [asked, setAsked] = useState(awake)
+
+  if (awake && !asked) {
+    setAsked(true)
+  }
+
+  const info = useAssetInfo(asked ? asset.path : null, asset.modifiedAt)
   const { asset: loaded } = useAsset(awake ? piece.path : null, piece.version)
   const image = useImage(loaded?.dataUrl, loaded)
   const sprite = info?.sprite ?? null

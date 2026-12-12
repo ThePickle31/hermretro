@@ -5,8 +5,8 @@
  * Shows provider logos from art/providers/, asked of the backend and not embedded: each belongs to its company, is
  * used only to name its provider and is not covered by the MIT licence; its source is in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 83d0a8bb035491e6211081444bb2fb1b7ef1b0a09adcccfa10f4265f06c7ab52
- * body: sha256 27f6a50e40aebf635b2e2a24b6f04ffa13cb910f25181c520f135152158f7e9f
+ * sources: sha256 f0f465f6623842670cff82077a6a0ad6996696a03b3dc822ee12f6cb26963210
+ * body: sha256 66d942f7695e549c9df495ee6704f658ce1295194e53fdec7c376e7ea9e44a1c
  */
 var _1=Object.defineProperty;var o=(e,t)=>_1(e,"name",{value:t,configurable:!0});import{atom as de,Button as z,Codicon as L,CopyButton as Ji,Dialog as Mt,DialogContent as Pt,DialogFooter as Tt,DialogHeader as gt,DialogTitle as bt,host as D,Input as Xi,ListRow as Lu,MessageTextContent as _s,
 PALETTE_AREA as ju,randomUuid as $r,ROUTES_AREA as Uu,SandboxedFrame as zu,ScrollArea as Wu,SegmentedControl as qu,SIDEBAR_NAV_AREA as $u,Tip as xt,useQuery as ye,useQueryClient as _e,useTheme as Hu,useValue as Z}from"@hermes/plugin-sdk";
@@ -834,10 +834,10 @@ l=Oe(Er),c=hi(e);return f("button",{className:`cs-b-pm-tile ${e.kind}`,onClick:o
 `);return I(()=>{let c=!0;i({});let d=e.map(p=>Ed(p,t,n,({asset:u})=>{if(!u)return;let h=document.createElement("img");h.onload=()=>c&&i(m=>({...m,[p]:h})),h.src=u.dataUrl}));return()=>{c=!1;for(let p of d)
 p()}},[l,t,n,r]),s}o(Fg,"useImages");function Lg({state:e,sprite:t,image:n,colors:r,tick:s,onOpen:i}){let l=os(e,bl(e)[0]),c=l?.frames??[],d=Math.max(1,Math.floor(56/Math.max(t.canvasWidth??16,t.canvasHeight??16)));return f("button",{className:"\
 cs-b-pm-tile pose",onClick:o(p=>i(p.currentTarget),"onClick"),type:"button",children:[a("span",{className:"cs-b-pm-pic",children:n&&c.length?a(ss,{colors:r,flip:l.flip,image:n,scale:d,sprite:t,tiles:c[s%
-c.length]}):null}),a("span",{className:"cs-b-pm-name",children:e.name||t.name})]})}o(Lg,"StateTile");function jg({asset:e,awake:t}){let n=Oe(Er),r=hi(e),s=yl(e.path,e.modifiedAt),{asset:i}=St(t?r.path:null,r.version),l=no(i?.dataUrl,i),c=s?.sprite??null,d=ae(()=>gl(Ya(c)),[c]),p=t&&d.some(m=>Object.values(
-m.byDirection).some(g=>g.frames.length>1)),[u,h]=C(0);return I(()=>{if(!p)return;let m=setInterval(()=>h(g=>g+1),Xo(c?.animSpeed));return()=>clearInterval(m)},[p,c?.animSpeed]),a("div",{className:"cs-\
-b-pm-states",children:d.length?d.map((m,g)=>a(Lg,{colors:s?.palette?.colors??null,image:l,onOpen:o(b=>n({assets:[r],index:0,opener:b,state:m.name}),"onOpen"),sprite:c,state:m,tick:u},g)):a(xl,{asset:e,
-awake:t})})}o(jg,"SpriteSet");function Ug({asset:e,awake:t,fresh:n,noted:r}){let[s,i]=Yn();return a("div",{className:"cs-b-pm-set",ref:s,children:[f("b",{children:[a("span",{children:e.name},"name"),...up({fresh:n,noted:r})]},"nam\
+c.length]}):null}),a("span",{className:"cs-b-pm-name",children:e.name||t.name})]})}o(Lg,"StateTile");function jg({asset:e,awake:t}){let n=Oe(Er),r=hi(e),[s,i]=C(t);t&&!s&&i(!0);let l=yl(s?e.path:null,e.modifiedAt),{asset:c}=St(t?r.path:null,r.version),d=no(c?.dataUrl,c),p=l?.sprite??null,u=ae(()=>gl(
+Ya(p)),[p]),h=t&&u.some(b=>Object.values(b.byDirection).some(y=>y.frames.length>1)),[m,g]=C(0);return I(()=>{if(!h)return;let b=setInterval(()=>g(y=>y+1),Xo(p?.animSpeed));return()=>clearInterval(b)},
+[h,p?.animSpeed]),a("div",{className:"cs-b-pm-states",children:u.length?u.map((b,y)=>a(Lg,{colors:l?.palette?.colors??null,image:d,onOpen:o(x=>n({assets:[r],index:0,opener:x,state:b.name}),"onOpen"),sprite:p,
+state:b,tick:m},y)):a(xl,{asset:e,awake:t})})}o(jg,"SpriteSet");function Ug({asset:e,awake:t,fresh:n,noted:r}){let[s,i]=Yn();return a("div",{className:"cs-b-pm-set",ref:s,children:[f("b",{children:[a("span",{children:e.name},"name"),...up({fresh:n,noted:r})]},"nam\
 e"),i?a(jg,{asset:e,awake:t},"states"):null]})}o(Ug,"SpriteRow");var mp=[["sprite","Sprites"],["background","Backgrounds"],["ui","Interface"]],zk=["all","new","noted"],zg=o(e=>["Notes on the art:",...Object.entries(e).map(([t,n])=>`- ${n.name} (${t}): ${n.text}`)].
 join(`
 `),"notesMessage"),Wg=o(e=>e?.findLast(t=>t.kind==="user"&&!t.notice&&!t.helperNotice)?.at??null,"lastSaid");function Wk(e,t,n){let r=(e||[]).filter(s=>mp.some(([i])=>i===s.kind));return{all:r,...Object.
