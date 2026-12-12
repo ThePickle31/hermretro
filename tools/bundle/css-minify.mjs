@@ -15,7 +15,7 @@ export const CSS_MODULE = /\.css\.js$/
 const HOLE = '\0'
 const RESERVED = /__hrp|--hrp|\0/
 const AFTER_DECLARATION = /(?:^|[{;])[\s\0]*$/
-const BEFORE_DECLARATION = /^(?![\s\0]*:)\0*(?:\s|[;}]|$)/
+const BEFORE_DECLARATION = /^(?![\s\0]*:)(?![^;{}]*\{)\0*(?:\s|[;}]|$)/
 const escapeTemplate = text => text.replace(/[\\`]|\$(?=\{)/g, '\\$&')
 
 function templatesOf(ts, file) {

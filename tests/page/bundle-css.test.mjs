@@ -73,6 +73,14 @@ test('declaration interpolations side by side stay declarations', async () => {
   ].join('\n'))
 })
 
+test('interpolations side by side in a selector stay one name', async () => {
+  await sameCss([
+    "const PREFIX = 'cs-'",
+    "const KIND = 'tile'",
+    'export const CSS = `${PREFIX}${KIND} { color: red; } @media (min-width: 1px) { .${PREFIX}${KIND} .x { color: blue; } ${PREFIX}${KIND} { margin: 0; } }`'
+  ].join('\n'))
+})
+
 test('a comment with an emoji before a declaration interpolation changes nothing', async () => {
   await sameCss("const GLASS = 'background: red; opacity: .5;'\nexport const CSS = `.c { /* \u{1f579} */ ${GLASS} }`")
 })
