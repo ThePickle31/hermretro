@@ -10,7 +10,7 @@ import zipfile
 from pathlib import Path
 from unittest import mock
 
-from backend.catalog import game_card, github_setup, install_check, publish_github, release
+from backend.catalog import game_card, github_setup, install_check, layout, publish_github, release
 from backend.library import hooks, jobs
 from backend.library.publish import publish_git, reviews, share_rpcs
 from tests.backend.library.publish.publish_fakes import CHAT, REPO, PublishBase
@@ -79,14 +79,15 @@ class Sharing(PublishBase):
         self.assertNotIn("build/game.gbc", git(self.remote(REPO), "ls-tree", "-r", "--name-only", answer["commit"]))
 
     def test_source_limits_count_only_the_rom_that_will_ship(self):
-        original = self.preview()
+        (self.root / "README.md").unlink()  # isolate this limit from the README allowance
+        rom_size = (self.root / "build/game.gbc").stat().st_size
         scene = self.root / "project/scene.gbsres"
         scene.write_text("[]")  # same length, different source digest
         stale = self.preview()
         self.assertIsNone(stale["rom"])
         limits = {
             "MAX_FILES": (len(stale["manifest"]), "TOO_MANY"),
-            "MAX_TOTAL_BYTES": (sum(item["size"] for item in original["manifest"]) - 1, "TOO_LARGE"),
+            "MAX_TOTAL_BYTES": (sum(item["size"] for item in stale["manifest"]) + rom_size // 2, "TOO_LARGE"),
         }
         for limit, (maximum, code) in limits.items():
             with self.subTest(limit=limit), mock.patch.object(install_check, limit, maximum):
@@ -96,8 +97,39 @@ class Sharing(PublishBase):
                 self.assertEqual(ready["manifest"], stale["manifest"])
                 scene.write_text("{}")
                 blocked = self.preview()
-                self.assertIn(code, [item["code"] for item in blocked["blocking"]])
+                self.assertEqual([item["code"] for item in blocked["blocking"]], [code])
                 self.assertNotIn("review", blocked)
+
+    def test_export_counts_only_the_readme_that_ships(self):
+        (self.root / "build/game.gbc").unlink()
+        readme = self.root / "README.md"
+        readme.write_text(f"{layout.MARKERS[0]}\n# Starter\n")
+        manifest = self.preview()["manifest"]
+        self.assertNotIn("README.md", [file["path"] for file in manifest])
+        with mock.patch.object(install_check, "MAX_FILES", len(manifest)):
+            review = self.preview()
+            self.assertTrue(review["ok"], review)
+            out = self.call(action="export", review=review["review"])
+            self.assertFalse((Path(out["path"]) / "README.md").exists())
+            readme.write_text("# My game\n")
+            blocked = self.preview(name="with-readme")
+            self.assertEqual([item["code"] for item in blocked["blocking"]], ["TOO_MANY"])
+
+    def test_export_counts_the_rewritten_card_at_the_byte_limit(self):
+        (self.root / "README.md").unlink()  # isolate this limit from the README allowance
+        (self.root / "project/scene.gbsres").write_text("[]")
+        stale = self.preview()
+        self.assertIsNone(stale["rom"])
+        size = sum(item["size"] for item in stale["manifest"])
+        with mock.patch.object(install_check, "MAX_TOTAL_BYTES", size):
+            ready = self.preview()
+            self.assertTrue(ready["ok"], ready)
+            out = self.call(action="export", review=ready["review"])
+            actual = sum(file.stat().st_size for file in Path(out["path"]).rglob("*") if file.is_file())
+            self.assertEqual(actual, size)
+        with mock.patch.object(install_check, "MAX_TOTAL_BYTES", size - 1):
+            blocked = self.preview(name="too-large")
+            self.assertEqual([item["code"] for item in blocked["blocking"]], ["TOO_LARGE"])
 
     def test_change_after_review_or_new_target_cannot_be_overwritten(self):
         check = self.preview()
@@ -180,8 +212,6 @@ class Sharing(PublishBase):
         self.github_repo()
         self.publish()
         record = release.published(self.root)
-        from backend.catalog import layout
-
         record.pop("files")
         layout.write_state(self.root, layout.PUBLISH_FILE, record)
         unchanged = self.call(action="check", changes="First.")

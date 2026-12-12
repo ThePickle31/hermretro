@@ -55,14 +55,14 @@ def snapshot(root: Path, copy: Path, *, source: bool = True) -> tuple[list[dict]
     source digest (``source_digest``), which the copy's ROM is judged by. Past an install's limits for the files the
     publish holds (``install_check.MAX_FILES`` files, ``install_check.MAX_TOTAL_BYTES`` in all: ``TOO_MANY``,
     ``TOO_LARGE``) it stops before the write that would cross one.
-    A Source package stages its candidate ROM separately within the per-file limit. Only the final manifest
-    counts the ROM if it proved current."""
+    The candidate ROM and README may be omitted, and the card is rewritten. Stage these within their
+    individual read limits and count the final manifest after those decisions."""
     root, problems, total, read_sha = Path(root), [], 0, {}
     with game_card.folder_lock(root):
         names = release.files(root, source=True, art=source)
         published = set(names if source else release.files(root, source=False))
         candidate = layout.game_rom(root) if source else None
-        guaranteed = published - {candidate}
+        guaranteed = published - {candidate, "README.md"}
         if len(guaranteed) > install_check.MAX_FILES:
             return [_finding("TOO_MANY", "", f"The publish holds more than {install_check.MAX_FILES} files.")], None
         if len(names) - len(published) > catalog.freshness.MAX_SOURCE_FILES:
@@ -81,7 +81,7 @@ def snapshot(root: Path, copy: Path, *, source: bool = True) -> tuple[list[dict]
             if data is None:
                 problems.append(_finding("FILE_TOO_LARGE", name, f"{name} is too large to publish ({size} bytes)."))
                 continue
-            if name in guaranteed:
+            if name in guaranteed and name != game_card.CARD_FILE:
                 total += len(data)
             elif name not in published and not name.startswith(layout.STATE_DIR + "/"):
                 inputs += len(data)

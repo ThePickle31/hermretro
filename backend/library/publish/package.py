@@ -114,9 +114,12 @@ def prepare(root: Path, copy: Path, entry: dict, source: bool, written: dict | N
             problems.append(finding("BAD_NAME", name, "Rename this file before sharing it."))
     files = result["manifest"] = manifest(copy, names)
     tree = [{"path": f["path"], "size": f["size"], "mode": "100644", "kind": "blob"} for f in files]
-    problems.extend(
-        install_git.tree_problems(tree, max_files=install_check.MAX_FILES, max_total=install_check.MAX_TOTAL_BYTES)
+    tree_issues = install_git.tree_problems(
+        tree, max_files=install_check.MAX_FILES, max_total=install_check.MAX_TOTAL_BYTES
     )
+    # Keep path and portability findings here. The scan reports the same size and count limits
+    # from the actual bytes, using the sharing tool's error codes.
+    problems.extend(item for item in tree_issues if item["code"] not in ("TOO_MANY", "TOO_BIG"))
     scan = publish_scan.scan(copy, names)
     problems.extend(scan["blocking"])
     result["warnings"].extend(
