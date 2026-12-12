@@ -33,7 +33,7 @@ from . import plan_stages
 from . import play
 from . import playtest
 from . import project
-from .publish import publish_github
+from .publish import github_setup, publish_github
 from . import recordings
 from . import release
 from . import saves
@@ -60,7 +60,7 @@ def reset_places(directory: Path) -> list[Path]:
     """The library's game data. Registry.forget_games handles its separate, shared registry."""
     if directory.is_symlink():
         return []
-    return [directory / name for name in ("thumbs", "saves", *install_updates.FILES)]
+    return [directory / name for name in ("thumbs", "saves", release.SHARE_REVIEWS, *install_updates.FILES)]
 
 
 __all__ = [
@@ -105,6 +105,7 @@ __all__ = [
     "play",
     "playtest",
     "project",
+    "github_setup",
     "publish_github",
     "recordings",
     "release",

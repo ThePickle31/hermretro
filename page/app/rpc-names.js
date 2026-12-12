@@ -42,6 +42,8 @@ export const RPC_NAMES = Object.freeze({
   game_inspect: `plugin.${ID}.game_inspect`,
   game_install: `plugin.${ID}.game_install`,
   game_jobs: `plugin.${ID}.game_jobs`,
+  game_share: `plugin.${ID}.game_share`,
+  game_share_setup: `plugin.${ID}.game_share_setup`,
   game_thumb: `plugin.${ID}.game_thumb`,
   game_update: `plugin.${ID}.game_update`,
   game_updates: `plugin.${ID}.game_updates`,
@@ -99,6 +101,8 @@ export const RPC_GAME_IMAGE = RPC_NAMES.game_image // backend/library/rpcs.py
 export const RPC_GAME_INSPECT = RPC_NAMES.game_inspect // backend/library/install/install_rpcs.py
 export const RPC_GAME_INSTALL = RPC_NAMES.game_install // backend/library/install/install_rpcs.py
 export const RPC_GAME_JOBS = RPC_NAMES.game_jobs // backend/library/install/install_rpcs.py
+export const RPC_GAME_SHARE = RPC_NAMES.game_share // backend/library/publish/share_rpcs.py
+export const RPC_GAME_SHARE_SETUP = RPC_NAMES.game_share_setup // backend/library/publish/share_rpcs.py
 export const RPC_GAME_THUMB = RPC_NAMES.game_thumb // backend/library/rpcs.py
 export const RPC_GAME_UPDATE = RPC_NAMES.game_update // backend/library/install/install_rpcs.py
 export const RPC_GAME_UPDATES = RPC_NAMES.game_updates // backend/library/install/install_rpcs.py

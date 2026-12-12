@@ -3,7 +3,7 @@
 from unittest import mock
 
 from backend.hermes import host
-from backend.catalog import game_card, release
+from backend.catalog import game_card, publish_github, release
 from backend.catalog.install import install_check
 from backend.library.publish import publish_git
 from tests.backend.library.publish.publish_fakes import NOREPLY, REPO, TOKEN, PublishBase
@@ -45,13 +45,13 @@ class FirstPublish(PublishBase):
         self.assertEqual(
             (record["repo"], record["repoId"], record["branch"], record["version"]), (REPO, 77, "trunk", "0.0.1")
         )
-        self.assertEqual(record["payload"], release.payload_digest(self.root, source=True))
+        self.assertEqual(record["baseline"], release.payload_digest(self.root, source=True))
         self.assertIn("## 0.0.1 (", (self.root / "CHANGELOG.md").read_text())
         self.assertIn("First release.", (self.root / "CHANGELOG.md").read_text())
         self.assertEqual(game_card.load(self.root)["author"], "Pixel Maker")
         self.assertIsNone(release.pending(self.root))
         self.assertIn("NO_CHANGES", codes(self.call(action="check")))
-        self.assertEqual(self.call(action="push", changes="Again.")["code"], "NO_CHANGES")
+        self.assertNotIn("review", self.call(action="check", changes="Again."))
 
     def test_gh_uses_one_account_without_prompts_and_the_token_is_kept_nowhere(self):
         self.github_repo()
@@ -87,37 +87,47 @@ class FirstPublish(PublishBase):
 
     def test_a_repo_with_commits_or_only_tags_is_never_pushed_into(self):
         self.github_repo()
+        check = self.call(action="check", repo=REPO, changes="First.")
         self.push_from_elsewhere(ref="refs/heads/main")
         self.assertIn("REPO_NOT_EMPTY", codes(self.call(action="check")))
         before = self.refs()
-        self.assertEqual(self.call(action="push", repo=REPO, changes="First.")["code"], "REPO_NOT_EMPTY")
+        self.assertEqual(self.call(action="push", review=check["review"])["code"], "REPO_NOT_EMPTY")
         self.assertEqual(self.refs(), before)
         tags_only = "pixel-maker/Tags-Only"
         self.github_repo(tags_only)
+        check = self.call(action="check", repo=tags_only, changes="First.")
         self.push_from_elsewhere(tags_only, ref="refs/tags/v9")
-        self.assertEqual(self.call(action="push", repo=tags_only, changes="First.")["code"], "REPO_NOT_EMPTY")
+        self.assertEqual(self.call(action="push", review=check["review"])["code"], "REPO_NOT_EMPTY")
         self.assertEqual(list(self.refs(tags_only)), ["refs/tags/v9"])
 
-    def test_a_missing_repo_is_created_by_the_skill_and_an_unknown_one_is_never_taken_for_missing(self):
+    def test_a_missing_repo_needs_a_verified_creation_response_and_an_unknown_one_is_never_taken_for_missing(self):
         checked = self.call(action="check")
         self.assertEqual((checked["repo"]["state"], checked["repo"]["available"]), ("missing", True))
-        self.assertNotIn("REPO_MISSING", codes(checked), "the skill creates it after the user says ready")
-        refused = self.call(action="push", repo=REPO, changes="First.")
-        self.assertEqual(refused["code"], "REPO_MISSING")
-        self.assertIn("gh repo create", refused["nextStep"])
+        self.assertNotIn("REPO_MISSING", codes(checked), "creation waits for confirmation")
+        refused = self.reviewed_push(repo=REPO, changes="First.")
+        self.assertEqual(refused["code"], "CREATE_UNKNOWN")
+        self.assertNotIn("gh repo create", refused["nextStep"])
         for status, headers in ((403, {}), (429, {"Retry-After": "60"})):
+            self.fixture["api"].pop(f"repos/{REPO}", None)
+            self.write_fixture()
+            review = self.call(action="check", repo=REPO, changes="First.")["review"]
             self.github_repo(status=status, headers=headers, empty_bare=False)
             checked = self.call(action="check")
             unknown = [item for item in checked["blocking"] if item["code"] == "REPO_UNKNOWN"]
             self.assertEqual((checked["repo"]["state"], unknown[0]["status"]), ("unknown", status))
-            refused = self.call(action="push", repo=REPO, changes="First.")
+            with mock.patch.object(publish_github, "create") as create:
+                refused = self.call(action="push", review=review)
+                create.assert_not_called()
+            self.assertIn("retryAfter", refused["nextStep"])
             self.assertEqual((refused["code"], refused["status"]), ("REPO_UNKNOWN", status))
         self.assertEqual(refused["retryAfter"], 60)
 
     def test_a_home_path_in_the_changelog_line_blocks_the_push(self):
         self.github_repo()
         before = self.folder_bytes()
-        refused = self.call(action="push", repo=REPO, changes="Fixed the save path in /Users/u/Desktop/space.")
+        refused = self.call(action="check", repo=REPO, changes="Fixed the save path in /Users/u/Desktop/space.")[
+            "blocking"
+        ][0]
         self.assertEqual(refused["code"], "HOME_PATH", refused)
         self.assertEqual(self.refs(), {})
         self.assertEqual(self.folder_bytes(), before, "the line went only into the private copy")
@@ -126,7 +136,7 @@ class FirstPublish(PublishBase):
         self.github_repo()
         (self.root / "LICENSE").write_text("GNU General Public License v3\nCopyright 2026 Someone Else\n")
         self.assertIn("LICENSE_CONFLICT", codes(self.call(action="check")))
-        self.assertEqual(self.call(action="push", repo=REPO, changes="First.")["code"], "LICENSE_CONFLICT")
+        self.assertIn("LICENSE_CONFLICT", codes(self.call(action="check", repo=REPO, changes="First.")))
         (self.root / "LICENSE").write_text("MIT License\n\nCopyright (c) 2026 Pixel Maker\n\nPermission is granted.\n")
         self.assertNotIn("LICENSE_CONFLICT", codes(self.call(action="check")))
         self.publish()
@@ -167,7 +177,7 @@ class Updates(PublishBase):
         self.change()
         before, refs = self.folder_bytes(), self.refs()
         with mock.patch.object(publish_git, "push", side_effect=publish_git.PublishGitError("PUSH_FAILED", "no")):
-            refused = self.call(action="push", repo=REPO, changes="Bigger words.", bump="minor")
+            refused = self.reviewed_push(repo=REPO, changes="Bigger words.", bump="minor")
         self.assertEqual(refused["code"], "PUSH_FAILED")
         self.assertEqual(self.folder_bytes(), before)
         self.assertEqual(self.refs(), refs)
@@ -184,7 +194,7 @@ class Updates(PublishBase):
             mock.patch.object(release, "record_publish", side_effect=OSError("disk full")),
             self.assertLogs("backend.hermes.host", "ERROR"),
         ):
-            failed = self.call(action="push", repo=REPO, changes="A second scene.")
+            failed = self.reviewed_push(repo=REPO, changes="A second scene.")
         self.assertEqual(failed["code"], "ADAPTER_ERROR")
         self.assertEqual(release.published(self.root)["version"], "0.0.1")
         self.assertIsNotNone(release.pending(self.root))
@@ -208,9 +218,10 @@ class Updates(PublishBase):
 
     def test_someone_elses_push_is_never_overwritten(self):
         self.change()
+        checked = self.call(action="check", repo=REPO, changes="A second scene.")
         theirs = self.push_from_elsewhere()
         self.assertIn("REMOTE_MOVED", codes(self.call(action="check")))
-        refused = self.call(action="push", repo=REPO, changes="A second scene.")
+        refused = self.call(action="push", review=checked["review"])
         self.assertEqual(refused["code"], "REMOTE_MOVED")
         self.assertIn("Never push by hand", refused["nextStep"])
         self.assertEqual(self.refs()["refs/heads/main"], theirs)
@@ -225,7 +236,7 @@ class Updates(PublishBase):
 
         before = self.folder_bytes()
         with mock.patch.object(publish_git, "push", side_effect=deleted_first):
-            refused = self.call(action="push", repo=REPO, changes="A second scene.")
+            refused = self.reviewed_push(repo=REPO, changes="A second scene.")
         self.assertEqual(refused["code"], "REMOTE_MOVED")
         self.assertEqual(self.refs(), {"refs/tags/v0.0.1": self.first})
         self.assertEqual(self.folder_bytes(), before)
@@ -233,7 +244,7 @@ class Updates(PublishBase):
 
     def test_an_update_goes_only_to_the_recorded_repo(self):
         self.change()
-        refused = self.call(action="push", repo="pixel-maker/Elsewhere", changes="A second scene.")
+        refused = self.call(action="check", repo="pixel-maker/Elsewhere", changes="A second scene.")["blocking"][0]
         self.assertEqual(refused["code"], "OTHER_REPO")
 
 
@@ -247,13 +258,13 @@ class Refusals(PublishBase):
         self.write_fixture()
         checked = self.call(action="check")
         self.assertIn("GH_SIGNED_OUT", codes(checked))
-        self.assertIn("gh auth login", checked["nextStep"])
-        self.assertEqual(self.call(action="push", repo=REPO, changes="First.")["code"], "GH_SIGNED_OUT")
+        self.assertIn("Share → GitHub", checked["nextStep"])
+        self.assertIn("GH_SIGNED_OUT", codes(self.call(action="check", repo=REPO, changes="First.")))
 
     def test_no_error_carries_the_token(self):
         self.fixture["api"][f"repos/{REPO}"] = {"broken": f"HTTP 502: bad gateway for token {TOKEN}"}
         self.write_fixture()
-        for answer in (self.call(action="check"), self.call(action="push", repo=REPO, changes="First.")):
+        for answer in (self.call(action="check"), self.call(action="check", repo=REPO, changes="First.")):
             self.assertNotIn(TOKEN, str(answer))
         self.fixture["api"]["user"] = {"broken": f"could not authenticate {TOKEN}"}
         self.write_fixture()
@@ -264,7 +275,7 @@ class Refusals(PublishBase):
         _, root = make_installed_game(self.home, source=True, chat=chat, title="Their Game")
         self.github_repo("pixel-maker/Their-Game")
         self.assertIn("NOT_YOURS", codes(self.call(chat, action="check")))
-        refused = self.call(chat, action="push", repo="pixel-maker/Their-Game", changes="Mine now.")
+        refused = self.call(chat, action="check", repo="pixel-maker/Their-Game", changes="Mine now.")["blocking"][0]
         self.assertEqual(refused["code"], "NOT_YOURS")
         self.assertEqual(self.refs("pixel-maker/Their-Game"), {})
         self.assertIsNone(release.published(root))
@@ -278,19 +289,17 @@ class Refusals(PublishBase):
         with mock.patch.object(host, "chat_project", return_value=str(loose)):
             self.assertEqual(self.call("another-chat", action="check")["code"], "GAME_CHAT_ONLY")
         self.assertEqual(self.call(action="push", repo=REPO)["code"], "INVALID_ARGUMENTS")
-        self.assertEqual(
-            self.call(action="push", changes="First.")["code"], "INVALID_ARGUMENTS", "a first push names repo"
-        )
-        self.assertEqual(self.call(action="push", repo=REPO, changes="One\nTwo")["code"], "INVALID_ARGUMENTS")
-        self.assertEqual(self.call(action="push", repo="../x", changes="First.")["code"], "INVALID_ARGUMENTS")
-        self.assertEqual(self.call(action="push", repo=REPO, changes="First.", copyright="me@example.invalid")["code"],
+        self.assertEqual(self.call(action="push", review="unknown")["code"], "REVIEW_REQUIRED", "a push needs a review")
+        self.assertEqual(self.call(action="check", repo=REPO, changes="One\nTwo")["code"], "INVALID_ARGUMENTS")
+        self.assertEqual(self.call(action="check", repo="../x", changes="First.")["code"], "INVALID_ARGUMENTS")
+        self.assertEqual(self.call(action="check", repo=REPO, changes="First.", copyright="me@example.invalid")["code"],
                          "INVALID_ARGUMENTS")  # fmt: skip
         self.assertEqual(self.call(action="publish")["code"], "INVALID_ARGUMENTS")
         self.assertEqual(self.refs(), {})
 
     def test_an_account_that_cannot_push_is_refused(self):
         self.github_repo(push=False)
-        self.assertEqual(self.call(action="push", repo=REPO, changes="First.")["code"], "NO_ACCESS")
+        self.assertIn("NO_ACCESS", codes(self.call(action="check", repo=REPO, changes="First.")))
 
 
 class Payload(PublishBase):

@@ -59,7 +59,7 @@ digest of `gbdk.json`, `src/` and `assets/`: after any change there, build again
    ([in hermretro](../game-development/SKILL.md#in-hermretro)).
 
 Putting the ROM on a Chromatic goes through [deployment](../deployment/SKILL.md). Publishing goes through
-`hermretro:hermretro-game-uploading`, as for any game: with the ROM it carries `gbdk.json`, `src/`, `assets/` and
+`hermretro:hermretro-game-uploading`, for both local export and GitHub. Source includes a current ROM when available and carries `gbdk.json`, `src/`, `assets/` and
 `art/`, never `build/game.gbc.debug/` or `scratch/`.
 
 ## Pieces of C

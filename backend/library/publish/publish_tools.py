@@ -9,7 +9,8 @@ from ... import runs
 from ...hermes import host
 from ...hermes.declare import Tool
 from ...catalog import licence, release
-from . import publish_game
+from . import publish_game, reviews, export_game
+from ..jobs import JobError
 from ...catalog import publish_github
 from ...hermes.tool_args import tool_error, tool_project
 
@@ -17,24 +18,30 @@ logger = host.logger
 
 NAME = "chromatic_game_publish"
 SKILL = "hermretro:hermretro-game-uploading"
-ACTIONS = ("check", "push")
-FIELDS = {"action", "repo", "changes", "bump", "license", "copyright"}
+ACTIONS = ("check", "push", "preview", "export")
+FIELDS = {
+    "action",
+    "repo",
+    "changes",
+    "bump",
+    "license",
+    "copyright",
+    "mode",
+    "review",
+    "destination",
+    "format",
+    "name",
+    "account",
+}
 MAX_CHANGES_CHARS = 300
 
 PUBLISH_TOOL = {
     "name": NAME,
     "description": (
-        f"Publish this chat's game, with its source, to a GitHub repository. Load the skill {SKILL} first and follow "
-        "its steps in order. 'check' (steps 2, 3 and 5) changes nothing on GitHub: whether gh is installed and signed "
-        "in, what blocks the publish (fix every one), the files, the game card with its coverPath (show it with a "
-        "MEDIA:<coverPath> line), the version this publish gets, the repository (the recorded one, else "
-        "<login>/<the title> suggested; its state missing, empty, occupied or unknown), the licence, the copyright "
-        "name and licenceKept. Given the options push will get (repo, changes, bump, license, copyright), it answers "
-        "and scans exactly what that push would publish. 'push' (step 7: only after the user said it is ready, and "
-        "on a first publish once the repository exists) asks the user's approval, then publishes exactly that: repo "
-        "(owner/name), changes (the changelog line), bump (an update's version: patch by default, minor or major), "
-        "and license and copyright only when the user chose others. It never overwrites anyone's push. Never git "
-        "push by hand."
+        f"Share this chat's game. Load {SKILL} first. Use preview for offline folder/ZIP export or check for GitHub. "
+        "Source includes the current ROM when available. Game only requires a current ROM. "
+        "Show the reviewed files, warnings and destination. After confirmation call export or push with just the "
+        "review returned by preview or check. Push creates a missing public repository only after approval."
     ),
     "parameters": {
         "type": "object",
@@ -42,13 +49,18 @@ PUBLISH_TOOL = {
             "action": {
                 "type": "string",
                 "enum": list(ACTIONS),
-                "description": "check (steps 2, 3, 5) or push (step 7).",
+                "description": "preview then export locally, or check then push to GitHub.",
             },
+            "review": {"type": "string", "description": "One-use review from preview or check."},
+            "mode": {"type": "string", "enum": ["source", "game"]},
+            "format": {"type": "string", "enum": ["folder", "zip"]},
+            "destination": {"type": "string"},
+            "name": {"type": "string"},
+            "account": {"type": "string"},
             "repo": {
                 "type": "string",
                 "maxLength": 140,
-                "description": "owner/name of the repository; a first publish's push needs it, an update uses the "
-                "recorded one.",
+                "description": "Optional owner/name for a new repository. An update uses the recorded one.",
             },
             "changes": {
                 "type": "string",
@@ -83,12 +95,14 @@ _PUSH = f"Step 7 of {SKILL}: nothing was published and the game is unchanged; te
 # The git steps' codes: the push did not happen.
 _PUSH_CODES = frozenset({"PUSH_FAILED", "TIMEOUT", "GIT", "NOT_PARENT", "TREE", "ATOMIC_UNSUPPORTED", "NO_GIT"})
 NEXT_STEPS = {
+    "REVIEW_CHANGED": "Run preview or check again, show the new review and ask for fresh confirmation.",
+    "REVIEW_REQUIRED": "Run preview or check again, show the new review and ask for fresh confirmation.",
+    "NO_GIT": "Open Share → GitHub to set up Git, then check again.",
+    "BAD_RECORD": "Check the local publication record before sharing again.",
     "GAME_CHAT_ONLY": f"Step 1 of {SKILL}: publish only from the game's own chat; tell the user to open the game on "
     "the hermretro Build page and ask there.",
-    "GH_MISSING": f"Step 2 of {SKILL}: help the user install the GitHub CLI (gh, https://cli.github.com), then check "
-    "again.",
-    "GH_SIGNED_OUT": f"Step 2 of {SKILL}: ask the user to run `gh auth login` themselves (GitHub.com, HTTPS) and to "
-    "tell you when they are done, then check again.",
+    "GH_MISSING": "Step 2: open Share → GitHub to set up GitHub CLI, then check again.",
+    "GH_SIGNED_OUT": "Step 2: sign in through Share → GitHub, then check again.",
     "NOT_YOURS": f"Step 3 of {SKILL}: this game was installed from someone else's repository and is published only as "
     "a remix of the user's own; tell the user.",
     "NO_CHANGES": f"Step 3 of {SKILL}: nothing changed since the last publish; tell the user there is nothing new.",
@@ -96,10 +110,9 @@ NEXT_STEPS = {
     "game it came from) states another licence or name than this publish. Show the user the conflict and ask which "
     "licence and copyright name to publish with (license, copyright); never delete or rewrite the LICENSE.",
     "INVALID_ARGUMENTS": f"Fix the argument the error names (step 4 of {SKILL} for changes) and call again.",
-    "REPO_MISSING": f"Step 6 of {SKILL}: the user said it is ready, so create it with `gh repo create <repo> "
-    "--public` (no other options), then push again.",
     "REPO_NOT_EMPTY": f"Step 5 of {SKILL}: the repository already holds commits or tags; ask the user for another "
     "name and check it. Never push into it.",
+    "CREATE_UNKNOWN": "Check GitHub again before retrying. The repository may already exist.",
     "REPO_GONE": _STOP,
     "OTHER_REPO": f"Step 5 of {SKILL}: the game goes only to the repository it was published to; leave repo out.",
     "OTHER_ACCOUNT": f"Step 5 of {SKILL}: a game is published only to a repository of the signed-in account "
@@ -114,7 +127,7 @@ NEXT_STEPS = {
     "user what went out. When the error says GitHub does not show the repository, tell the user what it says. Never "
     "push again before check settles it.",
     "NO_ACCESS": f"Step 2 of {SKILL}: the signed-in account cannot push there; ask the user to sign in with the "
-    "right account (`gh auth login`) or to choose a repository of their own.",
+    "right account in Share → GitHub or to choose a repository of their own.",
     "REMOTE_MOVED": _STOP,
     "BRANCH_CHANGED": _STOP,
     "TAG_EXISTS": _STOP,
@@ -132,8 +145,8 @@ DRAFT = (
 )
 CHECKED = (
     f"Step 5 of {SKILL}: show the user the summary from this check (made with the options push will get) with the "
-    "cover as a MEDIA:<coverPath> line, and ask \"ready to upload, or change something?\". Then, on a first publish "
-    "whose repo state is missing, create it (step 6), and push (step 7) with exactly these options."
+    "cover as a MEDIA:<coverPath> line, and ask \"ready to upload, or change something?\". Then, after confirmation "
+    "push with just the review key."
 )
 PUSHED = f"Step 8 of {SKILL}: give the user the link (url) and the version that went out."
 # Check's next step when it settled an earlier push (settled.result): that push is reported, no new one started.
@@ -146,7 +159,7 @@ SETTLED = {
 }
 
 
-def _options(args: dict, pushing: bool) -> publish_game.Options:
+def options_for(args: dict) -> publish_game.Options:
     repo, changes, bump = args.get("repo"), args.get("changes", ""), args.get("bump", "patch")
     if repo is not None and not publish_github.valid_repo(repo):
         raise publish_game.PublishError("INVALID_ARGUMENTS", "repo must be owner/name, as GitHub allows them.")
@@ -154,8 +167,6 @@ def _options(args: dict, pushing: bool) -> publish_game.Options:
         raise publish_game.PublishError(
             "INVALID_ARGUMENTS", f"changes is one line of at most {MAX_CHANGES_CHARS} characters."
         )
-    if pushing and not changes.strip():
-        raise publish_game.PublishError("INVALID_ARGUMENTS", "changes, this version's changelog line, is required.")
     if bump not in release.VERSION_PARTS:
         raise publish_game.PublishError("INVALID_ARGUMENTS", "bump is patch, minor or major.")
     if args.get("license") is not None and licence.problem(args["license"]):
@@ -165,7 +176,17 @@ def _options(args: dict, pushing: bool) -> publish_game.Options:
         raise publish_game.PublishError(
             "INVALID_ARGUMENTS", "copyright is a name of at most 100 characters, not an email."
         )
-    return publish_game.Options(repo, changes.strip(), bump, args.get("license"), publish_github.clean_name(holder))
+    if args.get("mode", "source") not in ("source", "game"):
+        raise publish_game.PublishError("INVALID_ARGUMENTS", "Choose Source or Game only.")
+    return publish_game.Options(
+        repo,
+        changes.strip(),
+        bump,
+        args.get("license"),
+        publish_github.clean_name(holder),
+        args.get("mode", "source"),
+        args.get("account"),
+    )
 
 
 from ...system.safe_io import same_folder as _same_folder
@@ -179,7 +200,9 @@ def _check_step(answer: dict, options: publish_game.Options) -> str:
     first = next((code for code in _CHECK_FIRST if code in blocking), None)
     if first:
         return NEXT_STEPS[first]
-    return _STEP_3 if blocking else CHECKED if options.changes else DRAFT
+    if blocking:
+        return next((NEXT_STEPS[f["code"]] for f in answer["blocking"] if f["code"] in NEXT_STEPS), _STEP_3)
+    return CHECKED if options.changes else DRAFT
 
 
 def _refusal(error: publish_game.PublishError) -> str:
@@ -193,7 +216,7 @@ def publish_handler(args: dict, **kwargs) -> str:
         args = args if isinstance(args, dict) else {}
         action = args.get("action")
         if action not in ACTIONS:
-            return tool_error("action must be check or push.", "INVALID_ARGUMENTS")
+            return tool_error("Choose preview, export, check or push.", "INVALID_ARGUMENTS")
         unknown = sorted(set(args) - FIELDS)
         if unknown:
             return tool_error(f"{NAME} takes no {', '.join(unknown)}.", "INVALID_ARGUMENTS")
@@ -208,17 +231,32 @@ def publish_handler(args: dict, **kwargs) -> str:
         bound = host.bound_game(conversation, session)
         if bound is None or not _same_folder(bound.get("projectRoot"), root):
             raise publish_game.PublishError("GAME_CHAT_ONLY", "A game is published only from its own chat.")
-        options = _options(args, pushing=action == "push")
+        scope = ("chat", str(root), conversation, session, "export" if action in ("preview", "export") else "publish")
 
         def game() -> dict | None:  # the chat's game as the library has it now
             entry = host.bound_game(conversation, session)
             return entry if entry is not None and entry.get("id") == bound.get("id") else None
 
         if action == "check":
-            answer = publish_game.check(Path(root), game, options)
+            options = options_for(args)
+            answer = publish_game.check(Path(root), game, options, scope)
             answer["nextStep"] = _check_step(answer, options)
             return json.dumps(answer)
-        return json.dumps({**publish_game.push(Path(root), game, options), "nextStep": PUSHED})
+        if action == "preview":
+            return json.dumps(export_game.export(Path(root), game, args, scope))
+        if set(args) - {"action", "review"}:
+            raise publish_game.PublishError("INVALID_ARGUMENTS", "Use only action and the review key.")
+        review = reviews.get(args.get("review"), scope, consume=True)
+        if action == "export":
+            return json.dumps(export_game.export(Path(root), game, review.options, scope, review))
+        answer = publish_game.check(Path(root), game, publish_game.Options(**review.options), scope, review=review)
+        return json.dumps(
+            {**answer, "nextStep": _check_step(answer, options_for({})) if answer.get("settled") else PUSHED}
+        )
+    except JobError as error:
+        return tool_error(
+            error.message, error.code, NEXT_STEPS.get(error.code, "Correct the export options and preview again.")
+        )
     except publish_game.PublishError as error:
         return _refusal(error)
     except Exception as error:  # a handler must never raise
@@ -226,4 +264,4 @@ def publish_handler(args: dict, **kwargs) -> str:
         return tool_error(f"hermretro adapter error: {type(error).__name__}: {error}", "ADAPTER_ERROR")
 
 
-TOOLS = (Tool(PUBLISH_TOOL, publish_handler, step_words=("Working with GitHub", "Worked with GitHub")),)
+TOOLS = (Tool(PUBLISH_TOOL, publish_handler, step_words=("Preparing to share", "Prepared to share")),)

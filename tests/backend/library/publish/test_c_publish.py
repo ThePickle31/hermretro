@@ -59,25 +59,27 @@ class CGamePublish(PublishBase):
         checked = self.call(C_CHAT, action="check")
         self.assertTrue(checked["ok"], checked["blocking"])
         self.assertEqual(checked["files"], PUBLISHED)
-        answer = self.call(C_CHAT, action="push", repo=REPO, changes="First.")
+        answer = self.reviewed_push(C_CHAT, repo=REPO, changes="First.")
         self.assertTrue(answer.get("ok"), answer)
         tree = git(self.remote(REPO), "ls-tree", "-r", "--name-only", answer["commit"]).splitlines()
         self.assertEqual(sorted(tree), PUBLISHED)
         record = release.published(self.root)
         self.assertEqual((record["version"], record["source"]), ("0.0.1", True))
-        self.assertEqual(record["payload"], release.payload_digest(self.root, source=True))
+        self.assertEqual(record["baseline"], release.payload_digest(self.root, source=True))
         self.assertEqual(game_card.load(self.root)["kind"], "gbdk")
 
     def test_a_c_game_is_held_to_its_build_before_it_goes_out(self):
         (self.root / "src" / "main.c").write_text("void main(void) { int changed; }\n")
-        blocking = self.call(C_CHAT, action="check")["blocking"]
+        checked = self.call(C_CHAT, action="check")
+        self.assertTrue(checked["ok"])
+        self.assertIsNone(checked["rom"])
+        blocking = self.call(C_CHAT, action="check", mode="game")["blocking"]
         self.assertIn("ROM_OLD", [item["code"] for item in blocking])
-        refused = self.call(C_CHAT, action="push", repo=REPO, changes="First.")
-        self.assertEqual(refused["code"], "ROM_OLD")
+        self.assertNotIn("review", self.call(C_CHAT, action="check", changes="First.", mode="game"))
         self.assertEqual(self.refs(), {})
 
     def test_published_it_installs_into_another_library_and_waits_for_consent_to_build(self):
-        self.assertTrue(self.call(C_CHAT, action="push", repo=REPO, changes="First.")["ok"])
+        self.assertTrue(self.reviewed_push(C_CHAT, repo=REPO, changes="First.")["ok"])
         done = self.install_elsewhere()
         root = Path(done["root"])
         self.assertEqual((done["mode"], done["testBuildDue"]), ("game+source", True))
@@ -99,19 +101,19 @@ class CGamePublish(PublishBase):
         self.assertEqual(self.workers.built, [])
 
     def test_allowed_at_install_it_is_built_once(self):
-        self.assertTrue(self.call(C_CHAT, action="push", repo=REPO, changes="First.")["ok"])
+        self.assertTrue(self.reviewed_push(C_CHAT, repo=REPO, changes="First.")["ok"])
         done = self.install_elsewhere(allow_build=True)
         self.assertTrue(install_build.allowed(Path(done["root"])))
         self.assertEqual(self.workers.built, [done["root"]])
 
     def test_its_next_version_updates_the_install_and_go_back_restores_the_first(self):
-        self.assertTrue(self.call(C_CHAT, action="push", repo=REPO, changes="First.")["ok"])
+        self.assertTrue(self.reviewed_push(C_CHAT, repo=REPO, changes="First.")["ok"])
         root = Path(self.install_elsewhere()["root"])
         (root / "build" / "game.gbc.debug").mkdir()
         (root / "build" / "game.gbc.debug" / "game.noi").write_text("this computer's build")
         (self.root / "src" / "main.c").write_text("void main(void) { int second; }\n")
         self.rebuild()
-        self.assertTrue(self.call(C_CHAT, action="push", changes="Second.")["ok"])
+        self.assertTrue(self.reviewed_push(C_CHAT, changes="Second.")["ok"])
         updated = installs.update(root, workers=self.workers, registry=self.other, allow_local=True)
         self.assertTrue(updated["changed"], updated)
         self.assertEqual(game_card.load(root)["gameVersion"], "0.0.2")

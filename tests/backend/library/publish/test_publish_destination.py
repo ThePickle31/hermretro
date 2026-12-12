@@ -16,30 +16,31 @@ class Destination(PublishBase):
         checked = self.call(action="check", repo=other, changes="First.")
         self.assertIn("OTHER_ACCOUNT", codes(checked))
         self.assertFalse(checked["repo"]["available"])
-        refused = self.call(action="push", repo=other, changes="First.")
-        self.assertEqual(refused["code"], "OTHER_ACCOUNT", "never REPO_MISSING, whose next step creates it")
-        self.assertNotIn("gh repo create", refused["nextStep"])
+        self.assertNotIn("review", checked)
+        self.assertNotIn("gh repo create", checked["nextStep"])
 
     def test_an_organizations_repository_is_refused(self):
         organization = "pixel-studio/Space-Game"
         self.github_repo(organization, owner_type="Organization")
-        self.assertEqual(self.call(action="push", repo=organization, changes="First.")["code"], "OTHER_ACCOUNT")
+        self.assertEqual(
+            self.call(action="check", repo=organization, changes="First.")["blocking"][0]["code"], "OTHER_ACCOUNT"
+        )
         self.assertEqual(self.refs(organization), {})
 
     def test_a_private_repository_is_refused(self):
         self.github_repo(private=True)
         self.assertIn("REPO_PRIVATE", codes(self.call(action="check")))
-        self.assertEqual(self.call(action="push", repo=REPO, changes="First.")["code"], "REPO_PRIVATE")
+        self.assertEqual(self.call(action="check", repo=REPO, changes="First.")["blocking"][0]["code"], "REPO_PRIVATE")
         self.assertEqual(self.refs(), {})
 
     def test_a_repository_github_names_otherwise_is_refused_and_letter_case_is_no_other_name(self):
         renamed = "pixel-maker/Space-Game-Two"
         self.github_repo(REPO, full_name=renamed)
-        refused = self.call(action="push", repo=REPO, changes="First.")
+        refused = self.call(action="check", repo=REPO, changes="First.")["blocking"][0]
         self.assertEqual((refused["code"], refused["fullName"]), ("REPO_RENAMED", renamed))
         self.assertEqual(self.refs(renamed), {})
         self.github_repo(REPO.lower(), full_name=REPO)
-        answer = self.call(action="push", repo=REPO.lower(), changes="First.")
+        answer = self.reviewed_push(repo=REPO.lower(), changes="First.")
         self.assertTrue(answer.get("ok"), answer)
         self.assertEqual(release.published(self.root)["repo"], REPO)
 
@@ -82,7 +83,7 @@ class OwnLicence(PublishBase):
         self.assertEqual((checked["copyright"], checked["licenceKept"]), ("Pixel Maker", True), "never null")
         self.assertIn("LICENSE_CONFLICT", codes(checked), "the LICENSE names someone else")
         self.assertFalse(licence.agrees(own, "MIT", " "), "no name is no holder, though every text holds it")
-        self.assertEqual(self.call(action="push", repo=REPO, changes="First release.")["code"], "LICENSE_CONFLICT")
+        self.assertNotIn("review", checked)
         chosen = self.call(action="check", repo=REPO, changes="First release.", copyright="Someone Else")
         self.assertTrue(chosen["ok"], chosen["blocking"])
         self.publish(copyright="Someone Else")
@@ -127,8 +128,8 @@ class RemixCopyright(PublishBase):
         checked = self.call(action="check", repo=REPO, changes="My take on it.")
         self.assertTrue(checked["ok"], checked["blocking"])
         self.assertEqual((checked["copyright"], checked["licenceKept"]), ("Ada Original", True))
-        refused = self.call(action="push", repo=REPO, changes="My take on it.", copyright="Pixel Maker")
-        self.assertEqual(refused["code"], "LICENSE_CONFLICT")
+        refused = self.call(action="check", repo=REPO, changes="My take on it.", copyright="Pixel Maker")
+        self.assertIn("LICENSE_CONFLICT", codes(refused))
         self.assertIn("never delete", refused["nextStep"])
         answer = self.publish("My take on it.")
         self.assertEqual((self.root / "LICENSE").read_text(), INHERITED)

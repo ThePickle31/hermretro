@@ -80,6 +80,9 @@ export const BUILD_PAGE = {
     restoreNewGameDraft(ctx)
     keepCatalogs(ctx)
   },
+  slots: {
+    'build.gameActions': 'Actions beside Builds for the active local game. Props: { ctx, game, busy }.'
+  },
   listens: {
     'games.coverRequested': coverRequested,
     'games.chatPromptRequested': coverRequested,

@@ -44,6 +44,12 @@ const pageOf = id => PAGES.find(page => page.id === id)
 // How to draw each slot's host, once per place it renders the slot (`where` matches the doc string's "on the <where>
 // only"). Draw a page with ownPage(page), never page.Page, and one that reads the shell with pageShell({ ... }).
 const HOSTS = {
+  'build.gameActions': [{
+    where: 'Build page',
+    draw: async () => render(jsx(ownPage(pageOf('build')), { shell: pageShell({
+      ctx, page: 'build', gameList: [game], games: answered({ games: [game] }), buildSelection: game.id
+    }) }))
+  }],
   'emulator.barActions': [
     {
       where: 'Emulator page',

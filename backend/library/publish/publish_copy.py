@@ -16,7 +16,6 @@ from pathlib import Path
 from ... import catalog
 from ...catalog import c_sources, game_card, layout, licence, release
 from ...catalog import install_check, install_locks
-from . import publish_ready
 from ...catalog import game_project_file
 from .publish_scan import MAX_READ_BYTES, HardLink, hard_link, read
 
@@ -47,20 +46,28 @@ def staging(root: Path):
         shutil.rmtree(work, ignore_errors=True)
 
 
-def snapshot(root: Path, copy: Path) -> tuple[list[dict], str | None]:
-    """Copy into ``copy``, under the game folder's lock, exactly the files a publish with the source holds
+def snapshot(root: Path, copy: Path, *, source: bool = True) -> tuple[list[dict], str | None]:
+    """Under the game lock copy the outgoing files plus the inputs needed to verify the build. Game only skips
+    art entirely. Never count build-only inputs against the package limits. Copy public files
     (``release.files``) and the records the release's writes read (the game's id, the ``LICENSE`` files hermretro
     wrote). Returns what could not be copied (``UNREADABLE``,
     ``FILE_TOO_LARGE``, ``HARD_LINK``: a copy missing a file is never published, nor its digest made) and the game's
     source digest (``source_digest``), which the copy's ROM is judged by. Past an install's limits for the files the
     publish holds (``install_check.MAX_FILES`` files, ``install_check.MAX_TOTAL_BYTES`` in all: ``TOO_MANY``,
-    ``TOO_LARGE``) it stops before the write that would cross one."""
+    ``TOO_LARGE``) it stops before the write that would cross one.
+    The candidate ROM and README may be omitted, and the card is rewritten. Stage these within their
+    individual read limits and count the final manifest after those decisions."""
     root, problems, total, read_sha = Path(root), [], 0, {}
     with game_card.folder_lock(root):
-        names = release.files(root, source=True)
-        if len(names) > install_check.MAX_FILES:
+        names = release.files(root, source=True, art=source)
+        published = set(names if source else release.files(root, source=False))
+        candidate = layout.game_rom(root) if source else None
+        guaranteed = published - {candidate, "README.md"}
+        if len(guaranteed) > install_check.MAX_FILES:
             return [_finding("TOO_MANY", "", f"The publish holds more than {install_check.MAX_FILES} files.")], None
-        published = set(names)
+        if len(names) - len(published) > catalog.freshness.MAX_SOURCE_FILES:
+            return [_unknown("", "Too many build inputs to verify.")], None
+        inputs = 0
         names += [f"{layout.STATE_DIR}/{name}" for name in RECORDS if (root / layout.STATE_DIR / name).is_file()]
         for name in names:
             try:
@@ -74,7 +81,12 @@ def snapshot(root: Path, copy: Path) -> tuple[list[dict], str | None]:
             if data is None:
                 problems.append(_finding("FILE_TOO_LARGE", name, f"{name} is too large to publish ({size} bytes)."))
                 continue
-            total += len(data) if name in published else 0
+            if name in guaranteed and name != game_card.CARD_FILE:
+                total += len(data)
+            elif name not in published and not name.startswith(layout.STATE_DIR + "/"):
+                inputs += len(data)
+                if inputs > MAX_UNPUBLISHED_BYTES:
+                    return [_unknown(name, "The build inputs are too large to verify.")], None
             if total > install_check.MAX_TOTAL_BYTES:
                 limit = install_check.MAX_TOTAL_BYTES // (1024 * 1024)
                 found = _finding("TOO_LARGE", "", f"The publish holds over {limit} MB; an install refuses it.")
@@ -84,10 +96,10 @@ def snapshot(root: Path, copy: Path) -> tuple[list[dict], str | None]:
             read_sha[name] = hashlib.sha256(data).hexdigest()
         if problems:  # a file refused is never reopened for the digest
             return problems, None
-        return source_digest(root, copy, read_sha)
+        return source_digest(root, copy, read_sha, art=source)
 
 
-def source_digest(root: Path, copy: Path, copied: dict[str, str]) -> tuple[list[dict], str | None]:
+def source_digest(root: Path, copy: Path, copied: dict[str, str], *, art=True) -> tuple[list[dict], str | None]:
     """``([], freshness.source_digest)`` of a GB Studio game from the SHA-256 of the files ``snapshot`` copied
     (``copied``, by their path in the game) and of the build's other sources, each read like them (``read``: no link
     followed, no hard link, within ``MAX_READ_BYTES``), ``MAX_UNPUBLISHED_BYTES`` in all. ``([SOURCE_UNREADABLE],
@@ -98,7 +110,7 @@ def source_digest(root: Path, copy: Path, copied: dict[str, str]) -> tuple[list[
     if game_project_file(root) is None:
         return _c_project(root), None
     if catalog.project.written_in_c(root):
-        return c_digest(root, copy, copied)
+        return c_digest(root, copy, copied, art=art)
     if linked := _linked_folder(root):
         why = f"{linked} is a link: a build reads the folder it points to, but a publish holds none of it."
         return [_unknown(linked, why + " Put that folder itself in the game.")], None
@@ -123,14 +135,15 @@ def source_digest(root: Path, copy: Path, copied: dict[str, str]) -> tuple[list[
     return [], catalog.freshness.digest_from(hashes)
 
 
-def c_digest(root: Path, copy: Path, copied: dict[str, str]) -> tuple[list[dict], str | None]:
+def c_digest(root: Path, copy: Path, copied: dict[str, str], *, art=True) -> tuple[list[dict], str | None]:
     """A game written in C's digest of the source ``copy`` holds, as its build stages it (``c_sources``), from the
     SHA-256 of the files ``snapshot`` copied: its ROM is held to exactly the source the publish carries. Its project
     file, ``src/``, ``assets/`` and ``art/`` are first listed in the game as its build lists them: a link, a special
     file or a limit passed anywhere there is ``SOURCE_UNREADABLE``, which says what."""
     try:
-        for folders in (c_sources.FOLDERS, ("art",)):
-            c_sources.entries(root, folders)
+        c_sources.entries(root)
+        if art:
+            c_sources.entries(root, ("art",))
         held = c_sources.entries(copy)
     except (OSError, c_sources.Refused, RecursionError, UnicodeError) as error:
         return [_unknown("", f"{error} {C_REFUSED}")], None
@@ -185,19 +198,15 @@ def _linked_folder(root: Path) -> str | None:
     return None
 
 
-def write_release(root: Path, written: dict) -> None:
+def write_release(root: Path, written: dict, *, tidy_art=True) -> None:
     """The release's writes (``release.prepare_release``) as a publish plans them: ``{version, notes, fields,
     date}``."""
-    release.prepare_release(root, written["version"], written["notes"], fields=written["fields"], date=written["date"])
+    release.prepare_release(
+        root, written["version"], written["notes"], fields=written["fields"], date=written["date"], tidy_art=tidy_art
+    )
 
 
-def prepare(copy: Path, written: dict, last_build: dict | None, sources: str | None) -> dict:
-    """The release's writes on the copy, then ``{problems, warnings}``: what stops it from going out, readiness
-    against the library's record of the last build (the scan, the install checks) and a ``LICENSE`` hermretro does not
-    write (``own_licence``) that does not state the licence being published, or whose copyright line names another
-    holder (``licence.agrees``: ``LICENSE_CONFLICT``). ``sources`` is the game's source digest ``snapshot`` gave."""
-    write_release(copy, written)
-    ready = publish_ready.readiness(copy, source=True, last_build=last_build, sources=sources)
+def check_licence(copy: Path, written: dict, ready: dict) -> dict:
     path = copy / licence.LICENSE_FILE
     chosen, holder = written["fields"]["license"], written["fields"].get("author")
     kept = path.read_text(encoding="utf-8", errors="replace") if own_licence(copy) else None

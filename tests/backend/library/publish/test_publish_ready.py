@@ -15,6 +15,7 @@ from backend.catalog.games import Registry
 from backend.catalog.project import file_sha256
 from backend.system import paths
 from tests.backend.library.install.test_installs import Workers
+from tests.backend.library.publish.publish_fakes import prepare_release
 from tests.support import commit_all, git, isolated_home, make_library_game, make_project, make_rom
 
 PROFILE = "hermretro"
@@ -64,7 +65,7 @@ class Base(unittest.TestCase):
         game_card.set_fields(self.root, {"license": "MIT", **fields})
         layout.ensure(self.root)
         self.build()
-        return publish_ready.readiness(self.root, source=source, last_build=self.last_build())
+        return prepare_release(self.root, self.last_build(), source=source)
 
 
 class Format(Base):
@@ -80,7 +81,7 @@ class Format(Base):
         layout.ensure(self.root)
         self.assertEqual(game_card.load(self.root)["format"], layout.FORMAT_VERSION + 1, "a newer one is kept")
         self.assertIn("FORMAT_NEWER", codes(layout.check(self.root)["problems"]))
-        self.assertIn("FORMAT_NEWER", codes(publish_ready.readiness(self.root, source=False)["problems"]))
+        self.assertIn("FORMAT_NEWER", codes(prepare_release(self.root, None, source=False)["problems"]))
 
 
 class BuildRecord(Base):
@@ -154,7 +155,7 @@ class Licence(Base):
         game_card.set_fields(self.root, {"license": ["MIT"]})  # a hand edit
         layout.ensure(self.root)
         self.assertIsNone(game_card.public(self.root)["license"])
-        self.assertIn("NO_LICENSE", codes(publish_ready.readiness(self.root, source=True)["problems"]))
+        self.assertIn("NO_LICENSE", codes(publish_ready.licence_problems(self.root, game_card.load(self.root))))
         self.assertTrue(game_card.update(self.root, {"license": "CC-BY-4.0"})["ok"])
         self.assertEqual(game_card.public(self.root)["license"], "CC-BY-4.0")
 
@@ -270,40 +271,41 @@ class Readiness(Base):
         self.assertEqual(publish_ready.readme_problems(self.root), [])
 
     def test_a_ready_game_needs_a_licence_and_its_own_fitting_current_rom(self):
-        self.assertEqual(self.ready(), {"ok": True, "problems": [], "warnings": []})
+        ready = self.ready()
+        self.assertEqual((ready["problems"], ready["warnings"]), ([], []))
+        self.assertEqual(ready["rom"], "build/game.gbc")
         game_card.set_fields(self.root, {"license": None})
-        self.assertIn("NO_LICENSE", codes(publish_ready.readiness(self.root, source=True)["problems"]))
+        self.assertIn("NO_LICENSE", codes(publish_ready.licence_problems(self.root, game_card.load(self.root))))
         self.ready()
         self.rom.write_bytes(make_rom(fill=7))
-        problems = codes(publish_ready.readiness(self.root, source=True, last_build=self.last_build())["problems"])
+        problems = codes(publish_ready.rom_problems(self.root, self.last_build(), None))
         self.assertIn("ROM_SHA_STALE", problems)
         self.rom.write_bytes(make_rom(kind=0xFF))
         self.build()
-        problems = publish_ready.readiness(self.root, source=True, last_build=self.last_build())["problems"]
+        problems = publish_ready.rom_problems(self.root, self.last_build(), None)
         self.assertEqual(codes(problems), ["ROM_UNFIT"])
         self.rom.write_bytes(make_rom(colour=False))
         self.build()
-        problems = publish_ready.readiness(self.root, source=True, last_build=self.last_build())["problems"]
+        problems = publish_ready.rom_problems(self.root, self.last_build(), None)
         self.assertEqual(codes(problems), ["ROM_UNFIT"], ".gbc says colour")
 
     def test_the_rom_is_judged_by_what_it_was_built_from_not_file_times(self):
         self.ready()
-        self.assertIn("ROM_OLD", codes(publish_ready.readiness(self.root, source=True)["problems"]), "no build record")
+        self.assertIn("ROM_OLD", codes(prepare_release(self.root, None, source=False)["problems"]), "no build record")
         built = self.last_build()
         scene = self.root / "project" / "scene.gbsres"
         scene.write_text('{"changed": true}')
         os.utime(scene, (1, 1))  # older than the ROM, yet changed after its build
-        self.assertIn("ROM_OLD", codes(publish_ready.readiness(self.root, source=True, last_build=built)["problems"]))
+        self.assertIn("ROM_OLD", codes(prepare_release(self.root, built, source=False)["problems"]))
 
     def test_a_blocking_scan_finding_and_a_warning_reach_readiness(self):
         (self.root / "project" / "scene.gbsres").write_text(json.dumps({"path": "/home/u/games/space"}))
         (self.root / "plugins" / "fx").mkdir(parents=True)
         (self.root / "plugins" / "fx" / "engine.c").write_text("int x;")
         result = self.ready()
-        self.assertFalse(result["ok"])
         self.assertEqual(codes(result["problems"]), ["HOME_PATH"])
         self.assertEqual(codes(result["warnings"]), ["PLUGIN_CODE"])
-        self.assertTrue(self.ready(source=False)["ok"], "the game alone does not carry it")
+        self.assertFalse(self.ready(source=False)["problems"], "the game alone does not carry it")
 
     def test_a_readme_link_the_publish_does_not_hold_is_a_warning(self):
         (self.root / "docs" / "game").mkdir(parents=True)
@@ -316,7 +318,7 @@ class Readiness(Base):
             '<img src="art/missing.png">\n'
         )
         result = self.ready()
-        self.assertTrue(result["ok"])
+        self.assertEqual(result["problems"], [])
         links = [item["message"] for item in result["warnings"] if item["code"] == "README_LINK"]
         self.assertEqual(len(links), 3, links)
         for path in ("docs/game/FIRST-BUILD.md", "docs/game/BUILD-ISSUES.md", "art/missing.png"):
@@ -332,7 +334,7 @@ class Readiness(Base):
             (backgrounds / f"{name}.png.gbsres").write_text(json.dumps({"_resourceType": "background", "id": asset_id}))
         (self.root / "project" / "scene.gbsres").write_text(json.dumps({"backgroundId": used.upper()}))
         result = self.ready()
-        self.assertTrue(result["ok"])
+        self.assertEqual(result["problems"], [])
         unused = [item for item in result["warnings"] if item["code"] == "UNUSED_ASSET"]
         self.assertEqual([item["path"] for item in unused], ["assets/backgrounds/night-one.png"])
         self.assertEqual(codes(self.ready(source=False)["warnings"]), [], "the game alone holds no assets")
@@ -349,7 +351,7 @@ class Readiness(Base):
         (backgrounds / "title.png.gbsres").write_text(json.dumps({"_resourceType": "background", "id": asset_id}))
         project.write_text(json.dumps({"_resourceType": "project", "name": "Ready Game", "startBackground": asset_id}))
         result = self.ready()
-        self.assertTrue(result["ok"], result["problems"])
+        self.assertEqual(result["problems"], [])
         self.assertNotIn("UNUSED_ASSET", codes(result["warnings"]))
 
     def test_a_linked_cover_is_what_an_install_would_refuse(self):
@@ -357,19 +359,19 @@ class Readiness(Base):
         real = self.home.base / "cover.png"
         (self.root / "cover.png").rename(real)
         (self.root / "cover.png").symlink_to(real)
-        problems = codes(publish_ready.readiness(self.root, source=False, last_build=self.last_build())["problems"])
+        problems = codes(prepare_release(self.root, self.last_build(), source=False)["problems"])
+        self.assertIn("CARD", problems)
+        problems = codes(publish_ready.installable(self.root, source=False))
         self.assertIn("INSTALL_NO_COVER", problems)
 
     def test_a_ready_game_installs_from_its_published_files_both_ways(self):
-        self.assertTrue(self.ready()["ok"])
+        self.assertEqual(self.ready()["problems"], [])
         for source in (False, True):
-            self.assertTrue(self.ready(source=source)["ok"], source)
             repo = self.home.base / f"repo-{source}"
             repo.mkdir()
             git(repo, "init", "-q")
-            for name in release.files(self.root, source=source):
-                (repo / name).parent.mkdir(parents=True, exist_ok=True)
-                (repo / name).write_bytes((self.root / name).read_bytes())
+            ready = prepare_release(self.root, self.last_build(), source=source, checkout=repo)
+            self.assertEqual(ready["problems"], [], source)
             commit_all(repo, "Publish")
             registry = Registry(paths.library_dir())
             found = installs.inspect(repo.resolve().as_uri(), registry=registry, allow_local=True)

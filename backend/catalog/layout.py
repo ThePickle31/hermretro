@@ -187,7 +187,7 @@ def _needs_ignore_migration(root: Path) -> bool:
 
 
 @game_card.locked
-def ensure(root: Path, *, installing: bool = False) -> list[str]:
+def ensure(root: Path, *, installing: bool = False, publishing: bool = False) -> list[str]:
     """The README is the agent's to write: ensure never writes it. Rewrites only files it made itself (a
     ``.gitignore`` of the user's own only gains ``/scratch/``) and never moves or deletes anything. Returns the names
     it wrote."""
@@ -209,6 +209,9 @@ def ensure(root: Path, *, installing: bool = False) -> list[str]:
         write_state(root, IDENTITY_FILE, {"id": identifier})
         written.append(f"{STATE_DIR}/{IDENTITY_FILE}")
     if not project:
+        # A local ROM-only release can also change the copyright holder or licence.
+        if publishing and _write_licence(root, card, installing):
+            written.append(licence.LICENSE_FILE)
         return written
     if card:
         version = card.get("gameVersion")

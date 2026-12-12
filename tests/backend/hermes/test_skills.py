@@ -160,12 +160,14 @@ class UploadingSkillTest(unittest.TestCase):
         text = self.SKILL.read_text()
         steps = re.findall(r"^(\d)\. \*\*(.+?)\*\*", text, re.M)
         self.assertEqual([number for number, _ in steps], [str(n) for n in range(1, 9)])
-        order = ['{"action": "check"}', "gh auth login", "Draft the changelog line", "MEDIA:<card.coverPath>",
-                 "ready to upload, or change something?", "gh repo create <repo.name> --public",
-                 '{"action": "push"', "url"]  # fmt: skip
+        order = ['{"action":"preview"', '{"action":"check"}', "Share → GitHub", "Draft a one-line changelog",
+                 "MEDIA:<card.coverPath>", "Ask the user to confirm", "approved push itself",
+                 "returned `review` key", "public link"]  # fmt: skip
         found = [text.index(part) for part in order]
         self.assertEqual(found, sorted(found))
-        self.assertIn("never `git push` by hand", text)
+        for command in ("git push", "gh repo create", "gh auth login"):
+            self.assertNotIn(command, text)
+        self.assertIn("never run a repository command", text.lower().replace("\n", " "))
 
 
 class ToolGuideTest(unittest.TestCase):
