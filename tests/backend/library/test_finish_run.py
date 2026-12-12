@@ -1,3 +1,4 @@
+import errno
 import hashlib
 import json
 import tempfile
@@ -222,6 +223,27 @@ class FinishRun(unittest.TestCase):
         self.assertEqual(reported(), "artifacts/playtests/failed", "a refused report keeps the one before")
         self.assertTrue(self.planned("not run", unfinished=UNFINISHED)["ok"])
         self.assertIsNone(reported(), "an accepted report without finishRun keeps none")
+
+    def test_a_report_keeps_its_run_and_its_checks_in_one_write(self):
+        def reported():
+            return playtest.read(self.root)["reported"]["finishRun"]["recordingPath"]
+
+        failed = self.recording("failed", status="failed", outcome="failed")
+        self.assertTrue(self.planned("failed", finishRun=str(failed), unfinished=UNFINISHED)["ok"])
+        write = playtest.layout.write_state
+
+        def full_disk(root, name, data):
+            if data["verified"]:
+                raise OSError(errno.ENOSPC, "No space left on device")
+            write(root, name, data)
+
+        passed = self.recording(outcome="passed")
+        with mock.patch.object(playtest.layout, "write_state", full_disk):
+            self.assertEqual(self.planned("passed", finishRun=str(passed))["code"], "ADAPTER_ERROR")
+        self.assertEqual(reported(), "artifacts/playtests/failed")
+        self.assertTrue(self.planned("passed", finishRun=str(passed))["ok"])
+        self.assertEqual(reported(), "artifacts/playtests/session-1")
+        self.assertEqual(playtest.read(self.root)["verified"]["F1"]["evidence"], "artifacts/playtests/session-1")
 
     def test_without_a_plan_the_run_is_optional_but_still_checked(self):
         answer = self.report()

@@ -221,19 +221,28 @@ def _resolved(root: Path, value: str) -> Path | None:
 
 
 def _place(parts: tuple[str, ...]) -> tuple[str, str] | None:
-    """The folder and attempt a path ending in a recording's place names: the attempt's own folder, whatever it is
-    called, or its ``recording.json``."""
-    if len(parts) >= 3 and parts[-3] == ARTIFACTS and parts[-2] in FOLDERS:
-        return parts[-2], parts[-1]
-    if len(parts) >= 4 and parts[-4] == ARTIFACTS and parts[-3] in FOLDERS and parts[-1] == finish_run.MANIFEST:
-        return parts[-3], parts[-2]
+    """The folder and attempt a path ending in a recording's place names, its folders in any letter case (as a
+    case-insensitive disk takes them): the attempt's own folder, whatever it is called, or its ``recording.json``."""
+    folded = [part.lower() for part in parts]
+    if len(parts) >= 3 and folded[-3] == ARTIFACTS and folded[-2] in FOLDERS:
+        return folded[-2], parts[-1]
+    if len(parts) >= 4 and folded[-4] == ARTIFACTS and folded[-3] in FOLDERS and parts[-1] == finish_run.MANIFEST:
+        return folded[-3], parts[-2]
     return None
+
+
+def _folder_identity(path: Path) -> tuple[int, int]:
+    """The identity of the folder ``path`` names: its own, or its parent's when it is a ``recording.json`` file."""
+    info = os.stat(path)
+    if path.name == finish_run.MANIFEST and stat.S_ISREG(info.st_mode):
+        info = os.stat(path.parent)
+    return info.st_dev, info.st_ino
 
 
 def kept(root: Path, state: dict, mappings: list[dict]) -> set[tuple[int, int]]:
     """The folder identities of the recordings a later step reads: named by a binding, a kept result or an accepted
-    report (``_resolved``), and each archive's original place (a restored attempt). ValueError when one cannot be
-    resolved."""
+    report (``_resolved``, ``_folder_identity``), and each archive's original place (a restored attempt). ValueError
+    when one cannot be resolved."""
     root = Path(os.path.realpath(root))
     values = [binding.get("recording") for binding in state["bindings"].values()]
     values += [result.get("recordingPath") for result in state["results"].values()]
@@ -244,11 +253,10 @@ def kept(root: Path, state: dict, mappings: list[dict]) -> set[tuple[int, int]]:
     for value in values:
         folder = _resolved(root, value) if isinstance(value, str) and value else None
         try:
-            info = os.stat(folder) if folder is not None else None
+            if folder is not None:
+                found.add(_folder_identity(folder))
         except OSError:
             continue
-        if info is not None:
-            found.add((info.st_dev, info.st_ino))
     return found
 
 

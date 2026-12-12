@@ -424,11 +424,10 @@ def _checked_report(args: dict, root: Path | None, problems: list[str]) -> str:
             }
         )
     if root is not None:
-        playtest.report_run(root, report["finishRun"])
-    if root is not None and shown and (plan := plan_checks.read_plan(root)) is not None:
-        rom_sha256 = finish_run.current_rom(root)[1]
-        if rom_sha256:
-            playtest.verify(root, plan, rom_sha256, shown)  # chromatic_present_game counts it on this ROM
+        plan = plan_checks.read_plan(root) if shown else None
+        rom_sha256 = finish_run.current_rom(root)[1] if plan is not None else None
+        checks = playtest.verifications(root, plan, rom_sha256, shown) if rom_sha256 else {}
+        playtest.report(root, report["finishRun"], checks)  # chromatic_present_game counts the checks on this ROM
     # The card shows each image as it is now, even after a later turn rewrites it (assets listens).
     emit(
         "library.build_reported",

@@ -65,7 +65,8 @@ class Complete(unittest.TestCase):
         rom = (project / "build" / "game.gbc").read_bytes()
         write_recording(project / "artifacts" / "playtests" / "session-1", rom=rom)
         plan = plan_checks.read_plan(project)
-        playtest.verify(project, plan, hashlib.sha256(rom).hexdigest(), {"F1": "artifacts/playtests/session-1"})
+        shown = {"F1": "artifacts/playtests/session-1"}
+        playtest.report(project, None, playtest.verifications(project, plan, hashlib.sha256(rom).hexdigest(), shown))
         self.assertTrue(driver._complete(self.batch, self.folder))
         (project / "project" / "scene.gbsres").write_text('{"changed": true}')  # the ROM is no longer the sources'
         self.assertFalse(driver._complete(self.batch, self.folder))

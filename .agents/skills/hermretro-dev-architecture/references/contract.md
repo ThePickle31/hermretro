@@ -747,8 +747,8 @@ the conversation creates its project, then on the game (`games[id].stages`, `pla
 The agent calls `chromatic_build_report` once at the end of every turn that changed or built the game
 (after `chromatic_rom_build`, its own playtest and `chromatic_present_game`), never in a subagent
 (`PARENT_ONLY`). The Build page draws the call as the turn's build card, so the written reply after it stays
-one or two sentences. The page reads the tool call and its result; the report stores only the checks it took on their
-own evidence (`playtest.verify`, below, "The pipeline gate").
+one or two sentences. The page reads the tool call and its result; the report stores, in one write, its `finishRun` and
+only the checks it took on their own evidence (`playtest.report`, below, "The pipeline gate").
 
 ```
 args   { title (1–48), summary (1–280), changes?: [{ kind: added|changed|removed, text (1–100), asset? }] (≤8),
@@ -836,7 +836,7 @@ GATE { ok: false, code: "BUILD_FIRST" | "PLAYTEST_FIRST", error, reasons[] /* wh
 holds while a bound check has no result on this ROM (`notRun`), `failed` or `error`, or F1 is open but not bound for
 its words (`finishUnbound`); `sampled` counts as passed, and an unbound check other than F1 holds nothing. A report's
 own evidence of this ROM counts as `verified`: an `error` check with `evidence` (its `playtest.verifiedBy`), and F1
-reported `passed` with a `finishRun` that ended `passed`. An accepted report keeps them (`playtest.verify`: the game's
+reported `passed` with a `finishRun` that ended `passed`. An accepted report keeps them (`playtest.report`: the game's
 `.hermretro/playtest.json` `verified`, by check, with the ROM's hash and the check's words), and the gate counts them
 for both tools while the ROM and the words stay (`playtest.verified`), so a check no replay can judge is shown by a
 report and then presented. `nextStep` names what to do (no `chromatic_playtest` step for a game without a plan) and

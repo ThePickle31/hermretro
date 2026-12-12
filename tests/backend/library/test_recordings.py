@@ -144,6 +144,19 @@ class Prune(unittest.TestCase):
         self.assertEqual(self.prune(), {"outcome": "done", "removed": 1})
         self.assertEqual(self.left(), kept)
 
+    def test_a_manifest_named_in_another_letter_case_or_through_a_link_keeps_its_attempt(self):
+        attempt(self.playtests / "route", session=SESSIONS["verified"])
+        attempt(self.runs / "f1-20260101-000000-000000", session=SESSIONS["result"])
+        (self.root / "artifacts" / "runs-link").symlink_to(self.runs, target_is_directory=True)
+        attempt(self.playtests / "loose", session=SESSIONS["loose"])
+        write_state(
+            self.root,
+            verified={"T1": {"evidence": "Artifacts/PlayTests/route/recording.json"}},
+            results={"F1": {"recordingPath": "artifacts/runs-link/f1-20260101-000000-000000/recording.json"}},
+        )
+        self.assertEqual(self.prune(), {"outcome": "done", "removed": 1})
+        self.assertEqual(self.left(), {"playtests/route", "playtest-runs/f1-20260101-000000-000000"})
+
     def test_each_state_it_cannot_be_sure_of_deletes_nothing(self):
         kept = self.kept_and_loose() | {"playtests/loose", "playtest-runs/f1-20260102-000000-000000"}
         identity = layout.game_identity(self.root)
