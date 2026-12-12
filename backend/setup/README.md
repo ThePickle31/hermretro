@@ -40,7 +40,8 @@ the record's session.
 
 ## Tests
 
-`tests/backend/setup/`. Toolchain tests reach into `backend/toolchain/provision.py` by its private names (`_node_platform`, `subprocess`, `_node`, `_platform_of`, `_pins`, `_RUST_TARGETS`, `_prepare`, `_download`, `_member`). `grep -rn "provision\._\|provision\.subprocess" tests/` lists them.
+See `tests/backend/setup/`. To find direct uses of provisioning internals and test patches, run
+`rg -nU 'provision\.|patch\.object\(\s*provision,' tests/` from the repository root.
 
 ## Adding here
 

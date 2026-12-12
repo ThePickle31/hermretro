@@ -1,7 +1,7 @@
 """Markdown anchor links land on a real heading slug (GitHub's rule).
 
-Checks ``[x](#anchor)`` and ``[x](other.md#anchor)`` across committed Markdown documents so renamed headings never
-leave broken markdown links behind, without scraping prose phrases out of source comments.
+Checks ``[x](#anchor)`` and ``[x](other.md#anchor)`` in Markdown and explicit repository paths
+ending in a heading slug in source. Quoted prose does not define links.
 """
 
 import re
@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SKIPPED = ("engine/", "tools/npm/", "desktop/", "player/")  # vendored or generated
 HEADING = re.compile(r"^#{1,6}\s+(.+?)\s*#*\s*$", re.M)
 ANCHOR_LINK = re.compile(r"\]\(([^()\s]*?)#([^()\s]+)\)")
+SOURCE_LINK = re.compile(r"(?<![\w./-])([\w.-][\w./-]*\.md)#([\w-]+)")
 EMPHASIS_UNDERSCORE = re.compile(r"(?<![^\W_])_+|_+(?![^\W_])")  # a run of _ not inside a word
 
 
@@ -57,6 +58,10 @@ def broken(text: str, source: str, read, tracked: set[str]) -> list[str]:
                 continue  # a missing file is another test's concern
             if anchor not in slugs(read(normalised)):
                 found.append(f"{source}: #{anchor} is not a heading of {normalised}")
+    else:
+        for target, anchor in SOURCE_LINK.findall(text):
+            if target in tracked and anchor not in slugs(read(target)):
+                found.append(f"{source}: #{anchor} is not a heading of {target}")
     return found
 
 
@@ -79,7 +84,11 @@ class DocLinks(unittest.TestCase):
 
         found = []
         for name in sorted(tracked):
-            if name.endswith(".md") and not name.startswith(SKIPPED) and (ROOT / name).is_file():
+            if (
+                name.endswith((".md", ".py", ".js", ".jsx", ".mjs"))
+                and not name.startswith(SKIPPED)
+                and (ROOT / name).is_file()
+            ):
                 found += broken(read(name), name, read, tracked)
         self.assertEqual(
             found,
@@ -98,6 +107,8 @@ class DocLinks(unittest.TestCase):
 
         self.assertEqual(len(check("[here](../README.md#develop)")), 1)
         self.assertEqual(check("[here](../README.md#install) [mine](../docs/A.md#mine-x)"), [])
+        self.assertEqual(check("// docs/A.md#mine-x", "page/flags.js"), [])
+        self.assertEqual(len(check("# docs/A.md#missing", "backend/test.py")), 1)
         self.assertEqual(len(check("[top](#nowhere)", "docs/A.md")), 1)
 
     def test_anchors_keep_underscores(self):

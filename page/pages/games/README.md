@@ -100,4 +100,4 @@ Make a folder `page/pages/games/<tab>/` with an `index.js` exporting `{ id, labe
 `listens`, `slots`, `contributes`, `css` as a page has), then list it in `tabs: [...]` of
 `page/pages/games/index.js`. The shell draws the tab bar and remembers the chosen tab
 (`app/page-view.js`); `Page({ shell })` gets the same `shell` as the page. Full steps:
-`.agents/skills/hermretro-dev-page/references/adding.md`, "Adding to the page".
+[Adding to the page](../../../.agents/skills/hermretro-dev-page/references/adding.md#adding-to-the-page).

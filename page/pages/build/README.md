@@ -33,8 +33,10 @@ with `shell.go('build', game.id)`.
 
 **Starts with the plugin** (`register`): `watchBuildChats(ctx)`, the gateway listeners that keep a conversation
 streaming while the page is closed, and `restoreNewGameDraft(ctx)`, the New Game box's kept draft.
-Replacing the listeners preserves queued tokens and the retained profile connection. Final disposal cancels
-the queue and releases each connection, including handles still being acquired.
+Replacing the listeners preserves queued tokens, open-request checks and the retained profile connection.
+Final disposal cancels queued renders and prompt timers and releases each connection, including handles
+still being acquired. Replies from those checks cannot update the chat, apply held model choices or
+restart polling after disposal.
 `transcript/step-words.js` reads backend tool labels and hidden steps from `#app/tool-words.js`. Change
 `Tool.step_words` on the backend declaration and run `node tools/bundle/bundle.mjs` to update it.
 
@@ -52,7 +54,7 @@ opened or folded, and the turn that was at the top of their view when they left 
 turn's key is its place among the turns (`deriveTurns`). A trace that opens or closes in view moves
 (`transcript/fold-body.js`); one already there when its turn is drawn does not.
 
-**Page state** (`shell.ctx.storage`, [.agents/skills/hermretro-dev-page/references/adding.md, "Adding to the page"](../../../.agents/skills/hermretro-dev-page/references/adding.md#adding-to-the-page)): `buildSelected`, `buildModel` (the model, effort and Fast new chats start on, shared live with the OPTIONS menu's Game tab through `useDraftPick`), `buildModelStars`, `buildNewGame` (the New Game draft), `buildStartWith` (`build` or `plan`, how New Game starts, set in the Game tab), `modelCatalogs` (the models each gateway last settled on, the Benchmark page's too), `inlinePlayer` (read and changed live by the OPTIONS menu's Player tab too, through `usePlayerPrefs`) and `playtest`.
+**Page state** (`shell.ctx.storage`, [Adding to the page](../../../.agents/skills/hermretro-dev-page/references/adding.md#adding-to-the-page)): `buildSelected`, `buildModel` (the model, effort and Fast new chats start on, shared live with the OPTIONS menu's Game tab through `useDraftPick`), `buildModelStars`, `buildNewGame` (the New Game draft), `buildStartWith` (`build` or `plan`, how New Game starts, set in the Game tab), `modelCatalogs` (the models each gateway last settled on, the Benchmark page's too), `inlinePlayer` (read and changed live by the OPTIONS menu's Player tab too, through `usePlayerPrefs`) and `playtest`.
 
 **Tests:** `tests/page/page-build.test.mjs` (New Game and the streamed conversation),
 `tests/page/page-build-transcript-media.test.mjs` (a turn's trace, build results, pictures, suggestions and mentions),
@@ -165,4 +167,4 @@ page's own (`build-entry.js`; the id `chat` is taken by the conversations folder
 `listens`, `slots`, `contributes`, `css` as a page has), then list it in `tabs: [...]` of
 `page/pages/build/index.js`. The shell draws the tab bar and remembers the chosen tab
 (`app/page-view.js`); `Page({ shell })` gets the same `shell` as the page. Full steps:
-`.agents/skills/hermretro-dev-page/references/adding.md`, "Adding to the page".
+[Adding to the page](../../../.agents/skills/hermretro-dev-page/references/adding.md#adding-to-the-page).

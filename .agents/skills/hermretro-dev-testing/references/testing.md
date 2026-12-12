@@ -28,10 +28,9 @@ Run the fast checks before opening a pull request; CI runs the slow ones its cha
 install the committed tree. `python tools/check.py acceptance` (part of `full`) needs the toolchain: with no folder named, the development one
 (`~/.cache/hermretro-dev/deps/toolchain`, or under `$XDG_CACHE_HOME`; `tools/check/dev_toolchain.py`) when there is one,
 otherwise the one the hermretro page installed (`<hermretro home>/.cache/toolchain`); without either the check is skipped and said as not
-proven here (PR CI runs it on Linux when the change touches what it covers, the night on macOS too). It installs nothing, but it is not
-read-only there: its brokers and games live in a temporary folder, yet an engine worker that finds no prepared engine for
-the bundled engine makes one in that `.cache` from an earlier copy's device CLI
-(`refresh_prepared_engine` in `backend/toolchain/prepared_copies.py`), then removes the other engines' copies of the same CLI build that no worker runs in, and the run writes `notes/evidence/broker-acceptance.json`.
+proven here (PR CI runs it on Linux when the change touches what it covers, the night on macOS too). The brokers and games live in a temporary folder. Workers create manifest-verified copies of the bundled
+engine in the selected cache and choose the device CLI separately. Cleanup prunes obsolete worker copies only when
+unused and preserves legacy engine and CLI pairs for rollback. The run writes `notes/evidence/broker-acceptance.json`.
 To make the development toolchain, run `python tools/ci/prepare_toolchain.py` once: every checkout and worktree on the
 machine uses it, and a restart keeps it. To use one somewhere else, name the same folder for both:
 `HERMRETRO_DEPS_ROOT=<folder> python tools/ci/prepare_toolchain.py`, then
@@ -461,7 +460,7 @@ nothing says so; put another scenario in its own file. Run one with `node tests/
 whole page. `tab(name)` clicks the studio nav; `pageTab(label)` clicks a page's own tab bar (`.cs-tabs`, drawn by
 `app/page-view.js` for a page with `tabs`), so a nav entry and a tab with the same label cannot be mixed up.
 `currentTab()` names the studio nav's open page; `currentPageTab()` the selected tab of the mounted page's own tab
-bar (null when it has none; `.agents/skills/hermretro-dev-page/references/adding.md`, "Testing a tab", is a runnable example). A Build
+bar (null when it has none; [A tab](../../hermretro-dev-page/references/adding.md#a-tab) includes a runnable example). A Build
 page scenario starts with `buildScenario({ selected })` (setup finished, the Build page open, `selected` as
 `storage.buildSelected`), then sets its own `scenario.games`. A unit
 test of one page module goes in `tests/page/<page>-<module>.test.mjs` with `node:test`, imports

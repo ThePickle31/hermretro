@@ -99,3 +99,86 @@ test('a late presentation cannot reopen a workspace or mark a game as presented 
   assert.equal(PRESENTED.get().game, undefined)
   assert.equal(scenario.workspaces.length, 0)
 })
+
+function busyTurn(t, resume) {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  scenario.appProfile = 'hermretro'
+  const requests = []
+  scenario.byMethod['session.resume'] = params => {
+    requests.push(params)
+    return resume()
+  }
+  const modelChanges = []
+  scenario.byMethod['config.set'] = params => modelChanges.push(params)
+  const dispose = register(watchBuildChats)
+  buildRuntime.set('polling', 'turn')
+  BUILD_CHATS.set({ turn: { stored: 'turn', runtime: 'polling', busy: false, items: [], segments: {} } })
+  emit({ type: 'message.start', session_id: 'polling', payload: {} })
+  t.after(() => {
+    dispose()
+    scenario.appProfile = undefined
+    delete scenario.byMethod['session.resume']
+    delete scenario.byMethod['config.set']
+    buildRuntime.delete('polling')
+    BUILD_CHATS.set({})
+  })
+  return { dispose, requests, modelChanges }
+}
+
+const settle = () => new Promise(resolve => setImmediate(resolve))
+
+test('disposing before the prompt check cancels the timer on a busy turn', async t => {
+  const { dispose, requests } = busyTurn(t, () => ({ running: true }))
+  const chat = BUILD_CHATS.get().turn
+  assert.ok(chat.busy)
+  dispose()
+  t.mock.timers.tick(10_000)
+  await settle()
+  assert.deepEqual(requests, [])
+  assert.ok(BUILD_CHATS.get().turn === chat)
+})
+
+for (const outcome of ['ended', 'waiting', 'failed']) {
+  test('a late prompt check cannot affect a new registration (' + outcome + ')', async t => {
+    const reply = Promise.withResolvers()
+    const { dispose, requests, modelChanges } = busyTurn(t, () => reply.promise)
+    const chat = { ...BUILD_CHATS.get().turn, heldPick: { model: 'new', provider: 'provider' } }
+    BUILD_CHATS.set({ turn: chat })
+    t.mock.timers.tick(1_200)
+    assert.deepEqual(requests, [{ session_id: 'turn', omit_messages: true }])
+    dispose()
+    t.after(register(watchBuildChats))
+
+    if (outcome === 'failed') reply.reject(new Error('offline'))
+    else if (outcome === 'ended') reply.resolve({ running: false })
+    else reply.resolve({ running: true, open_requests: [{ method: 'clarify', id: 'q' }] })
+    await settle()
+    t.mock.timers.tick(10_000)
+    await settle()
+    assert.ok(BUILD_CHATS.get().turn === chat)
+    assert.deepEqual(modelChanges, [])
+    assert.equal(requests.length, 1)
+  })
+}
+
+test('live replacement keeps pending timers, in-flight replies and the next prompt check', async t => {
+  const reply = Promise.withResolvers()
+  const { dispose, requests } = busyTurn(t, () => reply.promise)
+  const disposeSecond = register(watchBuildChats)
+  dispose()
+  t.mock.timers.tick(1_200)
+  assert.equal(requests.length, 1)
+  const disposeThird = register(watchBuildChats)
+  t.after(disposeThird)
+  disposeSecond()
+  reply.resolve({ running: true, open_requests: [{ method: 'clarify', id: 'q' }] })
+  await settle()
+  assert.equal(BUILD_CHATS.get().turn.items[0]?.requestId, 'q')
+  t.mock.timers.tick(4_000)
+  await settle()
+  assert.equal(requests.length, 2)
+  disposeThird()
+  t.mock.timers.tick(4_000)
+  await settle()
+  assert.equal(requests.length, 2)
+})

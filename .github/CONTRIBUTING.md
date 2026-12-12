@@ -12,7 +12,7 @@ ModRetro Chromatic.
 4. A new feature needs the maintainer's yes first: open an issue with the idea. Bug fixes, skins, backgrounds,
    game-making skills, docs and tests need none.
 
-The agent guide (`AGENTS.md`, "Contributing from a fork") has the same steps in full, the commands for running
+The agent guide ([Contributing from a fork](../AGENTS.md#contributing-from-a-fork)) has the same steps in full, the commands for running
 the checks yourself, the map of the repository and the rules that protect users. The development skills in
 `.agents/skills/` hold how each kind of work is done. Linux and macOS are supported; Windows is not.
 

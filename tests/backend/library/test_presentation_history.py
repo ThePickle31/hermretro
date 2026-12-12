@@ -18,7 +18,7 @@ RPC_LIMIT = 20  # the RPC answers the newest 20 at most, oldest first
 class PresentationHistory(unittest.TestCase):
     def setUp(self):
         self.home = isolated_home(self)  # Registry.present runs for real; the RPC reads the same temp library
-        self.cap = games.MAX_PRESENTATIONS
+        self.cap = 100
         self.here = hermes_host.profile_identity()
         self.elsewhere = str(self.home.base / "hermes" / "profiles" / "studio" / "plugin-data" / "hermretro")
         games_dir = paths.games_dir(create=True)

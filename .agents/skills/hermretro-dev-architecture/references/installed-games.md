@@ -32,8 +32,8 @@ Control op `test_build {root}` (`backend/broker/installed.py`, client `test_buil
 
 ## Downloaded games
 
-Handled in `backend/library/install/install_rpcs.py` (`backend/library/README.md`, "Installing a game from a link" and
-"Updating, going back and the update check"). Params are checked first: `BAD_PARAMS`, `BAD_MODE`, `BAD_CHOICE`,
+Handled in `backend/library/install/install_rpcs.py` ([Installing a game from a link](../../../../backend/library/README.md#installing-a-game-from-a-link) and
+[Updating, going back and the update check](../../../../backend/library/README.md#updating-going-back-and-the-update-check)). Params are checked first: `BAD_PARAMS`, `BAD_MODE`, `BAD_CHOICE`,
 `BAD_COMMIT`; an unknown or missing game is `NO_GAME`. A new Go back request can also return `GAME_BUSY` during
 replacement or `CHANGED` when the game at the registered path has changed. A choice (`take_theirs`, `keep_both`) is sent with the `expect`
 its `needsChoice` gave. An install's `conflict` is `{ choice: "rename", holder, title? }` or `{ choice: "overwrite",
@@ -124,10 +124,10 @@ profile, game, title, version, commit, romSha256, sizeBytes, device, phase, outc
 
 ## Captures and save states
 
-`captures` reads `<project>/captures/` (the player's screenshots and videos; `backend/library/README.md`, "Captures").
+`captures` reads `<project>/captures/` (the player's screenshots and videos; [Captures](../../../../backend/library/README.md#captures)).
 Save states are the engine's: `<project>/save-states/<build digest>/<sha256>.gbstate.json`, written by its web preview
 (`engine/src/preview/web-preview-states.js`), at most 8 kept per build; no RPC reads them
-(`backend/library/README.md`, "Save states", has the fields).
+([Save states](../../../../backend/library/README.md#save-states) has the fields).
 
 ## Presenting a game
 
@@ -136,7 +136,7 @@ games need a verified direct build or a fresh official web export of the current
 `unfinished`, `freshness.intact_export` can accept an intact older export). Installed games play their own ROM.
 Presenting requires approval from [the pipeline gate](build-workflow.md#the-pipeline-gate) (`unfinished` passes it) and a complete game card (else
 `GAME_INFO_INCOMPLETE` with `missing`, `problems` and `nextStep`; before the card, a game folder out of its layout gets
-`LAYOUT` with `nextStep`: `layout.check`'s problems, `backend/catalog/README.md`, "The game folder"), records the presentation and returns `{ ok, studio: { gameId, playerUrl,
+`LAYOUT` with `nextStep`: `layout.check`'s problems, [The game folder](../../../../backend/catalog/README.md#the-game-folder)), records the presentation and returns `{ ok, studio: { gameId, playerUrl,
 title, note, presentedAt, buildConversation }, unfinished?: { request, notVerified[], notCurrent? }, organization? }`
 (`organization`: the layout's `art/` warnings, `organization.check`, when there are any)
 (`buildConversation`: the game's own Build conversation presented it, so the Build page plays it; `unfinished` when the

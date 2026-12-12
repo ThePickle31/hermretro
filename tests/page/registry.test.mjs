@@ -197,7 +197,7 @@ test('an unknown slot fails: rendering it, or contributing to it', () => {
 })
 
 test('descriptors are checked: ids, labels, Page or tabs, unknown fields, descriptions', () => {
-  // A page whose tabs are the whole page drops its own Page (.agents/skills/hermretro-dev-page/references/adding.md, "A tab"): then each tab
+  // A page whose tabs are the whole page drops its own Page (.agents/skills/hermretro-dev-page/references/adding.md#a-tab): then each tab
   // needs one instead.
   const tabbedWithoutPage = { id: 'tabbed', label: 'Tabbed', tabs: [{ id: 'one', label: 'One' }] }
   const problems = pageProblems([{ id: 'Bad', label: '', colour: 'red', events: { 'Bad.x': '' } }, fakePage('dup'), fakePage('dup'), tabbedWithoutPage])

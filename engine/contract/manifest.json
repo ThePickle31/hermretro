@@ -4,7 +4,7 @@
  "distribution_directory_name": "engine",
  "file_count": 356,
  "symlink_count": 0,
- "total_bytes": 32647184,
+ "total_bytes": 32647410,
  "suffix_counts": {
   ".js": 264,
   ".md": 17,
@@ -22,7 +22,7 @@
   ".gbsproj": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "565720d9a5a53ea1c45306377ee2c1ae03c8aa42e959c26e90e4ca90cfeb4356",
+ "aggregate_sha256": "496a6d90eecdd4464175b687333c6b423c57bbbeced424fa68013864a4cf7cfd",
  "entries": [
   {
    "path": "LICENSE",
@@ -83,9 +83,9 @@
   {
    "path": "examples/SAMPLE-PROVENANCE.json",
    "type": "file",
-   "size": 5059,
+   "size": 5194,
    "mode": "0o644",
-   "sha256": "9819915fbc6c64a4fb246fe3152ca97d441a344586f46155bdd57fb451670afa"
+   "sha256": "5e6edc6dfd4c3c5a23833c0fbf7eec32398235bf4a910ce5f037d112e3adbf7f"
   },
   {
    "path": "examples/c/gbdk.json",
@@ -132,9 +132,9 @@
   {
    "path": "examples/starter/README.md",
    "type": "file",
-   "size": 751,
+   "size": 842,
    "mode": "0o644",
-   "sha256": "bcb5a2b94f11d9abd811a3b34f953d8c017035945f7f302658c06707242c9ac8"
+   "sha256": "117bfb56ebef5151633eab4b4b7ed637be2adf27f8bd2f96e596f4b53899d56e"
   },
   {
    "path": "examples/starter/assets/avatars/README.md",

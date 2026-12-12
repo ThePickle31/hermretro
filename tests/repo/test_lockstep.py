@@ -144,9 +144,11 @@ class LockStep(unittest.TestCase):
             (folder / "rpcs.py").write_text(code)
             (folder / "notrpcs.py").write_text(code)
             self.assertEqual(generator.declared(root), [("nested", "backend/setup/feature/rpcs.py")])
-            (folder / "other_rpcs.py").write_text(code)
-            with self.assertRaisesRegex(SystemExit, "declared twice: nested"):
-                generator.declared(root)
+            for name in ("nested", "Nested", "names"):
+                with self.subTest(name=name):
+                    (folder / "other_rpcs.py").write_text(code.replace("nested", name))
+                    with self.assertRaisesRegex(SystemExit, f"RPC_{name.upper()} already exported"):
+                        generator.declared(root)
 
     def test_the_manifest_declares_exactly_the_tools_and_hooks_registered(self):
         manifest = read("plugin.yaml")

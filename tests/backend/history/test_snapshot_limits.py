@@ -15,6 +15,11 @@ class SnapshotLimits(unittest.TestCase):
         self.project.mkdir()
         self.source = self.project / "game.gbsproj"
 
+    def test_default_snapshot_limits(self):
+        self.assertEqual(snapshots.MAX_BYTES, 64 * 1024 * 1024)
+        self.assertEqual(snapshots.MAX_FILES, 20_000)
+        self.assertEqual(snapshots.KEEP, 30)
+
     def test_exact_limit_is_accepted_and_one_more_byte_or_file_is_skipped(self):
         with mock.patch.object(snapshots, "MAX_BYTES", 2), mock.patch.object(snapshots, "MAX_FILES", 1):
             self.source.write_bytes(b"{}")
@@ -27,10 +32,10 @@ class SnapshotLimits(unittest.TestCase):
         self.assertEqual([s["id"] for s in snapshots.list_snapshots(self.store, "game")], ["1000"])
 
     def test_default_retention_retires_only_the_oldest_build(self):
-        for index in range(snapshots.KEEP + 1):
+        for index in range(31):
             self.source.write_text(str(index))
             snapshots.take(self.store, "game", self.project, now_ms=1000 + index)
         self.assertEqual(
             [s["id"] for s in snapshots.list_snapshots(self.store, "game")],
-            [str(1000 + index) for index in range(snapshots.KEEP, 0, -1)],
+            [str(1000 + index) for index in range(30, 0, -1)],
         )

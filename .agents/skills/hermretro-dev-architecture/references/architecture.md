@@ -215,7 +215,7 @@ the broker the new files start instead of shutting each one down.
 ## The page half
 
 `page/` is the source: `app/` (shell and the page-wide plumbing), one folder per page under `pages/` with its
-tabs and areas inside, `shared/` and `frame/`, joined by import aliases (rules in `.agents/skills/hermretro-dev-page/references/source.md`, "The page's source");
+tabs and areas inside, `shared/` and `frame/`, joined by import aliases (rules in [The page's source](../../hermretro-dev-page/references/source.md#the-pages-source));
 `tools/bundle/bundle.mjs` builds it into two committed files: `desktop/plugin.js` (the page, one ESM file, because
 Hermes's loader evaluates exactly one file that may import only the SDK and React) and `player/frame-shim.js`
 (injected into the emulator frame). Installs run no build step, so the built files are committed and CI proves
@@ -225,7 +225,7 @@ Pages declare themselves: `page/pages/index.js` lists them (one line each), each
 descriptor and front door, and the shell (`page/app/`) builds the nav, routing, tab bars and stylesheet from
 that list. Pages connect only through what another page exposes: its front door's exports, page events
 (`app/events.js`) and UI slots (`app/slots.js`); ESLint (`python tools/check.py lint`) enforces the import
-boundaries. How to add a page, tab, event or slot: `.agents/skills/hermretro-dev-page/references/adding.md`, "Adding to the page".
+boundaries. How to add a page, tab, event or slot: [Adding to the page](../../hermretro-dev-page/references/adding.md#adding-to-the-page).
 
 The page talks to the backend only through `plugin.hermretro.*` RPCs (names in `page/app/rpc.js`, generated
 from the backend's `@rpc` declarations; shapes in `.agents/skills/hermretro-dev-architecture/references/contract.md`). Build chats are ordinary Hermes sessions in the `hermretro` profile, driven through

@@ -50,7 +50,7 @@ CLEANUP_FIX = (
 )
 IMPORT_FIX = (
     "FIX: run with a Python that imports Hermes and its dependencies (the Python of your Hermes install; "
-    '.agents/skills/hermretro-dev-testing/references/testing.md, "The Hermes names check")'
+    '.agents/skills/hermretro-dev-testing/references/testing.md#the-hermes-names-check)'
 )
 
 

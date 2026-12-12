@@ -117,7 +117,7 @@ It also takes named checks or `full`, and applies the same limits to test-owned 
    in `tools/layout.toml` `[docs]`.
 
 Backend features declare their RPCs, tools, hooks and events in their own folder and reach each other only through
-front doors and events (`.agents/skills/hermretro-dev-architecture/references/architecture.md`, "Adding things" lists every place each piece touches).
+front doors and events ([Adding things](.agents/skills/hermretro-dev-architecture/references/architecture.md#adding-things) lists every place each piece touches).
 
 ## Development skills
 

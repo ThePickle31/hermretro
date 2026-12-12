@@ -9,7 +9,15 @@ import threading
 import time
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
+
+from backend.assets import versions
+from backend.hermes import host
+from backend.history import moved, rpcs as history
+from backend.library.install import install_swap
+from backend.system import paths
+from tests.support import isolated_home
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools" / "ci"))
@@ -168,6 +176,27 @@ class KeptGateway(unittest.TestCase):
             self.assertEqual(gateway.problems({"broker_pid": 8}), [])
         self.assertEqual(gateway.broker_pid, 8)
 
+    def test_keep_both_runs_after_the_update_and_reports_failures_with_the_broker_pid(self):
+        calls = []
+
+        def keep_both():
+            calls.append("keep_both")
+            raise RuntimeError("transfer failed")
+
+        command = mock.Mock()
+        command.readline.side_effect = lambda: calls.append("update") or update_inside.GO
+        with (
+            mock.patch.object(update_inside, "rpc", side_effect=calls.append),
+            mock.patch.object(update_inside, "answering_broker", return_value=(9, "")),
+            mock.patch.object(update_inside, "_check_keep_both", side_effect=keep_both),
+            mock.patch.object(update_inside.sys, "stdin", command),
+            mock.patch("builtins.print"),
+        ):
+            answer = update_inside._keep_the_old_code()
+        self.assertEqual(calls, ["status", "doctor", "update", "doctor", "keep_both"])
+        self.assertEqual(answer["broker_pid"], 9)
+        self.assertIn("transfer failed", answer["fatal"])
+
     def test_its_doctor_call_failing_reports_and_names_the_broker_that_answered(self):
         # The kept phase as it runs inside Hermes writes its report, and the gateway reads it back.
         calls = iter([{"ok": True}, {"ok": True}, SystemExit("plugin.hermretro.doctor answered {}")])
@@ -190,6 +219,54 @@ class KeptGateway(unittest.TestCase):
             [problem] = gateway.problems({"broker_pid": 8})
         self.assertIn("plugin.hermretro.doctor answered", problem)
         self.assertEqual(gateway.broker_pid, 9)
+
+
+class KeepBothAfterUpdate(unittest.TestCase):
+    def setUp(self):
+        isolated_home(self)
+        self.paths = SimpleNamespace(
+            __name__="released.backend.system.paths", PLUGIN_VERSION=paths.PLUGIN_VERSION, games_dir=paths.games_dir
+        )
+        loaded = {
+            "paths": self.paths,
+            "host": SimpleNamespace(_registry=host.registry),
+            "history": history,
+            "asset_versions": versions,
+            "install_swap": install_swap,
+        }
+        self.enterContext(mock.patch.object(update_inside, "module", side_effect=loaded.__getitem__))
+
+    def test_both_transfers_are_checked_with_the_released_history_interface(self):
+        released_library = mock.Mock(wraps=install_swap.layout)
+        with mock.patch.object(history, "library", released_library, create=True):
+            update_inside._check_keep_both()
+        released_library.game_identity.assert_called_once()
+
+    def test_an_unregistered_asset_listener_is_detected_even_when_emit_reports_success(self):
+        with (
+            mock.patch.object(install_swap, "emit", return_value=0),
+            self.assertRaisesRegex(SystemExit, "lost its image versions"),
+        ):
+            update_inside._check_keep_both()
+
+    def test_an_unregistered_history_listener_is_detected_too(self):
+        with (
+            mock.patch.object(moved, "follow", return_value=False),
+            self.assertRaisesRegex(SystemExit, "lost its build history"),
+        ):
+            update_inside._check_keep_both()
+
+    def test_preloaded_listeners_cannot_give_a_false_pass(self):
+        with (
+            mock.patch.dict(sys.modules, {"released.backend.assets.listeners": mock.Mock()}),
+            self.assertRaisesRegex(SystemExit, "before Keep both"),
+        ):
+            update_inside._check_keep_both()
+
+    def test_releases_before_keep_both_do_not_need_install_modules(self):
+        self.paths.PLUGIN_VERSION = "0.0.12"
+        update_inside._check_keep_both()
+        update_inside.module.assert_called_once_with("paths")
 
 
 class StartingPoint(unittest.TestCase):

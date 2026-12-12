@@ -1,5 +1,5 @@
 """A gateway that stops in the middle of a change: a child process runs an update's replace or a Keep both and is
-killed right after one of its steps. The tables are in backend/library/README.md, "Changing an installed game"."""
+killed right after one of its steps. The tables are in backend/library/README.md#changing-an-installed-game."""
 
 import json
 import os

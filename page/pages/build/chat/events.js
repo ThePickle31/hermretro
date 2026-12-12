@@ -3,7 +3,7 @@ import { createRegistration } from '#app/events.js'
 import { reopenBuildChat } from './actions.js'
 import { applyBuildPick } from './model-pick.js'
 import { reduceChat } from './reducer.js'
-import { schedulePromptCheck } from './requests.js'
+import { schedulePromptCheck, startPromptChecks, stopPromptChecks } from './requests.js'
 import { BUILD_CHATS, BUILD_EVENTS, buildRuntime, patchChat, releaseRetainedChatRoutes } from './store.js'
 
 // Events are applied in batches, once per animation frame: a fast token stream then costs one render
@@ -75,7 +75,9 @@ const registerChats = createRegistration()
 export function watchBuildChats(ctx) {
   const listen = typeof ctx.onEvent === 'function' ? ctx.onEvent : typeof host.onEvent === 'function' ? host.onEvent : null
 
+  startPromptChecks()
   const registration = registerChats(ctx, () => {
+    stopPromptChecks()
     queuedFlush?.cancel()
     queuedFlush = null
     queuedEvents.clear()

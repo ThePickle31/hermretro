@@ -88,6 +88,9 @@ LAYOUTS = {
     "fingerprint": (".backend.system.fingerprint", ".backend.system.paths"),
     "client": (".backend.broker.client",),
     "host": (".backend.hermes.host",),
+    "install_swap": (".backend.library.install.install_swap", ".backend.library.install_swap"),
+    "asset_versions": (".backend.assets.versions",),
+    "history": (".backend.history.rpcs",),
     "studio_profile": (".backend.setup.profile.studio_profile", ".backend.setup.studio_profile"),
 }
 
@@ -135,7 +138,49 @@ def _keep_the_old_code() -> dict:
     pid, error = answering_broker()
     if pid is None:
         raise SystemExit(f"no broker answers the old gateway after its doctor RPC: {error}")
+    try:
+        _check_keep_both()
+    except (Exception, SystemExit) as error:
+        return {"broker_pid": pid, "fatal": f"Keep both in the old gateway failed after the update: {error}"}
     return {"broker_pid": pid}
+
+
+def _check_keep_both() -> None:
+    """Registration loaded the released gateway. Its first event now imports the updated listeners from disk.
+    Check the transfers too: released gateways log a listener import failure and carry on without that listener."""
+    paths = module("paths")
+    if tuple(map(int, paths.PLUGIN_VERSION.split("."))) < (0, 0, 13):
+        return  # Keep both first shipped in v0.0.13.
+    swap, versions, history = module("install_swap"), module("asset_versions"), module("history")
+    host = module("host")
+    registry = host.registry() if hasattr(host, "registry") else host._registry()
+    games = paths.games_dir(create=True).resolve()
+    root, staged = games / "gateway-check", games / ".install-check" / "game"
+    root.mkdir()
+    (root / "gateway-check.gbsproj").write_text(json.dumps({"name": "Gateway Check"}))
+    swap.layout.ensure(root)
+    swap.layout.write_state(root, swap.layout.INSTALL_FILE, {"source": {}, "mode": "game+source"})
+    shutil.copytree(root, staged)
+    image = root / "edited.png"
+    image.write_bytes(base64.b64decode(PNG.split(",")[1]))
+    old = registry.upsert(str(root))["id"]
+    versions._keep_version(image, root)
+    base = history._snapshots_dir()
+    snapshot = history.snapshots.take(base, old, root, identity=swap.layout.game_identity(root))
+
+    backend = paths.__name__.removesuffix(".system.paths")
+    if any(f"{backend}.{feature}.listeners" in sys.modules for feature in ("history", "assets")):
+        raise SystemExit("the gateway loaded event listeners before Keep both could exercise the first event")
+    remix = Path(swap.keep_both(root, registry, staged=staged)["remix"])
+    if image.exists() or not (remix / image.name).is_file():
+        raise SystemExit("the edited copy and the staged update were not kept separately")
+    kept = versions._kept_versions(versions._versions_dir(remix / image.name, remix))
+    if len(kept) != 1 or kept[0].read_bytes() != (remix / image.name).read_bytes():
+        raise SystemExit("the edited copy lost its image versions")
+    new = swap.project.game_id(remix)
+    builds = history.snapshots.list_snapshots(base, new, identity=swap.layout.game_identity(remix))
+    if [build["id"] for build in builds] != [snapshot["id"]] or history.snapshots.list_snapshots(base, old):
+        raise SystemExit("the edited copy lost its build history")
 
 
 def answering_broker() -> tuple[int | None, str]:
@@ -271,7 +316,7 @@ class OldGateway:
         if "fatal" in found:
             return [
                 found["fatal"] + "\nFIX: a gateway of the old version, still running after the update, must work "
-                "with the broker the new files start (fingerprint.release_fingerprint); reproduce with "
+                "with the new broker and any listeners first loaded after the update; reproduce with "
                 f"python tools/ci/clean_install_check.py{self.fix}"
             ]
         if found.get("broker_pid") != after.get("broker_pid"):

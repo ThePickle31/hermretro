@@ -24,9 +24,71 @@ class SchemaLimits(unittest.TestCase):
         self.assertEqual(props["controls"]["maxProperties"], game_card.MAX_CONTROLS)
         self.assertEqual(props["controls"]["additionalProperties"]["maxLength"], game_card.MAX_CONTROL_CHARS)
 
-    def test_cover_and_card_bounds_are_consistent(self):
-        self.assertGreater(game_card.MAX_CARD_BYTES, 0)
-        self.assertGreater(game_cover.MAX_COVER_BYTES, 0)
+    def test_public_card_limits(self):
+        self.assertEqual(
+            game_card.LIMITS,
+            {
+                "title": (1, 60),
+                "tagline": (8, 90),
+                "description": (40, 400),
+                "about": (0, 4000),
+            },
+        )
+        self.assertEqual(game_card.MAX_GENRES, 3)
+        self.assertEqual(
+            game_card.GENRES,
+            (
+                "Action",
+                "Adventure",
+                "Arcade",
+                "Beat 'em up",
+                "Board game",
+                "Card game",
+                "Educational",
+                "Endless runner",
+                "Exploration",
+                "Farming",
+                "Fighting",
+                "Fishing",
+                "Horror",
+                "Maze",
+                "Metroidvania",
+                "Mystery",
+                "Party",
+                "Pinball",
+                "Platformer",
+                "Puzzle",
+                "Quiz",
+                "Racing",
+                "Rhythm",
+                "Roguelike",
+                "Role-playing",
+                "Sandbox",
+                "Shoot 'em up",
+                "Shooter",
+                "Simulation",
+                "Sports",
+                "Stealth",
+                "Story",
+                "Strategy",
+                "Survival",
+                "Tactics",
+                "Tower defense",
+                "Virtual pet",
+                "Visual novel",
+                "Word game",
+                "Other",
+            ),
+        )
+        self.assertEqual(game_card.MAX_TAGS, 12)
+        self.assertEqual(game_card.MAX_TAG_CHARS, 24)
+        self.assertEqual(game_card.MAX_CONTROLS, 12)
+        self.assertEqual(game_card.MAX_BUTTON_CHARS, 20)
+        self.assertEqual(game_card.MAX_CONTROL_CHARS, 60)
+        self.assertEqual(game_card.MAX_CARD_BYTES, 64 * 1024)
+
+    def test_public_cover_limits(self):
+        self.assertEqual(game_cover.MAX_COVER_BYTES, 512 * 1024)
         self.assertEqual((game_card.COVER_WIDTH, game_card.COVER_HEIGHT), (160, 144))
-        self.assertGreaterEqual(game_cover.MIN_COVER_COLOURS, 2)
-        self.assertGreaterEqual(game_card.MAX_COVER_COLOURS, game_cover.MIN_COVER_COLOURS)
+        self.assertEqual(game_cover.MIN_COVER_COLOURS, 3)
+        self.assertEqual(game_card.MAX_COVER_COLOURS, 32)

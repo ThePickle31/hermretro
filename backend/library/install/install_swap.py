@@ -57,7 +57,7 @@ def hold(root: Path, workers):
 
 
 class Change:
-    """One change's folder ``W`` (backend/library/README.md, "Changing an installed game"): ``incoming`` (the
+    """One change's folder ``W`` (backend/library/README.md#changing-an-installed-game): ``incoming`` (the
     version going in), ``previous`` (the version going out) and ``old_slot`` (the previous version an update
     retires)."""
 

@@ -14,11 +14,11 @@ when the agent is ready to present the game after making it, never for the whole
   conversation: `GAME_CHAT_ONLY`), else the game whose Build conversation this
   is, else the chat's lane selection (broker `activity` op, memory only, never starts the broker), else the
   library game whose chat link is this conversation (`host.chat_project`). It uses a verified direct build when
-  available (`library.playable_direct_player` checks the compiler receipt, current source revision and ROM bytes).
+  available (`catalog.direct_play.playable` checks the compiler receipt, current source revision and ROM bytes).
   A game the shell plays (installed from a link, or written in C) needs its own ROM, `build/game.gb[c]`
-  (`play.playable_freshness`); a game written in C is then held to its recorded build by digest alone
+  (`catalog.play.playable_freshness`); a game written in C is then held to its recorded build by digest alone
   (`pipeline.rom_state`). Otherwise it requires a fresh web export
-  (`library.export_freshness`: `build/web` exists, is the engine's own (its `.codex-web-build.json` lists the ROM
+  (`catalog.freshness.export_freshness`: `build/web` exists, is the engine's own (its `.codex-web-build.json` lists the ROM
   and `index.html` with hashes that still match), plays the game's ROM byte for byte
   (`build/game.gbc` or `.gb`, when that file exists; not in a batteryless project), is not older than the last ROM build — the registry's `lastBuild.t`, else that ROM's file
   time — and its sources are unchanged (`lastWebExport.sources`, a
@@ -158,7 +158,7 @@ The backend runs one loopback HTTP server (stdlib `ThreadingHTTPServer`, `127.0.
   - before `</body>`: `<script type="application/json" id="codex-web-annotations-context">{romSha256, romPath, sourceRevision, runtimeSha256, captures:{generation}}</script>` (no `captures` for a guest) and the annotation modules' `bridge.js`.
 - For a verified direct build, HTML and player assets come from the bundled stock runtime. The route serves
   the receipt's configuration and verified canonical ROM bytes. Other authored games use the export's files (`js/*`, `css/*`, `rom/*`, `gbstudio.json`) read-only, path-checked to stay inside `build/web`.
-- `codex-annotations/v-<sha256>/<file>.js` from the prepared engine (`<hermretro home>/.cache/engine-<manifest digest>/src/web-annotations`, falling back to `engine/src/web-annotations`), served as they are except `device-colors.js`, the finishes `view.js` imports: in its place the plugin serves the skins (`backend/player/skins.py`, from the bundled and personal skin folders) as its `DEVICE_COLORS`, in their order, with an empty `DEVICE_RAIL_ORDER` (none of the engine's rail places) (`frame.device_colors`). The version covers the whole module graph, including the generated finishes. With no skins, the engine's own module is served.
+- `codex-annotations/v-<sha256>/<file>.js` from the prepared engine (`<hermretro home>/.cache/engine-runtime-<identity>/src/web-annotations`, falling back to `engine/src/web-annotations`), served as they are except `device-colors.js`, the finishes `view.js` imports: in its place the plugin serves the skins (`backend/player/skins.py`, from the bundled and personal skin folders) as its `DEVICE_COLORS`, in their order, with an empty `DEVICE_RAIL_ORDER` (none of the engine's rail places) (`frame.device_colors`). The version covers the whole module graph, including the generated finishes. With no skins, the engine's own module is served.
 - `codex-annotations/chromatic-<id>.(webp|png)` from the selected skin folder’s `skin.webp` or `skin.png`, whatever extension is asked for; nothing else (404).
 - `codex-captures` POST (multipart: `kind`, `metadata`, `media`): save to `<projectRoot>/captures/<iso>-<kind>.<png|webm|mp4>` + `.json`; reply exactly `{id, kind, bytes, path, metadataPath, sha256, createdAt, url: "./codex-captures/<id>/media", metadataUrl: "./codex-captures/<id>/metadata"}`; GET those two URLs back.
   The engine's `metadata` (`engine/src/web-annotations/recording.js`): a screenshot's `{schemaVersion, source, status, mimeType, bytes, width, height, captureRequested, encodedAt}`; a video's `{schemaVersion, source, mimeType, status (complete or partial), error, bytes, width, height}` plus timing (`startRequested`, `stopEvent`, `elapsedMs`, `chunks`…) and audio fields; both get `game` (the build identity). A recording the agent started also carries `managed: {recordingId, requestedDurationMs, observedDurationMs, stopReason}` (`recording-controller.js` `metadata()`) and `x-codex-recording-*` headers, which this server ignores; the plugin stores `metadata` as sent.

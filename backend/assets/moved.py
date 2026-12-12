@@ -9,12 +9,12 @@ import os
 import shutil
 from pathlib import Path
 
-from ..hermes import host
 from . import fence, versions
 
 
 def move_game_versions(old_root: str, new_root: str, *, on_undo=None) -> int:
-    base = host.data_dir() / "asset-versions"
+    # A running gateway may load this listener after an update. Its loaded fence knows its host API.
+    base = fence._place()
     old, new = Path(os.path.realpath(old_root)), Path(os.path.realpath(new_root))
     if not base.is_dir() or not new.is_dir():
         return 0

@@ -47,10 +47,14 @@ def declared(root: Path = ROOT) -> list[tuple[str, str]]:
                         f"{source.relative_to(root)}:{call.lineno}: @rpc takes one literal name\nFIX: write @rpc(\"name\")"
                     )
                 found.append((literal.value, str(source.relative_to(root))))
-    names = [name for name, _file in found]
-    twice = sorted({name for name in names if names.count(name) > 1})
-    if twice:
-        raise SystemExit(f"RPC names declared twice: {', '.join(twice)}\nFIX: give each @rpc its own name")
+    exports = {"RPC_NAMES": "the page RPC map"}
+    for name, source in found:
+        symbol = f"RPC_{name.upper()}"
+        if symbol in exports:
+            raise SystemExit(
+                f"{source}: {symbol} already exported by {exports[symbol]}\nFIX: give each @rpc a distinct page export"
+            )
+        exports[symbol] = source
     return sorted(found)
 
 
