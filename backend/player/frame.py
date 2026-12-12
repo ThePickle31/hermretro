@@ -81,6 +81,7 @@ def engine_bootstrap(runtime_sha256: str, annotation_path: str) -> str:
         "Binjgb=options=>{if(!playbackBound)queueMicrotask(()=>{"
         'if(!playbackBound && typeof Emulator!=="undefined" && typeof emulator!=="undefined"){playbackBound=true;'
         'dispatchEvent(new CustomEvent("hermretro-player-runtime",{detail:{Emulator,currentPlayer:()=>emulator,'
+        'controls:()=>typeof webConfig!=="undefined"?webConfig.customControls:null,'
         'vm:typeof vm!=="undefined"?vm:null,context:Audio.ctx}}));}});return Promise.all([bytes,import('
         + json.dumps(f"./{annotation_path}/input-owner.js")
         + ")]).then(([wasmBinary,input])=>factory({...options,wasmBinary}).then(module=>{module.codexRuntimeSha256=expected;"

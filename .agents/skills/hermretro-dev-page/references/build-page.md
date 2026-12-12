@@ -306,16 +306,16 @@ a tool runs it reads the session's `open_requests` and renders them as cards. A 
   It takes the live player from the Emulator page (a tab beside the chat keeps it
   and offers "Bring it here"); keys reach the game only after a click in it. The player
   (`page/pages/build/player/`, user-approved mockup `chromatic-studio-mockups/inline-player/inline-player-final.html`):
-  - **One bar**: Fit/2×/3×/4× (always a whole multiple of 160×144; Fit is the largest that fits, a size
-    that does not fit is disabled), Chromatic (the handheld around the screen; its finish in the menu),
-    Play-test (the panel), Annotate, sound, pause, screenshot, More (restart, record), full screen, close.
-    ModRetro's own controls are hidden in the frame (`view=screen|device`); the bar presses them.
-  - **Play-test panel** beside the game (under it as tabs below 760 px; folded to a tab with a count):
-    the agent's note, "Try this" checks from the build report (`untested` first, then `tested`,
-    deduplicated), ticked by hand only and kept per game and build (last 12 builds), controls, Ask
-    HermRetro. Ticking the last check folds the panel. A check's "Something's wrong" attaches the frame
-    and starts a sentence in the message box; on later builds that check comes back as "Fixed in #N"
-    until ticked.
+  - **Free play** opens by default. The toolbar shows the game and build, Chromatic, Annotate, sound,
+    pause, screenshot, full screen and close. More holds the whole-number scales (Fit, 2×, 3×, 4×),
+    Ask HermRetro, restart and record. The PC controls beside the game wrap below on small screens.
+    They pair the game card's action labels with the keys from `shared/player/keys.js`.
+  - **Playtest** opens one question at a time. Failed, untested and review items and earlier reports
+    come first. All checks includes the agent's passed checks. The player can skip, pick or write a
+    reply, attach a frame and pinpoint a pixel on it. Report issue also works without a build report.
+    Review allows edits and removals. Send feedback submits one message in the game's chat, keeping
+    the composer draft. Only accepted answers update the last 12 builds of local check history.
+    Unsent drafts stay in memory for up to six player sessions. Settings can open Playtest by default.
   - **Annotate**: the engine's own annotation (frozen frame, `hitTest` snapping to sprites, sprite groups
     and tiles, names and hardware metadata, live palette preview through its controls) with our UI:
     numbered boxes in the frame, the panel lists each mark with a close-up, its colours (recolour preview)

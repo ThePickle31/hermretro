@@ -247,7 +247,7 @@ GAME_INFO_TOOL = {
                 "type": "object",
                 "maxProperties": game_card.MAX_CONTROLS,
                 "additionalProperties": {"type": "string", "maxLength": game_card.MAX_CONTROL_CHARS},
-                "description": "Optional button to action, e.g. {\"D-pad\": \"walk\", \"A\": \"pounce\"}.",
+                "description": "After testing, give each used button (D-pad or Up, Down, Left, Right, A, B, Start, Select) its short action. Replace the full map when controls change, e.g. {\"D-pad\": \"walk\", \"A\": \"pounce\"}.",
             },
             "license": {
                 "type": "string",

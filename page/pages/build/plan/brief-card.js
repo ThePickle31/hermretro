@@ -1,16 +1,7 @@
 import { jsx, jsxs } from '#sdk'
+import { BUTTON_KEYS } from '#shared/player/keys.js'
 
-const KEYS = {
-  'D-pad': ['←', '↑', '↓', '→'],
-  Up: ['↑', 'W'],
-  Down: ['↓', 'S'],
-  Left: ['←', 'A'],
-  Right: ['→', 'D'],
-  A: ['Z'],
-  B: ['X'],
-  Start: ['Enter'],
-  Select: ['P']
-}
+const KEYS = { ...BUTTON_KEYS, 'D-pad': ['←', '↑', '↓', '→'] }
 
 const keys = names => names.map(name => jsx('kbd', { children: name }, name))
 

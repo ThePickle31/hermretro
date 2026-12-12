@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useValue } from '#sdk'
-import { host } from '#sdk'
+import { host, useEffect, useMemo, useRef, useState, useValue } from '#sdk'
 import { describeRequestError } from '#app/backend.js'
 import { useDraftPick } from '#app/models/default.js'
 import { playerSelection } from '#app/player/inline-visit.js'
@@ -264,7 +263,8 @@ export function useBuildConversation({
         buildRpc({ action: 'bind', game: id, stored: target, ...(replaces ? { replace: replaces } : {}) }),
         cursor
       ])
-
+      inlinePlayer.onBound(target)
+      options?.onBound?.(stored ?? id, target)
       setLocal(current => ({ ...current, bound: { ...current.bound, [id]: { stored: target, replaces: stored } } }))
       onLibraryChanged()
       return await sendBuildChat(target, text, shown, attachments, options)

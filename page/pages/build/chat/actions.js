@@ -142,7 +142,7 @@ export async function createBuildChat(title, pick = null) {
 
 /** True once the transcript owns the message, even if it must offer a retry; with `mustLand`, once Hermes accepted
  *  it. */
-export async function sendBuildChat(stored, text, shown = text, attachments = [], { mustLand = false, assetChange = null } = {}) {
+export async function sendBuildChat(stored, text, shown = text, attachments = [], { mustLand = false, assetChange = null, retryInPlayer = false } = {}) {
   // An update is swapping and reloading the plugin: no new turn starts until it is done.
   if (isUpdating()) {
     host.notify({ kind: 'warning', message: UPDATING_MESSAGE })
@@ -200,7 +200,9 @@ export async function sendBuildChat(stored, text, shown = text, attachments = []
   }))
 
   function failed(message) {
-    const error = { kind: 'error', text: message, resend: { text, shown, attachments } }
+    // The player retains editable feedback and records results only after a successful send.
+    const error = { kind: 'error', text: message }
+    if (!retryInPlayer) error.resend = { text, shown, attachments }
 
     patchChat(stored, current => {
       const ended = endTurn({ ...current, items: [...current.items, error] }, 'error')
