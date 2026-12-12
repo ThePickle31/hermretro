@@ -1,6 +1,11 @@
+import json
 import re
 import unittest
 from pathlib import Path
+
+from backend.features import FEATURES
+from backend.hermes import declare
+from tests.acceptance.studio import schema_problem
 
 ROOT = Path(__file__).resolve().parents[3]
 SKILLS = ROOT / "skills"
@@ -201,10 +206,27 @@ class ToolGuideTest(unittest.TestCase):
             "a card with no body or no example call",
         )
 
+    def test_each_tool_card_example_matches_its_schema(self):
+        schemas = {tool.name: tool.schema["parameters"] for tool in declare.collect("backend", FEATURES).tools}
+        for name, cards in self.cards().items():
+            for page, body in cards:
+                examples = re.findall(rf"^- \*\*Example:\*\* `{name} (.+?)`", body, re.M)
+                self.assertTrue(examples, name)
+                for example in examples:
+                    with self.subTest(page=page, tool=name, example=example):
+                        schema = {**schemas[name], "additionalProperties": False}
+                        # Stand in only for the ids and digests these calls must take from an earlier result.
+                        args = json.loads(example)
+                        for field, length in (("expectedRevision", 64), ("expectedSha256", 64), ("sessionId", 32)):
+                            if re.fullmatch(r"<[^>]+>", str(args.get(field))):
+                                args[field] = "a" * length
+                        self.assertIsNone(schema_problem(schema, args, name))
+
     def test_the_map_lists_every_tool_beside_the_page_with_its_card(self):
+        self.assertIn("](references/tool-map.md)", (self.GUIDE / "SKILL.md").read_text())
         rows = re.findall(
-            r"^\| [^|]+ \| (.+) \| \[[^]]+\]\(references/tools/([\w-]+\.md)\) \|$",
-            (self.GUIDE / "SKILL.md").read_text(),
+            r"^\| [^|]+ \| (.+) \| \[[^]]+\]\(tools/([\w-]+\.md)\) \|$",
+            (self.GUIDE / "references" / "tool-map.md").read_text(),
             re.M,
         )
         listed = [(name, page) for tools, page in rows for name in re.findall(r"`(chromatic_\w+)`", tools)]

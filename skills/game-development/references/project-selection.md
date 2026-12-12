@@ -21,19 +21,17 @@ workspace has been authorized, `chromatic_project_select` must use its absolute
 
 ```text
 chromatic_session_status {}
-chromatic_toolchain_doctor {}
 chromatic_project_select {"projectPath":"/absolute/path/to/MyGame/project.gbsproj"}
 chromatic_project_inspect {}
 chromatic_project_inventory {"resourceTypes":["scene","actor","asset"],"detail":"standard"}
 ```
 
-On Windows, provide the actual absolute drive-qualified project path and escape
-backslashes when writing JSON. Relative selection remains unavailable until an
+Relative selection remains unavailable until an
 appropriate workspace has been explicitly authorized.
 
 ## Create a project
 
-For a new project, leave `destinationPath` out: hermretro creates it in its games folder (`<plugin>/games/<name>`).
+For a new project, leave `destinationPath` out: use the returned `projectRoot` in hermretro's games folder.
 For a folder the user names, `chromatic_project_create` accepts an
 absolute new destination whose real canonical parent directory already exists.
 It creates no missing parents, never overwrites an existing destination, and

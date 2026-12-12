@@ -21,7 +21,10 @@ step. The guides are extraction aids, never part of the sprite.
 
 ## Prompt recipes
 
-Use Hermes's `image_generate` tool. Save both original outputs and their prompts.
+Before step 1, inspect `image_generate`. Continue only when it supports editing the blank grid
+and accepting a separate reference image in that same call, in the order below. A single image or
+style reference is insufficient. If uncertain, use [native pixels](native-pixel-tools.md) without
+a paid trial. Keep both outputs and prompts when using this route.
 The tested [blank 32 × 32 chart](../assets/keyed-grid-32x32.png)
 is 1024 × 1024: origin `(32,32)`, 30-source-pixel pitch, 33 pure-black guides
 per axis, 4-source-pixel guides, white margin, and magenta cell interiors.

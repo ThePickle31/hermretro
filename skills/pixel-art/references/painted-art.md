@@ -65,7 +65,9 @@ Change the painting (the result's `source.path`), and reduce it again to a new `
 
 ## 4. Bring it into the game
 
-- **A background:** `chromatic_asset_import` with `kind: "background"`, `assetPath:
+- **C background.** Reduce to a PNG in `assets/backgrounds/`, analyze without `colorMode` and use
+  `chromatic_graphics_to_c` as in [C art](../../c-game-development/references/art.md).
+- **GB Studio background.** `chromatic_asset_import` with `kind: "background"`, `assetPath:
   "assets/backgrounds/title.png"`, `sourcePath` the reduced PNG and `background.autoColor: true`, then
   `chromatic_scene_update` with its `backgroundId`. Its analysis must report no
   violations. Seven palettes (the default) leave the scene's eighth to its text; ask for `palettes: 8` only for a
@@ -76,5 +78,5 @@ Change the painting (the result's `source.path`), and reduce it again to a new `
   letter it on with a script in colours the picture already has. Pass the PNG to `chromatic_game_info` as `cover`.
   For several covers to choose from, generate one picture and make the others from it (another crop, other
   lettering) or natively: never a generation for each.
-- Build, and look at the scene with `chromatic_graphics_preview_scene` (`colorCorrection: "chromatic"`) and in the
-  game before presenting it.
+- For a GB Studio background, preview with `chromatic_graphics_preview_scene` (`colorCorrection: "chromatic"`).
+  For either engine build and inspect the running game. Review covers separately on the card.
