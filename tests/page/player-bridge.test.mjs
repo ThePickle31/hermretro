@@ -88,6 +88,94 @@ test('the game goes to another player once the frame that keeps its battery save
   assert.deepEqual([LIVE_PLAYER.get(), resumed.length], ['page', 1])
 })
 
+test('W, A, S and D are forwarded in either case, but not with Ctrl, Cmd or Alt, nor while typing', () => {
+  const root = document.getElementById('root')
+  const field = root.appendChild(document.createElement('textarea'))
+  const wasd = ['w', 'a', 's', 'd', 'W', 'A', 'S', 'D']
+
+  assert.deepEqual(wasd.filter(key => forwardsGameKey({ key, target: root })), wasd)
+  assert.deepEqual(
+    wasd.flatMap(key => ['ctrlKey', 'metaKey', 'altKey'].filter(held => forwardsGameKey({ key, target: root, [held]: true }))),
+    []
+  )
+  assert.deepEqual(wasd.filter(key => forwardsGameKey({ key, target: field })), [])
+  field.remove()
+})
+
+test('with a scope, W, A, S and D reach the game only while the last pointer press was inside it', async t => {
+  const host = document.body.appendChild(document.createElement('div'))
+  const scope = document.body.appendChild(document.createElement('div'))
+  const outside = document.body.appendChild(document.createElement('div'))
+  const root = createRoot(host)
+  const frame = document.querySelector('iframe')
+  const keys = []
+  frame.contentWindow.postMessage = message => message.type === 'key' && message.down && keys.push(message.key)
+  const press = key => act(async () => {
+    window.dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+    window.dispatchEvent(new window.KeyboardEvent('keyup', { key, bubbles: true, cancelable: true }))
+  })
+  const click = element => act(async () => element.dispatchEvent(new window.Event('pointerdown', { bubbles: true })))
+
+  function Host() {
+    usePlayerBridge({ ctx: { setTimeout: () => () => {} }, frameRef: { current: frame }, scopeRef: { current: scope }, visible: true })
+    return null
+  }
+
+  t.after(async () => {
+    await act(async () => root.unmount())
+    host.remove()
+    scope.remove()
+    outside.remove()
+  })
+
+  await act(async () => root.render(createElement(Host)))
+  await press('w')
+  assert.deepEqual(keys, [], 'nothing reaches the game before a click inside the scope')
+
+  await click(scope)
+  await press('w')
+  await press('D')
+  assert.deepEqual(keys, ['w', 'D'])
+
+  await click(outside)
+  await press('a')
+  assert.deepEqual(keys, ['w', 'D'], 'a click elsewhere on the page keeps the keys there')
+})
+
+test('a key comes up in the game as it went down, though a modifier changed its value meanwhile', async t => {
+  const host = document.body.appendChild(document.createElement('div'))
+  const root = createRoot(host)
+  const frame = document.querySelector('iframe')
+  const sent = []
+  frame.contentWindow.postMessage = message => message.type === 'key' && sent.push([message.key, message.code, message.down])
+  const key = (type, init) => act(async () => window.dispatchEvent(new window.KeyboardEvent(type, { bubbles: true, cancelable: true, ...init })))
+
+  function Host() {
+    usePlayerBridge({ ctx: { setTimeout: () => () => {} }, frameRef: { current: frame }, visible: true })
+    return null
+  }
+
+  t.after(async () => {
+    await act(async () => root.unmount())
+    host.remove()
+  })
+
+  await act(async () => root.render(createElement(Host)))
+
+  const cases = [
+    ['d', '\u2202', 'KeyD', { altKey: true }],
+    ['d', 'D', 'KeyD', { shiftKey: true }],
+    ['z', '\u03a9', 'KeyZ', { altKey: true }]
+  ]
+
+  for (const [pressed, released, code, modifier] of cases) {
+    sent.length = 0
+    await key('keydown', { key: pressed, code })
+    await key('keyup', { key: released, code, ...modifier })
+    assert.deepEqual(sent, [[pressed, code, true], [pressed, code, false]], `released as ${released}`)
+  }
+})
+
 test('the frame hears the app colours as soon as it listens, and is ready only for the frame that said so', async t => {
   const root = createRoot(document.body.appendChild(document.createElement('div')))
   const frame = document.querySelector('iframe')
