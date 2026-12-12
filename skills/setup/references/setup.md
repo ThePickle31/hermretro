@@ -21,6 +21,10 @@ overwrite unowned folders, edit receipts or change the active toolchain to work 
 
 ## Failure, retry, and cancellation
 
+In a chat for a game installed without source, the doctor can run but preparation is refused
+(`INSTALLED_WITHOUT_SOURCE`). Report the failed probe and point to **Repair game tools** in Settings
+when offered. Do not try to repair it from that chat.
+
 For a broken or incompatible component, check the path and run the relevant probe. If the managed
 component fails, prepare only its group and probe again. Keep an external installation intact.
 For an emulator alone, judge `emulator-import` separately from the combined `play` readiness.

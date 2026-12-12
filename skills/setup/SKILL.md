@@ -38,6 +38,7 @@ Hermretro supports Linux and macOS. Node.js 22 or newer normally comes with Herm
 Use `chromatic_toolchain_prepare {"components":["build","emulator"]}` with just the missing components
 or an affected managed group whose probe failed. Preparation reuses healthy components and can repair
 its own installation. Never replace an unowned directory.
+In a source-free install chat, report a failed probe and use the Settings repair option when offered.
 A requested build or playtest includes its necessary dependencies. Give one progress update. Never start
 a second installer while the first is running. Respect refusal or a separately configured root. Never
 install through scripts, package managers or manual downloads.
