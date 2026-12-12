@@ -54,7 +54,8 @@ export function usePlayerBridge({ ctx, frameRef, visible, onAnnotate = null, sco
   const latest = useRef({})
   const armed = useRef(!scopeRef)
   const keeps = useRef(false)
-  // Keys sent down to the game, by key: their keyup always follows, so no key stays held in the game.
+  // Keys sent down to the game, by physical key (a modifier can change the key's value before it comes up): their
+  // keyup, as they went down, always follows, so no key stays held in the game.
   const held = useRef(new Map())
 
   latest.current = { frameKey, onAnnotate, visible }
@@ -84,7 +85,7 @@ export function usePlayerBridge({ ctx, frameRef, visible, onAnnotate = null, sco
   }, [])
 
   const releaseKeys = useCallback(() => {
-    for (const [key, code] of held.current) {
+    for (const { key, code } of held.current.values()) {
       send(CMD.KEY, { key, code, down: false })
     }
 
@@ -196,11 +197,13 @@ export function usePlayerBridge({ ctx, frameRef, visible, onAnnotate = null, sco
 
     const forward = event => {
       const down = event.type === 'keydown'
+      const physical = event.code || event.key
+      const pressed = held.current.get(physical)
 
       // A key that went down in the game comes up in the game, wherever focus is now.
-      if (!down && held.current.has(event.key)) {
-        held.current.delete(event.key)
-        send(CMD.KEY, { key: event.key, code: event.code, down: false })
+      if (!down && pressed) {
+        held.current.delete(physical)
+        send(CMD.KEY, { ...pressed, down: false })
 
         return
       }
@@ -213,7 +216,7 @@ export function usePlayerBridge({ ctx, frameRef, visible, onAnnotate = null, sco
 
       if (!event.repeat) {
         if (down) {
-          held.current.set(event.key, event.code)
+          held.current.set(physical, { key: event.key, code: event.code })
         }
 
         send(CMD.KEY, { key: event.key, code: event.code, down })

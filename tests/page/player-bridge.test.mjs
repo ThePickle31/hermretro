@@ -102,7 +102,7 @@ test('W, A, S and D are forwarded in either case, but not with Ctrl, Cmd or Alt,
   field.remove()
 })
 
-test('with a scope, W, A, S and D reach the game only after the last click was inside it', async t => {
+test('with a scope, W, A, S and D reach the game only while the last pointer press was inside it', async t => {
   const host = document.body.appendChild(document.createElement('div'))
   const scope = document.body.appendChild(document.createElement('div'))
   const outside = document.body.appendChild(document.createElement('div'))
@@ -140,6 +140,40 @@ test('with a scope, W, A, S and D reach the game only after the last click was i
   await click(outside)
   await press('a')
   assert.deepEqual(keys, ['w', 'D'], 'a click elsewhere on the page keeps the keys there')
+})
+
+test('a key comes up in the game as it went down, though a modifier changed its value meanwhile', async t => {
+  const host = document.body.appendChild(document.createElement('div'))
+  const root = createRoot(host)
+  const frame = document.querySelector('iframe')
+  const sent = []
+  frame.contentWindow.postMessage = message => message.type === 'key' && sent.push([message.key, message.code, message.down])
+  const key = (type, init) => act(async () => window.dispatchEvent(new window.KeyboardEvent(type, { bubbles: true, cancelable: true, ...init })))
+
+  function Host() {
+    usePlayerBridge({ ctx: { setTimeout: () => () => {} }, frameRef: { current: frame }, visible: true })
+    return null
+  }
+
+  t.after(async () => {
+    await act(async () => root.unmount())
+    host.remove()
+  })
+
+  await act(async () => root.render(createElement(Host)))
+
+  const cases = [
+    ['d', '\u2202', 'KeyD', { altKey: true }],
+    ['d', 'D', 'KeyD', { shiftKey: true }],
+    ['z', '\u03a9', 'KeyZ', { altKey: true }]
+  ]
+
+  for (const [pressed, released, code, modifier] of cases) {
+    sent.length = 0
+    await key('keydown', { key: pressed, code })
+    await key('keyup', { key: released, code, ...modifier })
+    assert.deepEqual(sent, [[pressed, code, true], [pressed, code, false]], `released as ${released}`)
+  }
 })
 
 test('the frame hears the app colours as soon as it listens, and is ready only for the frame that said so', async t => {
