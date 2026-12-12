@@ -66929,6 +66929,15 @@ function refuseOtherArguments(project, { colorMode, captureDebugArtifacts, proje
     );
   }
 }
+async function onDiskName(file3) {
+  try {
+    if ((await lstat32(file3)).isSymbolicLink()) return path82.basename(file3);
+    return path82.basename(await realpath35(file3));
+  } catch (error62) {
+    if (isMissing(error62)) return path82.basename(file3);
+    throw error62;
+  }
+}
 async function buildCGame(project, options) {
   refuseOtherArguments(project, options);
   const { outputPath, timeoutMs = DEFAULT_TIMEOUT_MS3, toolchainRoot, signal } = options;
@@ -66942,7 +66951,7 @@ async function buildCGame(project, options) {
   await resolveOutputWithinRoot(root, build2);
   const staging = await realpath35(await mkdtemp7(path82.join(build2, ".c-build-")));
   try {
-    const descriptor = path82.basename(project.projectPath);
+    const descriptor = await onDiskName(project.projectPath);
     const files = await stageCSources(root, staging, descriptor);
     if (!files.some((file3) => file3.path === descriptor)) {
       throw new GameStudioProjectError(

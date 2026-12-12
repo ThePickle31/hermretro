@@ -110,6 +110,18 @@ function refuseOtherArguments(project, { colorMode, captureDebugArtifacts, proje
 
 /** Builds a C game from a staged copy of its project file, src/ and assets/: the result and the staged sources'
  * digest. */
+/** The project file's name as the disk holds it: on a disk that ignores letter case `gbdk.json` opens a file named
+ * `GBDK.JSON`, which the build reads by its own name. A link or a missing file keeps the name given. */
+async function onDiskName(file) {
+  try {
+    if ((await lstat(file)).isSymbolicLink()) return path.basename(file);
+    return path.basename(await realpath(file));
+  } catch (error) {
+    if (isMissing(error)) return path.basename(file);
+    throw error;
+  }
+}
+
 export async function buildCGame(project, options) {
   refuseOtherArguments(project, options);
   const { outputPath, timeoutMs = DEFAULT_TIMEOUT_MS, toolchainRoot, signal } = options;
@@ -123,7 +135,7 @@ export async function buildCGame(project, options) {
   await resolveOutputWithinRoot(root, build);
   const staging = await realpath(await mkdtemp(path.join(build, ".c-build-")));
   try {
-    const descriptor = path.basename(project.projectPath);
+    const descriptor = await onDiskName(project.projectPath);
     const files = await stageCSources(root, staging, descriptor);
     if (!files.some((file) => file.path === descriptor)) {
       throw new GameStudioProjectError(
