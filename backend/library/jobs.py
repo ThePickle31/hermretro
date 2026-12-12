@@ -34,6 +34,15 @@ class Job:
         self.state, self.current = "running", "starting"
         self.result = self.error = self.choices = self.expect = None
         self.started = time.time()
+        self.cancelled = self.committed = False
+
+    def commit(self, name):
+        with _lock:
+            if self.cancelled:
+                raise JobError("CANCELLED", "Sharing cancelled.")
+            self.committed = True
+            self.current = name
+        self._announce()
 
     def step(self, name: str) -> None:
         with _lock:
@@ -130,3 +139,18 @@ def _forget_ended() -> None:
     ended = sorted((job for job in _jobs.values() if job.state in ENDED), key=lambda job: job.started)
     for job in ended[: max(0, len(ended) - MAX_ENDED)]:
         del _jobs[job.id]
+
+
+def cancel_share(request_id, game):
+    with _lock:
+        job = _jobs.get(request_id)
+        if (
+            not job
+            or job.intent["game"] != game
+            or job.intent["kind"] not in ("publish", "export")
+            or job.state != "running"
+            or job.committed
+        ):
+            raise JobError("TOO_LATE", "This operation can no longer be cancelled.")
+        job.cancelled = True
+    return {"ok": True}

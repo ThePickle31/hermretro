@@ -108,7 +108,7 @@ class Outcome(PublishBase):
         checked = self.call(action="check")
         self.assertIn("REPO_GONE", codes(checked))
         self.assertEqual(release.published(self.root)["version"], "0.0.1")
-        self.assertIsNone(release.pending(self.root))
+        self.assertIsNotNone(release.pending(self.root), "retain the unresolved receipt")
 
 
 class InheritedChangelog(PublishBase):

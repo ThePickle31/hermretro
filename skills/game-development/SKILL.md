@@ -15,6 +15,10 @@ Every hermretro tool, what it is for and how to use it. You decide what the game
 says which tool does each job, the order calls go in, and what a refusal means. Work in the creator's genuine
 `.gbsproj` / `.gbsres` project so the result stays editable in the game editor and builds to a real cartridge.
 
+Keep one GB Studio project per game folder. Keep its `.gbsproj` at the root, resources in `project/`
+(or older scenes inside the project file), assets in `assets/`, plugins in `plugins/` and art sources in
+`art/`. Share checks this layout before packaging. Use the project's own paths and keep local work in `scratch/`.
+
 A game written in C (its project file is `gbdk.json`) is made with [its own skill](../c-game-development/SKILL.md),
 which says which of these tools work on it.
 
@@ -38,7 +42,7 @@ Open a page when you reach the step that needs it.
 | Record, replay, test | `chromatic_emulator_recording`, `chromatic_emulator_checkpoint`, `chromatic_emulator_replay`, `chromatic_playtest`, `chromatic_emulator_review`, `chromatic_emulator_clip` | [recordings and playtests](references/tools/recordings.md) |
 | Hand the game over | `chromatic_game_info`, `chromatic_present_game`, `chromatic_build_report` | [the game card and handing over](references/tools/handing-over.md) |
 | Plan with the user | `chromatic_plan_ask`, `chromatic_plan_review`, `chromatic_plan_progress` (a Plan first game's planning session) | [the game card and handing over](references/tools/handing-over.md) |
-| Publish to GitHub | `chromatic_game_publish` (only through the skill hermretro:hermretro-game-uploading) | [the game card and handing over](references/tools/handing-over.md) |
+| Export locally or publish to GitHub | `chromatic_game_publish` (only through the skill hermretro:hermretro-game-uploading) | [the game card and handing over](references/tools/handing-over.md) |
 | Toolchain | `chromatic_toolchain_doctor`, `chromatic_toolchain_prepare` | [the toolchain](references/tools/toolchain.md) |
 | The physical Chromatic | `chromatic_studio_device_cli`, `chromatic_device`, `chromatic_setup`, `chromatic_device_capture`, `chromatic_play`, `chromatic_flash` | [the physical Chromatic](references/tools/hardware.md) |
 

@@ -89,6 +89,14 @@ class PublishBase(unittest.TestCase):
         }
 
     def call(self, chat: str = CHAT, **args) -> dict:
+        if args.get("action") == "push" and "review" not in args and args.get("changes", "").strip():
+            checked = self.call(chat, **{**args, "action": "check"})
+            if checked.get("review"):
+                args = {"action": "push", "review": checked["review"]}
+            elif checked.get("blocking"):
+                return {**checked, **checked["blocking"][0], "problems": checked["blocking"]}
+            else:
+                return checked
         return json.loads(publish_tools.publish_handler(args, conversation_id=chat, session_id=chat))
 
     def publish(self, changes: str = "First release.", **args) -> dict:

@@ -45,7 +45,7 @@ class FirstPublish(PublishBase):
         self.assertEqual(
             (record["repo"], record["repoId"], record["branch"], record["version"]), (REPO, 77, "trunk", "0.0.1")
         )
-        self.assertEqual(record["payload"], release.payload_digest(self.root, source=True))
+        self.assertEqual(record["baseline"], release.payload_digest(self.root, source=True))
         self.assertIn("## 0.0.1 (", (self.root / "CHANGELOG.md").read_text())
         self.assertIn("First release.", (self.root / "CHANGELOG.md").read_text())
         self.assertEqual(game_card.load(self.root)["author"], "Pixel Maker")
@@ -98,13 +98,13 @@ class FirstPublish(PublishBase):
         self.assertEqual(self.call(action="push", repo=tags_only, changes="First.")["code"], "REPO_NOT_EMPTY")
         self.assertEqual(list(self.refs(tags_only)), ["refs/tags/v9"])
 
-    def test_a_missing_repo_is_created_by_the_skill_and_an_unknown_one_is_never_taken_for_missing(self):
+    def test_a_missing_repo_needs_a_verified_creation_response_and_an_unknown_one_is_never_taken_for_missing(self):
         checked = self.call(action="check")
         self.assertEqual((checked["repo"]["state"], checked["repo"]["available"]), ("missing", True))
-        self.assertNotIn("REPO_MISSING", codes(checked), "the skill creates it after the user says ready")
+        self.assertNotIn("REPO_MISSING", codes(checked), "creation waits for confirmation")
         refused = self.call(action="push", repo=REPO, changes="First.")
-        self.assertEqual(refused["code"], "REPO_MISSING")
-        self.assertIn("gh repo create", refused["nextStep"])
+        self.assertEqual(refused["code"], "CREATE_UNKNOWN")
+        self.assertNotIn("gh repo create", refused["nextStep"])
         for status, headers in ((403, {}), (429, {"Retry-After": "60"})):
             self.github_repo(status=status, headers=headers, empty_bare=False)
             checked = self.call(action="check")
@@ -247,7 +247,7 @@ class Refusals(PublishBase):
         self.write_fixture()
         checked = self.call(action="check")
         self.assertIn("GH_SIGNED_OUT", codes(checked))
-        self.assertIn("gh auth login", checked["nextStep"])
+        self.assertIn("Share → GitHub", checked["nextStep"])
         self.assertEqual(self.call(action="push", repo=REPO, changes="First.")["code"], "GH_SIGNED_OUT")
 
     def test_no_error_carries_the_token(self):
@@ -278,9 +278,7 @@ class Refusals(PublishBase):
         with mock.patch.object(host, "chat_project", return_value=str(loose)):
             self.assertEqual(self.call("another-chat", action="check")["code"], "GAME_CHAT_ONLY")
         self.assertEqual(self.call(action="push", repo=REPO)["code"], "INVALID_ARGUMENTS")
-        self.assertEqual(
-            self.call(action="push", changes="First.")["code"], "INVALID_ARGUMENTS", "a first push names repo"
-        )
+        self.assertEqual(self.call(action="push", review="unknown")["code"], "REVIEW_REQUIRED", "a push needs a review")
         self.assertEqual(self.call(action="push", repo=REPO, changes="One\nTwo")["code"], "INVALID_ARGUMENTS")
         self.assertEqual(self.call(action="push", repo="../x", changes="First.")["code"], "INVALID_ARGUMENTS")
         self.assertEqual(self.call(action="push", repo=REPO, changes="First.", copyright="me@example.invalid")["code"],

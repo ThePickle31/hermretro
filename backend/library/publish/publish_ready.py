@@ -42,6 +42,21 @@ def readiness(root: Path, *, source: bool, last_build: dict | None = None, sourc
     stored = game_card.load(root)
     problems += licence_problems(root, stored)
     problems += readme_problems(root)
+    problems += rom_problems(root, last_build, sources)
+    if source and game_project_file(root) is None:
+        problems.append(_finding("NO_SOURCE", "", "The game has no source to publish."))
+    found = scan(root, source=source)
+    problems += found["blocking"]
+    if not problems:
+        problems += installable(root, source=source)
+    names = release.files(root, source=source)
+    warnings = found["warnings"] + readme_links(root, names) + unused_assets(root, names)
+    return {"ok": not problems, "problems": problems, "warnings": warnings}
+
+
+def rom_problems(root: Path, last_build: dict | None, sources: str | None) -> list[dict]:
+    problems = []
+    stored = game_card.load(root)
     relative = layout.game_rom(root)
     rom = root / relative
     if not (rom.is_file() and not rom.is_symlink()):
@@ -54,15 +69,7 @@ def readiness(root: Path, *, source: bool, last_build: dict | None = None, sourc
             problems.append(_finding("ROM_UNFIT", relative, problem["message"]))
         if stored.get("romSha256") != file_sha256(rom):
             problems.append(_finding("ROM_SHA_STALE", relative, "game.json's romSha256 is not this ROM; build again."))
-    if source and game_project_file(root) is None:
-        problems.append(_finding("NO_SOURCE", "", "The game has no source to publish."))
-    found = scan(root, source=source)
-    problems += found["blocking"]
-    if not problems:
-        problems += installable(root, source=source)
-    names = release.files(root, source=source)
-    warnings = found["warnings"] + readme_links(root, names) + unused_assets(root, names)
-    return {"ok": not problems, "problems": problems, "warnings": warnings}
+    return problems
 
 
 def scan(root: Path, *, source: bool) -> dict:

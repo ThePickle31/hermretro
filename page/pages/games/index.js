@@ -1,3 +1,5 @@
+import { ShareButton } from './share/share-button.jsx'
+import { SHARE_CSS } from './share/share.css.js'
 import { GAMES_CSS } from './games.css.js'
 import { DEVICE_CSS } from './device/device.css.js'
 import { forgetDeviceStatus } from './device/use-device-ops.js'
@@ -9,7 +11,7 @@ export const GAMES_PAGE = {
   id: 'games',
   label: 'Games',
   Page: Games,
-  css: [GAMES_CSS, INSTALL_CSS, DEVICE_CSS],
+  css: [GAMES_CSS, INSTALL_CSS, DEVICE_CSS, SHARE_CSS],
   register: watchJobs,
   // A deleted game's install on Chromatic is forgotten with the Studio closed too (device/use-device-ops.js).
   listens: {
@@ -25,6 +27,7 @@ export const GAMES_PAGE = {
       "Extra items at the end of a game's arrow menu on the shelf. Props: { ctx, game, hardwareOn, item(icon, label, run, { disabled, why }) }; return item(...) for a menu button. icon is a Codicon name, e.g. 'folder-opened', 'copy'."
   },
   contributes: {
+    'build.gameActions': [ShareButton],
     'emulator.barActions': [InstallButton]
   }
 }

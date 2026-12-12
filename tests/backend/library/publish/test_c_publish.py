@@ -65,14 +65,17 @@ class CGamePublish(PublishBase):
         self.assertEqual(sorted(tree), PUBLISHED)
         record = release.published(self.root)
         self.assertEqual((record["version"], record["source"]), ("0.0.1", True))
-        self.assertEqual(record["payload"], release.payload_digest(self.root, source=True))
+        self.assertEqual(record["baseline"], release.payload_digest(self.root, source=True))
         self.assertEqual(game_card.load(self.root)["kind"], "gbdk")
 
     def test_a_c_game_is_held_to_its_build_before_it_goes_out(self):
         (self.root / "src" / "main.c").write_text("void main(void) { int changed; }\n")
-        blocking = self.call(C_CHAT, action="check")["blocking"]
+        checked = self.call(C_CHAT, action="check")
+        self.assertTrue(checked["ok"])
+        self.assertIsNone(checked["rom"])
+        blocking = self.call(C_CHAT, action="check", mode="game")["blocking"]
         self.assertIn("ROM_OLD", [item["code"] for item in blocking])
-        refused = self.call(C_CHAT, action="push", repo=REPO, changes="First.")
+        refused = self.call(C_CHAT, action="push", repo=REPO, changes="First.", mode="game")
         self.assertEqual(refused["code"], "ROM_OLD")
         self.assertEqual(self.refs(), {})
 

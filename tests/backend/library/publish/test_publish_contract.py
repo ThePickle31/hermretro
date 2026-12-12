@@ -10,6 +10,7 @@ EXPECTED_CODES = {
     "ATOMIC_UNSUPPORTED",
     "BRANCH_CHANGED",
     "GAME_BUSY",
+    "BAD_RECORD",
     "GAME_CHAT_ONLY",
     "GH_MISSING",
     "GH_SIGNED_OUT",
@@ -29,7 +30,7 @@ EXPECTED_CODES = {
     "PUSH_FAILED",
     "REMOTE_MOVED",
     "REPO_GONE",
-    "REPO_MISSING",
+    "CREATE_UNKNOWN",
     "REPO_NOT_EMPTY",
     "REPO_PRIVATE",
     "REPO_RENAMED",
@@ -53,6 +54,12 @@ REQUIRED_CHECK_KEYS = {
     "published",
     "settled",
     "nextStep",
+    "manifest",
+    "changed",
+    "removed",
+    "mode",
+    "rom",
+    "changes",
 }
 
 

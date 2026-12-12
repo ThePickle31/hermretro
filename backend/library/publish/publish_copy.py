@@ -198,6 +198,10 @@ def prepare(copy: Path, written: dict, last_build: dict | None, sources: str | N
     holder (``licence.agrees``: ``LICENSE_CONFLICT``). ``sources`` is the game's source digest ``snapshot`` gave."""
     write_release(copy, written)
     ready = publish_ready.readiness(copy, source=True, last_build=last_build, sources=sources)
+    return check_licence(copy, written, ready)
+
+
+def check_licence(copy: Path, written: dict, ready: dict) -> dict:
     path = copy / licence.LICENSE_FILE
     chosen, holder = written["fields"]["license"], written["fields"].get("author")
     kept = path.read_text(encoding="utf-8", errors="replace") if own_licence(copy) else None

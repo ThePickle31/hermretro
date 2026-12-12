@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import hashlib
 import os
-import shutil
 import tempfile
 from pathlib import Path
 
@@ -66,6 +65,21 @@ def remote_refs(url: str, token: str) -> dict[str, str]:
         if install_git.is_commit(commit.strip()) and name.strip() != "HEAD":
             refs[name.strip()] = commit.strip()
     return refs
+
+
+def previous_paths(work: Path, url: str, token: str, commit: str) -> list[str]:
+    """Recover an older receipt's missing file list from the verified parent, without checkout."""
+    if not install_git.is_commit(commit):
+        raise PublishGitError("NOT_PARENT", "The recorded commit is invalid.")
+    previous = work / "previous"
+    _git(["init", "-q", "--bare", "--", str(previous)], cwd=work)
+    _git(
+        ["fetch", "-q", "--depth=1", "--no-tags", "--filter=blob:none", "--", url, commit],
+        cwd=previous,
+        token=token,
+        timeout=install_git.CLONE_TIMEOUT,
+    )
+    return _git(["ls-tree", "-r", "-z", "--name-only", commit], cwd=previous).rstrip("\0").split("\0")
 
 
 def blob_id(data: bytes) -> str:
@@ -184,7 +198,7 @@ def _run(
     stdin: bytes | None = None,
     identity: dict | None = None,
 ) -> tuple[int, str, str]:
-    git = shutil.which("git")
+    git = catalog.github_setup.git()
     if git is None:
         raise PublishGitError("NO_GIT", "git is not installed; install it to publish games.")
     environment = install_git.git_environment(install_git.token_config(token) if token else None)

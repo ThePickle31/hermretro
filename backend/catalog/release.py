@@ -161,6 +161,11 @@ def record_publish(root: Path, *, repo: str, commit: str, version: str, source: 
         "payload": payload,
         "t": time.time(),
     }
+    previous = published(root) or {}
+    history = list(previous.get("history", []))
+    if previous and previous.get("commit") != commit:
+        history.insert(0, {k: previous.get(k) for k in ("version", "tag", "commit", "repo", "source", "t")})
+    record["history"] = history[:30]
     layout.write_state(root, PUBLISH_FILE, record)
     return record
 
@@ -192,7 +197,7 @@ def unpublished_changes(root: Path) -> bool | None:
     record = published(root)
     if record is None:
         return None
-    return payload_digest(root, source=record.get("source") is True) != record.get("payload")
+    return payload_digest(root, source=record.get("source") is True) != record.get("baseline", record.get("payload"))
 
 
 @game_card.locked

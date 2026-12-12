@@ -33,7 +33,7 @@ from . import plan_stages
 from . import play
 from . import playtest
 from . import project
-from .publish import publish_github
+from .publish import github_setup, publish_github
 from . import recordings
 from . import release
 from . import saves
@@ -105,6 +105,7 @@ __all__ = [
     "play",
     "playtest",
     "project",
+    "github_setup",
     "publish_github",
     "recordings",
     "release",

@@ -4,7 +4,7 @@ The studio gateway for games. Shared registry and project code lives in backend/
 
 ## What it adds
 
-- RPCs (`rpcs.py`): `games`, `game_build_status`, `game_image`, `game_thumb`, `presentations`, `build` (the player/captures/skins RPCs live in `backend/player/rpcs.py`); and, the studio profile only, `game_inspect`, `game_install`, `game_update`, `game_go_back`, `game_updates`, `game_jobs` (`install/install_rpcs.py`), `game_delete` (`delete_rpcs.py`) and `device_install` (`device_rpcs.py`).
+- RPCs (`rpcs.py`): `games`, `game_build_status`, `game_image`, `game_thumb`, `presentations`, `build` (the player/captures/skins RPCs live in `backend/player/rpcs.py`); and, the studio profile only, `game_inspect`, `game_install`, `game_update`, `game_go_back`, `game_updates`, `game_jobs` (`install/install_rpcs.py`), `game_delete` (`delete_rpcs.py`) `game_share`, `game_share_setup` (`publish/share_rpcs.py`) and `device_install` (`device_rpcs.py`).
 - Tools (`tools.py`): `chromatic_present_game`, `chromatic_game_info`, `chromatic_playtest` (in `workflow/playtest_tools.py`:
   binds test-plan checks to recordings and replays them through the engine), `chromatic_build_report` (in
   `workflow/report_tools.py`, held to the game's test plan and the last playtest run by `workflow/report_plan.py` and `backend/catalog/plan_checks.py`,
@@ -411,70 +411,34 @@ describes the library's payloads. For example, changing `library.build_reported`
   `tests/backend/library/test_games.py` (its failure message names these places), the [games RPC table](../../.agents/skills/hermretro-dev-architecture/references/contract.md) and [game object](../../.agents/skills/hermretro-dev-architecture/references/game-data.md#the-game-object)
   and the `.agents/skills/hermretro-dev-page/references/player.md` games JSON. `rpcs.py` drops `updatedAt` before answering.
 
-## Publishing a game to GitHub
+## Export and GitHub sharing
 
-`chromatic_game_publish` (`publish/publish_tools.py`) publishes the chat's own game, with its source, to a public GitHub
-repository, step by step as the skill `hermretro-game-uploading` says (`skills/hermretro-game-uploading/SKILL.md`).
-Main conversation only (`PARENT_ONLY`), and only from the chat positively bound to the registered game
-(`host.bound_game`, checked again under the lock: `GAME_CHAT_ONLY`). Every `push` asks Hermes's approval first
-(`host.make_pre_tool_call`, whatever `hardware_enabled` says), with a rule key of its own tool call.
+The Games and Build Share buttons use `game_share` and `game_share_setup`. The main conversation of a
+registered game can use `chromatic_game_publish`. Local preview/export needs no Git installation, network,
+account or agent. Check/push uses Git and the official GitHub CLI. A signed-in account is verified with GitHub.
+The setup RPC offers a pinned, digest-checked CLI in the local tools cache and the OS installer for Git.
+Interactive sign-in is user initiated. Only the device code reaches the page. Keep keyring-backed CLI configuration
+and discard the temporary configuration if the CLI falls back to plaintext.
 
-- **GitHub** (`publish_github`): `gh`, found as Node is (`node_discovery.find_command`), on `github.com` only, never
-  prompting, bounded. The token is read once (`gh auth token --hostname github.com`) and passed as `GH_TOKEN` to
-  every later call (`GITHUB_TOKEN` taken out), so `gh api user` describes the account that pushes; of it only `id`,
-  `login` and `name` are kept (an email-shaped name is not used). A repository is `missing` (404), `found` (its id,
-  default branch, push permission, owner and its type,
-whether it is public) or `unknown` (a 403, a rate limit, a timeout: `status`, `retryAfter`), never
-  guessed. Errors never carry the token.
-- **The private copy** (`publish_copy`): under the game id's lock (`install_swap.id_lock`, as installs, waited for
-  10 seconds at most: `GAME_BUSY`) and, while copying, the folder lock, exactly the files a publish with the source
-  holds (`release.files`: never GB Studio's `.bak` and `.new` leftovers or Python's cache folders) are copied with
-  the scan's no-follow reads
-  (a hard link is `HARD_LINK`; past an install's limits for those files it stops before the write that would cross
-  one: `TOO_MANY`, `TOO_LARGE`) into `<games>/.hermretro-installs/publish-*/`. The release's writes go there
-  (`release.prepare_release`), then readiness runs on the copy with the library's `lastBuild` (scan, install checks,
-  the ROM the last build of the game's sources, by the source digest the copy gave: the copied files' bytes and the
-  leftovers read with the same no-follow reads, 50 MB of them at most; a linked source folder or file, a hard link,
-  or one too large or unreadable leaves it unknown, `SOURCE_UNREADABLE`; a game written in C's digest is of the
-  project file, `src/` and `assets/` in the copy, as its build stages them, and a link or a special file anywhere in
-  the game's project file, `src/`, `assets/` or `art/`, listed as its build lists them, `c_sources`, is
-  `SOURCE_UNREADABLE` with what to do, where a GB Studio game's publish leaves a link in `art/` out), and a `LICENSE`
-  hermretro does not write
-  (the user's own, or the one a remix inherited) that does not state the licence, or whose copyright line (CC0: its
-  waiver) names another holder than the one being published (`licence.holders`), is `LICENSE_CONFLICT`.
-- **The version** comes from the last publish record, never the card: the first is the card's `gameVersion`
-  (`0.0.1` for a new game), each later one `next_version(last, bump)`. The licence is the call's, else the card's,
-  else MIT; the copyright holder the call's; else, when the game's own `LICENSE` goes out as it is
-  (`licenceKept`: a remix keeps its original author's), the card's `author`; else the card's `author` once published;
-  else the GitHub name, else the login (never an `author` a remix inherited when hermretro writes the `LICENSE`).
-- **The commit** (`publish_git`): a fresh repository beside the copy, its index written from the exact file list
-  (`hash-object --no-filters`, `update-index --index-info`: no ignore rule or attribute applies, deleted files stay
-  deleted), the recorded commit fetched as its only parent, author and committer the GitHub name with
-  `<id>+<login>@users.noreply.github.com`; checked before the push (one parent, exactly the copy's blobs).
-- **The push**: one `--atomic` push of `refs/heads/<branch>` and `refs/tags/v<version>`, the branch leased at the
-  recorded commit (absent on a first publish), the tag leased absent, the token as a one-shot header. It goes
-  only to a public repository of the signed-in account itself, under the very name asked for (`OTHER_ACCOUNT`: an
-  organization's or another account's, refused before the skill would create it; `REPO_PRIVATE`; `REPO_RENAMED`). A
-  first publish goes only to an existing repository the account may push to with no ref at all (`REPO_MISSING`,
-  `NO_ACCESS`, `REPO_NOT_EMPTY`), on its default branch; an update only to the recorded repository (`OTHER_REPO`,
-  `REPO_GONE`), on the recorded branch while it is the default (`BRANCH_CHANGED`), at the recorded commit
-  (`REMOTE_MOVED`), with a new tag (`TAG_EXISTS`).
-- **Recording**: before the push, the pending record; once GitHub has it, the same release writes in the game, then
-  `record_publish` with the copy's payload digest (an edit made during the upload stays unpublished), then the pending
-  record goes. A call that finds a pending record settles it first (`publish_settle`), once GitHub confirms it is the
-  repository pushed to (its id; another id is `REPO_GONE`): its tag or branch at its commit finishes it (though the
-  branch moved since: the branch check then refuses a further push), both refs as they were drop it, other refs are
-  `REMOTE_MOVED`. While GitHub does not show the refs (no answer, or a 404, which a repository made private or
-  another account's answers too), the record stays and the call is `PUBLISH_UNCONFIRMED` (a push whose connection
-  failed, too): never reported as failed. A failed push leaves the game folder as it was.
-- **`check`** answers what a push would do (`github`, `blocking`, `warnings`, `files`, `card` with `coverPath`,
-  `version`, `repo` with its `state`, `licence`, `copyright`, `licenceKept`, `published`, `settled`), given the
-  options the push will get (`changes` is scanned too); it writes nothing in the game or on
-  GitHub, except finishing the record of an earlier push GitHub accepted. `settled` is the earlier push it settled
-  (`finished` or `dropped`, its repository, version and link): a check that settles one answers only that, at once
-  (no staging or readiness after it could lose it, and no next release is planned), and its `nextStep` reports that
-  push. `NO_CHANGES` when nothing changed since
-  the last publish, `NOT_YOURS` for an installed game (remix it first).
+- Under the game identity lock, `publish_copy.snapshot` reads the entire native project under its folder lock.
+  `package.prepare` verifies the original ROM against the cartridge, card checksum and last build's source digest
+  before filtering. Source without a current ROM omits the ROM, path, checksum and build provenance.
+  Game only requires a current ROM and omits the project. The public card records availability on the copy.
+  The final manifest drives file checks, scans, ZIP, folder and Git output. No private records are promoted.
+  A playable public release must also pass the existing installation checks. A source-only project cannot be installed.
+- A local export can lack finished presentation metadata. It stages under the destination and promotes without
+  replacement. A GitHub release requires the public card, cover, license and a README of its own.
+  Review pins options, destination, account, repository ID and head, last publication, warnings and file hashes.
+  Reviews expire in 15 minutes and are consumed once. A job retry with the same request ID returns the job.
+  Cancellation stops at repository creation, publication or local promotion. Chat asks for approval per call.
+- A confirmed push creates a missing personal public repository, verifies its ID and emptiness, or updates only
+  the recorded repository and branch. Git pushes the verified tree and version tag atomically with exact leases.
+  Changes to remote history stop publication. Review shows removed files. Older commits remain public.
+- Before Git push, a pending record holds the expected refs, metadata, mode, baseline and payload digest.
+  The next check resolves an interrupted push before staging another. Never treat an unknown outcome as failure.
+  A successful push records its commit and a bounded version history. Apply release writes only if the live
+  project still matches the original snapshot. Compare local changes to the local baseline independently of
+  the public card and any omitted ROM.
 
 ## Delete
 

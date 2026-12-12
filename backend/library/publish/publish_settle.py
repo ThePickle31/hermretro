@@ -40,7 +40,7 @@ def settle(root: Path, account, failed: publish_git.PublishGitError | None = Non
         release.clear_pending(root)
         raise SettleError("REPO_GONE", "The record of the last push names no repository.")
     try:
-        found = publish_github.repository(account, repo)
+        found = publish_github.repository(account, repo, expected_id=pending.get("repoId"))
     except publish_github.GitHubError as error:
         raise _unconfirmed(pending, error.message) from error
     if found["state"] == "unknown":
@@ -52,9 +52,9 @@ def settle(root: Path, account, failed: publish_git.PublishGitError | None = Non
         )
         raise _unconfirmed(pending, why)
     if found["id"] != pending.get("repoId"):
-        release.clear_pending(root)
         raise SettleError("REPO_GONE", f"{repo}, where the last push went, is no longer that repository.")
     try:
+        repo = pending["repo"] = found["fullName"]
         refs = publish_git.remote_refs(publish_git.remote_url(repo), account.token)
     except publish_git.PublishGitError as error:
         raise _unconfirmed(pending, error.message) from error
@@ -74,10 +74,24 @@ def settle(root: Path, account, failed: publish_git.PublishGitError | None = Non
 def finish(root: Path, pending: dict) -> None:
     """The release's writes in the game and its record, once GitHub has the push."""
     with game_card.folder_lock(root):
-        publish_copy.write_release(root, pending["release"])
+        if (release.published(root) or {}).get("commit") == pending["commit"]:
+            release.clear_pending(root)
+            return
+        # Never replay a snapshot over edits made while uploading or while offline.
+        if "original" not in pending or release.payload_digest(root, source=True) == pending["original"]:
+            publish_copy.write_release(root, pending["release"])
         where = {key: pending[key] for key in ("repoId", "branch", "tag")}
-        release.record_publish(root, repo=pending["repo"], commit=pending["commit"], version=pending["version"],
-                               source=True, payload=pending["payload"], **where)  # fmt: skip
+        release.record_publish(
+            root,
+            repo=pending["repo"],
+            commit=pending["commit"],
+            version=pending["version"],
+            source=pending.get("source", True),
+            payload=pending["payload"],
+            baseline=pending.get("baseline", pending["payload"]),
+            files=pending.get("files", {}),
+            **where,
+        )
         release.clear_pending(root)
 
 
