@@ -355,12 +355,19 @@ preview.scenario['page-art'] = answered(PAGE_ART)
 let setupState = chosen.first ?? 'ready'
 let decision = chosen.first ? 'pending' : 'legacy'
 let install = { ...(chosen.install?.data.install ?? { state: 'idle' }), run_id: 'preview' }
-function setupAnswer({ action = 'status' } = {}) {
+const connections = new Map()
+const providers = MODEL_OPTIONS.providers.map(({ slug, name, models }) => ({
+  provider: slug, label: name, sources: [{ id: slug, profile: 'default', kind: slug === 'anthropic' ? 'api_key' : 'shared_oauth', models }]
+}))
+function setupAnswer({ action = 'status', sources = [] } = {}) {
   if (action === 'begin') { setupState = 'installing'; install = { ...RUNNING, run_id: 'preview' } }
-  if (action === 'discover_providers') return { ok: true, providers: [{ provider: 'example', label: 'Example', sources: [
-    { id: 'example-work', profile: 'work', kind: 'api_key', models: ['example-game'] }
-  ] }] }
-  if (['skip_providers', 'import_providers', 'retry_install'].includes(action)) {
+  if (action === 'discover_providers') return { ok: true, providers, connections: [...connections.values()], model_revision: 'preview' }
+  if (action === 'import_providers') {
+    const row = providers.find(p => sources.includes(p.provider))
+    connections.set(row.provider, { ...row, profile: 'default', method: row.sources[0].kind })
+    return { ok: true, connected: true }
+  }
+  if (['skip_providers', 'finish_providers', 'retry_install'].includes(action)) {
     decision = action === 'skip_providers' ? 'skipped' : 'imported'
     install = { state: 'done', run_id: 'preview', fraction: 1 }
   }
@@ -368,9 +375,9 @@ function setupAnswer({ action = 'status' } = {}) {
   return { ok: true, state: setupState, profile_state: setupState === 'welcome' ? 'missing' : 'owned',
     studio_route: setupState !== 'welcome', session: setupState === 'welcome' ? null : 'preview',
     snapshot: 'preview', operation: 'preview', admitted: setupState !== 'welcome', completed: setupState === 'ready',
-    provider_decision: decision, manifest: MANIFEST }
+    provider_decision: decision, visit: 'preview', manifest: MANIFEST }
 }
-preview.scenario.rpc = { 'plugin.hermretro.games': chosen.games?.data, 'plugin.hermretro.first_run': setupAnswer,
+preview.scenario.rpc = { 'model.options': MODEL_OPTIONS, 'plugin.hermretro.games': chosen.games?.data, 'plugin.hermretro.first_run': setupAnswer,
   'plugin.hermretro.install': () => ({ ok: true, install }), ...chosen.rpc }
 
 const registrations = []

@@ -3,7 +3,7 @@ import { describeRequestError } from '#app/backend.js'
 import { studioTarget } from '#app/routing.js'
 import { isUpdating, UPDATING_MESSAGE } from '#app/update/lock.js'
 import { attachmentLine } from './attachments.js'
-import { FAST_PROVIDERS, settleBuildPick } from './model-pick.js'
+import { newChatChoice, settleBuildPick } from './model-pick.js'
 import { refreshHelpers } from './helper-actions.js'
 import { historyItems } from './history.js'
 import { answered, answersSoon, historyAnswers } from './history-answers.js'
@@ -109,15 +109,9 @@ export async function reopenBuildChat(stored) {
   await openBuildChat(stored)
 }
 
-/** Fast mode is sent only for a ChatGPT or Codex Subscription or OpenAI API model. */
-export async function createBuildChat(title, pick = null) {
+export async function createBuildChat(title, pick, catalog) {
   await retainChatRoute()
-
-  const choice = {
-    ...(pick?.model && pick?.provider ? { model: pick.model, provider: pick.provider } : {}),
-    ...(pick?.effort ? { reasoning_effort: pick.effort } : {}),
-    ...(typeof pick?.fast === 'boolean' && FAST_PROVIDERS.has(pick?.provider) ? { fast: pick.fast } : {})
-  }
+  const choice = newChatChoice(pick, catalog)
   // On the canonical gateway a title finds an existing session before creating one. This title is a Build label only.
   const result = await chatRequest('session.create', { hidden: true, source: 'gui', ...choice }, 60_000)
   const stored = result?.stored_session_id ?? result?.session_id

@@ -1,4 +1,5 @@
 import { host, useCallback, useEffect, useRef, useState, useValue } from '#sdk'
+import { reconcilePreference } from './provider-preference.js'
 import { routingVisit } from '#app/routing.js'
 import { RPC_DOCTOR, RPC_FIRST_RUN, RPC_REMOVE_TOOLS, RPC_STATUS } from '#app/rpc.js'
 import { readFirstRun, requestAt, restartNeeded } from './route.js'
@@ -10,7 +11,7 @@ function sender(current) {
   }
 }
 
-export function useStudioSetup({ checks = true } = {}) {
+export function useStudioSetup({ ctx, checks = true } = {}) {
   const [state, setState] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -28,6 +29,7 @@ export function useStudioSetup({ checks = true } = {}) {
         report = await requestAt(next, RPC_DOCTOR)
       }
       if (visit === cycle.current) {
+        reconcilePreference(ctx, next.data)
         binding.current = next
         setState({ first: next.data, data, report })
         setError('')

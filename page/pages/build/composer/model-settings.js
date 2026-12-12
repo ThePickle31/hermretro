@@ -1,14 +1,14 @@
 import { radioProps } from '#shared/ui/arrow-keys.js'
 import { Codicon, jsx, jsxs } from '#sdk'
 import { AGENT } from '#app/ids.js'
-import { EFFORTS, effortLevels, fixedEffort, modelName } from '#app/models/names.js'
+import { effortLevels, fixedEffort, modelName } from '#app/models/names.js'
 
 const FAST_HINT = 'Quicker replies. Uses more of your plan'
 
 export function EffortColumn({ caps, shown, disabled, narrow, onEffort }) {
   const fixed = fixedEffort(caps)
   const levels = effortLevels(caps)
-  const picked = EFFORTS.find(([key]) => key === shown.effort)
+  const picked = levels.find(([key]) => key === shown.effort)
 
   return jsxs('div', {
     className: 'cs-b-mp-effort',

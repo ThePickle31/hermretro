@@ -1,3 +1,6 @@
+import { jsx, jsxs } from '#sdk'
+import { ProviderConnections } from '#app/setup/first-run/provider-connections.jsx'
+import { FIRST_RUN_CSS } from '#app/setup/first-run/first-run.css.js'
 import { actionRow, choiceRow, infoRow, itemRow } from '#app/options/rows.js'
 import { importLabel, sourceLabel, useProviderPicker } from '#app/setup/first-run/use-provider-picker.js'
 import { useStudioSetup } from '#app/setup/first-run/use-studio-setup.js'
@@ -38,14 +41,19 @@ function actionRows(picker) {
   ]
 }
 
-function useProvidersRows({ back }) {
-  const setup = useStudioSetup({ checks: false })
+function useProvidersRows({ ctx, back }) {
+  const setup = useStudioSetup({ ctx, checks: false })
   const first = setup.state?.first
   const live = Boolean(first?.completed && first.studio_route)
-  const picker = useProviderPicker({ request: setup.request, restartNeeded: setup.restartNeeded, ready: live, skipOnLeave: true, onDone: back })
+  const picker = useProviderPicker({ ctx, request: setup.request, restartNeeded: setup.restartNeeded, ready: live, skipOnLeave: true, onDone: back })
 
   useNotifyError(setup.error || picker.error)
 
+  if (picker.inventory) return {
+    rows: [],
+    below: jsxs('div', { children: [jsx('style', { children: FIRST_RUN_CSS }),
+      jsx(ProviderConnections, { ctx, picker, settings: true, read: setup.read })] })
+  }
   if (!picker.rows) {
     return {
       rows: [

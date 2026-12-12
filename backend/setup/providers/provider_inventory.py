@@ -13,10 +13,10 @@ from urllib.parse import urlsplit
 from ...hermes import api
 from ...system import file_identity
 from ...toolchain import first_run_store as store
-from . import provider_accounts, provider_files
+from . import provider_accounts, provider_files, provider_plugins
 
 IDENTIFIER = re.compile(r"[a-z0-9][a-z0-9_-]{0,95}")
-MODEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/@:+-]{0,159}")
+MODEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/@:+-]{0,159}(?:\[[0-9]+[kKmM]\])?")
 REF = re.compile(r"\$\{([A-Z_][A-Z0-9_]*)\}")
 ROUTE_KEYS = ("api_key", "api_key_env", "key_env", "api", "base_url", "url")
 
@@ -47,6 +47,12 @@ class Connection:
     handle: str = ""
     reason: str = ""
 
+    account: str = ""
+    plugin: tuple = ()
+    plugin_source: str = ""
+    method: str = ""
+    attention: str = ""
+
     def public(self):
         return {
             "id": self.handle,
@@ -54,6 +60,10 @@ class Connection:
             "kind": self.kind,
             "models": self.models,
             "reason": self.reason,
+            "account": self.account,
+            "plugin": self.plugin[0] if self.plugin else "",
+            **({"plugin_source": self.plugin_source} if self.plugin_source else {}),
+            "method": self.method or self.kind,
         }
 
 
@@ -62,7 +72,7 @@ def endpoint(route):
 
 
 def _models(active, provider, extra):
-    values = [active.get("default")] if active.get("provider") == provider else []
+    values = [active.get("default") or active.get("name")] if active.get("provider") == provider else []
     return list(
         dict.fromkeys(value for value in [*values, *extra] if isinstance(value, str) and MODEL.fullmatch(value))
     )
@@ -84,10 +94,17 @@ def _custom(name, config, env, active, registry):
     for entry in config.get("custom_providers") or []:
         entries.setdefault(str(entry.get("name", "")).lower().replace(" ", "-"), entry)
     for key, route in entries.items():
-        if not isinstance(route, dict) or not IDENTIFIER.fullmatch(key) or key in registry:
+        if (
+            not isinstance(route, dict)
+            or route.get("enabled") is False
+            or not IDENTIFIER.fullmatch(key)
+            or key in registry
+        ):
             continue
         url = endpoint(route) or route.get("api")
         if not isinstance(url, str) or urlsplit(url).scheme not in ("http", "https") or not urlsplit(url).hostname:
+            continue
+        if route.get("key_cmd"):
             continue
         destination, by_host = api.provider_key_slots(key, url)
         slug = key.upper().replace("-", "_")
@@ -96,18 +113,22 @@ def _custom(name, config, env, active, registry):
         if all((endpoint(owner) or owner.get("api")) == url for owner in api.provider_slot_owners(config, legacy)):
             permitted.add(legacy)
         value = _declared(route, env, permitted)
-        if not api.usable_provider_key(value):
+        local = urlsplit(url).hostname in {"127.0.0.1", "localhost", "::1"}
+        keyless = local and not any(route.get(k) for k in ("api_key", "key_env", "api_key_env"))
+        if not keyless and not api.usable_provider_key(value):
             continue
         selected = {k: route[k] for k in ("transport", "api_mode", "model", "models") if k in route}
-        selected.update(base_url=url, key_env=destination)
+        selected["base_url"] = url
+        if not keyless:
+            selected["key_env"] = destination
         provider = "custom:" + key
         yield Connection(
             provider,
             key,
             name,
-            "api_key",
+            "local" if keyless else "api_key",
             _models(active, provider, [route.get("model"), *(route.get("models") or [])]),
-            {destination: value},
+            {} if keyless else {destination: value},
             {"providers." + key: selected},
             endpoint=url,
         )
@@ -162,7 +183,13 @@ def _builtin(name, provider, definition, catalog, cfg, env, auth, shared):
             slot = provider_accounts.base_slot(name_in_env, slots)
     if ambiguous:
         return Connection(
-            provider, definition.name, name, "unavailable", [], reason="Choose a single account in the source profile."
+            provider,
+            definition.name,
+            name,
+            "unavailable",
+            [],
+            attention="choose",
+            reason="Choose a single account in the source profile.",
         )
     if override:
         address = urlsplit(override)
@@ -192,67 +219,161 @@ def _builtin(name, provider, definition, catalog, cfg, env, auth, shared):
         or any(e.get("auth_type") == "oauth" and api.usable_provider_key(e.get("access_token")) for e in pool)
     ):
         return None
-    if shared or name == "default":
-        return Connection(provider, definition.name, name, "shared_oauth", models, endpoint=native)
-    if provider == "openrouter":
-        return Connection(provider, definition.name, name, "sign_in", models, endpoint=native)
+    if definition.auth_type != "external_process":
+        if shared or name == "default":
+            return Connection(provider, definition.name, name, "shared_oauth", models, endpoint=native)
+        if provider == "openrouter":
+            return Connection(provider, definition.name, name, "sign_in", models, endpoint=native)
     return Connection(
         provider,
         definition.name,
         name,
         "unavailable",
         [],
+        attention="signin",
         reason="This sign-in belongs to its source profile.",
     )
 
 
-def scan(target: Path, secret):
+def _accounts(name, provider, definition, catalog, cfg, env, auth, shared):
+    """Split explicit, unambiguous key sources. A Hermes-managed login stays a single connection."""
+    row = _builtin(name, provider, definition, catalog, cfg, env, auth, shared)
+    pool = (auth.get("credential_pool") or {}).get(provider) or []
+    if row and row.kind == "unavailable" and row.attention == "choose":
+        slots = definition.api_key_env_vars
+        if pool:
+            native = (definition.inference_base_url or "").rstrip("/")
+            _, _, unknown = provider_accounts.candidates(
+                pool, provider, slots, env, native, env.get(definition.base_url_env_var) or native
+            )
+            if unknown or shared or name == "default":
+                yield row
+                return
+            for number, item in enumerate(pool, 1):
+                isolated = {"credential_pool": {provider: [item]}}
+                candidate = _builtin(name, provider, definition, catalog, cfg, env, isolated, shared)
+                if candidate and candidate.kind in ("api_key", "token"):
+                    candidate.account = f"Account {number}"
+                    yield candidate
+            if not any(item.get("auth_type") == "oauth" for item in pool):
+                return
+            isolated = {"credential_pool": {provider: [item for item in pool if item.get("auth_type") == "oauth"]}}
+            row = _builtin(name, provider, definition, catalog, cfg, env, isolated, shared)
+        else:
+            for number, (key, _) in enumerate(provider_accounts.env_accounts(slots, env), 1):
+                single = {k: v for k, v in env.items() if k == key or not provider_accounts.base_slot(k, slots)}
+                candidate = _builtin(name, provider, definition, catalog, cfg, single, auth, shared)
+                if candidate and candidate.kind in ("api_key", "token"):
+                    candidate.account = f"Account {number}"
+                    yield candidate
+            return
+    if row:
+        if (
+            row.kind == "api_key"
+            and provider == "openrouter"
+            and any(
+                item.get("source") == "manual:openrouter_pkce" and item.get("access_token") in row.env.values()
+                for item in pool
+            )
+        ):
+            row.method = "browser_key"
+        if row.kind == "shared_oauth" and sum(e.get("auth_type") == "oauth" for e in pool) > 1:
+            row.account = "Hermes account pool"
+        if row.kind == "unavailable" and row.attention == "signin":
+            row.kind, row.reason = "native", ""
+            row.method = (
+                definition.auth_type
+                if definition.auth_type.startswith("oauth") or definition.auth_type == "external_process"
+                else "native"
+            )
+        yield row
+
+
+def _profile_rows(home, name, root, available, extended):
+    cfg, env, auth, stamps, shared = provider_files.read(home, root=root)
+    registry = api.inference_providers(home)
+    active = cfg.get("model") if isinstance(cfg.get("model"), dict) else {}
+    excluded = set((cfg.get("model_catalog") or {}).get("excluded_providers") or [])
+    plugins = provider_plugins.installed(home, cfg) if extended else {}
+    rows = list(_custom(name, cfg, env, active, registry))
+    for provider, (definition, catalog) in registry.items():
+        route = (cfg.get("providers") or {}).get(provider) or {}
+        if isinstance(route, dict) and route.get("enabled") is False:
+            continue
+        plugin = plugins.get(provider)
+        args = name, provider, definition, catalog, cfg, env, auth, shared
+        choices = list(_accounts(*args)) if extended else list(filter(None, [_builtin(*args)]))
+        configured = active.get("provider") == provider or bool(route)
+        if extended and not choices and (plugin or configured):
+            method = definition.auth_type
+            if provider in ("lmstudio", "actual") and configured:
+                method = "local"
+            choices.append(
+                Connection(provider, definition.name, name, "native", _models(active, provider, catalog), method=method)
+            )
+        for row in choices:
+            row.definition = (
+                definition.id,
+                definition.auth_type,
+                tuple(definition.api_key_env_vars),
+                definition.base_url_env_var,
+                definition.inference_base_url,
+            )
+            if plugin:
+                row.plugin = plugin[1]
+            target_def = available.get(provider)
+            if not target_def and plugin:
+                row.method, row.kind = row.method or row.kind, "plugin"
+            elif not target_def or definition != target_def[0]:
+                row.kind, row.reason = "unavailable", "This provider plugin is unavailable in the studio."
+            rows.append(row)
+    return [r for r in rows if r.provider not in excluded], stamps
+
+
+def scan(target: Path, secret, *, warnings=None, profile=None):
     root = api.profile_dir("default")
     available = api.inference_providers(target)
     found = {}
     for name in api.local_profile_names():
-        home = api.profile_dir(name)
-        if home.is_symlink() or not home.is_dir() or home.samefile(target) or api.profile_is_deleted(home):
+        if profile is not None and profile != name:
             continue
-        identity = store.incarnation(home)
-        cfg, env, auth, stamps, shared = provider_files.read(home, root=root)
-        registry = api.inference_providers(home)
-        active = cfg.get("model") if isinstance(cfg.get("model"), dict) else {}
-        rows = list(_custom(name, cfg, env, active, registry))
-        for provider, (definition, catalog) in registry.items():
-            row = _builtin(name, provider, definition, catalog, cfg, env, auth, shared)
-            if row:
-                row.definition = (
-                    definition.id,
-                    definition.auth_type,
-                    tuple(definition.api_key_env_vars),
-                    definition.base_url_env_var,
-                    definition.inference_base_url,
-                )
-                target_def = available.get(provider)
-                if not target_def or definition != target_def[0]:
-                    row.kind, row.reason = (
-                        "unavailable",
-                        "This provider plugin is unavailable in the studio.",
-                    )
-                rows.append(row)
-        for row in rows:
-            row.handle = opaque(
-                secret,
-                [
+        try:
+            home = api.profile_dir(name)
+            if home.is_symlink() or not home.is_dir() or api.profile_is_deleted(home):
+                continue
+            studio = home.samefile(target)
+            if studio and warnings is None:
+                continue
+            identity = store.incarnation(home)
+            rows, stamps = _profile_rows(home, name, root, available, warnings is not None)
+            for row in rows:
+                if studio:
+                    if row.kind in ("plugin", "unavailable", "shared_oauth"):
+                        continue
+                    # A studio connection is already owned here. Never copy it back into the profile.
+                    row.method = row.method or row.kind
+                    row.kind = "existing"
+                    row.env.clear()
+                    row.config.clear()
+                    row.account = ""
+                    # Studio selection refers to its active account, including after native login.
+                    stamps = []
+                origin = [
                     name,
-                    # The import journal keeps a request made from these: no device numbers (file_identity).
                     file_identity.without_device(identity),
                     [file_identity.without_device(stamp) for stamp in stamps],
                     row.provider,
-                    row.kind,
-                    row.endpoint,
-                    row.definition,
-                    row.env,
-                    sorted(row.config),
-                ],
-            )
-            found[row.handle] = row
+                ]
+                details = [row.endpoint, row.definition, row.env, sorted(row.config), row.account, row.plugin]
+                # Activation changes availability. Match the source independently of that change, never by position.
+                if row.plugin and not studio:
+                    row.plugin_source = opaque(secret, ["plugin_source", *origin, *details, row.method or row.kind])
+                row.handle = opaque(secret, [*origin, row.kind, *details, row.method])
+                found[row.handle] = row
+        except (OSError, ValueError, TypeError, AttributeError, KeyError, RuntimeError, ImportError):
+            if warnings is None:
+                raise
+            warnings.append(name)
     return found
 
 
@@ -263,5 +384,8 @@ def groups(found):
             connection.provider,
             {"provider": connection.provider, "label": connection.label, "sources": []},
         )
-        row["sources"].append(connection.public())
+        if connection.kind == "existing":
+            row["sources"].insert(0, connection.public())
+        else:
+            row["sources"].append(connection.public())
     return sorted(rows.values(), key=lambda row: (row["label"].casefold(), row["provider"]))

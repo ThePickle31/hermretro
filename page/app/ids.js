@@ -17,3 +17,9 @@ export const ACCOUNTS_HREF = '/settings?tab=providers'
 export const PLUGINS_HREF = `/capabilities?tab=plugins&plugin=${ID}`
 
 export const AGENT = 'HermRetro'
+
+export function providerSettings(view = 'accounts', profile = STUDIO_PROFILE, connection) {
+  const params = new URLSearchParams({ panel: 'settings', full: '1', tab: 'agent:providers', agentProfile: profile, pview: view })
+  if (connection && connection !== 'local') params.set('connection', connection)
+  return '/settings?' + params
+}

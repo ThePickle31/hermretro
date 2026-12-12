@@ -65,7 +65,7 @@ function pageVisit(page, visit, selection = null) {
 
 export function StudioPage({ ctx }) {
   const [polling, setPolling] = useState({ fast: true, pollDoctor: false })
-  const flow = useFirstRun()
+  const flow = useFirstRun(ctx)
   const backendState = useBackend({ ...polling, enabled: flow.state === 'ready' || flow.state === 'arrival' })
 
   return jsx(PlayerRequestsAllowed.Provider, {
@@ -261,7 +261,7 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
         value: { key: continuity.playerTarget, actionsReady, canUseBackend },
         children: jsx(PageView, { page: currentPage, shell }, page)
       }, 'page')
-    : gated ? jsx(FirstRunScreen, { flow }, 'first-run') : statusPanel
+    : gated ? jsx(FirstRunScreen, { flow, ctx }, 'first-run') : statusPanel
 
   const pad = gated ? 'cs-fr-pad' : showPage ? (currentPage.pad ?? null) : null
   // After onboarding a broken game step is a banner, not the onboarding again.

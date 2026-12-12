@@ -1,10 +1,20 @@
 import { host } from '#sdk'
 import { describeRequestError } from '#app/backend.js'
 import { FAST_PROVIDERS, hasFastMode, modelChoice } from '#app/models/choice.js'
+import { requireDraftRoute } from '#app/models/selection.js'
 import { withInfo } from './steps.js'
 import { BUILD_CHATS, chatRequest, patchChat } from './store.js'
 
 export { FAST_PROVIDERS, hasFastMode, modelChoice }
+
+export function newChatChoice(pick, catalog) {
+  requireDraftRoute(catalog, pick)
+  return {
+    ...(pick?.model && pick?.provider ? { model: pick.model, provider: pick.provider } : {}),
+    ...(pick?.effort ? { reasoning_effort: pick.effort } : {}),
+    ...(typeof pick?.fast === 'boolean' && FAST_PROVIDERS.has(pick?.provider) ? { fast: pick.fast } : {})
+  }
+}
 
 // When a pick last failed, per conversation: a message waiting on it is then not sent (settleBuildPick).
 const failedAt = new Map()

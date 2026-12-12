@@ -1,4 +1,6 @@
 import { host, useCallback, useEffect, useRef, useState, useValue } from '#sdk'
+import { reconcilePreference } from './provider-preference.js'
+import { recordProviders } from '#app/models/selection.js'
 import { busyChats } from '#app/update/flow.js'
 import { activeVisit, routeRevisions } from '#app/routing.js'
 import { RPC_FIRST_RUN, RPC_INSTALL } from '#app/rpc.js'
@@ -10,7 +12,7 @@ const stepPending = data => data.provider_decision === 'pending' || data.image_d
 const opening = { state: 'checking' }
 let confirmed = null
 
-export function useFirstRun() {
+export function useFirstRun(ctx) {
   const gateway = useValue(host.state.gateway)
   const revision = useValue(routeRevisions)
   const owner = useValue(activeVisit)
@@ -60,9 +62,11 @@ export function useFirstRun() {
         }
         live.current = binding
         const data = binding.data
+        reconcilePreference(ctx, data)
         const state = data.state
         if (state !== 'ready' || !data.studio_route) confirmed = null
         if (state === 'ready' && data.studio_route) {
+          recordProviders(owner, data.provider_ids)
           if (visited.current === data.session && handedOff.current !== data.session) {
             publish({ data, state: 'arrival' })
             timer = setTimeout(() => { handedOff.current = data.session; later(0) }, 7500)

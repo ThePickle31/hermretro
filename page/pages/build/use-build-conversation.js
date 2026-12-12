@@ -166,7 +166,7 @@ export function useBuildConversation({
     let id = null
 
     try {
-      id = await createBuildChat(name.trim() || 'New game', draftPick)
+      id = await createBuildChat(name.trim() || 'New game', draftPick, draftOptions.data)
       // The backend tells the agent each turn that this is a New Game conversation (and how to start), so
       // the idea is sent as the user wrote it.
       const recorded = await buildRpc({ action: 'start', stored: id, name: name.trim() || null, plan })
@@ -254,7 +254,7 @@ export function useBuildConversation({
     }
     BUILD_STARTING.set(new Set([...BUILD_STARTING.get(), id]))
     try {
-      const target = await createBuildChat(title, draftPick)
+      const target = await createBuildChat(title, draftPick, draftOptions.data)
 
       if (refuseWhileUpdating()) {
         return false

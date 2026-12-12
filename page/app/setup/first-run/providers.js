@@ -1,13 +1,16 @@
 // Keys are provider IDs. Selecting a connection never changes the order of the inventory.
 import { jsx, jsxs, useState } from '#sdk'
 import { usePageArt } from '#app/art.js'
+import { ProviderConnections } from './provider-connections.jsx'
 import { ProviderLogo } from './logo.js'
 import { importLabel, SOURCE_LABELS, useProviderPicker } from './use-provider-picker.js'
 
-export function ProviderPicker({ request, read, restartNeeded, onDone, skipOnLeave }) {
+export function ProviderPicker({ ctx, request, read, restartNeeded, onDone, skipOnLeave }) {
   usePageArt(read)
   const [filter, setFilter] = useState('')
-  const { rows, picked, model, setModel, error, busy, login, sourceFor, selected, opts, choice, perform, toggle, pickSource, reload, opened } = useProviderPicker({ request, restartNeeded, onDone, skipOnLeave })
+  const picker = useProviderPicker({ ctx, request, restartNeeded, onDone, skipOnLeave })
+  if (picker.inventory) return jsx(ProviderConnections, { picker, ctx, read, settings: skipOnLeave })
+  const { rows, picked, model, setModel, error, busy, login, sourceFor, selected, opts, choice, perform, toggle, pickSource, reload, opened } = picker
   const visible = (rows ?? []).filter(row => row.label.toLowerCase().includes(filter.trim().toLowerCase()))
   return jsxs('section', { className: 'cs-fr-providers', 'aria-label': 'Model providers', children: [
     jsxs('div', { className: 'cs-fr-list-head', children: [jsx('h2', { children: 'Model providers' }),

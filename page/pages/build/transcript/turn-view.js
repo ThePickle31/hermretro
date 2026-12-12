@@ -1,11 +1,12 @@
-import { Button, Codicon, jsx, jsxs, memo, useCallback, useContext, useRef } from '#sdk'
+import { Button, host, Codicon, jsx, jsxs, memo, useCallback, useContext, useRef } from '#sdk'
 import { AssetHold } from '#pages/build/assets/cache.js'
 import { attachmentKey } from '#pages/build/chat/attachments.js'
 import { AttachmentChip } from '#pages/build/composer/attachment-chip.js'
 import { effortLabel, modelName } from '#app/models/names.js'
 import { InlinePlayer } from '#pages/build/player/inline-player.js'
 import { canPlayInBuild, PlayCard } from '#pages/build/player/play-card.js'
-import { AGENT } from '#app/ids.js'
+import { ambientConnection } from '#app/routing.js'
+import { AGENT, providerSettings } from '#app/ids.js'
 import { BuildCard, buildCardArt, NextSteps } from './build-card.js'
 import { FrameReplay } from './frame-replay.js'
 import { HelperGroup } from './helpers/helper-group.js'
@@ -167,6 +168,8 @@ function TurnView({ turn, live, turnStartedAt = null, previousModel = null, chat
                     children: [
                       jsxs('div', { className: 'cs-row', children: [jsx(Codicon, { name: 'error', size: 14 }), jsx('b', { children: 'Something went wrong' })] }),
                       jsx('p', { className: 'cs-small', children: item.text }),
+                      isLast && !chatBusy && /(?:sign in again|authentication (?:failed|required|expired)|invalid api key|oauth.{0,25}expired)/i.test(item.text) &&
+                        jsx(Button, { size: 'sm', variant: 'outline', onClick: () => host.navigate(providerSettings(/api key/i.test(item.text) ? 'keys' : 'accounts', undefined, ambientConnection())), children: 'Reconnect provider' }),
                       isLast && !chatBusy && item.resend
                         ? jsx('div', { className: 'cs-row', children: jsx(Button, { onClick: () => onSend(item.resend.text, item.resend.shown, item.resend.attachments ?? []), size: 'sm', variant: 'outline', children: 'Try again' }) })
                         : null

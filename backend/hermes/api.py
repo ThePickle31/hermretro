@@ -512,3 +512,32 @@ def on_gateway(profile_home: Path, work):
     if "value" not in outcome:
         raise GatewayError("The gateway did not answer in time.")
     return outcome["value"]
+
+
+def provider_manifest(raw):
+    from hermes_yaml import safe_load
+
+    try:
+        data = safe_load(raw)
+    except Exception:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def registered_plugin_providers(home, folder):
+    """Use Hermes's owner map when available. Older Hermes only identifies plugins by name."""
+    try:
+        from providers import _bound_home_layer, _user_module_name
+        from hermes_constants import reset_hermes_home_override, set_hermes_home_override
+    except ImportError:
+        return None
+    token = set_hermes_home_override(str(home))
+    try:
+        layer, _, key = _bound_home_layer()
+        owners = getattr(layer, "owner", None)
+        if owners is None:
+            return None
+        module = _user_module_name(folder, key)
+        return {provider for provider, owner in owners.copy().items() if owner == module}
+    finally:
+        reset_hermes_home_override(token)

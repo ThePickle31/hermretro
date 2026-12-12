@@ -46,6 +46,19 @@ For `SIGN_IN_REQUIRED`, offer `provider_sign_in` with the same confirmation and 
 A successful browser reply completes the import. Root-shared OAuth remains under Hermes ownership.
 A private Codex grant cannot be imported independently of its owner.
 
+The current page sends `connections: true` with discovery to get saved connections, account and plugin labels,
+and `skipped_profiles`. It confirms one source at a time with `stage: true` and its source `profile`. Each success
+commits its own journal and connection together. The visit remains open and skipping preserves these successes.
+`enable_provider_plugin` takes one confirmed source and requires rediscovery after enabling. Match the opaque
+`plugin_source` across scans. When only the account label still matches, ask again. For native sign-ins,
+the page checks the studio's own model catalog and sends `studio_provider` to acknowledge the connection. Hermes
+retains the login. `finish_providers` accepts an optional `default_model: {provider, model, revision}` from the studio
+catalog and closes the visit. Its acknowledgement can be replayed. First-run selections appear as `provider_ids` in
+status for New Game. Existing studios and sessions keep their catalogs. The page stages the model and reasoning
+choice locally with a `preference_id` before finishing. Status and `manage_providers` return the committed visit and
+ID as `provider_finish` across rescans until the next finish. The page can recover from a lost reply without
+overwriting a newer choice.
+
 The image generation step follows the provider step in a new studio (`image_decision` `pending`; a studio from before
 the step has none and is never asked) and holds `verify` back with `IMAGE_PENDING` until it is answered. Its actions
 take the session and the studio's current `snapshot`, and work on the studio profile. `image_options` returns
