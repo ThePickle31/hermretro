@@ -9,7 +9,8 @@ from pathlib import Path
 from .. import benchmark, library
 from ..system import paths
 from .engine import EngineError, EngineProcess
-from .lane import WRITE_PATH_KEYS, Denied, Lane, _same_folder, canonical_descriptor, confirmed_selection
+from ..system.safe_io import same_folder as _same_folder
+from .lane import WRITE_PATH_KEYS, Denied, Lane, canonical_descriptor, confirmed_selection
 
 
 # A chat with no game of its own creates a game of the kind ``_made_in`` names, and is refused the other kind.

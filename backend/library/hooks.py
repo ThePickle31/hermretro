@@ -1,13 +1,50 @@
 from __future__ import annotations
 
+import json
+import secrets
 import stat
 from pathlib import Path
 
 from .. import benchmark
 from ..hermes import host, workflow
-from ..hermes.declare import hook
-from . import bindings, file_guard, plan_stages
+from ..hermes.declare import hook, on_studio_start
+from . import bindings, file_guard, plan_stages, release
+from .install.install_stage import start_cleanup as _start_install_review_cleanup
 from .project import written_in_c
+
+
+@on_studio_start
+def start_install_review_cleanup() -> None:
+    _start_install_review_cleanup()
+
+
+PUBLISH_TOOL = "chromatic_game_publish"
+
+
+@hook("pre_tool_call")
+def approve_publish(tool_name=None, args=None, **kwargs):
+    """A push to GitHub asks every time, whatever ``hardware_enabled`` says: the message names what goes out
+    (``release.publish_preview``), and the rule key is this tool call's own, so neither "session" nor "always"
+    covers another push. ``check`` changes nothing on GitHub and does not ask."""
+    if tool_name != PUBLISH_TOOL or not isinstance(args, dict) or args.get("action") != "push":
+        return None
+    bound = None
+    try:
+        bound = host.bound_game(str(kwargs.get("conversation_id") or ""), str(kwargs.get("session_id") or ""))
+        root = Path(bound["projectRoot"]) if bound and isinstance(bound.get("projectRoot"), str) else None
+        planned = release.publish_preview(root, args) if root is not None and root.is_dir() else {}
+    except Exception:  # the prompt still asks; the tool refuses what it cannot read
+        host.logger.debug("hermretro: could not read the publish for its approval", exc_info=True)
+        planned = {}
+    title = (bound or {}).get("title") or "this chat's game"
+    message = (
+        f"Publish {title} with its source to GitHub, as public files anyone can read. "
+        f"Repository: {planned.get('repo') or args.get('repo') or 'not named'}; "
+        f"version: {planned.get('version') or 'unknown'}; licence: {planned.get('licence') or args.get('license')}; "
+        f"changelog: {json.dumps(str(args.get('changes') or ''))}; files: {planned.get('files', 'unknown')}."
+    )
+    call = str(kwargs.get("tool_call_id") or "") or secrets.token_hex(16)
+    return {"action": "approve", "message": message, "rule_key": f"hermretro:{PUBLISH_TOOL}:{call}"}
 
 
 @hook("pre_tool_call")

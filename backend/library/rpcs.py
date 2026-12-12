@@ -2,10 +2,9 @@ from __future__ import annotations
 
 import time
 from collections.abc import Sequence
-from pathlib import Path
 
 from .. import player as player_server
-from ..hermes import host
+from ..hermes import api as hermes_api, host
 from ..hermes.declare import rpc
 from ..system import paths
 from . import games as library
@@ -28,7 +27,7 @@ def _games_dir_made():
 def _profile_name(identity) -> str | None:
     """Profile name from a profile identity (its plugin data directory)."""
     try:
-        home = Path(identity).parents[1]
+        home = host.profile_home(identity)
     except (TypeError, IndexError):
         return None
     return home.name if home.parent.name == "profiles" else "default"
@@ -36,42 +35,16 @@ def _profile_name(identity) -> str | None:
 
 def _chat_titles(ids: set[str]) -> dict[str, str]:
     """Titles of this profile's chats, read-only from its session database. Best effort."""
-    if not ids:
-        return {}
     try:
-        import sqlite3
-
-        database = host._data_dir().parents[1] / "state.db"
-        if not database.is_file():
-            return {}
-        connection = sqlite3.connect(f"{database.as_uri()}?mode=ro", uri=True, timeout=1.0)
-        try:
-            marks = ",".join("?" * len(ids))
-            rows = connection.execute(f"SELECT id, title FROM sessions WHERE id IN ({marks})", sorted(ids)).fetchall()
-        finally:
-            connection.close()
-        return {row[0]: row[1] for row in rows if row[1]}
+        return hermes_api.chat_titles(host.profile_home(), ids)
     except Exception:
         return {}
 
 
 def _existing_sessions(ids: set[str]) -> set[str] | None:
     """Which of these session ids have a row in this profile's session database; None if unreadable."""
-    if not ids:
-        return set()
     try:
-        import sqlite3
-
-        database = host._data_dir().parents[1] / "state.db"
-        if not database.is_file():
-            return None
-        connection = sqlite3.connect(f"{database.as_uri()}?mode=ro", uri=True, timeout=1.0)
-        try:
-            marks = ",".join("?" * len(ids))
-            rows = connection.execute(f"SELECT id FROM sessions WHERE id IN ({marks})", sorted(ids)).fetchall()
-        finally:
-            connection.close()
-        return {row[0] for row in rows}
+        return hermes_api.existing_sessions(host.profile_home(), ids)
     except Exception:
         return None
 

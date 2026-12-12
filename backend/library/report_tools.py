@@ -12,7 +12,7 @@ from ..system.events import emit
 from . import games as library
 from . import finish_run, pipeline, plan_checks, playtest, recordings
 from .report_plan import plan_problems, playtest_problems
-from .tool_args import other_game_refusal, tool_error
+from ..hermes.tool_args import other_game_refusal, tool_error
 
 logger = host.logger
 

@@ -12,7 +12,7 @@ from .publish import publish_tools
 from . import report_tools, stage_tools
 from . import games as library
 from . import direct_play
-from .tool_args import tool_error, tool_project
+from ..hermes.tool_args import tool_error, tool_project
 from .project import written_in_c
 
 logger = host.logger  # one logger for the Hermes side of the backend

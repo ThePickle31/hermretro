@@ -245,20 +245,29 @@ class LockStep(unittest.TestCase):
     def test_hermes_is_reached_only_through_hermes_api(self):
         hermes_modules = r"(hermes_cli|hermes_constants|hermes_state|plugins|tools|agent|gateway)\b"
         outside = []
+        sqlite_outside = []
         for source in [*(ROOT / "backend").rglob("*.py"), ROOT / "__init__.py"]:
-            if source.parent == ROOT / "backend" / "hermes" and source.name in (
+            is_api = source.parent == ROOT / "backend" / "hermes" and source.name in (
                 "api.py",
                 "api_chats.py",
                 "api_images.py",
-            ):
-                continue
+            )
             for number, line in enumerate(source.read_text(encoding="utf-8").splitlines(), 1):
-                if re.match(rf"\s*(from|import) {hermes_modules}", line):
+                if not is_api and re.match(rf"\s*(from|import) {hermes_modules}", line):
                     outside.append(f"{source.relative_to(ROOT)}:{number}")
+                if source != ROOT / "backend" / "hermes" / "api_chats.py" and re.match(
+                    r"\s*(from|import) sqlite3\b", line
+                ):
+                    sqlite_outside.append(f"{source.relative_to(ROOT)}:{number}")
         self.assertEqual(
             outside,
             [],
             "import Hermes only in backend/hermes/api.py, api_chats.py or api_images.py (and list the name in USED)",
+        )
+        self.assertEqual(
+            sqlite_outside,
+            [],
+            "read Hermes's state.db only through backend/hermes/api_chats.py",
         )
 
     def test_the_engine_has_one_name_and_no_version(self):

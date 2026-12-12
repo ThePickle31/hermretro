@@ -10,8 +10,7 @@ from .studio_rpcs import answered, bad, game_param, game_root, request_id, start
 
 
 def home_of(profile) -> Path:
-    identity = Path(profile) if isinstance(profile, str) and profile else host._data_dir()
-    return identity.parents[1]
+    return host.profile_home(profile if isinstance(profile, str) and profile else None)
 
 
 @rpc("game_delete")

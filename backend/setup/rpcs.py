@@ -98,7 +98,7 @@ def rpc_status(ctx):
                 # The feature flags that are on (page/app/flags.js): the page shows what they hide.
                 "flags": flags.enabled(ctx.get_config),
                 "env_flags": sorted(flags.from_environment()),
-                "profile": studio_profile.describe(host._data_dir().parents[1]),
+                "profile": studio_profile.describe(host.profile_home()),
                 # The files changed since it loaded them, or it loaded them across a change to the engine.
                 "restart_needed": fingerprint.code_fingerprint() != LOADED_FINGERPRINT
                 or paths.engine_identity() != paths.ENGINE_IDENTITY,
@@ -106,7 +106,7 @@ def rpc_status(ctx):
             # Each look at Setup brings the studio profile up to date with the installing profile's providers; a
             # caller that only reads (`sync: false`, the benchmark's check) writes nothing.
             if (params or {}).get("sync", True) is not False:
-                studio_providers.sync_soon(host._data_dir().parents[1])
+                studio_providers.sync_soon(host.profile_home())
             return answer
         except Exception as error:
             logger.exception("hermretro status failed")
@@ -191,7 +191,7 @@ def rpc_doctor(ctx, *, first_run=False):
 def rpc_studio_profile(ctx):
     def finish(params, **_kwargs):
         try:
-            return studio_profile.finish(host._data_dir().parents[1], create=(params or {}).get("create") is True)
+            return studio_profile.finish(host.profile_home(), create=(params or {}).get("create") is True)
         except studio_profile.StudioProfileError as error:
             return {"ok": False, "code": error.code, "error": str(error)}
         except Exception as error:
@@ -205,7 +205,7 @@ def rpc_studio_profile(ctx):
 def rpc_studio_claude_sign_in(ctx):
     def sign_in(params, **_kwargs):
         try:
-            return studio_providers.sign_in_to_claude(host._data_dir().parents[1])
+            return studio_providers.sign_in_to_claude(host.profile_home())
         except (studio_profile.StudioProfileError, claude_login.SignInError) as error:
             return {"ok": False, "code": error.code, "error": str(error)}
         except Exception as error:

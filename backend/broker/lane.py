@@ -28,10 +28,6 @@ def canonical_hash(value) -> str:
     return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
-def _same_folder(one: str | None, other: str | None) -> bool:
-    return bool(one and other) and os.path.realpath(one) == os.path.realpath(other)
-
-
 def canonical_descriptor(root: str | None, descriptor: str) -> str | None:
     """Resolve a descriptor whose real file still belongs to the expected project root."""
     try:

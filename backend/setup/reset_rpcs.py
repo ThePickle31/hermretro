@@ -16,7 +16,7 @@ logger = host.logger
 
 def _homes() -> list[Path]:
     """The profiles whose hermretro settings a reset clears: this one, and the one hermretro was installed into."""
-    homes = [host._data_dir().parents[1]]
+    homes = [host.profile_home()]
     installed = studio_profile.installed_in().get("profile")
     if installed:
         home = hermes_api.profile_dir(installed)

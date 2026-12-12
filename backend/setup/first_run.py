@@ -268,7 +268,7 @@ def _handle(route, params, doctor, ensure_broker):
             ):
                 raise store.FirstRunError("SETUP_CHANGED", "The studio profile changed.")
             return studio_profile._finish_locked(
-                host._data_dir().parents[1],
+                host.profile_home(),
                 pinned,
                 None,
                 studio_profile.commands_in_profile(
@@ -285,7 +285,7 @@ def _handle(route, params, doctor, ensure_broker):
                 first_run_adopt.adopt(pinned, profiles, _profile(pinned), store.read(), params)
         return _view(route, target, _profile(target), store.read())
     if action == "profile":
-        first_run_profile.create(host._data_dir().parents[1], studio_profile.studio_dir(), params.get("session"))
+        first_run_profile.create(host.profile_home(), studio_profile.studio_dir(), params.get("session"))
         return _view(route, target, _profile(target), store.read())
     if action in ("install", "retry_install"):
         record = store.required(params.get("session"))

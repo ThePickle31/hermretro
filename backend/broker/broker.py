@@ -39,7 +39,7 @@ from .selection import SelectionMixin
 HARDWARE = frozenset({"device", "setup", "flash", "play", "device_capture"})
 PREPARE = frozenset({"toolchain_prepare"})
 PROJECT_DIAGNOSTICS = frozenset({"session_status", "toolchain_doctor", "toolchain_prepare"})
-SELECTORS = frozenset({"project_select", "project_create", "project_create_blank"})
+SELECTORS = library.SELECTORS
 PARENT_ONLY = frozenset({"emulator_close", "web_preview_close"}) | SELECTORS | PREPARE | HARDWARE
 
 

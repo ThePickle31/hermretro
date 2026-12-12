@@ -30,7 +30,7 @@ def rpc_builds(ctx):
             identity = library.game_identity(host._game_root(game))
             listed = snapshots.list_snapshots(_snapshots_dir(), game, stored=stored, identity=identity)
             if stored:
-                confirm_build_calls(host._data_dir().parents[1] / "state.db", stored, listed)
+                confirm_build_calls(host.profile_home() / "state.db", stored, listed)
             return {"ok": True, "builds": listed}
         except Exception as error:
             logger.exception("hermretro builds failed")

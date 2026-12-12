@@ -52,6 +52,12 @@ def hook(name: str, *, needs_ctx: bool = False):
     return mark
 
 
+def on_studio_start(function: Callable):
+    """Callback run once when the plugin registers in the ``hermretro`` studio profile."""
+    function._hermretro_studio_start = True
+    return function
+
+
 def section(name: str, text: str, **options) -> None:
     """Registered with ``ctx.register_system_prompt_section``."""
     _record(("section", name, text, options))
@@ -112,6 +118,7 @@ class Declared:
     skills: list[tuple[str, Path]] = field(default_factory=list)
     hooks: list[tuple[str, Callable, bool]] = field(default_factory=list)
     sections: list[tuple[str, str, dict]] = field(default_factory=list)
+    studio_start: list[Callable] = field(default_factory=list)
 
     def hook_names(self) -> list[str]:
         return list(dict.fromkeys(name for name, _function, _needs_ctx in self.hooks))
@@ -162,22 +169,32 @@ def _collect_hooks(module, found: Declared) -> None:
                 found.hooks.append(item)
 
 
+def _collect_studio_start(module, found: Declared, seen: set[Callable]) -> None:
+    for value in vars(module).values():
+        if getattr(value, "_hermretro_studio_start", False) and value not in seen:
+            seen.add(value)
+            found.studio_start.append(value)
+
+
 def collect(package: str, features: list[str]) -> Declared:
     """``package`` is the backend package as imported (``backend`` or ``<plugin>.backend``)."""
     found = Declared()
     seen_rpcs: set[str] = set()
+    seen_starts: set[Callable] = set()
     root = Path(importlib.import_module(package).__file__).parent
     for feature in features:
         feature_dir = root / feature
         for rpc_mod in _rpc_modules(feature_dir):
             module = importlib.import_module(f"{package}.{feature}.{rpc_mod}")
             _collect_rpcs(module, found, seen_rpcs)
+            _collect_studio_start(module, found, seen_starts)
         for part in ("tools", "hooks", "prompt"):
             if not (feature_dir / f"{part}.py").is_file():
                 continue
             module = importlib.import_module(f"{package}.{feature}.{part}")
             if part == "hooks":
                 _collect_hooks(module, found)
+            _collect_studio_start(module, found, seen_starts)
             for entry in _declared.get(module.__name__, []):
                 kind = entry[0]
                 if kind == "section":
