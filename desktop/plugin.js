@@ -5,8 +5,8 @@
  * Shows provider logos from art/providers/, asked of the backend and not embedded: each belongs to its company, is
  * used only to name its provider and is not covered by the MIT licence; its source is in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 377eb2fddc2bb145ac761971ed82e9dc3fbb54d222d7287a29ac10cf7838e5b2
- * body: sha256 3307d865dd2085419b22fc5f73602af1ba304fbd747e2b78d133e276f609dd0c
+ * sources: sha256 0a9178b2d7d87ab83a6d42df6f1d8d8867ecae236fb3a9828c48a31c92a16e10
+ * body: sha256 04cfc79c09252f2b4c1d079bddfa6d95ca33efe4703b0651ee8d774d263fd320
  */
 var z1=Object.defineProperty;var o=(e,t)=>z1(e,"name",{value:t,configurable:!0});import{atom as ge,Button as z,Codicon as F,CopyButton as Mo,Dialog as xt,DialogContent as yt,DialogFooter as _t,DialogHeader as ct,DialogTitle as dt,host as D,Input as oa,ListRow as Hu,MessageTextContent as Fs,
 PALETTE_AREA as Yu,randomUuid as Xr,ROUTES_AREA as Qu,SandboxedFrame as Vu,ScrollArea as Ju,SegmentedControl as Xu,SIDEBAR_NAV_AREA as Zu,Tip as wt,useQuery as we,useQueryClient as Ie,useTheme as em,useValue as te}from"@hermes/plugin-sdk";
@@ -1039,25 +1039,25 @@ hange"),j=o(()=>{ne?ie(ne):X?oe():(v(null),d(!1))},"next"),Z=o(async(pe,Ae=B)=>{
 notify({kind:"warning",message:"The game frame could not be captured."});return}let Me=o(ee=>y(Ae.key,{...$b,item:Ae===Nn?null:Ae,question:Ae===Nn?Nn.text:U.text,...Ze,image:ze,pin:ee}),"apply");v(Ae),
 pe?l({image:ze,pin:Ze?.pin,apply:Me}):Me(null)}finally{A(!1)}},"capture"),$=o(()=>{ie(Nn),n&&!f.get(null)?.image&&Z(!1,Nn)},"reportIssue"),ae=o(()=>{y(null,R.current),v(null),C?oe():d(!1)},"cancelIssu\
 e"),se=o(async()=>{await x()&&(v(null),S("question"),d(!1))},"submit");I(()=>{if(!c||!P.current)return;let pe=P.current,Ae=pe.closest(".cs-ip"),Ue=pe.closest(".cs-b-tx"),Ze=Ae.offsetHeight;return At(ze=>{
-let Me=Ae.offsetHeight-Ze;if(Ze=Ae.offsetHeight,!ze.some(ee=>ee.target===pe)){let ee=pe.getBoundingClientRect(),he=Ue.getBoundingClientRect();if(ee.top-Me>=he.bottom||ee.bottom-Me<=he.top)return}pe.scrollIntoView?.(
-{block:"nearest"})},pe,Ae)},[c]);let ve=O||L.choice==="Other"||L.addNote||L.image||C;I(()=>{c&&ve&&!Q&&!W&&!Y&&_.current?.focus()},[c,ve,Q,W,Y,B.key]);let Qe=X?m("button",{type:"button",className:"cs-\
-b-link",onClick:oe,children:[a(F,{name:"note",size:14})," Review (",X,")"]}):null;if(!c)return m("div",{className:"cs-pt-footer",children:[m("button",{type:"button",className:"cs-b-pm-btn","aria-label":"\
-Playtest",onClick:()=>ie(null),children:[a(F,{name:"checklist",size:14}),"Playtest",T.length?a("span",{className:"cs-pt-badge",children:T.length}):null]}),i?a("span",{className:"cs-pt-note",title:i,children:i}):
-null,a("span",{className:"cs-grow"}),Qe,m("button",{type:"button",className:"cs-ip-btn",disabled:Q,onClick:$,children:[a(F,{name:"flag",size:14}),"Report issue"]})]});let le=o(()=>{T.length?ie(T[0]):b.
-length?S("list"):d(!1)},"back"),Ge=o(pe=>{y(pe.item?.key??null,null),X===1&&ie(pe.item??Nn)},"remove");return m("fieldset",{ref:P,className:"cs-pt-panel",disabled:Q,"aria-label":"Playtest",children:[m(
-"div",{className:"cs-b-pm-review",children:[a("b",{children:W?"Review feedback":Y?"All checks":O?"Report issue":"Playtest"}),W&&r?m("span",{className:"cs-b-bn",children:["Build #",r]}):null,!Y&&!W&&H>=
-0?m("span",{className:"cs-pt-progress",children:[H+1," of ",g.length]}):null,a("span",{className:"cs-grow"}),!W&&!Y&&b.length?m("button",{type:"button",className:"cs-b-link",onClick:()=>S("list"),children:[
-"All checks (",b.length,")"]}):null,W?null:Qe,a("button",{type:"button",className:"cs-ip-btn","aria-label":"Back to free play",onClick:()=>d(!1),children:a(F,{name:"chevron-down",size:14})})]}),W?a(TS,
-{answers:h,edit:pe=>ie(pe,!0),remove:Ge,send:se,enabled:u,back:le}):Y?a(_S,{items:b,choose:pe=>ie(pe)}):m(vt,{children:[O?null:m(vt,{children:[a("div",{className:"cs-pt-question",children:U.text}),a("\
-div",{className:"cs-pt-row",children:[...U.replies,"Other"].map((pe,Ae)=>a("button",{type:"button",className:"cs-b-sugg-chip","aria-pressed":L.choice===pe,onClick:()=>Ce({choice:pe,outcome:pe==="Other"?
-null:Ae===0?"works":"issue"}),children:pe},pe))})]}),ve?m("div",{className:"cs-pt-entry",children:[a(Hb,{answer:L}),a("textarea",{ref:_,"aria-label":"Playtest feedback",maxLength:1e3,placeholder:"What\
- happened?",rows:2,value:L.note??"",onChange:pe=>Ce({note:pe.target.value,addNote:!0})}),L.image?a("button",{type:"button",className:"cs-ip-btn","aria-label":"Remove frame",onClick:()=>Ce({image:"",pin:null}),
-children:a(F,{name:"close",size:14})}):null]}):null,m("div",{className:"cs-pt-row",children:[m("button",{type:"button",className:"cs-ip-btn",disabled:!n,onClick:()=>{Z(!0)},children:[a(F,{name:"locati\
-on",size:14}),L.pin?"Edit pin":"Pinpoint"]}),L.image?null:a("button",{type:"button",className:"cs-ip-btn",disabled:!n,"aria-label":"Attach frame",onClick:()=>{Z(!1)},children:a(F,{name:"device-camera",
-size:14})}),!ve&&L.choice?m("button",{type:"button",className:"cs-ip-btn",onClick:()=>Ce({addNote:!0}),children:[a(F,{name:"note",size:14}),"Add note"]}):null,a("span",{className:"cs-grow"}),O?a("butt\
-on",{type:"button",className:"cs-ip-btn",onClick:ae,children:"Cancel"}):L.text?a("button",{type:"button",className:"cs-ip-btn",onClick:()=>y(B.key,null),children:"Clear"}):a("button",{type:"button",className:"\
-cs-ip-btn",onClick:j,children:"Skip"}),L.text.trim()?m("button",{type:"button",className:"cs-b-pm-btn go",onClick:j,children:[ne?"Save & next":"Review",a(F,{name:"arrow-right",size:14})]}):null]})]})]})}
-o(Yb,"PlaytestPanel");var IS=["Left","Up","Down","Right"],DS=["A","B","Start","Select"];function OS(e,t){let n=new Map(Object.entries(e??{}).filter(([,l])=>typeof l=="string"&&l.trim()).map(([l,c])=>[l.toLowerCase().trim(),
+let Me=Ae.offsetHeight-Ze;if(Ze=Ae.offsetHeight,!ze.some(ee=>ee.target===pe)){if(Me<=0)return;let ee=pe.getBoundingClientRect(),he=Ue.getBoundingClientRect();if(ee.top-Me>=he.bottom||ee.bottom-Me<=he.
+top)return}pe.scrollIntoView?.({block:"nearest"})},pe,Ae)},[c]);let ve=O||L.choice==="Other"||L.addNote||L.image||C;I(()=>{c&&ve&&!Q&&!W&&!Y&&_.current?.focus()},[c,ve,Q,W,Y,B.key]);let Qe=X?m("button",
+{type:"button",className:"cs-b-link",onClick:oe,children:[a(F,{name:"note",size:14})," Review (",X,")"]}):null;if(!c)return m("div",{className:"cs-pt-footer",children:[m("button",{type:"button",className:"\
+cs-b-pm-btn","aria-label":"Playtest",onClick:()=>ie(null),children:[a(F,{name:"checklist",size:14}),"Playtest",T.length?a("span",{className:"cs-pt-badge",children:T.length}):null]}),i?a("span",{className:"\
+cs-pt-note",title:i,children:i}):null,a("span",{className:"cs-grow"}),Qe,m("button",{type:"button",className:"cs-ip-btn",disabled:Q,onClick:$,children:[a(F,{name:"flag",size:14}),"Report issue"]})]});
+let le=o(()=>{T.length?ie(T[0]):b.length?S("list"):d(!1)},"back"),Ge=o(pe=>{y(pe.item?.key??null,null),X===1&&ie(pe.item??Nn)},"remove");return m("fieldset",{ref:P,className:"cs-pt-panel",disabled:Q,"\
+aria-label":"Playtest",children:[m("div",{className:"cs-b-pm-review",children:[a("b",{children:W?"Review feedback":Y?"All checks":O?"Report issue":"Playtest"}),W&&r?m("span",{className:"cs-b-bn",children:[
+"Build #",r]}):null,!Y&&!W&&H>=0?m("span",{className:"cs-pt-progress",children:[H+1," of ",g.length]}):null,a("span",{className:"cs-grow"}),!W&&!Y&&b.length?m("button",{type:"button",className:"cs-b-l\
+ink",onClick:()=>S("list"),children:["All checks (",b.length,")"]}):null,W?null:Qe,a("button",{type:"button",className:"cs-ip-btn","aria-label":"Back to free play",onClick:()=>d(!1),children:a(F,{name:"\
+chevron-down",size:14})})]}),W?a(TS,{answers:h,edit:pe=>ie(pe,!0),remove:Ge,send:se,enabled:u,back:le}):Y?a(_S,{items:b,choose:pe=>ie(pe)}):m(vt,{children:[O?null:m(vt,{children:[a("div",{className:"c\
+s-pt-question",children:U.text}),a("div",{className:"cs-pt-row",children:[...U.replies,"Other"].map((pe,Ae)=>a("button",{type:"button",className:"cs-b-sugg-chip","aria-pressed":L.choice===pe,onClick:()=>Ce(
+{choice:pe,outcome:pe==="Other"?null:Ae===0?"works":"issue"}),children:pe},pe))})]}),ve?m("div",{className:"cs-pt-entry",children:[a(Hb,{answer:L}),a("textarea",{ref:_,"aria-label":"Playtest feedback",
+maxLength:1e3,placeholder:"What happened?",rows:2,value:L.note??"",onChange:pe=>Ce({note:pe.target.value,addNote:!0})}),L.image?a("button",{type:"button",className:"cs-ip-btn","aria-label":"Remove fra\
+me",onClick:()=>Ce({image:"",pin:null}),children:a(F,{name:"close",size:14})}):null]}):null,m("div",{className:"cs-pt-row",children:[m("button",{type:"button",className:"cs-ip-btn",disabled:!n,onClick:()=>{
+Z(!0)},children:[a(F,{name:"location",size:14}),L.pin?"Edit pin":"Pinpoint"]}),L.image?null:a("button",{type:"button",className:"cs-ip-btn",disabled:!n,"aria-label":"Attach frame",onClick:()=>{Z(!1)},
+children:a(F,{name:"device-camera",size:14})}),!ve&&L.choice?m("button",{type:"button",className:"cs-ip-btn",onClick:()=>Ce({addNote:!0}),children:[a(F,{name:"note",size:14}),"Add note"]}):null,a("spa\
+n",{className:"cs-grow"}),O?a("button",{type:"button",className:"cs-ip-btn",onClick:ae,children:"Cancel"}):L.text?a("button",{type:"button",className:"cs-ip-btn",onClick:()=>y(B.key,null),children:"Cl\
+ear"}):a("button",{type:"button",className:"cs-ip-btn",onClick:j,children:"Skip"}),L.text.trim()?m("button",{type:"button",className:"cs-b-pm-btn go",onClick:j,children:[ne?"Save & next":"Review",a(F,
+{name:"arrow-right",size:14})]}):null]})]})]})}o(Yb,"PlaytestPanel");var IS=["Left","Up","Down","Right"],DS=["A","B","Start","Select"];function OS(e,t){let n=new Map(Object.entries(e??{}).filter(([,l])=>typeof l=="string"&&l.trim()).map(([l,c])=>[l.toLowerCase().trim(),
 c.trim().charAt(0).toUpperCase()+c.trim().slice(1)])),r=o(l=>n.get(l.toLowerCase()),"action"),s=new Map;for(let l of IS){if(!t[l].length)continue;let c=r(l)||r("D-pad");s.has(c)||s.set(c,[]),s.get(c).
 push(l)}return[...[...s].flatMap(([l,c])=>c.every(p=>t[p].join()===Js[p].join())?{label:l,button:c.length===4?"D-pad":c.join(" / "),keys:[0,1].map(p=>c.map(u=>t[u][p])),pad:c.length===4}:c.map(p=>({label:l,
 button:p,keys:[t[p]]}))),...DS.filter(l=>t[l].length).map(l=>({button:l.length===1?l+" button":l,label:r(l),keys:[t[l]]}))]}o(OS,"rows");function Qb({controls:e,bindings:t=Js,frameRef:n,active:r}){let[

@@ -151,9 +151,10 @@ export function PlaytestPanel(props) {
     return watchSize(entries => {
       const growth = player.offsetHeight - previousHeight
       previousHeight = player.offsetHeight
-      // The panel sits at the bottom. Check where it was before the game resized,
-      // so we follow visible replies without pulling a reader away from another turn.
+      // Only a growing game can push the replies down. On shrink, the transcript
+      // already keeps later turns in place. Check visibility before the growth.
       if (!entries.some(entry => entry.target === element)) {
+        if (growth <= 0) return
         const panelRect = element.getBoundingClientRect()
         const viewport = transcript.getBoundingClientRect()
         if (panelRect.top - growth >= viewport.bottom || panelRect.bottom - growth <= viewport.top) return

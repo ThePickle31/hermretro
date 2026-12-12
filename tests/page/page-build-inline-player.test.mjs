@@ -267,7 +267,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   assert.equal(fit.style.height, '432px', 'a shorter chat leaves room for the question')
   await resize(736, 920)
   assert.equal(fit.style.width, '480px', 'the controls still have their own space in a narrower chat')
-  check('a 2× to 4× resize follows previously visible replies only', () => {
+  check('only a growing game follows previously visible replies', () => {
     const panel = ip().querySelector('.cs-pt-panel')
     let scrolls = 0
     panel.scrollIntoView = () => { scrolls++ }
@@ -284,6 +284,11 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
     assert.equal(grow(710), 1, 'the larger game pushed all replies below the composer')
     assert.equal(grow(960), 0, 'the reader was already above the player')
     assert.equal(grow(-420), 0, 'the reader was already below the player')
+    // Fit drops from 4× to 3×. The transcript has already kept the later turn in place.
+    Object.defineProperty(ip(), 'offsetHeight', { configurable: true, value: 685 })
+    panel.getBoundingClientRect = () => ({ top: -211, bottom: -30 })
+    notifyPanel([{ target: ip() }])
+    assert.equal(scrolls, 0, 'shrinking the game above a later turn preserves the reading position')
     delete transcript.getBoundingClientRect
     delete panel.getBoundingClientRect
     delete panel.scrollIntoView
