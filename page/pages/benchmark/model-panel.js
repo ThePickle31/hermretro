@@ -1,5 +1,6 @@
 import { jsx, jsxs, useMemo, useRef, useState } from '#sdk'
-import { connectProvider, ModelList, ProviderRail, providerMarks, STARRED, starKey, useModelRows, useModelStars } from '#pages/build/index.js'
+import { providerMarks } from '#app/models/names.js'
+import { connectProvider, ModelList, ProviderRail, STARRED, starKey, useModelRows, useModelStars } from '#pages/build/index.js'
 
 export function ModelPanel({ ctx, catalog, models, full, settingsHere, onToggle }) {
   const [tab, setTab] = useState(null)

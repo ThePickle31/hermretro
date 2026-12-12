@@ -1,6 +1,6 @@
 import { Codicon, jsx, jsxs } from '#sdk'
 import { AGENT } from '#app/ids.js'
-import { EFFORTS, effortLevels, fixedEffort, modelName } from './model-names.js'
+import { EFFORTS, effortLevels, fixedEffort, modelName } from '#app/models/names.js'
 
 const FAST_HINT = 'Quicker replies. Uses more of your plan'
 const ARROWS = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }

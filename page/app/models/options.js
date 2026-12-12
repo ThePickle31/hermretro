@@ -1,9 +1,8 @@
 import { host, useQuery, useQueryClient, useValue } from '#sdk'
-import { chatRequest } from '#pages/build/chat/store.js'
-import { fetchWhileCurrent } from '#app/backend.js'
+import { callStudioOnly, fetchWhileCurrent } from '#app/backend.js'
 import { ID } from '#app/ids.js'
-import { ambientConnection, routeRevisions, studioTarget } from '#app/routing.js'
-import { catalogRead } from './model-catalog.js'
+import { ambientConnection, ambientStudioRevision, routeRevisions, studioTarget } from '#app/routing.js'
+import { catalogRead } from './catalog.js'
 
 const answering = () => studioTarget()?.route?.connectionId ?? ambientConnection()
 
@@ -11,9 +10,10 @@ const answering = () => studioTarget()?.route?.connectionId ?? ambientConnection
 export function useModelOptions(runtime, needed = true, more = {}) {
   const gateway = useValue(host.state.gateway)
   useValue(routeRevisions)
+  useValue(ambientStudioRevision)
   const target = studioTarget()
   const source = answering()
-  const read = catalogRead(useQueryClient(), [ID, 'models', source, runtime ?? 'profile'], () => source, () => chatRequest('model.options', runtime ? { session_id: runtime } : {}, 30_000))
+  const read = catalogRead(useQueryClient(), [ID, 'models', source, runtime ?? 'profile'], () => source, () => callStudioOnly('model.options', runtime ? { session_id: runtime } : {}, 30_000, { spawnPriority: 'foreground' }))
 
   return useQuery({
     ...read,

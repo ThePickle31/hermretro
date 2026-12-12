@@ -3,7 +3,7 @@
 **Shows:** the games from the `games` RPC in two sections (`games-page.js`), each a plain heading over a shelf:
 **My games** (`section` `mine`: the user's own, a remix too, then the Blank cartridge) and **Downloaded** (`section`
 `downloaded`, below), one card each with its split action and menu (`game-card.js`), the games folder, and the hardware chip.
-`model.js` supplies the library labels.
+`page/app/games/model.js` supplies the library labels.
 `games {summary: true, catalog: true}` reads the whole shelf in order. Direct builds later in each section may
 have state `unchecked`. They show Play and omit the build status. Their Play and Install actions check the
 selected build through the same backend calls as any other card.
@@ -13,7 +13,7 @@ The cards read these fields from the shelf summary (every field: [.agents/skills
 (a problem or warning shows the Layout tag, titled with each finding's message), `rom`,
 `webExport`, `install` (`update`, `previous` and `repair` a downloaded game's menu rows), `job` (a change running on it), `section`, `source` (false: a game without its source, with no chat: no Open its chat, cover art, Build or Fix in chat; `chatless`, `#app/chat-insert.js`), `flash` (why Install on Chromatic is disabled), `deviceOp` (its newest write to a Chromatic), `chat` and `projectRoot`.
 When a cartridge enters the viewport, `useVisibleGameImage` resolves its `imageVersion` through `game_image`.
-`CartridgeButton` in `cartridge.js` draws the artwork and adds the "No cover" tag (`.nocover`, styled in
+`CartridgeButton` in `page/app/games/cartridge.js` draws the artwork and adds the "No cover" tag (`.nocover`, styled in
 `games.css.js`) for an image that shows the title screen. Build's New Game shelf uses the same button through
 `Cartridge`.
 

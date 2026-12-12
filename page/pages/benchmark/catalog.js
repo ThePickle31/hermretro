@@ -2,7 +2,7 @@
 // at each read).
 import { useMemo, useQuery, useQueryClient } from '#sdk'
 import { ID } from '#app/ids.js'
-import { catalogRead } from '#pages/build/index.js'
+import { catalogRead } from '#app/models/catalog.js'
 
 // The catalog's unnamed endpoint (whatever the profile's config points at today): its slug does not say which
 // endpoint a later run would reach, so it is not offered (backend/benchmark/store.py refuses it too).

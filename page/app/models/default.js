@@ -1,8 +1,8 @@
 import { atom, useMemo, useValue } from '#sdk'
 import { remember, stored } from '#shared/storage.js'
-import { hasFastMode, modelChoice } from '#pages/build/chat/model-pick.js'
-import { effortLevels, fixedEffort } from './model-names.js'
-import { useModelOptions } from './model-options.js'
+import { hasFastMode, modelChoice } from './choice.js'
+import { effortLevels, fixedEffort } from './names.js'
+import { useModelOptions } from './options.js'
 
 const KEY = 'buildModel'
 const PICKED = atom({ saves: 0, unsaved: null })

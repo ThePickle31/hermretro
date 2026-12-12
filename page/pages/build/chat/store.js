@@ -5,13 +5,6 @@ import { HELPER_EVENTS } from './helpers.js'
 
 // The game the Build page is showing (its pane plays presentations), or null.
 export const BUILD_VIEWING = atom(null)
-// Game id → its latest presentation by the agent, from the Emulator page's
-// `emulator.presented` event (build/index.js listens): the Build page plays it in the conversation.
-export const BUILD_PRESENTED = atom({})
-
-export function notePresented({ gameId, ...presentation }) {
-  BUILD_PRESENTED.set({ ...BUILD_PRESENTED.get(), [gameId]: presentation })
-}
 
 export const buildShowing = () => BUILD_VIEWING.get()
 // Stored session id → { seq, text } to add to that Build conversation's composer (not sent).

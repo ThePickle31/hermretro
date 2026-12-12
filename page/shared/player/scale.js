@@ -1,5 +1,5 @@
 // Always a whole-number multiple of the Game Boy screen, so every game pixel is the same number of screen pixels.
-import { DEVICE_RATIO, DEVICE_SCREEN_SHARE, SCREEN_H, SCREEN_W } from '#shared/player/protocol.js'
+import { DEVICE_RATIO, DEVICE_SCREEN_SHARE, SCREEN_H, SCREEN_W } from './protocol.js'
 
 /** `fit` is the largest whole step that fits. */
 export const SCALES = Object.freeze(['fit', 2, 3, 4])

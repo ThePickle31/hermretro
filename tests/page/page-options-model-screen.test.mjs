@@ -102,7 +102,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, check, ans
   })
   check('model rows declare their model column as minmax(50%, 1fr)', () => {
     const columns = dom.window.getComputedStyle(doc.querySelector('.cs-opt-row.pick')).getPropertyValue('grid-template-columns')
-    assert.match(columns, /minmax\(50%, 1fr\)/)
+    assert.match(columns, /minmax\(50%,\s*1fr\)/)
   })
   await press('Escape')
 

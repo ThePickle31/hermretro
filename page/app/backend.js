@@ -364,14 +364,16 @@ export async function readGamesShelf(request = callStudio, { catalog = false } =
   return data
 }
 
-export async function callStudioOnly(method, params = {}, timeoutMs) {
+export async function callStudioOnly(method, params = {}, timeoutMs, options) {
   const target = studioTarget()
 
   if (!target) {
     throw new StudioProfileMissing()
   }
 
-  return target.route ? host.requestProfile(target.route, method, params, timeoutMs) : host.request(method, params, timeoutMs)
+  return target.route
+    ? (options ? host.requestProfile(target.route, method, params, timeoutMs, options) : host.requestProfile(target.route, method, params, timeoutMs))
+    : host.request(method, params, timeoutMs)
 }
 
 export function studioError(error, what) {

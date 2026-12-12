@@ -1,6 +1,7 @@
 import { host } from '#sdk'
 import { emit } from '#app/events.js'
-import { buildShowing, isBuildSession, toolResultObject, unwrapCalls } from '#pages/build/index.js'
+import { toolResultObject, unwrapCalls } from '#app/tool-results.js'
+import { buildShowing, isBuildSession } from '#pages/build/index.js'
 import { callBackend } from '#app/backend.js'
 import { RPC_PRESENTATIONS } from '#app/rpc.js'
 import { BUILD_TOOLS, PRESENT_TOOL } from '#app/tools.js'

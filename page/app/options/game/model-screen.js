@@ -1,4 +1,5 @@
-import { modelTitle, useNewChatModel } from '#pages/index.js'
+import { useNewChatModel } from '#app/models/default.js'
+import { modelTitle } from '#app/models/names.js'
 import { itemRow } from '#app/options/rows.js'
 
 function useModelRows({ ctx, back }) {

@@ -1,5 +1,5 @@
 import { jsx, jsxs } from '#sdk'
-import { modelName } from '#pages/build/composer/model-names.js'
+import { modelName } from '#app/models/names.js'
 import { elapsedWords, helperElapsed, helperTail } from './helper-words.js'
 
 export function HelperCard({ helper, now }) {

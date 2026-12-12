@@ -1,6 +1,6 @@
 import { host, jsx, jsxs } from '#sdk'
 import { RPC_GAME_GO_BACK, RPC_GAME_UPDATE } from '#app/rpc.js'
-import { Cartridge } from '#pages/games/cartridge.js'
+import { Cartridge } from '#app/games/cartridge.js'
 import { ChoiceDialog } from './choice.js'
 import { LinkBox, useLinkReview } from './link-box.js'
 import { ReviewCard } from './review-card.js'

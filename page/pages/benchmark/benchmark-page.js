@@ -2,7 +2,7 @@ import { Button, host, jsx, jsxs, randomUuid, useEffect, useMemo, useQuery, useQ
 import { Background } from '#app/background.js'
 import { ID } from '#app/ids.js'
 import { RPC_BENCHMARK } from '#app/rpc.js'
-import { providerMarks } from '#pages/build/index.js'
+import { providerMarks } from '#app/models/names.js'
 import { Working } from '#shared/ui/working.js'
 import { AllBatches } from './all-batches.js'
 import { BatchShelf } from './batch-shelf.js'

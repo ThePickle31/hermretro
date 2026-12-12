@@ -1,5 +1,5 @@
 import { Codicon, jsx, jsxs } from '#sdk'
-import { EFFORTS } from '#pages/build/index.js'
+import { EFFORTS } from '#app/models/names.js'
 import { MenuChoice } from './menu-choice.js'
 import { menuKeys, usePop } from './pop.js'
 

@@ -1,5 +1,5 @@
 import { atom, useCallback, useValue } from '#sdk'
-import { SCALES } from './scale.js'
+import { SCALES } from '#shared/player/scale.js'
 
 const KEY = 'inlinePlayer'
 

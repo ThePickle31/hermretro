@@ -1,6 +1,6 @@
 import { Codicon, host, jsx, jsxs, useMemo } from '#sdk'
-import { modelName } from './model-names.js'
-import { ProviderMark } from './provider-logo.js'
+import { modelName } from '#app/models/names.js'
+import { ProviderMark } from '#app/models/provider-logo.js'
 
 export const STARRED = '*starred'
 export const starKey = (provider, model) => `${provider}:${model}`

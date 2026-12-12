@@ -6,8 +6,7 @@ import { readdirSync } from 'node:fs'
 import path from 'node:path'
 
 const LINE_LIMIT = 400
-// Files that are one large function today. Split them and remove them here; never add to this list.
-const OVER_LIMIT = new Set(['pages/build/build-page.js', 'app/studio-page.js'])
+const OVER_LIMIT = new Set()
 const CLIMBS = '..' + '/'
 // esbuild's own helpers (the one that keeps a function's name through minifying): inlined, not a package.
 const RUNTIME = '<runtime>'

@@ -6,6 +6,7 @@ let visit
 let visits = 0
 let cancelStatus
 export const routeRevisions = atom(0)
+export const ambientStudioRevision = atom(0)
 const knownRoutes = new Map()
 const routeReads = new Map()
 
@@ -153,7 +154,7 @@ export function setAmbientStudio(routing, value) {
   }
 
   routing.ambientStudio = next
-  routeRevisions.set(routeRevisions.get() + 1)
+  ambientStudioRevision.set(ambientStudioRevision.get() + 1)
 }
 
 export function studioTarget() {

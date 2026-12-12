@@ -1,8 +1,9 @@
 import { jsx, jsxs, useQuery } from '#sdk'
 import { ID } from '#app/ids.js'
 import { RPC_BENCHMARK_COVER } from '#app/rpc.js'
-import { modelName, ProviderMark } from '#pages/build/index.js'
-import { CartridgeButton } from '#pages/games/index.js'
+import { modelName } from '#app/models/names.js'
+import { ProviderMark } from '#app/models/provider-logo.js'
+import { CartridgeButton } from '#app/games/cartridge.js'
 import { STATES } from './numbers.js'
 
 /** Kept once read: an ended run's files no longer change. */
