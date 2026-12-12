@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest import mock
 
 from backend.hermes import host as hermes_host
-from backend.library import finish_run, layout, project, recordings
+from backend.library import finish_run, layout, play, project, recordings
 from backend.library.install.install_locks import STATE
 from backend.system import paths
 from tests.backend.library.recording_fakes import (
@@ -25,7 +25,8 @@ from tests.backend.library.recording_fakes import (
 from tests.support import isolated_home
 
 SESSIONS = {
-    name: f"{index:032x}" for index, name in enumerate(("bound", "result", "verified", "named", "loose", "run"))
+    name: f"{index:032x}"
+    for index, name in enumerate(("bound", "result", "verified", "named", "reported", "loose", "run"))
 }
 
 
@@ -67,6 +68,7 @@ class Prune(unittest.TestCase):
         result = attempt(self.runs / "f1-20260101-000000-000000", session=SESSIONS["result"], outcome="passed")
         attempt(self.playtests / "verified", session=SESSIONS["verified"])
         named = attempt(self.playtests / "named", session=SESSIONS["named"])
+        reported = attempt(self.playtests / "reported", session=SESSIONS["reported"], outcome="failed")
         restored = attempt(self.playtests / "restored")
         archived(self.root, restored)
         attempt(self.playtests / "still-recording", status="recording")
@@ -88,6 +90,7 @@ class Prune(unittest.TestCase):
             bindings={"T1": {"recording": bound.relative_to(self.root).as_posix()}},
             results={"F1": {"recordingPath": str(result)}},
             verified={"T2": {"evidence": SESSIONS["verified"]}, "T3": {"evidence": str(named / "recording.json")}},
+            reported={"finishRun": {"recordingPath": str(reported)}},
         )
         return self.left() - {"playtests/loose", "playtest-runs/f1-20260102-000000-000000"}
 
@@ -99,6 +102,15 @@ class Prune(unittest.TestCase):
         access = self.root / "artifacts" / ".recording-access"
         self.assertEqual(os.listdir(access / "removing"), [])
         self.assertFalse((access / "lease.json").exists(), "the prune gives its lease back")
+
+    def test_what_keeps_a_recording_follows_the_game_when_it_moves(self):
+        kept = self.kept_and_loose()
+        moved = self.root.with_name("Lantern remix")
+        os.rename(self.root, moved)  # Keep both: the edited game to a new folder, its library entry with it
+        hermes_host._registry().move(str(self.root), str(moved))
+        self.root, self.playtests, self.runs = (moved, *(moved / "artifacts" / name for name in recordings.FOLDERS))
+        self.assertEqual(self.prune(), {"outcome": "done", "removed": 2})
+        self.assertEqual(self.left(), kept)
 
     def test_each_state_it_cannot_be_sure_of_deletes_nothing(self):
         kept = self.kept_and_loose() | {"playtests/loose", "playtest-runs/f1-20260102-000000-000000"}
@@ -140,6 +152,10 @@ class Prune(unittest.TestCase):
             "the lease is refused": (nullcontext(), refused),
             "unreadable state": (replaced(record / "playtest.json", "{not json"), engine_lease),
             "an archive without its mapping": (unmapped(), engine_lease),
+            "a reference outside the game": (
+                replaced(record / "playtest.json", '{"results": {"F1": {"recordingPath": "/elsewhere/run"}}}'),
+                engine_lease,
+            ),
         }
         for state, (held, exclusive) in states.items():
             with self.subTest(state), held:
@@ -159,6 +175,16 @@ class Prune(unittest.TestCase):
         self.assertEqual(self.prune(), {"outcome": "refused"})
         self.assertEqual(self.left(), {"playtests/loose"})
         self.assertTrue((elsewhere / "artifacts" / "playtests" / "loose").is_dir())
+
+    def test_a_game_without_its_source_keeps_its_recordings(self):
+        attempt(self.playtests / "loose")
+        play.keep_rom(self.root, {"path": play.GAME_ROMS[0], "sha256": "0" * 64})
+        self.assertEqual(self.prune(), {"outcome": "refused"})
+        self.assertEqual(self.left(), {"playtests/loose"})
+
+    def test_a_game_with_no_artifacts_has_nothing_to_prune(self):
+        self.assertEqual(self.prune(), {"outcome": "done", "removed": 0})
+        self.assertFalse((self.root / "artifacts").exists())
 
     def test_a_lease_left_by_a_process_that_is_gone_is_cleared_and_the_prune_goes_on(self):
         attempt(self.playtests / "loose")
@@ -182,15 +208,16 @@ class Prune(unittest.TestCase):
         self.assertEqual(self.left(), kept | {"playtest-runs/f1-20260102-000000-000000"})
         for value in ("artifacts/playtests/bound", SESSIONS["verified"]):
             self.assertIsNone(finish_run.find_recording(self.root, value)[2])
-        half = removing / "half-deleted"
+        half = removing / ("0" * 32)
         shutil.copytree(staged, half)
         (half / "recording.json").unlink()
         shutil.rmtree(half / "frames")
-        clip = removing / "a-clip" / "saved.gif"
+        shutil.copytree(half, removing / "not-staged")  # a name the prune never gives
+        clip = removing / ("1" * 32) / "saved.gif"
         clip.parent.mkdir()
         clip.write_bytes(b"GIF89a")
         self.assertEqual(self.prune()["outcome"], "done")
-        self.assertEqual(sorted(os.listdir(removing)), ["a-clip"])
+        self.assertEqual(sorted(os.listdir(removing)), ["1" * 32, "not-staged"])
         self.assertEqual(self.left(), kept)
 
     def test_removal_never_follows_a_link_on_this_system(self):

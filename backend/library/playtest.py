@@ -46,14 +46,15 @@ def engine_answer(response: dict) -> tuple[dict | None, dict, str | None]:
 
 def read(root: Path) -> dict:
     """The game's playtest state as one snapshot: ``{"bindings": {key: binding}, "results": {key: result},
-    "verified": {key: verification}}``, by check key (``plan_checks.check_key``). A goal check's binding (``kind``
-    ``reach``, no longer made) reads as unbound."""
+    "verified": {key: verification}}``, by check key (``plan_checks.check_key``), and ``"reported": {"finishRun":
+    run}``, the last accepted build report's (``report_run``). A goal check's binding (``kind`` ``reach``, no longer
+    made) reads as unbound."""
     state = layout.state(root, STATE_FILE)
     read_state = {
         name: {key: value for key, value in (state.get(name) or {}).items() if isinstance(value, dict)}
         if isinstance(state.get(name), dict)
         else {}
-        for name in ("bindings", "results", "verified")
+        for name in ("bindings", "results", "verified", "reported")
     }
     read_state["bindings"] = {
         key: binding for key, binding in read_state["bindings"].items() if binding.get("kind") != "reach"
@@ -141,6 +142,12 @@ def verify(root: Path, plan: plan_checks.Plan, rom_sha256: str, shown: dict[str,
         for identifier, evidence in shown.items()
     }
     _change(root, lambda state: state["verified"].update(entries))
+
+
+def report_run(root: Path, run: dict) -> None:
+    """Keep an accepted build report's ``finishRun`` (``finish_run.read_run``), over the one before: the game's
+    recordings keep it (``recordings.kept``)."""
+    _change(root, lambda state: state["reported"].update(finishRun=run))
 
 
 def _expectation(expect, problems: list[str], in_c: bool) -> dict:

@@ -18,7 +18,7 @@ from contextlib import AbstractContextManager, ExitStack, contextmanager
 from pathlib import Path
 
 from ..system import capture_staging, paths
-from . import finish_run, layout, project
+from . import finish_run, layout, play, project
 from .install.install_locks import SwapError, id_lock, root_lock
 
 ARTIFACTS = "artifacts"
@@ -34,6 +34,7 @@ STAGED_MANIFEST = re.compile(r"^\.recording-[0-9a-f]{32}\.tmp$")
 FRAME = re.compile(r"^[0-9a-f]{64}\.png$")
 CHECKPOINT = re.compile(r"^checkpoint-[0-9a-f]{32}$")
 CHECKPOINT_FILES = {"state.bin", "checkpoint.json"}
+STAGED = re.compile(r"^[0-9a-f]{32}$")  # the names ``remove`` gives in ``removing/``
 
 # What the broker passes: the engine's lease, held on the game's ``.recording-access`` folder; yields whether it is.
 Exclusive = Callable[[int], AbstractContextManager[bool]]
@@ -120,7 +121,7 @@ def remove(parent: int, name: str, access: int) -> None:
 
 def _clear_removing(access: int) -> None:
     with _folder(access, REMOVING) as removing:
-        for name in os.listdir(removing):
+        for name in filter(STAGED.match, os.listdir(removing)):
             try:
                 with child(removing, name) as folder:
                     leftover = _only_engine_files(folder, True)
@@ -195,24 +196,42 @@ def state(record_folder: int) -> dict:
         name: {key: value for key, value in (data.get(name) or {}).items() if isinstance(value, dict)}
         if isinstance(data.get(name), dict)
         else {}
-        for name in ("bindings", "results", "verified")
+        for name in ("bindings", "results", "verified", "reported")
     }
+
+
+def _resolved(root: Path, value: str) -> Path | None:
+    """The folder ``value`` names in the game where it is now (``find_recording``'s naming rules). An absolute path
+    outside the game was named before the game moved (Keep both, a move): it is read from its last ``artifacts/`` on.
+    ValueError when it cannot be resolved."""
+    try:
+        folder = finish_run._folder(root, value)
+    except RuntimeError as error:
+        raise ValueError(f"{value}: {error}") from error
+    if folder is None or folder.is_relative_to(root):
+        return folder
+    parts = folder.parts[::-1]
+    if ARTIFACTS not in parts:
+        raise ValueError(f"{value} is outside the game")
+    return root.joinpath(*parts[: parts.index(ARTIFACTS) + 1][::-1])
 
 
 def kept(root: Path, state: dict, mappings: list[dict]) -> set[tuple[int, int]]:
     """The folder identities of the recordings a later step reads: named by a binding, a kept result or an accepted
-    report (by ``find_recording``'s naming rules), and each archive's original place (a restored attempt)."""
+    report (``_resolved``), and each archive's original place (a restored attempt). ValueError when one cannot be
+    resolved."""
     root = Path(os.path.realpath(root))
     values = [binding.get("recording") for binding in state["bindings"].values()]
     values += [result.get("recordingPath") for result in state["results"].values()]
     values += [item.get("evidence") for item in state["verified"].values()]
+    values += [item.get("recordingPath") for item in state["reported"].values()]
     values += [mapping.get("originalPath") for mapping in mappings]
     found = set()
     for value in values:
+        folder = _resolved(root, value) if isinstance(value, str) and value else None
         try:
-            folder = finish_run._folder(root, value) if isinstance(value, str) and value else None
             info = os.stat(folder) if folder is not None else None
-        except (OSError, RuntimeError, ValueError):
+        except OSError:
             continue
         if info is not None:
             found.add((info.st_dev, info.st_ino))
@@ -248,7 +267,8 @@ def lock(root: Path):
 
 def prune(games, root: str, exclusive: Exclusive) -> dict:
     """Remove the game's recordings nothing keeps. ``outcome``: ``done`` (with ``removed``), ``skipped`` (something
-    could not be established or is in use: nothing was deleted, try again later) or ``refused`` (no library game)."""
+    could not be established or is in use: nothing was deleted, try again later) or ``refused`` (no library game, or
+    one without its source, whose chat cannot archive a recording)."""
     real = Path(os.path.realpath(root))
     entry = games.entry_for(str(real))
     known = entry.get("identity") if entry else None
@@ -260,8 +280,10 @@ def prune(games, root: str, exclusive: Exclusive) -> dict:
         with ExitStack() as stack:
             stack.enter_context(id_lock(real.parent, known, wait=0))
             stack.enter_context(root_lock(project.game_id(real)))
-            if layout.game_identity(real) != known:
+            if layout.game_identity(real) != known or play.rom_only_record(real) is not None:
                 return {"outcome": "refused"}
+            if not os.path.lexists(real / ARTIFACTS):
+                return {"outcome": "done", "removed": 0}
             top, artifacts, access = stack.enter_context(opened(real))
             record = stack.enter_context(child(top, layout.STATE_DIR))
             if not stack.enter_context(exclusive(access)) or not stack.enter_context(_lock_file(record, False)):

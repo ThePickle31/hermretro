@@ -13,7 +13,9 @@ Reports, exports or stops the active recording, and archives, retrieves or resto
   report's `finishRun` need it). First step on a few frames at a time with no buttons until the ending's fade-in is
   over (some ten frames by default, over four seconds at the slowest speed) and judge that frame: one from inside
   the fade is pale or black and shows nothing wrong. Never archive a recording a test-plan check is bound to.
-  `archive` keeps a recording no check binds: the rest are removed once the game has had no tool call for 5 minutes.
+  `archive` keeps a recording no check binds; a kept `chromatic_playtest` result and an accepted build report's
+  evidence keep theirs. The rest are removed once the emulator is closed and the game has had no tool call for 5
+  minutes.
 - **Refusals:** "Recording access is live or unresolved" on an archive action: another client still has the
   recording open; close it first, never remove the lease.
 - **Example:** `chromatic_emulator_recording {"action": "stop", "outcome": "failed", "reason": "The player cannot pass through the opened door."}`

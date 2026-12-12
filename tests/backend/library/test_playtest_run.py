@@ -236,6 +236,21 @@ class FinishRun(PlaytestCase):
         self.assertIn("f1-20250102-000000-000000", left)
         self.assertNotIn("f1-20260100-000000-000000", left)
 
+    def test_room_waits_for_a_reference_it_cannot_resolve_and_follows_a_moved_games(self):
+        big = {f"f1-2026010{index}-000000-000000" for index in range(2)}  # 1 GiB reserved: the next run needs room
+        for name in big:
+            write_recording(self.runs / name, limits={"maxBytes": 512 * MiB})
+        unresolved = archived(self.root, self.base / "elsewhere")
+        self.play(FakeEngine(emulator_replay=[finished()]))
+        self.assertLessEqual(big, {entry.name for entry in self.runs.iterdir()})
+        shutil.rmtree(unresolved)
+        restored = write_recording(self.runs / "f1-20250101-000000-000000", createdAt="2026-01-01T00:00:00+00:00")
+        archived(self.root, self.base / "before-the-move" / restored.relative_to(self.root))
+        self.play(FakeEngine(emulator_replay=[finished()]))
+        left = {entry.name for entry in self.runs.iterdir()}
+        self.assertIn(restored.name, left)
+        self.assertNotIn("f1-20260100-000000-000000", left)
+
 
 class Report(PlaytestCase):
     def report(self, **results):

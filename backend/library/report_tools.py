@@ -422,6 +422,8 @@ def _checked_report(args: dict, root: Path | None, problems: list[str]) -> str:
                 "nextStep": "Fix every listed problem and call chromatic_build_report again with the whole report.",
             }
         )
+    if root is not None and report["finishRun"]:
+        playtest.report_run(root, report["finishRun"])
     if root is not None and shown and (plan := plan_checks.read_plan(root)) is not None:
         rom_sha256 = finish_run.current_rom(root)[1]
         if rom_sha256:

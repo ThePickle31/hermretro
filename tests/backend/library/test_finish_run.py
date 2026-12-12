@@ -7,7 +7,7 @@ from unittest import mock
 
 from backend.hermes import host as hermes_host
 from backend.assets import versions as host_assets
-from backend.library import plan_checks, report_plan, report_tools
+from backend.library import plan_checks, playtest, report_plan, report_tools
 from tests.support import isolated_home, record_build
 
 REPORT = {"title": "Burrow Run", "summary": "Three mazes to the den."}
@@ -201,6 +201,16 @@ class FinishRun(unittest.TestCase):
             self.assertIn("give the recordingPath chromatic_emulator_run returned", error)
             self.assertIn("the archivePath chromatic_emulator_recording retrieve returned", error)
         self.assertTrue(self.planned("passed", finishRun=str(archive))["ok"])
+
+    def test_an_accepted_reports_run_is_kept_as_its_evidence(self):
+        standalone = self.recording()
+        self.assertTrue(self.report(finishRun=str(standalone))["ok"])
+        self.assertEqual(playtest.read(self.root)["reported"]["finishRun"]["recordingPath"], str(standalone.resolve()))
+        failed = self.recording("failed", status="failed", outcome="failed")
+        self.assertTrue(self.planned("failed", finishRun=str(failed), unfinished=UNFINISHED)["ok"])
+        self.assertEqual(playtest.read(self.root)["reported"]["finishRun"]["recordingPath"], str(failed.resolve()))
+        self.assertEqual(self.planned("passed", finishRun=str(standalone))["code"], "INVALID_REPORT")
+        self.assertEqual(playtest.read(self.root)["reported"]["finishRun"]["recordingPath"], str(failed.resolve()))
 
     def test_without_a_plan_the_run_is_optional_but_still_checked(self):
         answer = self.report()

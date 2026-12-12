@@ -964,12 +964,14 @@ games already idle that long. A call on a game being pruned waits for it before 
 The prune (`library.prune_recordings`) takes the game's id lock (no wait) and library path lock, checks the game's
 identity against its library entry, holds the engine's lease (`leases.exclusive`) and `.hermretro/recordings.lock`
 (no wait), then removes each attempt in the two folders that is not kept. Kept: what `bindings.*.recording`,
-`results.*.recordingPath`, `verified.*.evidence` and each archive mapping's `originalPath` name (by `find_recording`'s
-naming rules, compared by folder identity), an attempt still `recording`, and anything that is not an attempt the
-engine made holding only its own entries. A removed attempt is renamed into `.recording-access/removing/`, then
-deleted there; the next prune deletes what a stop left there. Not a library game, a Benchmark game or unreadable state
-or mappings: nothing is removed. `chromatic_playtest` (bind, run) and `chromatic_build_report` hold the recordings lock
-for their whole call.
+`results.*.recordingPath`, `verified.*.evidence`, `reported.finishRun.recordingPath` (the last accepted report's) and
+each archive mapping's `originalPath` name (by `find_recording`'s naming rules, an absolute path outside the game read
+from its last `artifacts/` on, as after Keep both; compared by folder identity), an attempt still `recording`, and
+anything that is not an attempt the engine made holding only its own entries. A removed attempt is renamed into
+`.recording-access/removing/` under a generated name, then deleted there; the next prune deletes what a stop left
+there under such a name. A game with no `artifacts/` is done. Not a library game, a game without its source (its chat
+cannot archive), a Benchmark game, or unreadable state, mappings or a reference that cannot be resolved: nothing is
+removed. `chromatic_playtest` (bind, run) and `chromatic_build_report` hold the recordings lock for their whole call.
 
 ## Publishing to GitHub (`chromatic_game_publish`)
 
