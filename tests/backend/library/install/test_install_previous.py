@@ -3,9 +3,10 @@ import os
 from pathlib import Path
 from unittest import mock
 
-from backend.library.install import install_previous, install_swap, install_updates, installs
-from backend.library import layout, release, shelf
-from backend.library.freshness import source_digest
+from backend.catalog.install import install_previous, install_updates
+from backend.library.install import install_swap, installs
+from backend.catalog import layout, release, shelf
+from backend.catalog.freshness import source_digest
 from backend.system import capture_lock
 from tests.backend.library.install.swap_fixture import files_everywhere
 from tests.backend.library.install.test_installs import Base

@@ -8,8 +8,8 @@ import zlib
 from pathlib import Path
 from unittest import mock
 
-from backend.library import game_card
-from backend.library import game_cover
+from backend.catalog import game_card
+from backend.catalog import game_cover
 from backend.hermes import host as hermes_host
 from tests.support import isolated_home, record_build, throwaway_profile
 from tests.support import COVER, encode_png, make_project
@@ -276,7 +276,7 @@ class ToolsAndPresent(unittest.TestCase):
         self.root = make_project(self.base, card=False)
         # This chat's game, built as it stands: present then waits only for the card.
         entry = record_build(self.root)
-        hermes_host._registry().bind(entry["id"], "conv", hermes_host._profile_identity())
+        hermes_host.registry().bind(entry["id"], "conv", hermes_host.profile_identity())
 
     def tearDown(self):
         for patch in reversed(self.patches):

@@ -4,6 +4,7 @@ name used here in ``USED``): Hermes is imported inside each function, as there."
 from __future__ import annotations
 
 import contextlib
+import json
 import os
 import sqlite3
 import stat
@@ -11,11 +12,139 @@ import subprocess
 import time
 from pathlib import Path
 
-from . import api
+import shutil
+import sys
+
+
+def hermes_command() -> list[str]:
+    found = shutil.which("hermes")
+    return [found] if found else [sys.executable, "-m", "hermes_cli.main"]
+
+
+def _open_state_db_ro(profile_home: Path, *, reject_symlink: bool = False) -> sqlite3.Connection | None:
+    """Open a profile's ``state.db`` read-only via proper file URI, or None when absent."""
+    database = Path(profile_home) / "state.db"
+    if reject_symlink:
+        try:
+            mode = database.lstat().st_mode
+        except FileNotFoundError:
+            return None
+        except OSError as error:
+            raise sqlite3.DatabaseError(str(error)) from error
+        if stat.S_ISLNK(mode):
+            raise sqlite3.DatabaseError("its session database is a link to another")
+        if not stat.S_ISREG(mode):
+            raise sqlite3.DatabaseError("its session database is not a regular file")
+    elif not database.is_file():
+        return None
+    return sqlite3.connect(f"{database.as_uri()}?mode=ro", uri=True, timeout=1.0)
+
+
+def chat_titles(profile_home: Path, ids: set[str]) -> dict[str, str]:
+    """Titles of a profile's chats, read-only from its session database. Best effort."""
+    if not ids:
+        return {}
+    try:
+        connection = _open_state_db_ro(profile_home)
+        if connection is None:
+            return {}
+        with contextlib.closing(connection):
+            marks = ",".join("?" * len(ids))
+            rows = connection.execute(f"SELECT id, title FROM sessions WHERE id IN ({marks})", sorted(ids)).fetchall()
+        return {row[0]: row[1] for row in rows if row[1]}
+    except Exception:
+        return {}
+
+
+def existing_sessions(profile_home: Path, ids: set[str]) -> set[str] | None:
+    """Which of ``ids`` have a row in the profile's session database; None if unreadable."""
+    if not ids:
+        return set()
+    try:
+        connection = _open_state_db_ro(profile_home)
+        if connection is None:
+            return None
+        with contextlib.closing(connection):
+            marks = ",".join("?" * len(ids))
+            rows = connection.execute(f"SELECT id FROM sessions WHERE id IN ({marks})", sorted(ids)).fetchall()
+        return {row[0] for row in rows}
+    except Exception:
+        return None
+
+
+def lineage_tool_messages(profile_home: Path, stored: str, tool_call_ids: set[str]) -> list[tuple]:
+    """Tool message rows ``(tool_call_id, timestamp, tool_name, content_prefix)`` across a session's lineage."""
+    if not tool_call_ids:
+        return []
+    try:
+        connection = _open_state_db_ro(profile_home)
+        if connection is None:
+            return []
+        with contextlib.closing(connection):
+            return list(
+                connection.execute(
+                    """
+                    WITH RECURSIVE lineage(id) AS (
+                        SELECT ?
+                        UNION
+                        SELECT s.id FROM sessions AS s JOIN lineage AS l ON s.parent_session_id = l.id
+                    )
+                    SELECT m.tool_call_id, m.timestamp, m.tool_name, substr(m.content, 1, 8192)
+                    FROM lineage AS l JOIN messages AS m ON m.session_id = l.id
+                    WHERE m.role = 'tool' AND m.tool_call_id IN (SELECT value FROM json_each(?))
+                    """,
+                    (stored, json.dumps(sorted(tool_call_ids))),
+                )
+            )
+    except sqlite3.Error:
+        return []
+
+
+def root_chat_ids(profile_home: Path) -> list[str]:
+    """Top-level session IDs in ``profile_home``; raises ``ChatStoreError`` if symlinked or unreadable."""
+    try:
+        connection = _open_state_db_ro(profile_home, reject_symlink=True)
+        if connection is None:
+            return []
+        with contextlib.closing(connection):
+            return [row[0] for row in connection.execute("SELECT id FROM sessions WHERE parent_session_id IS NULL")]
+    except sqlite3.Error as error:
+        raise ChatStoreError(str(error)) from error
+
+
+def listed_chat_count(profile_home: Path) -> int:
+    """Count of conversations and forks as Hermes lists them; raises ``ChatStoreError`` if symlinked/unreadable."""
+    try:
+        connection = _open_state_db_ro(profile_home, reject_symlink=True)
+        if connection is None:
+            return 0
+        with contextlib.closing(connection):
+            query = (
+                "SELECT COUNT(*) FROM sessions WHERE parent_session_id IS NULL OR model_config LIKE '%_branched_from%'"
+            )
+            return connection.execute(query).fetchone()[0]
+    except sqlite3.Error as error:
+        raise ChatStoreError(str(error)) from error
+
+
+def all_session_ids(profile_home: Path) -> set[str]:
+    """Every session ID still in ``profile_home``'s database (chats, delegates, forks)."""
+    try:
+        connection = _open_state_db_ro(profile_home, reject_symlink=True)
+        if connection is None:
+            return set()
+        with contextlib.closing(connection):
+            return {row[0] for row in connection.execute("SELECT id FROM sessions")}
+    except sqlite3.Error as error:
+        raise ChatStoreError(str(error)) from error
 
 
 class ChatDeleteError(Exception):
     """Hermes did not delete a chat (it refused: the chat is busy, or its store is not there)."""
+
+
+class ChatStoreError(Exception):
+    """A profile's session database could not be read or is a symlink."""
 
 
 def chat_footprints(profile_home: Path, ids) -> dict[str, dict] | None:
@@ -114,7 +243,7 @@ def delete_chat(profile_home: Path, session_id: str) -> None:
     """Under Hermes's own refusal of a busy chat, as the factory reset does."""
     try:
         done = subprocess.run(
-            [*api.hermes_command(), "sessions", "delete", session_id, "--yes"],
+            [*hermes_command(), "sessions", "delete", session_id, "--yes"],
             env={**os.environ, "HERMES_HOME": str(profile_home)},
             stdin=subprocess.DEVNULL,
             capture_output=True,

@@ -166,7 +166,7 @@ Test what the item does in the host page's scenario test, where the slot is draw
 `page/app/backend.js`: `callStudio(method, params)` (and `callStudioOnly`, the
 hermretro profile only) resolves to the RPC's answer itself. Pick `callStudioOnly` by what the RPC's handler reads,
 not by its feature or page: an answer that depends on the Build conversations or the plugin data folder
-(`host._data_dir()`, one per profile: history snapshots, asset versions) needs the hermretro profile; one that is the
+(`host.data_dir()`, one per profile: history snapshots, asset versions) needs the hermretro profile; one that is the
 same from any profile with the plugin (`games`, `player`, `captures`: the shared hermretro home) uses `callStudio`.
 `callBackend(method, params)` resolves to `{ data, profile, target }`, so read `(await callBackend(...)).data`
 for the RPC answer. The target records the route, profile and connection used for that request. The method names
@@ -174,5 +174,6 @@ are the generated `RPC_*` constants in `page/app/rpc.js`.
 
 ## Events and slots today
 
-Events today: `games.coverRequested` (Games → Build), `emulator.presented` (Emulator → Build). Slots today:
+Events today: `games.coverRequested` (Games → Build), `games.chatPromptRequested` (Games/Emulator/App → Build),
+`games.removed` (Games → Studio/Build/Games/Emulator), `emulator.presented` (Emulator → Build). Slots today:
 `games.cardMenu` (empty), `emulator.barActions` (Games' Install button).

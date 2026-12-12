@@ -20,7 +20,7 @@ from backend.system.paths import ENGINE_ROOT
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ENGINE_ROOT / "src"
-TOOLS = ROOT / "tools" / "engine" / "npm"
+TOOLS = ROOT / "tools" / "npm"
 SCRIPT = Path(__file__).with_name("engine_served_files.mjs")
 NODE = shutil.which("node")
 ORIGIN = "https://engine.invalid/capability-9f2c71/"
@@ -72,7 +72,7 @@ def string_constant(module: str, name: str) -> str:
     return found.group(1)
 
 
-@unittest.skipUnless(NODE and (TOOLS / "node_modules" / "acorn").is_dir(), "node or tools/engine/npm is missing")
+@unittest.skipUnless(NODE and (TOOLS / "node_modules" / "acorn").is_dir(), "node or tools/npm is missing")
 class ServedFiles(unittest.TestCase):
     def served(self, module: str, name: str, folder: Path, bases: list[str], *, ignores_query: bool, entries) -> list:
         done = subprocess.run(

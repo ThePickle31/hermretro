@@ -33,7 +33,7 @@ menu, Escape closes the right-click menu, then the library list, then the menu. 
   opens it on the Build page, which gives it one. Such a chat may still make a new project or open one the library
   does not have, and becomes that game's conversation in the same locked step that registers it (`upsert(claim=…)`,
   from the broker's `observe`); one that lost that race to another chat has its worker closed again
-  (`confirm_selection`). Paths are read as the engine reads them (`library.engine_path`: `..` first, then links), and
+  (`confirm_selection`). Paths are read as the engine reads them (`catalog.ownership.engine_path`: `..` first, then links), and
   the game is the deepest library folder holding the path. Every call that changes or runs a project
   (`guard_ownership`) is refused unless the open project is this chat's own game, so a chat that stopped editing a
   game (or whose worker restarted) cannot keep changing it, and a path argument (`WRITE_PATH_KEYS`) into a game inside
@@ -322,7 +322,7 @@ a tool runs it reads the session's `open_requests` and renders them as cards. A 
   (`display_kind: async_delegation_complete`, also `message.start`'s `display_kind`; a row without one only by
   Hermes's own completion text), which is a "Helper finished" row and never a queued user message. While the turn
   waits on its helpers, their events count as its progress. Nothing known beyond the call's arguments (an older Hermes): today's step
-  row. Its parts: [page/pages/build/README.md, "Helpers"](../../../../page/pages/build/README.md#helpers).
+  row. Its parts: [Helpers](../../../../page/pages/build/README.md#helpers).
 - **Honest status** above the message box while a turn runs: "HermRetro is <step>" (or thinking,
   writing, tidying up the conversation) with "last update Ns ago"; after 45 s of quiet it says
   nothing new has come in (normal for builds); after 3 min (10 for builds and installs) "has been
@@ -383,9 +383,9 @@ a tool runs it reads the session's `open_requests` and renders them as cards. A 
   saves it as a pick. Creation passes the chosen `reasoning_effort` and the draft's `fast` choice for a ChatGPT or
   Codex Subscription or OpenAI API model. The first message is not bound or sent if the returned session already
   has history or does not confirm the model and provider sent with the request.
-  Every read of `model.options` is `catalogRead` (`composer/model-catalog.js`), the Build page's kept per gateway
+  Every read of `model.options` is `catalogRead` (`#app/models/catalog.js`), the Build page's kept per gateway
   and conversation, and a read for a gateway the app has left is cancelled, not sent to the one it is on
-  (`composer/model-options.js`). Hermes answers from a model list
+  (`#app/models/options.js`). Hermes answers from a model list
   older than an hour without the models only a fresh read of the account may list (GPT-6.2, Astra) and reads the
   account again behind that answer. So each answer is asked again once, five seconds later, and until that second
   answer a provider keeps the models its last answer listed; a first read under a key keeps those of the last
@@ -398,6 +398,8 @@ a tool runs it reads the session's `open_requests` and renders them as cards. A 
   nothing; a row that keeps models though its answer listed only some of them (`total_models` over the list's
   length) is marked `partial`; a failed read is not asked again.
   A reply names its model when it differs from the message before.
+- **Tool steps** in `transcript/step-words.js` use `#app/tool-words.js` for backend tool labels and hidden steps.
+  Change `Tool.step_words` on the declaration and rebuild. The transcript owns the engine and Hermes labels.
 - **Smoothness:** text events are applied once per frame; turns are memoised (only the live one
   re-renders); 40 turns at a time with "Show earlier messages" keeping the reading position; the view
   follows the end unless the user scrolled up (then a "Latest" button). A turn far from the view asks for none

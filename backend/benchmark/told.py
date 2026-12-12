@@ -3,14 +3,18 @@ Game chat is told while Custom games is on."""
 
 from __future__ import annotations
 
-from .. import library
+from .. import catalog
 from ..hermes.workflow import KIND_RULES, ON_ITS_OWN
-from . import kinds
+from ..runs import kinds
 
 
 def kind_context(kind: str) -> str:
     """Nothing for a GB Studio run: it is told what a run was told before kinds."""
-    return "" if kind == "gbstudio" else f"Create its project with {library.NEW_PROJECT[kind]}. {KIND_RULES[kind]}"
+    return (
+        ""
+        if kind == "gbstudio"
+        else f"Create its project with {catalog.bindings.NEW_PROJECT[kind]}. {KIND_RULES[kind]}"
+    )
 
 
 def sent(batch: dict) -> str:

@@ -98,7 +98,7 @@ def bringing_in(handler):
     def reduce(args: dict, **kwargs) -> object:
         ids = (str(kwargs.get("conversation_id") or ""), str(kwargs.get("session_id") or ""))
         try:
-            args = engine_source(host._chat_project(*ids), args if isinstance(args, dict) else {})
+            args = engine_source(host.chat_project(*ids), args if isinstance(args, dict) else {})
         except Refused as refused:
             return tool_error(str(refused), refused.code)
         except OSError as error:

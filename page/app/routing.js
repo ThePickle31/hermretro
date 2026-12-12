@@ -1,11 +1,14 @@
 import { atom, host } from '#sdk'
+import { createRegistration } from './events.js'
 import { STUDIO_PROFILE } from './ids.js'
 import { RPC_STATUS } from './rpc.js'
 
+const registerRouting = createRegistration()
 let visit
 let visits = 0
 let cancelStatus
 export const routeRevisions = atom(0)
+export const ambientStudioRevision = atom(0)
 const knownRoutes = new Map()
 const routeReads = new Map()
 
@@ -60,12 +63,7 @@ export const activeVisit = {
 
 export function watchRouting(ctx, cancel) {
   cancelStatus = cancel
-  const stopConnection = host.state.connectionId?.listen?.(routingVisit)
-  const stopProfile = host.state.profile?.listen?.(routingVisit)
-
-  ctx.onDispose?.(() => {
-    stopConnection?.()
-    stopProfile?.()
+  const registration = registerRouting(ctx, () => {
     const previous = visit
     visit = undefined
     cancelStatus = undefined
@@ -76,6 +74,8 @@ export function watchRouting(ctx, cancel) {
     routeReads.clear()
     if (previous) cancel(previous)
   })
+  registration.add(host.state.connectionId?.listen?.(routingVisit))
+  registration.add(host.state.profile?.listen?.(routingVisit))
 }
 
 export const currentRouting = () => routingVisit().discovery
@@ -143,6 +143,17 @@ export class StudioProfileMissing extends Error {
     super('The hermretro profile is not set up. Open HermRetro to repair it.')
     this.code = 'STUDIO_PROFILE_MISSING'
   }
+}
+
+export function setAmbientStudio(routing, value) {
+  const next = Boolean(value)
+
+  if (routing.ambientStudio === next) {
+    return
+  }
+
+  routing.ambientStudio = next
+  ambientStudioRevision.set(ambientStudioRevision.get() + 1)
 }
 
 export function studioTarget() {

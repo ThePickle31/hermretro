@@ -15,7 +15,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from .. import library
+from .. import catalog
 from .lane import DEFAULT_CALL_TIMEOUT, Denied, Lane, canonical_hash, take_build_meta
 
 # What a conversation of a game without its source may run, besides read-only tools and the hardware tools.
@@ -35,23 +35,28 @@ NOT_ALLOWED = (
 )
 
 
-class InstalledMixin:
+class InstalledGameGuard:
+    """Guards conversations targeting installed games and runs isolated ``test_build`` checks."""
+
+    def __init__(self, broker):
+        self.broker = broker
+
     def rom_only_root(self, lane: Lane) -> str | None:
         """None unless this conversation's own game is one without its source."""
-        kind, bound = self.games.binding_for(lane.owner[0], [lane.owner[1], *lane.sessions_seen])
+        kind, bound = self.broker.games.binding_for(lane.owner[0], [lane.owner[1], *lane.sessions_seen])
         root = bound.get("projectRoot") if kind == "game" else None
-        if not isinstance(root, str) or not os.path.isdir(root) or library.rom_only_record(Path(root)) is None:
+        if not isinstance(root, str) or not os.path.isdir(root) or catalog.play.rom_only_record(Path(root)) is None:
             return None
         return os.path.realpath(root)
 
     def rom_only_allows(self, tool: str) -> bool:
-        return tool in self.read_only or tool in ROM_ONLY_TOOLS or self.classify(tool) == "hardware"
+        return tool in self.broker.read_only or tool in ROM_ONLY_TOOLS or self.broker.classify(tool) == "hardware"
 
     def guard_installed(self, lane: Lane, tool: str, kind: str, arguments: dict) -> None:
         """Before the engine is reached, and again once its game is selected for it."""
         rom_only = lane.rom_workspace
         selected = Path(lane.selected_root) if lane.selected_root else None
-        installed = rom_only or (selected is not None and library.is_installed(selected))
+        installed = rom_only or (selected is not None and catalog.play.is_installed(selected))
         if installed and tool in BROWSER_COPY:
             raise Denied(
                 "INSTALLED_PLAYS_ROM",
@@ -59,7 +64,7 @@ class InstalledMixin:
                 "project's settings can carry its author's script). Tell the user to press Play on the hermretro Games "
                 "page. Nothing was changed.",
             )
-        if tool == "rom_build" and selected is not None and not library.build_allowed(selected):
+        if tool == "rom_build" and selected is not None and not catalog.install_build.allowed(selected):
             raise Denied("BUILD_NOT_ALLOWED", NOT_ALLOWED)
         if not rom_only:
             return
@@ -73,15 +78,15 @@ class InstalledMixin:
             self._guard_checked_rom(rom_only, tool, arguments)
 
     def _guard_checked_rom(self, root: str, tool: str, arguments: dict) -> None:
-        checked = library.rom_only_record(Path(root)) or {}
+        checked = catalog.play.rom_only_record(Path(root)) or {}
         own = str(Path(root) / checked.get("path", ""))
         value = arguments.get("romPath")
-        if isinstance(value, str) and value.strip() and str(library.engine_path(value.strip(), root)) != own:
+        if isinstance(value, str) and value.strip() and str(catalog.ownership.engine_path(value.strip(), root)) != own:
             raise Denied(
                 "ROM_OUTSIDE_GAME",
                 f"romPath {value} is not this game's ROM. Use {own}. Nothing was changed.",
             )
-        found = library.verified(Path(root))
+        found = catalog.play.verified(Path(root))
         if found is None:
             raise Denied(
                 "ROM_CHANGED",
@@ -96,30 +101,32 @@ class InstalledMixin:
             )
 
     def test_build(self, request: dict) -> dict:
+        broker = self.broker
         root = request.get("root")
         if not isinstance(root, str) or not os.path.isabs(root):
             raise Denied("INVALID_ARGUMENTS", "test_build takes the game's absolute folder.")
         root = os.path.realpath(root)
-        project = library.game_project_file(Path(root))
-        if self.games.game_for_root(root) is None or library.install_record(Path(root)) is None or project is None:
+        project = catalog.game_project_file(Path(root))
+        if broker.games.game_for_root(root) is None or catalog.release.installed(Path(root)) is None or project is None:
             raise Denied("NOT_INSTALLED_WITH_SOURCE", "test_build builds a library game installed with its source.")
-        self._take_hold(root, seconds=BUILD_HOLD_SECONDS)  # GAME_BUSY while anything else has it
+        broker.holds.take_hold(root, seconds=BUILD_HOLD_SECONDS)  # GAME_BUSY while anything else has it
         try:
-            with library.folder_lock(Path(root)):
-                if not library.build_allowed(Path(root)):
+            with catalog.game_card.folder_lock(Path(root)):
+                if not catalog.install_build.allowed(Path(root)):
                     raise Denied("BUILD_NOT_ALLOWED", NOT_ALLOWED)
-                commit = (library.install_record(Path(root)) or {}).get("commit")
+                commit = (catalog.release.installed(Path(root)) or {}).get("commit")
                 return self._build_once(root, project, commit)
         finally:
-            self._release_hold(root)
+            broker.holds.release_hold(root)
 
     def _build_once(self, root: str, project: Path, commit: str) -> dict:
-        sources = library.source_digest(Path(root))
-        rom = Path(root, library.canonical_rom(Path(root)))
-        engine = self.new_engine("chromatic-install-test")
+        broker = self.broker
+        sources = catalog.freshness.source_digest(Path(root))
+        rom = Path(root, catalog.project.canonical_rom(Path(root)))
+        engine = broker.lanes.new_engine("chromatic-install-test")
         try:
             live, _pages = engine.list_tools()
-            if canonical_hash(live) != self.pinned_hash:
+            if canonical_hash(live) != broker.pinned_hash:
                 raise Denied("ENGINE_PIN_MISMATCH", "Live engine contracts differ from the pinned baseline.")
             selected = engine.call_tool("project_select", {"projectPath": str(project)}, timeout=120)
             result = (
@@ -132,10 +139,10 @@ class InstalledMixin:
         _receipt, build_sources = take_build_meta(result)
         structured = result.get("structuredContent") if isinstance(result.get("structuredContent"), dict) else {}
         failed = bool(result.get("isError")) or structured.get("success") is False
-        sha256 = None if failed else library.file_sha256(rom) if rom.is_file() else None
-        if sources != library.source_digest(Path(root)):  # nothing may change its sources while it is held
+        sha256 = None if failed else catalog.file_sha256(rom) if rom.is_file() else None
+        if sources != catalog.freshness.source_digest(Path(root)):  # nothing may change its sources while it is held
             sha256, failed = None, True
-        self.games.observe(
+        broker.games.observe(
             "rom_build",
             {"outputPath": str(rom)},
             {"outputPath": str(rom), **({"sha256": sha256} if sha256 else {}), **structured},
@@ -145,8 +152,8 @@ class InstalledMixin:
             sources_before=sources,
             build_sources=build_sources,
         )
-        receipt = library.record_test_build(Path(root), sha256, commit)
-        self.trace(event="install_test_build", root_name=os.path.basename(root), built=sha256 is not None)
+        receipt = catalog.install_build.record_test_build(Path(root), sha256, commit)
+        broker.trace(event="install_test_build", root_name=os.path.basename(root), built=sha256 is not None)
         return {"ok": True, "built": sha256 is not None, **receipt, "error": None if sha256 else _error_text(result)}
 
 

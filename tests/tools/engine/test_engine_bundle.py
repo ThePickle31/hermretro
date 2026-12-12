@@ -8,10 +8,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 TOOLS = ROOT / "tools" / "engine"
+NPM = ROOT / "tools" / "npm"
 NODE = shutil.which("node")
-INSTALLED = (TOOLS / "npm" / "node_modules" / "esbuild" / "package.json").is_file()
+INSTALLED = (NPM / "node_modules" / "esbuild" / "package.json").is_file()
 ENGINE_LOCK = ROOT / "engine" / "scripts" / "runtime-package-lock.json"
-PNGJS_LICENCE = TOOLS / "npm" / "node_modules" / "pngjs" / "LICENSE"
+PNGJS_LICENCE = NPM / "node_modules" / "pngjs" / "LICENSE"
 
 
 def lock_naming(*packages: str) -> str:
@@ -40,7 +41,7 @@ ENTRY = (
 )
 
 
-@unittest.skipUnless(NODE and INSTALLED, "node or tools/engine/npm is missing (npm ci --prefix tools/engine/npm)")
+@unittest.skipUnless(NODE and INSTALLED, "node or tools/npm is missing (npm ci --prefix tools/npm)")
 class EngineBundleTests(unittest.TestCase):
     def setUp(self):
         self.engine = Path(self.enterContext(tempfile.TemporaryDirectory()))
@@ -264,13 +265,13 @@ class EngineBundleTests(unittest.TestCase):
         self.assertEqual(done.returncode, 1, done.stdout)
         self.assertIn("does not name esbuild@", done.stderr)
         self.assertFalse(self.bundle.exists())
-        self.assertTrue((TOOLS / "npm" / "node_modules" / "esbuild" / "package.json").is_file())
+        self.assertTrue((NPM / "node_modules" / "esbuild" / "package.json").is_file())
 
     def test_a_package_reached_through_a_link_is_refused(self):
         outside = Path(self.enterContext(tempfile.TemporaryDirectory()))
         (outside / "package.json").write_text('{"name": "pngjs", "version": "7.0.0"}')
         (outside / "index.js").write_text("export const value = 1;\n")
-        linked = TOOLS / "npm" / "node_modules" / f"sample-linked-{os.getpid()}"
+        linked = NPM / "node_modules" / f"sample-linked-{os.getpid()}"
         linked.symlink_to(outside)
         self.addCleanup(linked.unlink)
         self.entry.write_text(f'import {{ value }} from "{linked.name}";\nexport const said = value;\n')
@@ -322,25 +323,31 @@ class EngineBundleTests(unittest.TestCase):
 class EnginePackagesTests(unittest.TestCase):
     def test_the_pinned_packages_are_the_engines_locked_versions(self):
         engine = json.loads(ENGINE_LOCK.read_text())["packages"]
-        pinned = json.loads((TOOLS / "npm" / "package-lock.json").read_text())["packages"]
-        for name, package in engine.items():
-            if not name:
+        pinned = json.loads((NPM / "package-lock.json").read_text())["packages"]
+
+        # ESLint needs ajv 6. npm nests ajv 8 below the SDK and ajv-formats, so compare
+        # each runtime dependency at the location Node actually resolves from its importer.
+        def resolve(packages, parent, name):
+            while True:
+                key = f"{parent}/node_modules/{name}" if parent else f"node_modules/{name}"
+                if key in packages:
+                    return key
+                self.assertTrue(parent, f"no installed entry for {name}")
+                parent = parent.rpartition("node_modules/")[0].rstrip("/")
+
+        seen = set()
+        todo = [("", "")]
+        while todo:
+            runtime, installed = todo.pop()
+            if (runtime, installed) in seen:
                 continue
-            with self.subTest(package=name):
-                self.assertIn(name, pinned)
+            seen.add((runtime, installed))
+            if runtime:
                 for field in ("version", "resolved", "integrity"):
-                    self.assertEqual(pinned[name].get(field), package.get(field))
-        # Anything else is the build tool, the parser the tests read the engine's modules with (acorn), the browser the
-        # engine's tests run its browser scripts in (jsdom), or what one needs.
-        tools, needed = (
-            ["node_modules/esbuild", "node_modules/acorn", "node_modules/jsdom"],
-            set(),
-        )
-        while tools:
-            name = tools.pop()
-            if name in needed:
-                continue
-            needed.add(name)
+                    self.assertEqual(
+                        engine[runtime].get(field), pinned[installed].get(field), (runtime, installed, field)
+                    )
             for field in ("dependencies", "optionalDependencies"):
-                tools.extend(f"node_modules/{dependency}" for dependency in pinned[name].get(field, {}))
-        self.assertEqual({name for name in pinned if name and name not in engine} - needed, set())
+                for name in engine[runtime].get(field, {}):
+                    todo.append((resolve(engine, runtime, name), resolve(pinned, installed, name)))
+        self.assertEqual(set(engine), {runtime for runtime, _ in seen})

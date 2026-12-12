@@ -1,41 +1,41 @@
-"""The snapshot limits in .agents/skills/hermretro-dev-architecture/references/contract.md's build history paragraph are the ones snapshots enforces."""
+"""Check the accepted size boundary and the default snapshot retention policy on disk."""
 
-import re
 import unittest
-from pathlib import Path
+from unittest import mock
 
 from backend.history import snapshots
-
-ROOT = Path(__file__).resolve().parents[3]
-CONTRACT = ROOT / ".agents/skills/hermretro-dev-architecture/references/contract.md"
+from tests.support import isolated_home
 
 
-def history_section() -> str:
-    text = CONTRACT.read_text(encoding="utf-8")
-    start = text.index("## Build history (snapshots)")
-    end = text.find("\n## ", start + 1)
-    return " ".join(text[start : end if end > 0 else len(text)].split())
-
-
-def number(pattern: str, text: str) -> int:
-    """The number the pattern's group holds, with its thousands spaces (``20 000``) removed."""
-    found = re.search(pattern, text)
-    if not found:
-        raise AssertionError(
-            f".agents/skills/hermretro-dev-architecture/references/contract.md's build history section no longer matches {pattern!r}"
-        )
-    return int(re.sub(r"\s", "", found.group(1)))
-
-
-class ContractLimits(unittest.TestCase):
+class SnapshotLimits(unittest.TestCase):
     def setUp(self):
-        self.doc = history_section()
+        base = isolated_home(self).base
+        self.store = base / "snapshots"
+        self.project = base / "game"
+        self.project.mkdir()
+        self.source = self.project / "game.gbsproj"
 
-    def test_size_cap(self):
-        self.assertEqual(number(r"A project over (\d+) MB", self.doc) * 1024 * 1024, snapshots.MAX_BYTES)
+    def test_default_snapshot_limits(self):
+        self.assertEqual(snapshots.MAX_BYTES, 64 * 1024 * 1024)
+        self.assertEqual(snapshots.MAX_FILES, 20_000)
+        self.assertEqual(snapshots.KEEP, 30)
 
-    def test_file_cap(self):
-        self.assertEqual(number(r"or ([\d\s]*\d) files is skipped", self.doc), snapshots.MAX_FILES)
+    def test_exact_limit_is_accepted_and_one_more_byte_or_file_is_skipped(self):
+        with mock.patch.object(snapshots, "MAX_BYTES", 2), mock.patch.object(snapshots, "MAX_FILES", 1):
+            self.source.write_bytes(b"{}")
+            self.assertNotIn("skipped", snapshots.take(self.store, "game", self.project, now_ms=1000))
+            self.source.write_bytes(b"{} ")
+            self.assertIn("skipped", snapshots.take(self.store, "game", self.project, now_ms=1001))
+            self.source.write_bytes(b"{}")
+            (self.project / "next.json").touch()
+            self.assertIn("skipped", snapshots.take(self.store, "game", self.project, now_ms=1002))
+        self.assertEqual([s["id"] for s in snapshots.list_snapshots(self.store, "game")], ["1000"])
 
-    def test_kept_count(self):
-        self.assertEqual(number(r"The newest (\d+) are kept", self.doc), snapshots.KEEP)
+    def test_default_retention_retires_only_the_oldest_build(self):
+        for index in range(31):
+            self.source.write_text(str(index))
+            snapshots.take(self.store, "game", self.project, now_ms=1000 + index)
+        self.assertEqual(
+            [s["id"] for s in snapshots.list_snapshots(self.store, "game")],
+            [str(1000 + index) for index in range(30, 0, -1)],
+        )

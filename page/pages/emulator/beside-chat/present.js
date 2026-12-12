@@ -1,6 +1,7 @@
 import { host } from '#sdk'
-import { emit } from '#app/events.js'
-import { buildShowing, isBuildSession, toolResultObject, unwrapCalls } from '#pages/build/index.js'
+import { createRegistration, emit } from '#app/events.js'
+import { toolResultObject, unwrapCalls } from '#app/tool-results.js'
+import { buildShowing, isBuildSession } from '#pages/build/index.js'
 import { callBackend } from '#app/backend.js'
 import { RPC_PRESENTATIONS } from '#app/rpc.js'
 import { BUILD_TOOLS, PRESENT_TOOL } from '#app/tools.js'
@@ -53,9 +54,21 @@ function presentGame(ctx, { gameId, title, note, presentedAt }, { fromBuild = fa
   return openSideEmulator(ctx, { id: gameId, title: typeof title === 'string' && title ? title : 'Game' })
 }
 
+const registerBuilds = createRegistration()
+
 /** A gateway with tool progress off sends no `tool.complete`, so each turn end also asks the backend for presentations
  *  since the last one seen. */
 export function watchBuilds(ctx) {
+  const registration = registerBuilds(ctx, () => {
+    presentationsSeen.clear()
+    for (const close of [...sideTabs.values()]) {
+      try {
+        close()
+      } catch {
+        // already gone
+      }
+    }
+  })
   const listen = typeof ctx.onEvent === 'function' ? ctx.onEvent : typeof host.onEvent === 'function' ? host.onEvent : null
 
   if (!listen) {
@@ -65,11 +78,12 @@ export function watchBuilds(ctx) {
   const startedAt = performance.now()
   let since = null
   let pending = null
+  registration.add(() => pending?.())
 
-  listen('tool.complete', event => {
+  registration.add(listen('tool.complete', event => {
     const payload = event?.payload
 
-    if (!payload || event.replayed) {
+    if (!registration.active() || !payload || event.replayed) {
       return
     }
 
@@ -86,16 +100,17 @@ export function watchBuilds(ctx) {
         presentGame(ctx, studio, { fromBuild: studio.buildConversation === true || isBuildSession(event.session_id), sessionId: event.session_id })
       }
     }
-  })
+  }))
 
-  listen('message.complete', event => {
-    if (event?.replayed) {
+  registration.add(listen('message.complete', event => {
+    if (!registration.active() || event?.replayed) {
       return
     }
 
     pending?.()
 
     const run = async () => {
+      if (!registration.active()) return
       BUILD_TICK.set(BUILD_TICK.get() + 1)
 
       let answer
@@ -107,7 +122,7 @@ export function watchBuilds(ctx) {
         return // an older backend without the RPC, or none running
       }
 
-      if (!answer?.ok) {
+      if (!registration.active() || !answer?.ok) {
         return
       }
 
@@ -139,15 +154,5 @@ export function watchBuilds(ctx) {
     const cancel = ctx.setTimeout?.(() => void run(), 600)
 
     pending = typeof cancel === 'function' ? cancel : null
-  })
-
-  ctx.onDispose?.(() => {
-    for (const close of [...sideTabs.values()]) {
-      try {
-        close()
-      } catch {
-        // already gone
-      }
-    }
-  })
+  }))
 }

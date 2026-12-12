@@ -3,7 +3,7 @@ import sys
 import unittest
 from unittest import mock
 
-from backend import benchmark
+from backend import runs
 from backend.hermes import image_generation
 from backend.system import paths
 from tests.support import isolated_home, registered_hook
@@ -40,7 +40,7 @@ class ImageGenerationInTheStudio(unittest.TestCase):
         self.assertIsNone(self.ask(tool="vision_analyze", image_generation=False))
 
     def test_a_benchmark_run_never_generates(self):
-        with mock.patch.object(benchmark, "session_of", lambda ids: object() if "run" in ids else None):
+        with mock.patch.object(runs, "session_of", lambda ids: object() if "run" in ids else None):
             self.assertEqual(self.ask(chat="run"), {"action": "block", "message": image_generation.BENCHMARK})
             self.assertIsNone(self.ask(chat="chat"))
 

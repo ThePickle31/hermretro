@@ -3,7 +3,7 @@ import os
 import unittest
 import unittest.mock
 
-from backend.benchmark import batches, store
+from backend.runs import batches, store
 from tests.support import isolated_home
 
 OPUS = {"provider": "claude-sub", "model": "claude-opus-5-5[1m]"}

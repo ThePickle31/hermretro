@@ -67,3 +67,9 @@ export function timeOfDay(at) {
     return ''
   }
 }
+
+export function Elapsed({ since }) {
+  const now = useNow(Boolean(since))
+
+  return since ? clock(now - since) : ''
+}

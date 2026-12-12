@@ -6,7 +6,8 @@ from unittest import mock
 
 from backend.hermes import host as hermes_host
 from backend.library import hooks as library_hooks
-from backend.library import plan_stages, stage_tools
+from backend.catalog import plan_stages
+from backend.library.workflow import stage_tools
 from backend.library import rpcs as library_rpcs
 from tests.support import isolated_home
 
@@ -25,10 +26,10 @@ GB_STUDIO_WRITING = ("chromatic_asset_import", "chromatic_scene_create", "chroma
 class PlanKind(unittest.TestCase):
     def setUp(self):
         isolated_home(self)
-        self.enterContext(mock.patch.object(hermes_host, "_profile_identity", lambda: PROFILE))
+        self.enterContext(mock.patch.object(hermes_host, "profile_identity", lambda: PROFILE))
         build = library_rpcs.rpc_build(mock.Mock(get_config=lambda key, default=None: key == "flag_custom_games"))
         self.assertTrue(build({"action": "start", "stored": CHAT, "plan": True})["ok"])
-        self.assertEqual(hermes_host._registry().binding_for(PROFILE, [CHAT])[1]["kind"], "gbdk")
+        self.assertEqual(hermes_host.registry().binding_for(PROFILE, [CHAT])[1]["kind"], "gbdk")
 
     def blocked(self, tool):
         answer = library_hooks.guard_plan_stage(tool_name=tool, conversation_id=CHAT, session_id=CHAT)

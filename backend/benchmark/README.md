@@ -17,16 +17,14 @@ profile, with everything about each run, and the game it made, in the batch's ow
   deleted: true }` once a deletion is accepted, `{ batch, deleted: true }` once a deleted batch is gone and `{ batch,
   deleted: false }` when one is given back.
 - Studio startup calls `rpcs.resume_deletions`, flag or not.
-- Front door (`__init__.py`, standard library only, so the broker imports it): `reset_places`, `reset_refusal`,
-  `batches_paused` and `StoreError` (the factory reset's part), `session_of`, `destination`,
-  `selection_refusal`, `project_refusal`, `hardware_refusal`, `EMULATOR_ONLY`: what a run's chat may reach, and
-  `made_in`: the kind its batch makes its game in (`sessions.py`).
+- The front door exposes reset_places, reset_refusal, batches_paused and StoreError for factory reset.
+- The shared run store and chat policy live in [runs](../runs/README.md). See the [Benchmark RPC reference](../../.agents/skills/hermretro-dev-architecture/references/benchmark.md) for the wire format.
 - Tools, events between features: none.
 
 ## Where it keeps things
 
-`<hermretro home>/benchmark/` (`store.py`), mode 0700, which plugin updates, Hermes updates and gateway restarts
-leave alone. The factory reset has it as a part of its own (`backend/setup/reset.py`, `benchmark`), kept unless the
+`<hermretro home>/benchmark/` (`backend/runs/store.py`), mode 0700, which plugin updates, Hermes updates and gateway restarts
+leave alone. The factory reset has it as a part of its own (`backend/setup/reset/parts.py`, `benchmark`), kept unless the
 user chooses to delete it. It is refused while a batch is driven, and holds the run lock and the folder's lock
 while it deletes (`reset.py`: `paused`, the front door's `batches_paused`). It deletes everything but `run.lock`,
 `reset-sessions.json` (every chat held, or left in `active.json`, is written there first, so they stay benchmark
@@ -46,7 +44,7 @@ and never checked against Hermes (a pair may name a provider that is signed out:
 decides when a batch starts). The catalog's unnamed endpoint (the slug `custom`) is refused: its name does not say
 which endpoint a later run would reach.
 
-The rules `store.py` keeps:
+The rules `backend/runs/store.py` keeps:
 
 - The folder is opened once and every read, temporary and replace goes through that descriptor, following no link.
   A file is replaced whole (a temporary, synced, then `os.replace`).
@@ -67,9 +65,9 @@ The rules `store.py` keeps:
 
 ## Batches
 
-`batches.py` keeps the files, `driver.py` runs a batch, `told.py` is what a run's chat is sent, `sessions.py` says
-what a run's chat may reach, `kinds.py` what a batch and a result say a game is made in, `results.py` is what the
-page reads of one, `transcript.py` an ended run's stored turn, `removal.py` and `deletions.py` delete batches, and `reset.py` is the factory reset's
+`backend/runs/batches.py` keeps the files, `driver.py` runs a batch, `told.py` is what a run's chat is sent, `backend/runs/sessions.py` says
+what a run's chat may reach, `backend/runs/kinds.py` what a batch and a result say a game is made in, `results.py` is what the
+page reads of one, `transcript.py` an ended run's stored turn, `removal.py` and `backend/runs/deletions.py` delete batches, and `reset.py` is the factory reset's
 part.
 
 - `run.lock`: whoever drives a batch holds an exclusive `flock` on it from before the batch's folder is made until
@@ -83,7 +81,7 @@ part.
   along with the held ones and never shortened.
 - `generation.json`: `{ id }`, written by each factory reset (not there in a store never reset): part of the
   `store` id.
-- `deletions.json` (`deletions.py`): `{ version, pending: { <batch id>: { chats, rows } }, returned: { <batch id>:
+- `deletions.json` (`backend/runs/deletions.py`): `{ version, pending: { <batch id>: { chats, rows } }, returned: { <batch id>:
   [session id] }, gone: [batch id] }`: the
   batches whose deletion was accepted and is not finished, with the exact Hermes chats and every row their delete
   reaches, the rows of a batch given back, and the ids of the deleted ones (the newest 10,000). A batch pending in it
@@ -94,7 +92,7 @@ part.
   - `batch.json`: `{ version, id, request, started, ended, state, stop, prompt: { name, text }, effort, turns, kind,
     runs: [{ place, folder, provider, model, state }] }`. `kind` is what every run of the batch makes its game in:
     `gbdk` (C) when Custom games was on as `benchmark_run_start` was asked (`flag_custom_games`, or
-    `HERMRETRO_FLAGS=custom_games`; `library.started_kind`, as a New Game's start reads it, from the same read of the
+    `HERMRETRO_FLAGS=custom_games`; `catalog.started_kind`, as a New Game's start reads it, from the same read of the
     switches as the Benchmark's own), else `gbstudio`. It is read once, then only from here (`kinds.made_in`): a batch recorded before batches named it is `gbstudio`. A batch is `running`, `finished`, `stopped` or
     `interrupted`; a run `waiting`, `running`, `finished`, `incomplete`, `failed`, `stopped`, `not_run` or `interrupted`.
   - `export.json`: the batch written out for the owner (below), replaced by each export.
@@ -103,14 +101,14 @@ part.
     - `prompt.txt`: the text submitted: the batch's prompt, a blank line, then `ON_ITS_OWN`
       (`backend/hermes/workflow.py`), which tells the model to make the whole game without asking (nobody answers).
       A `gbdk` batch's runs are then told to make it in C as a New Game chat is while Custom games is on
-      (`told.kind_context`: its creator, `library.NEW_PROJECT`, and its rules, `KIND_RULES`); a `gbstudio` batch's
+      (`told.kind_context`: its creator, `catalog.bindings.NEW_PROJECT`, and its rules, `KIND_RULES`); a `gbstudio` batch's
       text ends at `ON_ITS_OWN`, as before kinds.
     - `run.json`: the pair, the effort and turn limit, `session`, `admission`, `started`; written before the prompt
       is submitted.
     - `result.json`: `state`, `ended`, `seconds`, and from Hermes's receipt `outcome`, `ending`, `error`, the model
       and provider as served, `tokens`, `calls`, `cost { usd, status }`; `tools { name: count }` and `tool_errors`
       counted from `events.jsonl`; `game { folder, title, rom }`, the game found by the library's rule for a project
-      file of either kind (`library.game_project_file`: its `.gbsproj`, else its `gbdk.json`), and `kind` beside the
+      file of either kind (`catalog.game_project_file`: its `.gbsproj`, else its `gbdk.json`), and `kind` beside the
       cost: the batch's kind when the run made a game, null when it made none. A value Hermes did not report is
       `null`, never zero; `recorded: false` marks a run that ended without a receipt's result.
     - `events.jsonl`: `{ at, id, tool, status, seconds }` per tool call (no arguments, no results).
@@ -119,7 +117,7 @@ part.
     - `rating.json`: `{ version, stars, at }`, the owner's rating (1 to 5), absent when there is none.
     - `kept.json`: `{ version, game, at }`, the library id of the copy the owner kept of the run's game.
     - `game/`: the project the model made, with its builds; `records/`: the build record a library game would have
-      in the library (`Registry` in `backend/library/games.py` keeps it here, so the library never holds the game).
+      in the library (`Registry` in `backend/catalog/games.py` keeps it here, so the library never holds the game).
 
 Folders are 0700 and files 0600, each opened relative to its parent's descriptor with no link followed. A run's
 `result.json` wins over its line in `batch.json`. An unknown `version` is refused and never rewritten.
@@ -160,14 +158,14 @@ A failed run does not end the batch. The turn limit is 300 unless the request sa
   is left for the next read.
 - **Run asked twice**: a start carries a request id; one whose id is any stored batch's answers that batch.
 
-**What a run's chat may reach** (`sessions.py`; asked by `backend/hermes/host.py`, `backend/hermes/tool_args.py`,
+**What a run's chat may reach** (`backend/runs/sessions.py`; asked by `backend/hermes/host.py`, `backend/hermes/tool_args.py`,
 `backend/broker/selection.py` and the library's tools):
 
 - A new project goes to the run's `game/` whatever was asked, and a taken folder is not retried under another name.
 - Selecting a project, or a plugin tool's `project`, is refused unless it is that `game/` (`BENCHMARK_GAME_ONLY`).
 - Creating a project of the other kind than its batch's is refused with a New Game chat's codes and sentences
   (`CUSTOM_GAMES_OFF` for C in a `gbstudio` batch, `MADE_IN_C` for GB Studio in a `gbdk` one): the broker asks
-  `benchmark.made_in`, which reads the batch's record, never the switch. The command-line benchmark's chats
+  `runs.made_in`, which reads the batch's record, never the switch. The command-line benchmark's chats
   (`python tools/dev bench run`) are no batch's: the broker holds each to the kind kept for it, as any studio chat's.
 - The broker's hardware tools, `chromatic_game_publish` and the install of ModRetro's CLI
   (`chromatic_studio_device_cli`) are refused (`BENCHMARK_EMULATOR_ONLY`) before any approval.
@@ -242,13 +240,13 @@ Hermes's terminal and file tools are not hermretro's: as for every game, a shell
   (bare, in quotes with its spaces, or a `file:` URL) only the file's name stays (`…/hero.png`). A bare path with
   spaces and no quotes cannot be told from the words after it and is cut at the first space. So the file can be handed on. The batch's own records keep
   the prompt as typed.
-- `benchmark_keep` copies a settled run's game of either kind into the user's games (`library.keep_project`: a copy
+- `benchmark_keep` copies a settled run's game of either kind into the user's games (`catalog.keep.keep_project`: a copy
   of plain files only, without the agent's playtest recordings (`artifacts/`), held to an installed game's limits,
   with the card's `kind` and `format` its project file says; the build record goes along with its paths moved, so the
   copy plays at once). The run keeps its own files and remembers the copy's library id in `kept.json`. The copy is
   named by its run in the library (`origin`: this store's place, never which reset it is since (`store.place_id`),
   the batch, the run;
-  `library.kept_from`): `kept` is true while the
+  `catalog.keep.kept_from`): `kept` is true while the
   library's game of the noted id says it was kept from this run (the library's id is the folder's, which another
   game, another run's copy too, can take once the copy is deleted), and a kept game is not kept twice
   (`ALREADY_KEPT`). When the copy was made but its note could not be written, asking again finds that copy by its

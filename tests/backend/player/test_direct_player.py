@@ -9,8 +9,9 @@ from unittest.mock import Mock, patch
 from urllib.parse import urljoin, urlsplit
 
 from backend.hermes import host
-from backend.library import direct_play, games, rpcs, shelf
-from backend.player import http_response, server as player_server
+from backend.catalog import direct_play, games, shelf
+from backend.library import rpcs as library_rpcs
+from backend.player import http_response, rpcs, server as player_server
 from backend.player.server import PlayerServer
 from tests.backend.player.http_client import fetch, multipart
 from tests.support import direct_receipt, isolated_home, make_project, record_build
@@ -23,7 +24,7 @@ class DirectPlayer(unittest.TestCase):
         self.receipt = direct_receipt(self.root)
         self.entry = record_build(self.root, directPlayer=self.receipt)
         self.identifier = self.entry["id"]
-        self.server = PlayerServer(host._game_root)
+        self.server = PlayerServer(host.game_root)
         self.addCleanup(self.server.close)
         server_patch = patch.object(rpcs.player_server, "get_server", return_value=self.server)
         server_patch.start()
@@ -49,7 +50,7 @@ class DirectPlayer(unittest.TestCase):
         self.assertEqual(fetch(urljoin(url, self.receipt["config"]["rom"]))[2], self.rom.read_bytes())
         wasm = re.search(rb"codex-annotations/binjgb-[0-9a-f]{64}\.wasm", document)[0].decode()
         self.assertEqual(fetch(urljoin(url, wasm))[2][:4], b"\0asm")
-        description = host._registry().describe(self.entry)
+        description = host.registry().describe(self.entry)
         self.assertTrue(description["webExport"])
         self.assertEqual(description["web"]["buildId"], result["buildId"])
 
@@ -228,7 +229,7 @@ class DirectPlayer(unittest.TestCase):
         ctx = Mock()
         ctx.get_config.return_value = False
         with patch.object(games, "FIRST_CARDS_PER_SECTION", 0):
-            catalog = rpcs.rpc_games(ctx)({"summary": True, "catalog": True})
+            catalog = library_rpcs.rpc_games(ctx)({"summary": True, "catalog": True})
         self.assertEqual(catalog["games"][0]["state"], "unchecked")
         descriptor = self.root / self.receipt["descriptor"]
         stamp = descriptor.stat()
@@ -252,7 +253,7 @@ class DirectShelf(unittest.TestCase):
         self.addCleanup(cache.stop)
 
     def listed(self):
-        return host._registry().library()[0]
+        return host.registry().library()[0]
 
     def test_only_the_shelf_reuses_the_verified_build_without_payload_reads(self):
         first = self.listed()

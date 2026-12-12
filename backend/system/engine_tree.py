@@ -8,13 +8,7 @@ import os
 import stat
 from pathlib import Path
 
-
-def file_sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for block in iter(lambda: handle.read(1 << 20), b""):
-            digest.update(block)
-    return digest.hexdigest()
+from .safe_io import file_sha256
 
 
 def is_bytecode(name: str) -> bool:
@@ -27,9 +21,9 @@ def is_left_beside(name: str) -> bool:
     return is_bytecode(name) or name == ".DS_Store"
 
 
-# hermretro's record of the engine, at its top, which no copy or manifest of the engine holds: a note in the changelog
-# is not a change to the engine.
-ENGINE_RECORD = ("contract", "CHANGES.md")
+# hermretro's record and archived history inside engine/, which no prepared copy or runtime manifest hashes:
+# editing the changelog, README, or historical ModRetro skills never changes ENGINE_IDENTITY.
+ENGINE_RECORD = ("contract", "CHANGES.md", "skills", "README.md")
 
 
 def is_engine_record(root: Path | str, path: Path | str) -> bool:

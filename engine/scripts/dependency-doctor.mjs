@@ -395,6 +395,13 @@ async function detectRuntime(result, context) {
     await regular(path.join(runtimeRoot, "dist", "server.js"), runtimeRoot);
     for (const name of [
       "emulator_worker.py",
+      "emulator_worker/__init__.py",
+      "emulator_worker/inspect_hw.py",
+      "emulator_worker/media.py",
+      "emulator_worker/protocol.py",
+      "emulator_worker/recording.py",
+      "emulator_worker/watch.py",
+      "emulator_worker/worker.py",
       "dependency-doctor.mjs",
       "dependency-catalog.mjs",
       "node-releases.tsv",

@@ -5,7 +5,7 @@ import { DEMO_ID, ID } from '#app/ids.js'
 import { RPC_CAPTURES } from '#app/rpc.js'
 import { Slot } from '#app/slots.js'
 import { AsyncButton } from '#shared/ui/page.js'
-import { Small } from '#shared/ui/text.js'
+import { Small } from '#shared/ui/text.jsx'
 
 function Captures({ game, open }) {
   const captures = useQuery({

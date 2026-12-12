@@ -1,5 +1,5 @@
 """`python tools/ci/clean_install_check.py --update-from [REF]`: an installed release updated to this commit.
-How to run it and what it needs: .agents/skills/hermretro-dev-testing/references/testing.md, "The clean install and update checks".
+How to run it and what it needs: .agents/skills/hermretro-dev-testing/references/testing.md#the-clean-install-and-update-checks.
 """
 
 from __future__ import annotations

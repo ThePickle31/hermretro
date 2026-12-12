@@ -7,7 +7,7 @@ import secrets
 import threading
 from dataclasses import dataclass
 
-from .. import library
+from .. import catalog
 from .assets import digest
 from .frame import (
     ANNOTATION_MOUNT,
@@ -22,7 +22,7 @@ from .frame import (
 )
 from .http_response import MIME, PlayerHTTPResponse
 
-# Bounds the memory held: a cartridge is ``library.MAX_ROM_BYTES`` at most.
+# Bounds the memory held: a cartridge is ``catalog.cartridge.MAX_ROM_BYTES`` at most.
 MAX_GUESTS = 4
 
 
@@ -51,7 +51,7 @@ class Guest:
             "web": web,
             "romPath": self.rom_path,
             "romSha256": self.sha256,
-            "runtimeSha256": library.file_sha256(web / "js" / "binjgb.wasm"),
+            "runtimeSha256": catalog.file_sha256(web / "js" / "binjgb.wasm"),
             "sourceRevision": "hermes-guest-" + self.sha256[:16],
             "title": self.title,
         }
@@ -63,7 +63,7 @@ class Guests:
         self._by_token: dict[str, Guest] = {}
 
     def admit(self, rom: bytes, colour: bool, title: str) -> tuple[str, Guest]:
-        if not rom or len(rom) > library.MAX_ROM_BYTES:
+        if not rom or len(rom) > catalog.cartridge.MAX_ROM_BYTES:
             raise PlayerError("That is not a ROM the player can hold.")
         guest = Guest(bytes(rom), digest(rom), "game.gbc" if colour else "game.gb", title)
         token = secrets.token_hex(32)

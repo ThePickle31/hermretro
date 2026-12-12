@@ -1,17 +1,10 @@
 import { atom, host, randomUuid } from '#sdk'
 import { describeRequestError } from '#app/backend.js'
-import { routeProfile, StudioProfileMissing, studioTarget } from '#app/routing.js'
+import { ambientConnection, routeProfile, StudioProfileMissing, studioTarget } from '#app/routing.js'
 import { HELPER_EVENTS } from './helpers.js'
 
 // The game the Build page is showing (its pane plays presentations), or null.
 export const BUILD_VIEWING = atom(null)
-// Game id → its latest presentation by the agent, from the Emulator page's
-// `emulator.presented` event (build/index.js listens): the Build page plays it in the conversation.
-export const BUILD_PRESENTED = atom({})
-
-export function notePresented({ gameId, ...presentation }) {
-  BUILD_PRESENTED.set({ ...BUILD_PRESENTED.get(), [gameId]: presentation })
-}
 
 export const buildShowing = () => BUILD_VIEWING.get()
 // Stored session id → { seq, text } to add to that Build conversation's composer (not sent).
@@ -64,16 +57,42 @@ export async function retainChatRoute() {
     return
   }
 
-  const key = routeProfile(route) ?? 'default'
-
-  if (buildRetained.has(key)) {
+  const key = JSON.stringify([route.connectionId ?? ambientConnection(), routeProfile(route) ?? 'default'])
+  const retained = buildRetained.get(key)
+  if (retained) {
+    await retained
     return
   }
 
-  try {
-    buildRetained.set(key, await host.retainProfile(route, { spawnPriority: 'foreground' }))
-  } catch (error) {
-    console.warn('[hermretro] could not keep the studio profile connection open:', describeRequestError(error).message)
+  // Reserve the route before yielding. Concurrent opens share one acquisition and one release.
+  const pending = Promise.resolve().then(() => host.retainProfile(route, { spawnPriority: 'foreground' }))
+    .catch(error => {
+      if (buildRetained.get(key) === pending) buildRetained.delete(key)
+      console.warn('[hermretro] could not keep the studio profile connection open:', describeRequestError(error).message)
+    })
+  buildRetained.set(key, pending)
+  await pending
+}
+
+export function detachedChat(chat) {
+  return { ...chat, openId: null, runtime: null, seq: null, epoch: null, segments: {}, opening: false, unsettled: false, waiting: false, failure: null }
+}
+
+export function releaseBuildChats() {
+  // A handle can arrive after disposal. Release exactly the acquisition owned by this registration.
+  for (const pending of buildRetained.values()) {
+    void pending.then(release => release?.()).catch(() => {}) // already released
+  }
+  buildRetained.clear()
+
+  // Preserve the transcript, but let the next selection attach on its own studio connection.
+  buildRuntime.clear()
+  const chats = BUILD_CHATS.get()
+  const attached = Object.entries(chats).filter(([, chat]) => chat.runtime || chat.opening)
+  if (attached.length) {
+    const next = { ...chats }
+    for (const [stored, chat] of attached) next[stored] = detachedChat(chat)
+    BUILD_CHATS.set(next)
   }
 }
 
@@ -103,7 +122,7 @@ export function forgetDeletedChats(stored = []) {
 
   for (const id of gone) {
     if (BUILD_CHATS.get()[id]) {
-      patchChat(id, chat => ({ ...chat, runtime: null, opening: false, busy: false, missing: true, deleted: true }))
+      patchChat(id, chat => ({ ...detachedChat(chat), busy: false, missing: true, deleted: true }))
     }
   }
 }

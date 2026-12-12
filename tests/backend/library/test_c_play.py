@@ -8,10 +8,11 @@ import time
 import unittest
 from unittest import mock
 
-from backend import library
+from backend import catalog
 from backend.hermes import host as hermes_host
-from backend.library import pipeline, play, rpcs as library_rpcs, tools as library_tools
-from backend.player import server as player_server
+from backend.catalog import pipeline, play
+from backend.library import tools as library_tools
+from backend.player import rpcs as player_rpcs, server as player_server
 from tests.backend.player.http_client import fetch
 from tests.support import complete_card, isolated_home, make_library_game, make_rom, record_build
 
@@ -50,7 +51,7 @@ class CGamePlay(unittest.TestCase):
         self.rom = self.root / "build" / "game.gbc"
 
     def listed(self):
-        [game] = [game for game in hermes_host._registry().library() if game["id"] == self.id]
+        [game] = [game for game in hermes_host.registry().library() if game["id"] == self.id]
         return game
 
     def present(self):
@@ -62,7 +63,7 @@ class CGamePlay(unittest.TestCase):
 
     def play(self):
         self.addCleanup(self.close_player)
-        return library_rpcs.rpc_player(self.ctx)({"id": self.id})
+        return player_rpcs.rpc_player(self.ctx)({"id": self.id})
 
     def test_a_built_c_game_plays_its_rom_in_the_shell(self):
         self.game()
@@ -73,7 +74,7 @@ class CGamePlay(unittest.TestCase):
         self.assertEqual((listed["kind"], listed["state"], listed["shell"]), ("gbdk", "ready", True))
         self.assertEqual((listed["rom"]["sha256"], listed["web"]["sha256"]), (sha, sha))
         self.addCleanup(self.close_player)
-        played = library_rpcs.rpc_player(self.ctx)({"id": self.id})
+        played = player_rpcs.rpc_player(self.ctx)({"id": self.id})
         self.assertTrue(played["ok"], played)
         self.assertEqual(played["romSha256"], sha)
         self.assertNotIn("buildId", played, "no direct-player receipt")
@@ -97,7 +98,7 @@ class CGamePlay(unittest.TestCase):
 
     def test_an_unbuilt_c_game_is_neither_played_nor_presented(self):
         self.game(built=False)
-        played = library_rpcs.rpc_player(self.ctx)({"id": self.id})
+        played = player_rpcs.rpc_player(self.ctx)({"id": self.id})
         self.assertFalse(played["ok"])
         self.assertIn("no ROM yet", played["error"])
         refused = self.present()
@@ -185,14 +186,14 @@ class CGamePlay(unittest.TestCase):
         identifier, root = make_library_game(self.home, "Studio")
         scene = next((root / "project").rglob("*.gbsres"))
         newer(write(root, scene.relative_to(root).as_posix(), scene.read_text()))
-        listed = [game for game in hermes_host._registry().library() if game["id"] == identifier][0]
+        listed = [game for game in hermes_host.registry().library() if game["id"] == identifier][0]
         self.assertEqual(listed["state"], "changed", "identical bytes saved later, as before")
 
     def test_a_gb_studio_game_still_plays_its_web_export(self):
         identifier, root = make_library_game(self.home, "Studio")
         self.assertFalse(play.plays_in_shell(root))
-        self.assertFalse(library.written_in_c(root))
-        listed = [game for game in hermes_host._registry().library() if game["id"] == identifier][0]
+        self.assertFalse(catalog.project.written_in_c(root))
+        listed = [game for game in hermes_host.registry().library() if game["id"] == identifier][0]
         self.assertEqual(listed["kind"], "gbstudio")
         self.assertNotIn("shell", listed)
 

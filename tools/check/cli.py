@@ -45,7 +45,7 @@ ALL = FAST + ["acceptance"]
 
 
 def tree_digest() -> dict[str, str]:
-    names = [name for name in shipped_files() if name.endswith((".py", ".js", ".mjs"))]
+    names = [name for name in shipped_files() if name.endswith((".py", ".js", ".jsx", ".mjs"))]
     return {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in names}
 
 

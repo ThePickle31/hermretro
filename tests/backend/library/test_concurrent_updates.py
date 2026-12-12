@@ -4,8 +4,9 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest import mock
 
-from backend.library.install import install_steps, install_swap, install_update, install_updates
-from backend.library import layout, release
+from backend.library.install import install_steps, install_swap
+from backend.catalog.install import install_updates, install_locks
+from backend.catalog import layout, release
 from tests.backend.library.install.test_installs import Base
 from tests.support import git, make_game_repo, make_rom
 
@@ -131,7 +132,7 @@ class ConcurrentUpdates(Base):
         """Finish a peer change just before a staged repair takes the game id lock."""
         caller = threading.current_thread()
         reserving, changed = threading.Event(), threading.Event()
-        real_id_lock = install_update.id_lock
+        real_id_lock = install_locks.id_lock
         real_observe = install_updates.observe
         repair_observations = []
 
@@ -147,7 +148,7 @@ class ConcurrentUpdates(Base):
             return real_observe(*args, **kwargs)
 
         with (
-            mock.patch.object(install_update, "id_lock", side_effect=id_lock),
+            mock.patch.object(install_locks, "id_lock", side_effect=id_lock),
             mock.patch.object(install_updates, "observe", new=observe),
             ThreadPoolExecutor(max_workers=1) as pool,
         ):

@@ -3,17 +3,18 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from .. import benchmark
+from .. import catalog
+from .. import runs
 from .. import player as player_server
 from ..hermes import host
 from ..hermes.declare import Tool
-from . import freshness, game_card, layout, licence, organization, pipeline, play, playtest_tools
+from ..catalog import freshness, game_card, layout, licence, organization, pipeline, play
+from .workflow import playtest_tools
 from .publish import publish_tools
-from . import report_tools, stage_tools
-from . import games as library
-from . import direct_play
-from .tool_args import tool_error, tool_project
-from .project import written_in_c
+from .workflow import report_tools, stage_tools
+from ..catalog import games as library
+from ..catalog import direct_play
+from ..hermes.tool_args import tool_error, tool_project
 
 logger = host.logger  # one logger for the Hermes side of the backend
 
@@ -73,7 +74,7 @@ def present_game_handler(args: dict, **kwargs) -> str:
         args = args if isinstance(args, dict) else {}
         conversation_id = str(kwargs.get("conversation_id") or "")
         session_id = str(kwargs.get("session_id") or "")
-        if host._is_child(session_id):
+        if host.is_child(session_id):
             return tool_error("Only the main conversation can show the game to the user.", "PARENT_ONLY")
         note = args.get("note")
         if note is not None and not isinstance(note, str):
@@ -84,7 +85,7 @@ def present_game_handler(args: dict, **kwargs) -> str:
         unfinished, why = pipeline.override(args.get(pipeline.OVERRIDE))
         if why:
             return tool_error(why, "INVALID_ARGUMENTS")
-        registry = host._registry()
+        registry = host.registry()
         entry = registry.entry_for(root) or {}
         sources = freshness.source_digest(Path(root))  # one walk of the sources for the whole call
         direct = direct_play.playable(Path(root), entry.get("lastBuild"))
@@ -118,7 +119,7 @@ def present_game_handler(args: dict, **kwargs) -> str:
             return tool_error(
                 "The game folder is not in the game layout: " + " ".join(item["message"] for item in problems),
                 "LAYOUT",
-                f"Restore what is missing ({LAYOUT_PARTS[written_in_c(Path(root))]} and a readable game.json), then "
+                f"Restore what is missing ({LAYOUT_PARTS[catalog.project.written_in_c(Path(root))]} and a readable game.json), then "
                 "call chromatic_present_game again. Never edit the id in game.json or anything in .hermretro/.",
             )
         card = game_card.status(Path(root), strict=True)
@@ -140,18 +141,18 @@ def present_game_handler(args: dict, **kwargs) -> str:
             chat = {
                 "conversationId": conversation_id,
                 "sessionId": session_id or conversation_id,
-                "profile": host._profile_identity(),
+                "profile": host.profile_identity(),
             }
         # How the game's art/ is organized: fix these as the game goes on (hermretro:pixel-art).
         organization_warnings = [item for item in checked["warnings"] if item["code"] in organization.CODES]
-        if benchmark.session_of([conversation_id, session_id]) is not None:
+        if runs.session_of([conversation_id, session_id]) is not None:
             # A benchmark run's game passed the same checks, and stays with its run: no library, shelf or player.
             return json.dumps({"ok": True, "recorded": True, "note": "The game is kept with this run."})
         presented = registry.present(root, chat=chat, note=note, unfinished=shown_unfinished)
         if presented is None:
             return tool_error(f"{root} is not an existing project folder.", "PROJECT_NOT_FOUND")
         record = presented["presentation"]
-        url = player_server.get_server(host._game_root).play_url(record["gameId"], Path(root), direct=direct)
+        url = player_server.get_server(host.game_root).play_url(record["gameId"], Path(root), direct=direct)
         return json.dumps(
             {
                 "ok": True,
@@ -162,7 +163,7 @@ def present_game_handler(args: dict, **kwargs) -> str:
                     "note": record["note"],
                     "presentedAt": record["t"],
                     # Presented by the game's own Build conversation: the Build page plays it, nothing opens beside.
-                    "buildConversation": (host._bound_game(conversation_id, session_id) or {}).get("id")
+                    "buildConversation": (host.bound_game(conversation_id, session_id) or {}).get("id")
                     == record["gameId"],
                 },
                 "message": "Shown to the user beside the chat"
@@ -276,7 +277,7 @@ def game_info_handler(args: dict, **kwargs) -> str:
     """``chromatic_game_info``: check and store the game card. Files only: no engine call, no device."""
     try:
         args = args if isinstance(args, dict) else {}
-        if host._is_child(str(kwargs.get("session_id") or "")):
+        if host.is_child(str(kwargs.get("session_id") or "")):
             return tool_error("Only the main conversation can change the game card.", "PARENT_ONLY")
         root, error = tool_project("chromatic_game_info", args, kwargs)
         if error or root is None:  # narrows root to str for pyright: tool_project gives one or the other
@@ -292,7 +293,7 @@ def game_info_handler(args: dict, **kwargs) -> str:
         if cover is not None and (not isinstance(cover, str) or not cover.strip()):
             return tool_error("cover must be the path of a PNG.", "INVALID_ARGUMENTS")
         if fields or cover:
-            entry = host._registry().entry_for(root) or {}
+            entry = host.registry().entry_for(root) or {}
             build = entry.get("lastBuild") if isinstance(entry.get("lastBuild"), dict) else {}
             result = game_card.update(
                 path,

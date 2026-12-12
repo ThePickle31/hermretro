@@ -17,7 +17,7 @@ LOCATE_BUDGET_S = 120  # stop looking after this; the leak itself is already rep
 
 
 def unit_env(home: str, bytecode: str, tmp: str | None = None, source: dict | None = None) -> dict[str, str]:
-    """HERMES_HOME also holds Hermes's plugin data folder (host._data_dir()); the bytecode folder is empty because -B
+    """HERMES_HOME also holds Hermes's plugin data folder (host.data_dir()); the bytecode folder is empty because -B
     alone still reads stale .pyc."""
     source = os.environ if source is None else source
     env = {k: v for k, v in source.items() if not k.startswith("HERMRETRO_") and k != "GB_STUDIO_SETUP_ROOT"}

@@ -4,12 +4,8 @@ from pathlib import Path
 from unittest import mock
 
 from backend.hermes import host as hermes_host
-from backend.library import (
-    playtest,
-    playtest_run,
-    playtest_tools,
-    report_tools,
-)
+from backend.catalog import playtest
+from backend.library.workflow import playtest_run, playtest_tools, report_tools
 from tests.backend.library.playtest_fakes import (
     MiB,
     ROM,
@@ -370,7 +366,7 @@ class Tool(PlaytestCase):
         self.recording()
         self.tool(action="bind", check="T1", recording=SESSION)
         before = playtest.read(self.root)
-        with mock.patch.object(hermes_host, "_is_child", lambda _session: True):
+        with mock.patch.object(hermes_host, "is_child", lambda _session: True):
             for args in (
                 {},
                 {"action": "bind", "check": "T2", "recording": SESSION},

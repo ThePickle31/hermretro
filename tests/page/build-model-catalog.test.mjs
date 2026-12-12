@@ -11,7 +11,7 @@ registerAliases()
 const modules = findModules(['@tanstack/query-core'])
 assert.ok(modules, 'Run npm ci --prefix tools/npm --ignore-scripts to install the page test dependencies')
 const { QueryClient, QueryObserver } = createRequire(import.meta.url)(path.join(modules, '@tanstack/query-core'))
-const { catalogRead, keepCatalogs } = await import('#pages/build/composer/model-catalog.js')
+const { catalogRead, keepCatalogs } = await import('#app/models/catalog.js')
 
 const KEY = ['hermretro', 'models', 'profile']
 const codex = (models, more = {}) => ({ slug: 'openai-codex', name: 'ChatGPT or Codex Subscription', authenticated: true, total_models: models.length, models, ...more })

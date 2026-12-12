@@ -4,10 +4,11 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from backend import library
-from backend.benchmark import batches, driver, told
+from backend import catalog
+from backend.benchmark import driver, told
+from backend.runs import batches
 from backend.hermes.workflow import ON_ITS_OWN
-from backend.library import plan_checks, playtest
+from backend.catalog import plan_checks, playtest
 from backend.system import paths
 from tests.backend.benchmark.driving import DONE, OPUS, SOL, DriverCase, Gateway
 from tests.backend.library.playtest_fakes import write_recording
@@ -43,7 +44,7 @@ class Complete(unittest.TestCase):
         self.batch, self.folder = made["id"], made["runs"][0]["folder"]
         batches.write_run(self.batch, self.folder, batches.RUN, {})
         self.game = batches.game_path(self.batch, self.folder)
-        self.registry = library.Registry(paths.library_dir())
+        self.registry = catalog.Registry(paths.library_dir())
 
     def made(self, **build) -> Path:
         """The run's game as the engine makes it, with its build recorded as the broker records it."""
@@ -53,7 +54,7 @@ class Complete(unittest.TestCase):
         return project
 
     def judged(self, standing=None) -> tuple[bool, mock.Mock]:
-        with mock.patch.object(library, "pipeline_state", return_value=standing or READY) as state:
+        with mock.patch.object(catalog, "pipeline_state", return_value=standing or READY) as state:
             return driver._complete(self.batch, self.folder), state
 
     def test_a_game_whose_last_build_passed_f1_is_complete_on_the_real_pipeline(self):

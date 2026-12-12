@@ -18,7 +18,7 @@ import re
 import stat
 from pathlib import Path
 
-from ..install import install_check, install_git
+from ...catalog import install_check, install_git
 
 MAX_READ_BYTES = install_git.MAX_FILE_BYTES
 ROM_SUFFIXES = frozenset({".gb", ".gbc"})

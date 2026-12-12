@@ -5,13 +5,15 @@ page shown (`page-view.js`, with a tab bar for a page that has tabs), the shared
 across pages (`player/`), the not-running and repair notices, the footer (`studio-page.js`). The shell builds
 the nav, the routing (the remembered page) and the stylesheet from the registry: `page/pages/index.js` lists
 the pages, `registry.js` checks each page's descriptor, declares their events and slots and starts them.
+A hidden page falls back to the first visible page with its own visit, selection and player.
 
-**Hubs other pages use:** `events.js` (`on`, `emit`), `slots.js` (`Slot`), `style.js` (`PageStyle`), `background.js`
+**Hubs other pages use:** `events.js` (`on`, `emit`, `createRegistration`), `slots.js` (`Slot`), `style.js` (`PageStyle`), `background.js`
 (`Background`: a background behind the page, drawn by the shell's `background-layer.js`), `art.js` (`usePageArt`, the
 pictures the backend sends once per session, `page_art`; `useProviderLogo`, a provider's logo from them).
-**Plumbing:** `backend.js` (RPC queries), `rpc.js` (RPC names, re-exported from the generated `rpc-names.js`; never edit that one), `routing.js`
+**Plumbing:** `backend.js` (RPC queries), `rpc.js` (RPC names from the generated `rpc-names.js`), `routing.js`
 (the hermretro profile), `chat-insert.js` and `prompt-block.js` (prompts into chats),
-`ids.js`, `tools.js` (agent tool names), `game-prompts.js`, `format.js`, `paths.js`. `update/`: updating hermretro
+`ids.js`, `tools.js` (agent tool names), `tool-words.js` (step labels generated from backend tool declarations), `game-prompts.js`, `format.js`, `paths.js`. `models/` holds the model browser, stars, catalog and provider logos for Build and Benchmark.
+`update/`: updating hermretro
 from the page (the header chip, the corner card, the update dialog and its steps, the release notes, the state pages
 read as `shell.pluginUpdate`). `options/`: the OPTIONS menu the header's Settings button opens
 (`.agents/skills/hermretro-dev-page/references/settings.md`). `look.js`: the
@@ -35,7 +37,7 @@ show (`visiblePages` in `registry.js`, read from the status answer's `flags`).
 pages, only `#pages/index.js`. Pages may use the plumbing and hubs, never the shell modules (`studio-page.js`,
 `nav.js`, `not-running.js`, `registry.js`, `page-view.js`, `shell.css.js`, `background-layer.js`).
 
-**Tests:** `tests/page/registry.test.mjs` (registry, events, slots, tabs, feature flags, stylesheet order); `tests/page/page-options*.test.mjs` (the OPTIONS menu, its row kinds and hints, and each tab: settings.md, "Tests"; `page-options-rows` reads the sources); `tests/page/page-update.test.mjs`
+**Tests:** `tests/page/registry.test.mjs` (registry, events, slots, tabs, feature flags, stylesheet order); `tests/page/page-options*.test.mjs` (the OPTIONS menu, its row kinds and hints, and each tab: [Tests](../../.agents/skills/hermretro-dev-page/references/settings.md#tests); `page-options-rows` reads the sources); `tests/page/page-update.test.mjs`
 (the update chip and its steps), `tests/page/page-update-busy.test.mjs` (no update while a game is being built),
 `tests/page/page-update-retry.test.mjs` (approvals kept, a half-done update finished); `tests/page/page-reset.test.mjs` (the factory reset: choices, confirm, its steps in order, the restart), `tests/page/page-reset-benchmark.test.mjs` (its Benchmark part); every
 other `tests/page/page-*.test.mjs` drives the shell through the built bundle.
@@ -43,7 +45,7 @@ other `tests/page/page-*.test.mjs` drives the shell through the built bundle.
 ## Adding a tab
 
 Tabs belong to a page, not to the shell: see "Adding a tab here" in that page's README.md, and
-`.agents/skills/hermretro-dev-page/references/adding.md`, "Adding to the page".
+[Adding to the page](../../.agents/skills/hermretro-dev-page/references/adding.md#adding-to-the-page).
 
 ## Studio setup
 

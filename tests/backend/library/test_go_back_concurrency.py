@@ -6,8 +6,10 @@ from pathlib import Path
 from unittest import mock
 
 from backend.hermes import host
-from backend.library.install import install_previous, install_rpcs, install_swap
-from backend.library import jobs, layout, release, studio_rpcs
+from backend.catalog.install import install_previous
+from backend.library.install import install_rpcs, install_swap
+from backend.library import jobs, studio_rpcs
+from backend.catalog import layout, release
 from tests.backend.library.test_concurrent_updates import PEER
 from tests.backend.library.install.test_installs import Base
 from tests.support import make_game_repo, make_rom
@@ -17,7 +19,7 @@ class GoBackConcurrency(Base):
     def setUp(self):
         super().setUp()
         self.enterContext(mock.patch.dict(jobs._jobs, clear=True))
-        self.enterContext(mock.patch.object(host, "_registry", return_value=self.registry))
+        self.enterContext(mock.patch.object(host, "registry", return_value=self.registry))
         self.enterContext(mock.patch.object(install_rpcs.game_workers, "BrokerWorkers", return_value=self.workers))
         self.enterContext(mock.patch.object(studio_rpcs, "broadcast", None))
         studio = mock.Mock(profile_name="hermretro", get_config=lambda key, default=None: default)
@@ -161,20 +163,20 @@ class GoBackConcurrency(Base):
         read_identity.assert_not_called()
 
     def test_admission_refuses_a_stale_registry_identity(self):
-        with self.registry._locked():
+        with self.registry.locked():
             data = self.registry.load()
             data["games"][self.game]["identity"] = "cd" * 16
-            self.registry._save(data)
+            self.registry.save(data)
 
         answer = self.go_back(self.params)
         self.assertEqual(answer.get("code"), "CHANGED", answer)
         self.assertEqual(jobs.status(), [])
 
     def test_go_back_restores_the_previous_version_with_an_older_registry_entry(self):
-        with self.registry._locked():
+        with self.registry.locked():
             data = self.registry.load()
             del data["games"][self.game]["identity"]
-            self.registry._save(data)
+            self.registry.save(data)
 
         with self.paused_job(self.params) as finish:
             record = finish()

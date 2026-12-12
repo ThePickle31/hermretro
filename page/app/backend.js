@@ -1,4 +1,5 @@
 import { atom, createContext, host, useEffect, useQuery, useQueryClient, useValue } from '#sdk'
+import { createRegistration } from './events.js'
 import { ID, STUDIO_PROFILE } from './ids.js'
 import {
   activeProfile, ambientConnection, currentRouting, findRoute, readRouteStatus, readStudioRoute,
@@ -162,6 +163,7 @@ async function fetchStatus(owner, discovery, current) {
 export const STATUS_QUERY = [ID, 'status']
 export const DOCTOR_QUERY = [ID, 'doctor']
 
+const registerStatus = createRegistration()
 let statusClient
 
 function statusTargetPresent(owner, data) {
@@ -186,16 +188,13 @@ export function startBackend(ctx) {
       predicate: ({ queryKey }) => queryKey[3] === owner.profile && queryKey[4] === owner.connectionId
     })
   })
-  const stopRevising = routeRevisions.listen(() => {
+  const registration = registerStatus(ctx, () => { statusClient = undefined })
+  registration.add(routeRevisions.listen(() => {
     void statusClient?.invalidateQueries({
       queryKey: STATUS_QUERY,
       predicate: ({ queryKey, state }) => !statusTargetPresent({ profile: queryKey[3], connectionId: queryKey[4] }, state?.data)
     }, { cancelRefetch: false })
-  })
-  ctx.onDispose?.(() => {
-    stopRevising()
-    statusClient = undefined
-  })
+  }))
 }
 
 function cancelQuery({ client, queryKey, signal }) {
@@ -221,7 +220,11 @@ async function fetchStatusForQuery(query, profile, connectionId) {
     if (!current() || !status) return null
     // A deleted transport no longer owns this result. Let callers sharing the key await the next backend.
     if (status.stillPresent()) {
-      return status.data?.ok ? { ...status.data, routeVisit: owner.stamp, routeRevision: status.revision } : status.data
+      if (status.data?.ok) {
+        discovery.ambientStudio = !(status.data.via_profile ?? null) && Boolean(status.data.profile?.is_studio)
+        return { ...status.data, routeVisit: owner.stamp, routeRevision: status.revision }
+      }
+      return status.data
     }
   }
   return null
@@ -360,14 +363,16 @@ export async function readGamesShelf(request = callStudio, { catalog = false } =
   return data
 }
 
-export async function callStudioOnly(method, params = {}, timeoutMs) {
+export async function callStudioOnly(method, params = {}, timeoutMs, options) {
   const target = studioTarget()
 
   if (!target) {
     throw new StudioProfileMissing()
   }
 
-  return target.route ? host.requestProfile(target.route, method, params, timeoutMs) : host.request(method, params, timeoutMs)
+  return target.route
+    ? (options ? host.requestProfile(target.route, method, params, timeoutMs, options) : host.requestProfile(target.route, method, params, timeoutMs))
+    : host.request(method, params, timeoutMs)
 }
 
 export function studioError(error, what) {

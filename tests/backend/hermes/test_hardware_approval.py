@@ -4,8 +4,8 @@
 import unittest
 
 from backend.hermes import contracts, host
-from backend.library import release
-from tests.support import isolated_home, make_library_game
+from backend.catalog import release
+from tests.support import isolated_home, make_library_game, registered_hook
 
 
 class _Ctx:
@@ -72,9 +72,10 @@ class PublishApproval(unittest.TestCase):
         _, self.root = make_library_game(self.home, "Space Game", chat="chat-1")
 
     def ask(self, args, call="call-1", hardware=False):
-        hook = host.make_pre_tool_call(_Ctx(hardware))
-        return hook(tool_name="chromatic_game_publish", args=args, conversation_id="chat-1", session_id="chat-1",
-                    tool_call_id=call)  # fmt: skip
+        return registered_hook("pre_tool_call", _Ctx(hardware))(
+            tool_name="chromatic_game_publish", args=args, conversation_id="chat-1", session_id="chat-1",
+            tool_call_id=call,
+        )  # fmt: skip
 
     def test_a_push_asks_with_its_repo_version_licence_changelog_and_files_and_a_key_for_that_call_only(self):
         args = {"action": "push", "repo": "pixel-maker/Space-Game", "changes": "First release."}
@@ -97,6 +98,7 @@ class PublishApproval(unittest.TestCase):
 
     def test_check_does_not_ask_and_another_chats_push_still_asks(self):
         self.assertIsNone(self.ask({"action": "check"}))
-        hook = host.make_pre_tool_call(_Ctx(False))
-        answer = hook(tool_name="chromatic_game_publish", args={"action": "push"}, conversation_id="other")
+        answer = registered_hook("pre_tool_call", _Ctx(False))(
+            tool_name="chromatic_game_publish", args={"action": "push"}, conversation_id="other"
+        )
         self.assertEqual(answer["action"], "approve")

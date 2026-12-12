@@ -3,7 +3,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from backend.benchmark import batches, results, store, transcript
+from backend.benchmark import results, transcript
+from backend.runs import batches, store
 from tests.support import isolated_home
 
 OPUS = {"provider": "claude-sub", "model": "claude-opus-5-5[1m]"}
@@ -147,7 +148,7 @@ class Transcript(unittest.TestCase):
     def test_a_kept_game_and_its_library_are_not_read(self):
         self.end()
         batches.note_kept(self.id, self.folder, "bolt")
-        with mock.patch.object(results.library, "Registry", side_effect=OSError("the library")):
+        with mock.patch.object(results.catalog, "Registry", side_effect=OSError("the library")):
             self.assertEqual(len(transcript.read(self.id, self.folder)["transcript"]["messages"]), 5)
             self.assertEqual(transcript.call(self.id, self.folder, "0:t1")["call"]["returned"], "built")
 

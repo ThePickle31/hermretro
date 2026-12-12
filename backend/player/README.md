@@ -1,11 +1,11 @@
 # backend/player
 
-The loopback HTTP routes live in `server.py`. `frame.py` assembles the game or demo frame and adapts the engine player; a game installed from a link, and a game written in C (`library.plays_in_shell`), plays its ROM in the demo's bundled player (`shell_build`: its `gbstudio.json` and `rom/game.gb[c]` served for that game), never a web export of its own. `captures.py` owns media files, sidecars and stable capture IDs. `skins.py` reads bundled finishes and the user's skins folder.
+The loopback HTTP routes live in `server.py`. `frame.py` assembles the game or demo frame and adapts the engine player; a game installed from a link, and a game written in C (`catalog.play.plays_in_shell`), plays its ROM in the demo's bundled player (`shell_build`: its `gbstudio.json` and `rom/game.gb[c]` served for that game), never a web export of its own. `captures.py` owns media files, sidecars and stable capture IDs. `skins.py` reads bundled finishes and the user's skins folder.
 
 **Battery saves**: a library game's frame starts its player on the game's battery save and its revision (the shim's
 `data-save`, `data-save-revision`), and the shim posts each write of the player's cartridge RAM to
 `codex-save?revision=<the one it replaces>`, one at a time, kept by the library (`<library>/saves/<id>.sav`, 128 KiB at
-most, `library.keep_battery_save`), which answers the new revision, or 409 when the game, its save or the library
+most, `catalog.saves.keep_battery_save`), which answers the new revision, or 409 when the game, its save or the library
 changed since (the shim then sends nothing more). Before the page closes, replaces or reloads a player it asks the frame
 to flush (`afterSaves`): the game is held and the frame kept until the server kept the save; the shim also flushes on
 `pagehide` and holds the player's Restart the same way: a game keeps its save when its player is closed, reloaded or
@@ -40,12 +40,13 @@ asks Hermes. No folder is known for a guest and nothing is written for one.
 
 ## What it adds
 
-- RPCs, tools, hooks: none (the library's `player`, `captures` and `capture_image` RPCs use it).
+- RPCs (`rpcs.py`): `player`, `skins_folder`, `captures`, `capture_image`.
+- Tools, hooks: none.
 - Events emitted: none. Listens to: none.
 
 ## Front door
 
-`backend.player`: `get_server`, `guest_url` (a ROM played from memory: Guests, above), `game_build`, `demo_build`, `DEMO`, `DEMO_ID`, `is_demo`, `demo_captures_root`, `capture_root`, `captures_paused` (no capture is written while it is held: the factory reset; `saves=True` for its Games part), `list_captures`, `save_capture`, `PlayerError`, `page_skins`, `default_skin`, `user_skins_dir` (the user's skins folder, made when missing). Standard library only.
+`backend.player`: `CAPTURES_DIR`, `get_server`, `guest_url` (a ROM played from memory: Guests, above), `game_build`, `demo_build`, `DEMO`, `DEMO_ID`, `is_demo`, `demo_captures_root`, `capture_root`, `captures_paused` (no capture is written while it is held: the factory reset; `saves=True` for its Games part), `list_captures`, `save_capture`, `PlayerError`, `page_skins`, `default_skin`, `user_skins_dir` (the user's skins folder, made when missing). Standard library only (never imports `rpcs.py` from `__init__.py`).
 
 ## Tests
 
@@ -53,8 +54,9 @@ asks Hermes. No folder is known for a guest and nothing is written for one.
 
 ## Adding here
 
-- an RPC: add the `@rpc("<name>")` handler in `rpcs.py` (a factory returning the handler `(params, **kwargs)` that answers `{ok, ...}` and never raises), its test, its `.agents/skills/hermretro-dev-architecture/references/contract.md` section and this README's line, then run `node tools/bundle/bundle.mjs` (it regenerates `page/app/rpc-names.js`). RPC names are global and flat (`plugin.hermretro.<name>`): pick one no other feature uses.
-- a tool: add the schema, handler and `Tool(...)` entry (with its `step_words`) in `tools.py`, its test, the `plugin.yaml` line, the Build page's step words, a `.agents/skills/hermretro-dev-architecture/references/contract.md` line and this README's line (`tests/repo/test_lockstep.py`'s opening comment lists what must agree). A tool about the selected game takes a `project` argument and resolves it with `tool_project` from `backend/hermes/tool_args.py` (test it with a temp project and a missing one).
-- a hook: `@hook("post_tool_call")` on a callback in `hooks.py` (`needs_ctx=True` for a factory given the ctx). A hook name other features already use is chained after theirs in `backend/features.py` order; a new name goes under `provides_hooks` in `plugin.yaml`.
-- an event: declare `"player.<name>"` in this front door's `EVENTS` and call `emit("player.<name>", ...)` (`backend/system/events.py`) where it happens, its test, the `.agents/skills/hermretro-dev-architecture/references/contract.md` row and this README's line.
-- a listener (reacting to another feature's event): add the `@on("<feature>.<event>")` function in this feature's `listeners.py` (made when missing; `backend/system/events.py` imports it), its test, this README's "Listens to", the `.agents/skills/hermretro-dev-architecture/references/contract.md` row's "Heard by" cell and the feature's row in `.agents/skills/hermretro-dev-architecture/references/architecture.md`. A listener logs with `host.logger` (`from ..hermes import host`), in every feature: `listeners.py` is Hermes-side and the broker never imports it (`tests/repo/test_broker_imports.py`); what stays standard library only is a front door the broker imports (`backend.library`, `backend.setup`: their `__init__.py` and what it imports), which never imports `listeners.py` or `backend.hermes`. Listeners run synchronously in the emitting process and thread on the Hermes side (the gateway, a plugin host or a turn process), so module state a listener keeps is that process's own; state other processes must read goes in a file under `backend.system.paths.hermretro_home()`, written atomically (a temp file, then `os.replace`), not in module state.
+Follow [Adding things](../../.agents/skills/hermretro-dev-architecture/references/architecture.md#adding-things) for changes to
+RPCs, tools, hooks, events or listeners. Update the relevant [contract reference](../../.agents/skills/hermretro-dev-architecture/references/contract.md)
+and this README with the tests.
+
+Keep the broker-facing imports in `__init__.py` standard library only. Use the
+[player reference](../../.agents/skills/hermretro-dev-page/references/player.md) for page and frame messages.

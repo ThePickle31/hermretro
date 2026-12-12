@@ -2,9 +2,9 @@ import os
 import unittest
 from unittest import mock
 
-from backend import library
+from backend import catalog
 from backend.broker.broker import Denied, Lane
-from backend.library import games
+from backend.catalog import games
 from tests.backend.broker.bare import EngineStub, bare_broker
 from tests.support import isolated_home, make_project
 
@@ -24,7 +24,7 @@ class Guards(unittest.TestCase):
 
     def guard(self, conversation, tool, arguments):
         lane = Lane((PROFILE, conversation))
-        self.broker.guard_selection(lane.owner, lane, tool, arguments)
+        self.broker.selection.guard_selection(lane.owner, lane, tool, arguments)
 
     def denied(self, *args, **kwargs):
         with self.assertRaises(Denied) as refused:
@@ -63,7 +63,7 @@ class Guards(unittest.TestCase):
     def test_a_chat_in_another_profile_is_refused_too(self):
         lane = Lane(("/profiles/other", "plain-chat"))
         with self.assertRaises(Denied) as refused:
-            self.broker.guard_selection(lane.owner, lane, "project_select", {"projectPath": str(self.frog)})
+            self.broker.selection.guard_selection(lane.owner, lane, "project_select", {"projectPath": str(self.frog)})
         self.assertEqual(refused.exception.code, "GAME_CHAT_ONLY")
 
     def test_a_conversation_whose_game_folder_is_gone_is_told_so(self):
@@ -102,13 +102,13 @@ class AutoSelect(unittest.TestCase):
     def test_a_games_conversation_starts_with_its_game_selected_and_is_told(self):
         lane = Lane((PROFILE, "st-frog"))
         engine = lane.engine = EngineStub(self.frog)
-        self.broker.select_bound_game(lane, engine)
+        self.broker.selection.select_bound_game(lane, engine)
         # The select's own result confirms it: no status round trip.
         self.assertEqual(engine.calls, [("project_select", {"projectPath": str(self.frog / "frog-post.gbsproj")})])
         self.assertEqual(lane.selected_root, os.path.realpath(self.frog))
         self.assertIn("Frog Post", lane.pending_notice)
         engine.calls.clear()
-        self.broker.select_bound_game(lane, engine)  # already selected: nothing more
+        self.broker.selection.select_bound_game(lane, engine)  # already selected: nothing more
         self.assertEqual(engine.calls, [])
 
     def test_a_failed_select_is_not_retried_on_every_call(self):
@@ -122,17 +122,17 @@ class AutoSelect(unittest.TestCase):
             return {"isError": True}
 
         engine.call_tool = refuse
-        self.broker.select_bound_game(lane, engine)
-        self.broker.select_bound_game(lane, engine)
+        self.broker.selection.select_bound_game(lane, engine)
+        self.broker.selection.select_bound_game(lane, engine)
         self.assertEqual(engine.calls, ["project_select", "session_status"])
 
     def test_bound_selection_never_sends_a_descriptor_outside_the_project(self):
         lane = Lane((PROFILE, "st-frog"))
         engine = lane.engine = EngineStub(self.frog)
         outside = make_project(self.base, "Outside") / "outside.gbsproj"
-        with mock.patch.object(library, "game_project_file", return_value=outside):
+        with mock.patch.object(catalog, "game_project_file", return_value=outside):
             with self.assertRaises(Denied) as refused:
-                self.broker.select_bound_game(lane, engine)
+                self.broker.selection.select_bound_game(lane, engine)
         self.assertEqual(refused.exception.code, "PROJECT_RESELECT_REQUIRED")
         self.assertEqual(engine.calls, [])
 
@@ -140,7 +140,7 @@ class AutoSelect(unittest.TestCase):
         lane = Lane((PROFILE, "st-frog"))
         engine = lane.engine = EngineStub(self.frog)
         descriptor = (self.frog / "frog-post.gbsproj").rename(self.frog / "Game.GBSPROJ")
-        self.broker.select_bound_game(lane, engine)
+        self.broker.selection.select_bound_game(lane, engine)
         self.assertEqual(engine.calls, [("project_select", {"projectPath": str(descriptor)})])
 
     def test_bound_selection_resolves_a_same_root_descriptor_alias(self):
@@ -148,12 +148,12 @@ class AutoSelect(unittest.TestCase):
         engine = lane.engine = EngineStub(self.frog)
         descriptor = self.frog / "frog-post.gbsproj"
         (self.frog / "alias.gbsproj").symlink_to(descriptor.name)
-        self.broker.select_bound_game(lane, engine)
+        self.broker.selection.select_bound_game(lane, engine)
         self.assertEqual(engine.calls, [("project_select", {"projectPath": str(descriptor)})])
 
     def test_other_conversations_are_left_alone(self):
         lane = Lane((PROFILE, "plain-chat"))
         engine = EngineStub(self.frog)
-        self.broker.select_bound_game(lane, engine)
+        self.broker.selection.select_bound_game(lane, engine)
         self.assertEqual(engine.calls, [])
         self.assertIsNone(lane.selected_root)

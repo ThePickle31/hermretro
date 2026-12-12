@@ -4,7 +4,8 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
-from backend.benchmark import batches, deletions, driver, rpcs, store
+from backend.benchmark import driver, rpcs
+from backend.runs import batches, deletions, store
 from tests.support import isolated_home
 
 CTX = SimpleNamespace(get_config=lambda _key, default=None: default, profile_name="hermretro")

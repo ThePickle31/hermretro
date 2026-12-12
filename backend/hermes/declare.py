@@ -1,4 +1,4 @@
-"""How a backend feature declares what it adds to Hermes, in its own rpcs.py, tools.py, hooks.py and prompt.py.
+"""How a backend feature declares what it adds to Hermes, in its own rpcs.py (*_rpcs.py), tools.py, hooks.py and prompt.py.
 
 Several features may hook the same Hermes hook: it is registered once, at its first declaration's place, and calls
 every callback in feature order (``chain``), answering the first result that is not None.
@@ -8,26 +8,18 @@ from __future__ import annotations
 
 import importlib
 import inspect
-import sys
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-PARTS = ("rpcs", "tools", "hooks", "prompt")
-
-_declared: dict[str, list[tuple]] = {}  # declaring module -> [(kind, ...)] in declaration order
-
-
-def _record(entry: tuple, depth: int = 2) -> None:
-    module = sys._getframe(depth).f_globals.get("__name__", "?")
-    _declared.setdefault(module, []).append(entry)
+from ..features import rpc_files
 
 
 def rpc(name: str):
     """Decorates ``rpc_x(ctx)``, which returns the handler ``(params, **kwargs)``."""
 
     def mark(factory: Callable):
-        _record(("rpc", name, factory))
+        factory._hermretro_rpc = name
         return factory
 
     return mark
@@ -37,19 +29,16 @@ def hook(name: str, *, needs_ctx: bool = False):
     """``needs_ctx``: the function is a factory given the plugin ctx."""
 
     def mark(function: Callable):
-        _record(("hook", name, function, needs_ctx))
+        function._hermretro_hook = (name, needs_ctx)
         return function
 
     return mark
 
 
-def section(name: str, text: str, **options) -> None:
-    """Registered with ``ctx.register_system_prompt_section``."""
-    _record(("section", name, text, options))
-
-
-def skills(folder: Path) -> None:
-    _record(("skills", Path(folder)))
+def on_studio_start(function: Callable):
+    """Callback run once when the plugin registers in the ``hermretro`` studio profile."""
+    function._hermretro_studio_start = True
+    return function
 
 
 @dataclass(frozen=True)
@@ -103,6 +92,7 @@ class Declared:
     skills: list[tuple[str, Path]] = field(default_factory=list)
     hooks: list[tuple[str, Callable, bool]] = field(default_factory=list)
     sections: list[tuple[str, str, dict]] = field(default_factory=list)
+    studio_start: list[Callable] = field(default_factory=list)
 
     def hook_names(self) -> list[str]:
         return list(dict.fromkeys(name for name, _function, _needs_ctx in self.hooks))
@@ -118,34 +108,52 @@ class Declared:
         return callbacks[0] if len(callbacks) == 1 else chain(callbacks)
 
 
+def _local_functions(module):
+    for value in vars(module).values():
+        if inspect.isfunction(value) and value.__module__ == module.__name__:
+            yield value
+
+
 def collect(package: str, features: list[str]) -> Declared:
-    """``package`` is the backend package as imported (``backend`` or ``<plugin>.backend``)."""
+    """Read declarations in feature order without retaining state across plugin loads."""
     found = Declared()
+    names = set()
     root = Path(importlib.import_module(package).__file__).parent
     for feature in features:
-        for part in PARTS:
-            if not (root / feature / f"{part}.py").is_file():
-                continue
-            module = importlib.import_module(f"{package}.{feature}.{part}")
-            for entry in _declared.get(module.__name__, []):
-                kind = entry[0]
-                if kind == "rpc":
-                    found.rpcs.append((entry[1], entry[2]))
-                elif kind == "hook":
-                    found.hooks.append(entry[1:])
-                elif kind == "section":
-                    found.sections.append(entry[1:])
-                elif kind == "skills":
-                    found.skills += (
-                        [
-                            (child.name, child / "SKILL.md")
-                            for child in sorted(entry[1].iterdir())
-                            if child.is_dir() and (child / "SKILL.md").is_file()
-                        ]
-                        if entry[1].is_dir()
-                        else []
+        folder = root / feature
+        prefix = f"{package}.{feature}"
+        for source in rpc_files(folder):
+            part = ".".join(source.relative_to(folder).with_suffix("").parts)
+            module = importlib.import_module(f"{prefix}.{part}")
+            for function in _local_functions(module):
+                if getattr(function, "_hermretro_studio_start", False):
+                    found.studio_start.append(function)
+                name = getattr(function, "_hermretro_rpc", None)
+                if name is not None:
+                    if name in names:
+                        raise ValueError(f"Duplicate RPC {name} in {module.__name__}")
+                    names.add(name)
+                    found.rpcs.append((name, function))
+        if (folder / "tools.py").is_file():
+            tools = importlib.import_module(f"{prefix}.tools").TOOLS
+            found.tools.extend(tools() if callable(tools) else tools)
+        if (folder / "hooks.py").is_file():
+            module = importlib.import_module(f"{prefix}.hooks")
+            found.hooks.extend(getattr(module, "HOOKS", ()))
+            for function in _local_functions(module):
+                if getattr(function, "_hermretro_studio_start", False):
+                    found.studio_start.append(function)
+                if hook_info := getattr(function, "_hermretro_hook", None):
+                    name, needs_ctx = hook_info
+                    found.hooks.append((name, function, needs_ctx))
+        if (folder / "prompt.py").is_file():
+            prompt = importlib.import_module(f"{prefix}.prompt")
+            found.sections.extend(prompt.SECTIONS)
+            for directory in prompt.SKILL_FOLDERS:
+                if directory.is_dir():
+                    found.skills.extend(
+                        (child.name, child / "SKILL.md")
+                        for child in sorted(directory.iterdir())
+                        if (child / "SKILL.md").is_file()
                     )
-            if part == "tools":
-                declared = getattr(module, "TOOLS", ())
-                found.tools += list(declared() if callable(declared) else declared)
     return found

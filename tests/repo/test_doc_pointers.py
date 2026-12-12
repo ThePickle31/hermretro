@@ -102,7 +102,7 @@ class DocPathTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             doc = Path(folder) / "README.md"
             doc.write_text(
-                "Real: `backend/library/games.py`, `page/app/player/stage.js`.\n"
+                "Real: `backend/catalog/games.py`, `page/app/player/stage.js`.\n"
                 "Gone: `backend/library/old_games.py`.\nPattern: `backend/<feature>/rpcs.py`, `page/pages/<page>/index.js`.\n"
                 "Gone too: `page/app/player/no-stage.js`\n",
                 encoding="utf-8",

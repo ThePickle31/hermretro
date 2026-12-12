@@ -1,15 +1,15 @@
 import unittest
 
 from backend.hermes import host as hermes_host
-from backend.library import bindings, layout
+from backend.catalog import bindings, layout
 from tests.support import isolated_home, make_library_game
 
 
 class FormerSessions(unittest.TestCase):
     def setUp(self):
         self.home = isolated_home(self)
-        self.registry = hermes_host._registry()
-        self.profile = hermes_host._profile_identity()
+        self.registry = hermes_host.registry()
+        self.profile = hermes_host.profile_identity()
         self.game, self.root = make_library_game(self.home, chat="first")
 
     def former(self, identifier=None) -> list[str]:
@@ -61,7 +61,7 @@ class FormerSessions(unittest.TestCase):
         self.registry.bind(self.game, "second", self.profile, replace="first")
         data = self.registry.load()
         data["games"][self.game]["session"]["plan"] = True
-        self.registry._save(data)
+        self.registry.save(data)
         self.registry.forget_game_chats(self.game)
         entry = self.registry.load()["games"][self.game]
         for key in ("session", "formerSessions", "chat"):
@@ -85,8 +85,8 @@ class AnotherGameInTheFolder(unittest.TestCase):
 
     def setUp(self):
         self.home = isolated_home(self)
-        self.registry = hermes_host._registry()
-        self.profile = hermes_host._profile_identity()
+        self.registry = hermes_host.registry()
+        self.profile = hermes_host.profile_identity()
 
     def made(self, chat: str):
         game, root = make_library_game(self.home, chat=chat)

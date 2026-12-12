@@ -8,7 +8,8 @@ from unittest import mock
 
 from backend.assets import versions as host_assets
 from backend.hermes import host as hermes_host
-from backend.library import plan_checks, playtest, playtest_run
+from backend.catalog import plan_checks, playtest
+from backend.library.workflow import playtest_run
 from tests.support import isolated_home
 
 ROM = b"\x00" * 0x150 + b"lantern"
@@ -139,7 +140,7 @@ class PlaytestCase(unittest.TestCase):
         self.plan("T1 | the gate stays shut | not run", "T2 | the lamp lights | not run", "F1 | the ending | not run")
         self.saved = []
         for patch in (
-            mock.patch.object(hermes_host, "_chat_project", lambda *_ids: str(self.root)),
+            mock.patch.object(hermes_host, "chat_project", lambda *_ids: str(self.root)),
             mock.patch.object(host_assets, "_keep_paths"),
         ):
             patch.start()

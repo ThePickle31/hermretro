@@ -7,10 +7,11 @@ from unittest import mock
 from backend.hermes import tools as hermes_tools
 from backend.hermes import workflow
 from backend.hermes import host as hermes_host
+from backend.hermes import tool_args
 from backend.assets import versions as host_assets
 from backend.library import hooks as library_hooks
-from backend.library import report_plan, report_tools
-from backend.library import games, plan_checks, tool_args
+from backend.catalog import games, plan_checks
+from backend.library.workflow import report_plan, report_tools
 from tests.support import isolated_home
 
 GOOD = {
@@ -37,7 +38,7 @@ class BuildReport(unittest.TestCase):
         (self.root / "assets" / "sprites" / "robin.png").write_bytes(b"\x89PNG\r\n\x1a\n")
         (self.base / "elsewhere.png").write_bytes(b"\x89PNG\r\n\x1a\n")
         self.patches = [
-            mock.patch.object(hermes_host, "_chat_project", lambda *_ids: str(self.root)),
+            mock.patch.object(hermes_host, "chat_project", lambda *_ids: str(self.root)),
             mock.patch.object(host_assets, "_keep_paths"),
         ]
         for patch in self.patches:
@@ -82,7 +83,7 @@ class BuildReport(unittest.TestCase):
             game=games.game_id(self.root),
             assets=[str((self.root / "assets" / "sprites" / "robin.png").resolve())],
         )
-        with mock.patch.object(hermes_host, "_chat_project", lambda *_ids: None):
+        with mock.patch.object(hermes_host, "chat_project", lambda *_ids: None):
             with mock.patch.object(report_tools, "emit") as emit:
                 self.assertTrue(self.report({"title": "t", "summary": "s"})["ok"])
         emit.assert_called_once_with("library.build_reported", game=None, assets=[])
@@ -109,7 +110,7 @@ class BuildReport(unittest.TestCase):
             root, error = tool_args.tool_project("t", {"project": bad}, {})
             self.assertIsNone(root)
             self.assertEqual(json.loads(error)["code"], code)
-        with mock.patch.object(hermes_host, "_chat_project", lambda *_ids: None):
+        with mock.patch.object(hermes_host, "chat_project", lambda *_ids: None):
             root, error = tool_args.tool_project("chromatic_x", {}, {})
         self.assertIsNone(root)
         self.assertEqual(json.loads(error)["code"], "NO_PROJECT")
@@ -276,7 +277,7 @@ class BuildReport(unittest.TestCase):
         self.assertEqual(answer["warnings"][-1], report_plan.NO_RUN)
 
     def test_without_a_project_no_asset_is_kept(self):
-        with mock.patch.object(hermes_host, "_chat_project", lambda *_ids: None):
+        with mock.patch.object(hermes_host, "chat_project", lambda *_ids: None):
             answer = self.report(
                 {
                     **GOOD,
@@ -355,8 +356,8 @@ class BuildReport(unittest.TestCase):
         registry = mock.Mock()
         registry.binding_for.return_value = ("game", {"title": "Robin", "projectRoot": str(self.root)})
         with (
-            mock.patch.object(hermes_host, "_registry", return_value=registry),
-            mock.patch.object(hermes_host, "_profile_identity", return_value="p"),
+            mock.patch.object(hermes_host, "registry", return_value=registry),
+            mock.patch.object(hermes_host, "profile_identity", return_value="p"),
         ):
             self.assertIn("chromatic_build_report", library_hooks.build_context(session_id="s")["context"])
             registry.binding_for.return_value = ("pending", {"name": "Robin"})

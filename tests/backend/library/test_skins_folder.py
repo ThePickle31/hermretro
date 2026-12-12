@@ -1,6 +1,6 @@
 import unittest
 
-from backend.library import rpcs as library_rpcs
+from backend.player import rpcs as player_rpcs
 
 from tests.support import isolated_home
 
@@ -8,7 +8,7 @@ from tests.support import isolated_home
 class SkinsFolder(unittest.TestCase):
     def setUp(self):
         self.home = isolated_home(self)
-        self.call = library_rpcs.rpc_skins_folder(None)
+        self.call = player_rpcs.rpc_skins_folder(None)
 
     def test_it_makes_the_folder_and_names_it(self):
         answer = self.call({})

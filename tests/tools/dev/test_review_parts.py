@@ -39,6 +39,10 @@ class Tiers(unittest.TestCase):
         self.assertEqual(tier.judge(changed("backend/library/a.py", lines=1001)).tier, "sensitive")
         self.assertEqual(tier.judge(changed("backend/library/a.py", "desktop/plugin.js", lines=900)).tier, "standard")
 
+    def test_worker_provisioning_and_leases_are_sensitive(self):
+        for path in ("backend/toolchain/provision.py", "backend/toolchain/copy_lease.py"):
+            self.assertEqual(tier.judge(changed(path)).tier, "sensitive")
+
     def test_later_commits(self):
         self.assertEqual(tier.later(changed("README.md")), tier.NOTHING)
         self.assertEqual(tier.later(changed("README.md", "tests/a.py")), tier.TESTS)

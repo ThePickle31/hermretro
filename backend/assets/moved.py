@@ -1,7 +1,7 @@
 """Versions a fence of the old folder holds (``fence.stale``) are no one's, and never move into a folder no fence
 covers; those that move into a fenced folder's place are claimed for the moved game first (``fence.claim``), so that
-fence never hides them. Each image's versions move in one rename: one that fails raises, and those moved so far are
-taken back by the same move the other way, once the game is back in its old folder."""
+fence never hides them. Each rename registers its own undo step so a later failure returns just those versions
+that moved, once the game is back in its old folder."""
 
 from __future__ import annotations
 
@@ -9,12 +9,12 @@ import os
 import shutil
 from pathlib import Path
 
-from ..hermes import host
 from . import fence, versions
 
 
-def move_game_versions(old_root: str, new_root: str) -> int:
-    base = host._data_dir() / "asset-versions"
+def move_game_versions(old_root: str, new_root: str, *, on_undo=None) -> int:
+    # A running gateway may load this listener after an update. Its loaded fence knows its host API.
+    base = fence._place()
     old, new = Path(os.path.realpath(old_root)), Path(os.path.realpath(new_root))
     if not base.is_dir() or not new.is_dir():
         return 0
@@ -40,5 +40,15 @@ def move_game_versions(old_root: str, new_root: str) -> int:
                 if fence.fenced_at(new) is not None:
                     fence.claim(before)
                 os.rename(before, after)
+                if on_undo:
+                    on_undo(_undo, before, after, old / relative, image)
                 moved += 1
     return moved
+
+
+def _undo(before: Path, after: Path, original: Path, image: Path) -> None:
+    """Only a version folder that moved belongs to this transaction. Leave any new occupant alone."""
+    with versions._version_lock(original), versions._version_lock(image):
+        if os.path.lexists(before):
+            raise FileExistsError(before)
+        os.rename(after, before)

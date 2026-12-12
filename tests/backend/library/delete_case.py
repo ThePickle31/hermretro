@@ -6,9 +6,10 @@ from pathlib import Path
 from unittest import mock
 
 from backend.hermes import host as hermes_host
-from backend.library import deletion, delete_chats, layout
-from backend.library.install import install_previous
-from backend.library.install.install_locks import SwapError
+from backend.library import deletion, delete_chats
+from backend.catalog import layout
+from backend.catalog.install import install_previous
+from backend.catalog.install.install_locks import SwapError
 from backend.system import paths, trash
 from tests.backend.library.delete_fakes import FakeHermes, FakeWorkers
 from tests.support import isolated_home
@@ -17,8 +18,8 @@ from tests.support import isolated_home
 class DeleteCase(unittest.TestCase):
     def setUp(self):
         self.home = isolated_home(self)
-        self.registry = hermes_host._registry()
-        self.profile = hermes_host._profile_identity()
+        self.registry = hermes_host.registry()
+        self.profile = hermes_host.profile_identity()
         self.profile_home = Path(self.profile).parents[1]
         self.hermes = FakeHermes()
         self.workers = FakeWorkers()

@@ -5,7 +5,7 @@ import test from 'node:test'
 registerAliases()
 
 const { checklist, progress, withReport, withTick } = await import('../../page/pages/build/player/checks.js')
-const { playerSize } = await import('../../page/pages/build/player/scale.js')
+const { playerSize } = await import('../../page/shared/player/scale.js')
 const { cleanImage, cleanMarks, cleanNote } = await import('../../page/shared/player/frame-values.js')
 const { DEVICE_SCREEN_SHARE } = await import('../../page/shared/player/protocol.js')
 const { targetLabel, targetRect } = await import('../../page/shared/player/targets.js')

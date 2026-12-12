@@ -14,13 +14,13 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from backend.library import games
+from backend.catalog import games
+from backend.library import rpcs as library_rpcs
 from backend.hermes import host as hermes_host
 from backend.system import paths
-from backend.player import captures, frame
+from backend.player import captures, frame, rpcs as player_rpcs
 from backend.player import server as player_server
 from backend.player import skins
-from backend.library import rpcs as library_rpcs
 from tests.backend.player.http_client import fetch, multipart
 from tests.support import isolated_home, make_installed_game, make_rom
 
@@ -387,7 +387,7 @@ class PlayerRpcs(unittest.TestCase):
         self.ctx = mock.Mock()
 
     def test_player_rpc_returns_a_working_url(self):
-        answer = library_rpcs.rpc_player(self.ctx)({"id": self.gid})
+        answer = player_rpcs.rpc_player(self.ctx)({"id": self.gid})
         self.assertTrue(answer["ok"], answer)
         self.assertEqual(answer["title"], "Test Game")
         self.assertEqual(fetch(answer["url"])[0], 200)
@@ -403,20 +403,20 @@ class PlayerRpcs(unittest.TestCase):
                 file = self.root / "build/web" / missing
                 kept = file.read_bytes()
                 file.unlink()
-                answer = library_rpcs.rpc_player(self.ctx)({"id": self.gid})
+                answer = player_rpcs.rpc_player(self.ctx)({"id": self.gid})
                 self.assertFalse(answer["ok"])
                 self.assertIn("no playable build", answer["error"])
                 self.assertIn("chat", answer["error"])
                 file.write_bytes(kept)
-        self.assertFalse(library_rpcs.rpc_player(self.ctx)({"id": "nope"})["ok"])
+        self.assertFalse(player_rpcs.rpc_player(self.ctx)({"id": "nope"})["ok"])
 
     def test_capture_image_then_captures_lists_it_with_a_loopback_url(self):
-        saved = library_rpcs.rpc_capture_image(self.ctx)(
+        saved = player_rpcs.rpc_capture_image(self.ctx)(
             {"id": self.gid, "png": "data:image/png;base64," + base64.b64encode(PNG).decode()}
         )
         self.assertTrue(saved["ok"], saved)
         self.assertEqual(Path(saved["path"]).parent, self.root / "captures")
-        listed = library_rpcs.rpc_captures(self.ctx)({"id": self.gid})["captures"]
+        listed = player_rpcs.rpc_captures(self.ctx)({"id": self.gid})["captures"]
         self.assertEqual([c["path"] for c in listed], [saved["path"]])
         self.assertEqual(listed[0]["kind"], "annotation")
         self.assertRegex(
@@ -426,7 +426,7 @@ class PlayerRpcs(unittest.TestCase):
         )
         status, _headers, body = fetch(listed[0]["url"])
         self.assertEqual((status, body), (200, PNG))
-        self.assertFalse(library_rpcs.rpc_capture_image(self.ctx)({"id": self.gid, "png": "data:text/plain,hi"})["ok"])
+        self.assertFalse(player_rpcs.rpc_capture_image(self.ctx)({"id": self.gid, "png": "data:text/plain,hi"})["ok"])
 
     def test_captures_list_the_newest_first(self):
         # The sidecar's createdAt decides the order, not the file name or the folder's order.
@@ -439,7 +439,7 @@ class PlayerRpcs(unittest.TestCase):
         ):
             (folder / name).write_bytes(PNG)
             (folder / f"{name}.json").write_text(json.dumps({"kind": "screenshot", "createdAt": created}))
-        listed = library_rpcs.rpc_captures(self.ctx)({"id": self.gid})["captures"]
+        listed = player_rpcs.rpc_captures(self.ctx)({"id": self.gid})["captures"]
         self.assertEqual([Path(c["path"]).name for c in listed], ["a.png", "c.png", "b.png"])
         self.assertEqual(listed[0]["createdAt"], "2026-03-01T00:00:00.000Z")
 
@@ -456,7 +456,7 @@ class InstalledGames(unittest.TestCase):
         self.ctx.get_config.return_value = False
 
     def play(self, identifier):
-        answer = library_rpcs.rpc_player(self.ctx)({"id": identifier})
+        answer = player_rpcs.rpc_player(self.ctx)({"id": identifier})
         self.assertTrue(answer["ok"], answer)
         return answer, answer["url"][: -len("index.html")]
 
@@ -507,12 +507,12 @@ class InstalledGames(unittest.TestCase):
         outside.write_bytes(make_rom(fill=5))
         (root / "build" / "game.gbc").unlink()
         (root / "build" / "game.gbc").symlink_to(outside)
-        self.assertFalse(library_rpcs.rpc_player(self.ctx)({"id": identifier})["ok"])
+        self.assertFalse(player_rpcs.rpc_player(self.ctx)({"id": identifier})["ok"])
 
     def test_a_changed_rom_does_not_play(self):
         identifier, root = make_installed_game(self.home)
         (root / "build" / "game.gbc").write_bytes(b"\0" * 32768)
-        answer = library_rpcs.rpc_player(self.ctx)({"id": identifier})
+        answer = player_rpcs.rpc_player(self.ctx)({"id": identifier})
         self.assertFalse(answer["ok"])
         self.assertIn("installed with", answer["error"])
 
@@ -531,14 +531,14 @@ class DemoCartridge(unittest.TestCase):
     def test_player_rpc_opens_the_demo_by_id_and_without_one(self):
         rom = paths.ENGINE_ROOT / "examples/hello-color/hello-color.gbc"
         for params in ({"id": "demo"}, {}, None):
-            answer = library_rpcs.rpc_player(self.ctx)(params)
+            answer = player_rpcs.rpc_player(self.ctx)(params)
             self.assertTrue(answer["ok"], answer)
             self.assertEqual((answer["title"], answer["demo"]), ("Hello Color", True))
             self.assertRegex(answer["url"], r"^http://127\.0\.0\.1:\d+/[0-9a-f]{64}/demo/index\.html$")
             self.assertEqual(answer["romSha256"], hashlib.sha256(rom.read_bytes()).hexdigest())
 
     def test_demo_serves_index_runtime_and_rom_to_any_origin(self):
-        url = library_rpcs.rpc_player(self.ctx)({"id": "demo"})["url"]
+        url = player_rpcs.rpc_player(self.ctx)({"id": "demo"})["url"]
         base = url[: -len("index.html")]
         status, headers, body = fetch(url)
         self.assertEqual((status, headers["Access-Control-Allow-Origin"]), (200, "*"))
@@ -572,10 +572,10 @@ class DemoCartridge(unittest.TestCase):
 
     def test_demo_captures_go_to_the_library_folder(self):
         png = "data:image/png;base64," + base64.b64encode(PNG).decode()
-        saved = library_rpcs.rpc_capture_image(self.ctx)({"id": "demo", "png": png})
+        saved = player_rpcs.rpc_capture_image(self.ctx)({"id": "demo", "png": png})
         self.assertTrue(saved["ok"], saved)
         self.assertEqual(Path(saved["path"]).parent, paths.library_dir() / "captures" / "demo")
-        listed = library_rpcs.rpc_captures(self.ctx)({"id": "demo"})["captures"]
+        listed = player_rpcs.rpc_captures(self.ctx)({"id": "demo"})["captures"]
         self.assertEqual([c["path"] for c in listed], [saved["path"]])
         self.assertEqual(fetch(listed[0]["url"])[2], PNG)
 

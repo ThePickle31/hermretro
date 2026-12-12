@@ -9,7 +9,8 @@ from unittest import mock
 from backend.hermes import api as hermes_api
 from backend.hermes import host as hermes_host
 from backend.library.install import install_rpcs, install_swap, installs
-from backend.library import jobs, release
+from backend.library import jobs
+from backend.catalog import release
 from backend.library import rpcs as library_rpcs
 from tests.support import commit_all, isolated_home, make_game_repo, make_installed_game, make_rom
 
@@ -136,7 +137,7 @@ class Rpcs(unittest.TestCase):
         self.assertEqual(release.installed(root)["mode"], "game")
 
     def test_update_admission_during_keep_both_uses_the_original_library_path(self):
-        registry = hermes_host._registry()
+        registry = hermes_host.registry()
         repo, link = make_game_repo(self.home.base / "repos")
         workers = self.workers.return_value
         found = installs.inspect(link, registry=registry, allow_local=True)

@@ -2,7 +2,7 @@
 
 import base64
 
-from backend.library.game_cover import decode_png
+from backend.catalog.game_cover import decode_png
 from tests.acceptance.fixture import OWNER_B, structured
 
 

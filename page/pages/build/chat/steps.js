@@ -1,7 +1,7 @@
 import { DELEGATE_TOOL, PRESENT_TOOL, REPORT_TOOL, ROM_BUILD_TOOL } from '#app/tools.js'
 import { delegationOf } from './helpers.js'
 import { normalizeReport, normalizeUnfinished } from './report.js'
-import { toolBuildRef, toolResultObject } from './tool-results.js'
+import { toolBuildRef, toolResultObject } from '#app/tool-results.js'
 
 export function toolFailed(payload) {
   const result = toolResultObject(payload?.result)

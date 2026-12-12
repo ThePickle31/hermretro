@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from .. import library
+from .. import catalog
 from ..hermes import host
 from ..hermes.declare import hook
 from . import snapshots
@@ -42,7 +42,7 @@ def snapshot_after_build(
         structured = payload["structuredContent"]
         candidates = [structured.get("projectRoot"), args.get("projectPath")]
         try:
-            candidates.append(host._chat_project(str(conversation_id or ""), str(session_id or "")))
+            candidates.append(host.chat_project(str(conversation_id or ""), str(session_id or "")))
         except Exception:
             logger.debug("hermretro: no chat project for the build snapshot", exc_info=True)
         candidates += [structured.get("outputPath"), structured.get("romPath")]
@@ -52,10 +52,10 @@ def snapshot_after_build(
         game, root = found
         build_ref = payload.get("buildRef")
         build_call = None
-        if build_ref and isinstance(tool_call_id, str) and tool_call_id and not host._is_child(session_id):
+        if build_ref and isinstance(tool_call_id, str) and tool_call_id and not host.is_child(session_id):
             # Hermes gives a single deferred local tool its outer call ID. Its resume projection
             # retains that ID and the timestamp, which the builds RPC confirms against the stored result.
-            bound = host._bound_game(conversation_id, session_id)
+            bound = host.bound_game(conversation_id, session_id)
             if bound and bound["id"] == game and (stored := bound["session"].get("storedId")):
                 build_call = (stored, tool_call_id)
         taken = snapshots.take(
@@ -65,7 +65,7 @@ def snapshot_after_build(
             "build",
             build_ref=build_ref,
             build_call=build_call,
-            identity=library.game_identity(Path(root)),
+            identity=catalog.layout.game_identity(Path(root)),
         )
         if taken.get("skipped"):
             logger.debug("hermretro: build snapshot of %s skipped: %s", root, taken["skipped"])

@@ -3,12 +3,8 @@
 Backend features declare what they add in their own folder (backend/hermes/declare.py); registration, counts and
 order follow from those declarations. What is left to keep in step by hand:
 
-Adding a plugin tool (2 places + the page): the feature folder (a schema, a handler and its Tool(...) entry, with
-step words, in backend/<feature>/tools.py) and plugin.yaml's provides_tools. The page's copy of the step words in
-page/pages/build/transcript/step-words.js must match the Tool's step_words (or HIDDEN_STEPS for None).
-Adding an RPC (1 place): @rpc("name") in backend/<feature>/rpcs.py; then node tools/bundle/bundle.mjs regenerates
-the page's name list page/app/rpc-names.js (RPC_<NAME>, through page/app/rpc.js; checked current here and by the
-bundle check).
+Declare plugin tools in a feature's tools.py and in plugin.yaml. The page generates tool-words.js from
+Tool.step_words, and rpc-names.js from rpcs.py and *_rpcs.py anywhere in each feature.
 Adding a hook: @hook(...) in backend/<feature>/hooks.py; a hook name no feature used before also goes under
 provides_hooks in plugin.yaml.
 Adding a feature flag with a switch (2 places): its line in page/app/flags.js with `setting: true`, and a
@@ -16,10 +12,10 @@ Adding a feature flag with a switch (2 places): its line in page/app/flags.js wi
 Tool and skill counts elsewhere in the tests are derived, not typed.
 """
 
-import codecs
 import importlib.util
 import json
 import re
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -128,13 +124,31 @@ class LockStep(unittest.TestCase):
         self.assertEqual(
             {name for name, _file in declared},
             self.rpcs,
-            "@rpc names read from backend/*/rpcs.py differ from what the plugin registers (an @rpc outside rpcs.py?)",
+            "@rpc declarations differ from what the plugin registers",
         )
         self.assertEqual(
             read("page/app/rpc-names.js"),
             generator.render(declared),
             "page/app/rpc-names.js is stale\nFIX: " + generator.FIX,
         )
+
+    def test_nested_rpc_sources_and_duplicate_names(self):
+        spec = importlib.util.spec_from_file_location("rpc_names", ROOT / "tools" / "bundle" / "rpc_names.py")
+        generator = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(generator)
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            folder = root / "backend" / "setup" / "feature"
+            folder.mkdir(parents=True)
+            code = '@rpc("nested")\ndef handler(ctx): pass\n'
+            (folder / "rpcs.py").write_text(code)
+            (folder / "notrpcs.py").write_text(code)
+            self.assertEqual(generator.declared(root), [("nested", "backend/setup/feature/rpcs.py")])
+            for name in ("nested", "Nested", "names"):
+                with self.subTest(name=name):
+                    (folder / "other_rpcs.py").write_text(code.replace("nested", name))
+                    with self.assertRaisesRegex(SystemExit, f"RPC_{name.upper()} already exported"):
+                        generator.declared(root)
 
     def test_the_manifest_declares_exactly_the_tools_and_hooks_registered(self):
         manifest = read("plugin.yaml")
@@ -195,6 +209,7 @@ class LockStep(unittest.TestCase):
         table = source[source.index("const STEP_WORDS = {") :]
         words = set(re.findall(r"^  (\w+): ", table[: table.index("\n}\n")], re.M))
         hidden, build = set_literal(source, "HIDDEN_STEPS"), set_literal(source, "BUILD_STEPS")
+        words.update(json.loads(read("page/app/tool-words.js").split("export const TOOL_WORDS = ")[1]))
         short = {name.removeprefix("chromatic_") for name in self.tools}
         self.assertEqual(short - words - hidden, set(), "tools the Build page has no words for (step-words.js)")
         self.assertEqual(
@@ -209,56 +224,52 @@ class LockStep(unittest.TestCase):
     def test_plugin_tools_declare_the_step_words_the_page_shows(self):
         source = read("page/pages/build/transcript/step-words.js")
         table = source[source.index("const STEP_WORDS = {") :]
-        entries = dict(
-            re.findall(r"^  (\w+): \[('(?:[^'\\]|\\.)*', '(?:[^'\\]|\\.)*')\],?$", table[: table.index("\n}\n")], re.M)
-        )
-        hidden = set_literal(source, "HIDDEN_STEPS")
-        wrong = []
-        for tool in collect().tools:
-            if tool.make is not None:
-                continue  # the engine's tools: their words live on the page only
-            short = tool.name.removeprefix("chromatic_")
-            if tool.step_words is None:
-                if short not in hidden:
-                    wrong.append(f"{tool.name}: step_words=None, so HIDDEN_STEPS must list {short!r}")
-                continue
-            page = [
-                codecs.decode(text, "unicode_escape")
-                for text in re.findall(r"'((?:[^'\\]|\\.)*)'", entries.get(short, ""))
-            ]
-            if page != list(tool.step_words):
-                wrong.append(f"{tool.name}: declared {list(tool.step_words)}, step-words.js has {page or 'nothing'}")
-        self.assertEqual(
-            wrong,
-            [],
-            "\nA plugin tool's step words are declared with its Tool(...) in "
-            "backend/<feature>/tools.py; the page's copy must say the same\nFIX: make "
-            "page/pages/build/transcript/step-words.js match the declaration",
-        )
+        generated = read("page/app/tool-words.js").split("export const TOOL_WORDS = ")[1]
+        labels = json.loads(generated)
+        engine_names = {tool.name for tool in hermes_tools.TOOLS()}
+        expected = {
+            tool.name.removeprefix("chromatic_"): list(tool.step_words) if tool.step_words else None
+            for tool in collect().tools
+            if tool.name not in engine_names
+        }
+        self.assertEqual(labels, expected)
+        self.assertFalse(set(labels) & set(re.findall(r"^  (\w+): ", table[: table.index("\n}\n")], re.M)))
+        self.assertIn("...TOOL_WORDS,", table)
 
     def test_every_tool_name_the_page_uses_exists(self):
         used = set()
-        for path in (ROOT / "page").rglob("*.js"):
+        for path in (ROOT / "page").rglob("*"):
+            if path.suffix not in {".js", ".jsx"}:
+                continue
             used |= set(re.findall(r"chromatic_[a-z_]+", path.read_text(encoding="utf-8")))
         self.assertEqual(used - self.tools, set())
 
     def test_hermes_is_reached_only_through_hermes_api(self):
         hermes_modules = r"(hermes_cli|hermes_constants|hermes_state|plugins|tools|agent|gateway)\b"
         outside = []
+        sqlite_outside = []
         for source in [*(ROOT / "backend").rglob("*.py"), ROOT / "__init__.py"]:
-            if source.parent == ROOT / "backend" / "hermes" and source.name in (
+            is_api = source.parent == ROOT / "backend" / "hermes" and source.name in (
                 "api.py",
                 "api_chats.py",
                 "api_images.py",
-            ):
-                continue
+            )
             for number, line in enumerate(source.read_text(encoding="utf-8").splitlines(), 1):
-                if re.match(rf"\s*(from|import) {hermes_modules}", line):
+                if not is_api and re.match(rf"\s*(from|import) {hermes_modules}", line):
                     outside.append(f"{source.relative_to(ROOT)}:{number}")
+                if source != ROOT / "backend" / "hermes" / "api_chats.py" and re.match(
+                    r"\s*(from|import) sqlite3\b", line
+                ):
+                    sqlite_outside.append(f"{source.relative_to(ROOT)}:{number}")
         self.assertEqual(
             outside,
             [],
             "import Hermes only in backend/hermes/api.py, api_chats.py or api_images.py (and list the name in USED)",
+        )
+        self.assertEqual(
+            sqlite_outside,
+            [],
+            "read Hermes's state.db only through backend/hermes/api_chats.py",
         )
 
     def test_the_engine_has_one_name_and_no_version(self):

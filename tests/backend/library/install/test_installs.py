@@ -10,10 +10,11 @@ import zlib
 from pathlib import Path
 from unittest import mock
 
-from backend.library.install import install_build, install_swap, install_updates, installs
-from backend.library import layout, ownership, play, release
-from backend.library.games import Registry
-from backend.library.install.install_source import SourceError
+from backend.catalog.install import install_build, install_updates
+from backend.library.install import install_swap, installs
+from backend.catalog import layout, ownership, play, release
+from backend.catalog.games import Registry
+from backend.catalog.install.install_source import SourceError
 from backend.library.install.installs import InstallError
 from backend.system import paths
 from tests.support import (

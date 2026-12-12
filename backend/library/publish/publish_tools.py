@@ -3,15 +3,15 @@
 from __future__ import annotations
 
 import json
-import os
 from pathlib import Path
 
-from ... import benchmark
+from ... import runs
 from ...hermes import host
 from ...hermes.declare import Tool
-from .. import licence, release
-from . import publish_game, publish_github
-from ..tool_args import tool_error, tool_project
+from ...catalog import licence, release
+from . import publish_game
+from ...catalog import publish_github
+from ...hermes.tool_args import tool_error, tool_project
 
 logger = host.logger
 
@@ -168,11 +168,7 @@ def _options(args: dict, pushing: bool) -> publish_game.Options:
     return publish_game.Options(repo, changes.strip(), bump, args.get("license"), publish_github.clean_name(holder))
 
 
-def _same_folder(one, other) -> bool:
-    try:
-        return os.path.samefile(one, other)
-    except (OSError, TypeError, ValueError):
-        return False
+from ...system.safe_io import same_folder as _same_folder
 
 
 def _check_step(answer: dict, options: publish_game.Options) -> str:
@@ -202,20 +198,20 @@ def publish_handler(args: dict, **kwargs) -> str:
         if unknown:
             return tool_error(f"{NAME} takes no {', '.join(unknown)}.", "INVALID_ARGUMENTS")
         conversation, session = str(kwargs.get("conversation_id") or ""), str(kwargs.get("session_id") or "")
-        if host._is_child(session):
+        if host.is_child(session):
             return tool_error("Only the main conversation publishes the game.", "PARENT_ONLY")
-        if benchmark.session_of([conversation, session]) is not None:
-            return tool_error(benchmark.EMULATOR_ONLY[1], benchmark.EMULATOR_ONLY[0], "Carry on without publishing.")
+        if runs.session_of([conversation, session]) is not None:
+            return tool_error(runs.EMULATOR_ONLY[1], runs.EMULATOR_ONLY[0], "Carry on without publishing.")
         root, refused = tool_project(NAME, args, kwargs)
         if refused or root is None:  # narrows root to str for pyright: tool_project gives one or the other
             return refused or tool_error(f"{NAME}: no project folder.", "NO_PROJECT")
-        bound = host._bound_game(conversation, session)
+        bound = host.bound_game(conversation, session)
         if bound is None or not _same_folder(bound.get("projectRoot"), root):
             raise publish_game.PublishError("GAME_CHAT_ONLY", "A game is published only from its own chat.")
         options = _options(args, pushing=action == "push")
 
         def game() -> dict | None:  # the chat's game as the library has it now
-            entry = host._bound_game(conversation, session)
+            entry = host.bound_game(conversation, session)
             return entry if entry is not None and entry.get("id") == bound.get("id") else None
 
         if action == "check":

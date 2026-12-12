@@ -3,7 +3,7 @@ import unittest
 import unittest.mock
 from pathlib import Path
 
-from backend.setup import claude_login, provider_sync
+from backend.setup.providers import claude_login, provider_sync
 from tests.support import isolated_home
 
 DIRECTSDK = claude_login.PLUGIN

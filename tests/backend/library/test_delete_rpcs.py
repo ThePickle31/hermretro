@@ -31,7 +31,7 @@ class DeleteRpc(unittest.TestCase):
         self.enterContext(mock.patch.object(trash, "_system", lambda: trash.Freedesktop))
         self.studio = mock.Mock(profile_name="hermretro", get_config=lambda key, default=None: default)
         self.game, self.root = make_library_game(self.home, chat="chat-1")
-        self.hermes.add(Path(hermes_host._profile_identity()).parents[1], "chat-1")
+        self.hermes.add(Path(hermes_host.profile_identity()).parents[1], "chat-1")
 
     def call(self, params, ctx=None):
         return delete_rpcs.rpc_game_delete(ctx or self.studio)(params)

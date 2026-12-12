@@ -3,7 +3,7 @@ import json
 import unittest
 from unittest import mock
 
-from backend.setup import profile_publication as pp
+from backend.setup.profile import profile_publication as pp
 from tests.support import isolated_home
 
 

@@ -5,14 +5,15 @@ from pathlib import Path
 from unittest import mock
 
 from backend.hermes import host
-from backend.library import freshness, games, game_card, project, rpcs, shelf
+from backend.catalog import freshness, games, game_card, project, shelf
+from backend.library import rpcs
 from tests.support import FakeBrokerClient, isolated_home, make_project
 
 
 class RegistryReads(unittest.TestCase):
     def setUp(self):
         self.home = isolated_home(self)
-        self.registry = host._registry()
+        self.registry = host.registry()
         self.root = make_project(self.home.base, "First Game")
         self.game = self.registry.upsert(str(self.root))["id"]
         self.second = make_project(self.home.base, "Second Game")
@@ -188,7 +189,7 @@ class RegistryReads(unittest.TestCase):
         self.assertEqual(games_on_shelf[identifier]["rom"], answer["game"]["rom"])
 
     def test_invalid_registry_key_cannot_claim_a_valid_games_chat(self):
-        self.registry.bind(self.game, "stored-first", host._profile_identity())
+        self.registry.bind(self.game, "stored-first", host.profile_identity())
         data = self.registry.load()
         data["games"]["invalid-id"] = data["games"][self.game]
         self.registry.path.write_text(json.dumps(data))
@@ -199,7 +200,7 @@ class RegistryReads(unittest.TestCase):
         self.assertEqual(self.status({"id": self.game})["game"]["chat"]["sessionId"], "stored-first")
 
     def test_public_game_timestamps_are_finite_without_rewriting_the_registry(self):
-        self.registry.bind(self.game, "stored-first", host._profile_identity())
+        self.registry.bind(self.game, "stored-first", host.profile_identity())
         data = self.registry.load()
         entry = data["games"][self.game]
         entry["session"]["createdAt"] = float("nan")
@@ -215,7 +216,7 @@ class RegistryReads(unittest.TestCase):
         self.assertEqual(self.registry.path.read_bytes(), original)
 
     def test_games_rpc_uses_one_snapshot_and_routes_chat_using_the_registry_key(self):
-        profile = host._profile_identity()
+        profile = host.profile_identity()
         self.registry.bind(self.game, "stored-first", profile)
         self.registry.build_start("stored-new", profile, "New game")
         data = self.registry.load()
@@ -224,7 +225,7 @@ class RegistryReads(unittest.TestCase):
         read = self.registry.load
         with (
             mock.patch.object(host, "try_connect", return_value=(None, None)),
-            mock.patch.object(host, "_registry", return_value=self.registry),
+            mock.patch.object(host, "registry", return_value=self.registry),
             mock.patch.object(self.registry, "load", wraps=read) as load,
         ):
             answer = rpcs.rpc_games(self.ctx)({})
@@ -240,7 +241,7 @@ class RegistryReads(unittest.TestCase):
 
     def test_status_only_reads_the_requested_game_and_keeps_its_chat_route(self):
         self.registry.upsert(str(self.second))
-        self.registry.bind(self.game, "stored-first", host._profile_identity())
+        self.registry.bind(self.game, "stored-first", host.profile_identity())
         real_artifacts = project.build_artifacts
         with (
             mock.patch.object(project, "build_artifacts", wraps=real_artifacts) as artifacts,
@@ -287,7 +288,7 @@ class RegistryReads(unittest.TestCase):
         client = FakeBrokerClient({"ok": True, "lanes": [lane, lane]})
         with (
             mock.patch.object(host, "try_connect", return_value=(client, None)),
-            mock.patch.object(host, "_registry", return_value=self.registry),
+            mock.patch.object(host, "registry", return_value=self.registry),
             mock.patch.object(self.registry, "load", wraps=self.registry.load) as load,
             mock.patch.object(self.registry, "upsert", wraps=self.registry.upsert) as upsert,
         ):
@@ -308,7 +309,7 @@ class RegistryReads(unittest.TestCase):
 
         with (
             mock.patch.object(host, "try_connect", return_value=(client, None)),
-            mock.patch.object(host, "_registry", return_value=self.registry),
+            mock.patch.object(host, "registry", return_value=self.registry),
             mock.patch.object(self.registry, "upsert", side_effect=register_before_seed) as seed,
         ):
             answer = rpcs.rpc_games(self.ctx)({})

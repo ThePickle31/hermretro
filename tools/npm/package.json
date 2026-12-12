@@ -1,18 +1,22 @@
 {
   "name": "hermretro-dev-tools",
   "private": true,
-  "description": "Tools for working on hermretro: building the page bundle and running the page tests. Never needed to use the plugin. Install with: npm ci --prefix tools/npm --ignore-scripts",
+  "description": "Tools for working on hermretro: building the page and engine bundles, linting, and running the JS tests. Never needed to use the plugin. Install with: npm ci --prefix tools/npm --ignore-scripts",
   "license": "MIT",
   "devDependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
     "@tanstack/query-core": "5.104.1",
+    "acorn": "8.19.0",
     "esbuild": "0.28.2",
     "eslint": "10.15.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "globals": "17.14.0",
     "jsdom": "29.1.1",
+    "pngjs": "7.0.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "typescript": "6.0.3"
+    "typescript": "6.0.3",
+    "zod": "4.6.7"
   },
   "dependencies": {
     "prettier": "3.10.1",

@@ -1,4 +1,4 @@
-"""The recordings prune (backend/library/recordings.py) against what the real engine writes, on B's game after the test
+"""The recordings prune (backend/catalog/recordings.py) against what the real engine writes, on B's game after the test
 plan's run (playtest.py): the lease a killed worker left is cleared and the broker's held in its place keeps the
 engine's emulator from starting, every attempt the engine left is told kept or removable, and the checks bound to a
 fresh route still pass once the rest is removed."""
@@ -8,7 +8,8 @@ import signal
 import time
 
 from backend.broker import leases
-from backend.library import finish_run, layout, playtest_run, recordings
+from backend.catalog import finish_run, layout, recordings
+from backend.library.workflow import playtest_run
 from tests.acceptance import playtest
 from tests.acceptance.fixture import OWNER_B
 

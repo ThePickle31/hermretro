@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 from check import acceptance, common, dev_toolchain
 from backend.system import paths
+from tests.acceptance.fixture import toolchain_home
 from tests.support import isolated_home
 
 
@@ -35,6 +36,20 @@ class AcceptanceEnvironment(unittest.TestCase):
         self.assertEqual(env["GB_STUDIO_SETUP_ROOT"], str(Path("setup/toolchain").absolute()))
         self.assertEqual(toolchain, Path("setup/toolchain"))
         self.assertEqual(env["TMPDIR"], common.short_tmp())
+
+    def test_a_temporary_studio_preserves_the_installed_toolchain_without_a_deps_override(self):
+        installed = self.home.home / ".cache" / "toolchain"
+        self.assertEqual(paths.setup_root(), installed)
+        with toolchain_home() as studio:
+            self.assertNotEqual(studio.home, self.home.home)
+            self.assertEqual(paths.deps_root(), studio.home / ".cache")
+            self.assertEqual(paths.setup_root(), installed)
+            self.assertEqual(os.environ["GB_STUDIO_SETUP_ROOT"], str(installed))
+        self.assertNotIn("GB_STUDIO_SETUP_ROOT", os.environ)
+
+    def test_temporary_studio_honours_a_separate_toolchain(self):
+        with mock.patch.dict(os.environ, {"GB_STUDIO_SETUP_ROOT": "elsewhere"}), toolchain_home():
+            self.assertEqual(paths.setup_root(), Path("elsewhere").absolute())
 
     def test_with_none_named_and_no_development_toolchain_the_installed_one_is_used(self):
         env, toolchain = acceptance.acceptance_env(paths)

@@ -6,13 +6,13 @@ from pathlib import Path
 from unittest import mock
 
 from backend.hermes import host
-from backend.library import build_record, game_card, layout, licence, release, shelf
+from backend.catalog import build_record, game_card, layout, licence, release, shelf
 from backend.library.install import install_carry, installs
 from backend.library.publish import publish_ready
 from backend.library import tools as library_tools
-from backend.library.freshness import source_digest
-from backend.library.games import Registry
-from backend.library.project import file_sha256
+from backend.catalog.freshness import source_digest
+from backend.catalog.games import Registry
+from backend.catalog.project import file_sha256
 from backend.system import paths
 from tests.backend.library.install.test_installs import Workers
 from tests.support import commit_all, git, isolated_home, make_library_game, make_project, make_rom
@@ -159,10 +159,10 @@ class Licence(Base):
         self.assertEqual(game_card.public(self.root)["license"], "CC-BY-4.0")
 
     def test_the_tool_refuses_a_licence_that_is_not_one(self):
-        self.enterContext(mock.patch.object(host, "_profile_identity", lambda: PROFILE))
+        self.enterContext(mock.patch.object(host, "profile_identity", lambda: PROFILE))
         self.enterContext(mock.patch.object(host, "try_connect", lambda _dir: (None, None)))
         game, root = make_library_game(self.home, "Tool Game")
-        host._registry().bind(game, "chat", PROFILE)
+        host.registry().bind(game, "chat", PROFILE)
         answer = json.loads(library_tools.game_info_handler({"license": []}, conversation_id="chat", session_id="chat"))
         self.assertEqual(answer["code"], "INVALID_GAME_INFO")
         answer = json.loads(
@@ -396,7 +396,7 @@ class OneIdOneGame(Base):
         _, third = make_library_game(self.home, "Third Game")
         layout.ensure(first)
         layout.write_state(second, layout.IDENTITY_FILE, layout.state(first, layout.IDENTITY_FILE))
-        listed = {game["projectRoot"]: game for game in host._registry().library()}
+        listed = {game["projectRoot"]: game for game in host.registry().library()}
         self.assertEqual(listed[str(first)]["duplicateId"], [str(second)])
         self.assertEqual(listed[str(second)]["duplicateId"], [str(first)])
         self.assertIsNone(listed[str(third)]["duplicateId"])

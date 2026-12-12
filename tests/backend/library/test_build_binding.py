@@ -5,7 +5,7 @@ import unittest
 from unittest import mock
 
 from backend.hermes import host as hermes_host
-from backend.library import bindings, games, plan_stages
+from backend.catalog import bindings, games, plan_stages
 from backend.library import hooks as library_hooks
 from backend.library import rpcs as library_rpcs
 from tests.support import isolated_home, make_project
@@ -69,8 +69,8 @@ class Binding(unittest.TestCase):
         self.registry.build_start("st-plan", PROFILE, "Lamplight", plan=True)
         self.registry.note_alias(PROFILE, "st-plan", "st-live")
         with (
-            mock.patch.object(hermes_host, "_registry", return_value=self.registry),
-            mock.patch.object(hermes_host, "_profile_identity", return_value=PROFILE),
+            mock.patch.object(hermes_host, "registry", return_value=self.registry),
+            mock.patch.object(hermes_host, "profile_identity", return_value=PROFILE),
         ):
             pending = library_hooks.build_context(session_id="st-plan", is_first_turn=True)["context"]
             self.assertIn("Create no project until they approve the brief", pending)
@@ -116,8 +116,8 @@ class Binding(unittest.TestCase):
         later = entry["session"]["createdAt"] + 1
         os.utime(brief, (later, later))
         with (
-            mock.patch.object(hermes_host, "_registry", return_value=self.registry),
-            mock.patch.object(hermes_host, "_profile_identity", return_value=PROFILE),
+            mock.patch.object(hermes_host, "registry", return_value=self.registry),
+            mock.patch.object(hermes_host, "profile_identity", return_value=PROFILE),
         ):
             context = library_hooks.build_context(session_id="st-edit")["context"]
         self.assertIn("make the requested changes", context)
@@ -256,7 +256,7 @@ class RpcAndContext(unittest.TestCase):
         self.addCleanup(patch.stop)
         self.rpc = library_rpcs.rpc_build(mock.Mock())
         self.frog = make_project(self.base, "Frog Post")
-        hermes_host._registry().upsert(str(self.frog))
+        hermes_host.registry().upsert(str(self.frog))
         self.game = games.game_id(self.frog)
 
     def test_start_bind_and_the_games_list(self):

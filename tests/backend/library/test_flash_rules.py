@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from backend.hermes import host as hermes_host
-from backend.library import flash_rules, layout, play, shelf
+from backend.catalog import flash_rules, layout, play, shelf
 from tests.support import isolated_home, make_installed_game, make_library_game, make_rom, record_build
 
 
@@ -17,7 +17,7 @@ def install_record(root: Path, **changes) -> None:
 class FlashRules(unittest.TestCase):
     def setUp(self):
         self.home = isolated_home(self)
-        self.registry = hermes_host._registry()
+        self.registry = hermes_host.registry()
 
     def last(self, identifier: str) -> dict:
         return shelf.last_build(self.registry.load()["games"][identifier])

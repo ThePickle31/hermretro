@@ -4,7 +4,8 @@ import threading
 import unittest
 from unittest import mock
 
-from backend.benchmark import batches, deletions, removal, reset, store
+from backend.benchmark import removal, reset
+from backend.runs import batches, deletions, store
 from tests.support import isolated_home
 
 OPUS = {"provider": "claude-sub", "model": "claude-opus-5-5[1m]"}

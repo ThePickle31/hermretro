@@ -9,7 +9,7 @@ from functools import lru_cache
 from html import escape
 from pathlib import Path
 
-from .. import library
+from .. import catalog
 from ..system import paths
 from . import skins
 from .assets import annotation_bytes, version_web_assets
@@ -120,7 +120,7 @@ class PlayerError(Exception):
 STALE_PLAYER = "The game changed since it was opened. Press Play again."
 
 
-# A game the shell plays (``library.plays_in_shell``): the bundled player with the game's ROM at ``rom/game.gb[c]``,
+# A game the shell plays (``catalog.play.plays_in_shell``): the bundled player with the game's ROM at ``rom/game.gb[c]``,
 # named in the ``gbstudio.json`` served for it.
 SHELL_CONFIG = "gbstudio.json"
 
@@ -149,18 +149,18 @@ def bundled_player() -> Path:
 
 
 def shell_build(root: Path) -> dict:
-    """``game_build`` for a game the shell plays: the bundled player and the game's ROM (``library.verified``)."""
+    """``game_build`` for a game the shell plays: the bundled player and the game's ROM (``catalog.play.verified``)."""
     web = demo_web_dir()
     _shell_player(web)
-    found = library.verified(root)
+    found = catalog.play.verified(root)
     if found is None:
-        raise PlayerError(library.no_shell_rom(root))
+        raise PlayerError(catalog.play.no_shell_rom(root))
     return {
         "web": web,
         "rom": Path(root) / found["relative"],
         "romPath": shell_rom_path(found["relative"]),
         "romSha256": found["sha256"],
-        "runtimeSha256": library.file_sha256(web / "js" / "binjgb.wasm"),
+        "runtimeSha256": catalog.file_sha256(web / "js" / "binjgb.wasm"),
         "sourceRevision": "hermes-rom-" + found["sha256"][:16],
         "shell": True,
     }
@@ -175,7 +175,7 @@ def direct_build(root: Path, direct: dict) -> dict:
         "rom": root / direct["romPath"],
         "romPath": direct["config"]["rom"],
         "romSha256": direct["romSha256"],
-        "runtimeSha256": library.file_sha256(web / "js" / "binjgb.wasm"),
+        "runtimeSha256": catalog.file_sha256(web / "js" / "binjgb.wasm"),
         "sourceRevision": direct["sourceRevision"],
         "direct": direct,
     }
@@ -184,18 +184,18 @@ def direct_build(root: Path, direct: dict) -> dict:
 def game_build(root: Path, direct: dict | None = None, *, previous: dict | None = None) -> dict:
     """What the frame needs to know about what a game plays: its ROM in the shell (``shell_build``), else its web
     export, verified like the engine does."""
-    shell = library.plays_in_shell(root)
+    shell = catalog.play.plays_in_shell(root)
     if previous is not None and shell != bool(previous.get("shell")):
         raise PlayerError("The web build could not be verified.")
     if shell:
         return shell_build(root)
     if direct is not None:
         return direct_build(root, direct)
-    web = library.web_dir(root)
-    if not library.has_web_export(root):
+    web = catalog.games.web_dir(root)
+    if not catalog.games.has_web_export(root):
         raise PlayerError("This game has no playable web build yet.")
     try:
-        with library.web_export_metadata(
+        with catalog.project.web_export_metadata(
             root, previous=previous["legacyMetadata"] if previous is not None else None
         ) as (
             rom,
@@ -206,8 +206,8 @@ def game_build(root: Path, direct: dict | None = None, *, previous: dict | None 
             rom_path = rom.relative_to(web).as_posix()
             if not re.fullmatch(r"(?:[^./\\:%?#][^/\\:%?#]*/)*[^./\\:%?#][^/\\:%?#]*\.gbc?", rom_path, re.IGNORECASE):
                 raise PlayerError("The web build's ROM path is not a plain relative .gb or .gbc file.")
-            rom_sha = library.file_sha256(rom)
-            runtime_sha = library.file_sha256(web / "js" / "binjgb.wasm")
+            rom_sha = catalog.file_sha256(rom)
+            runtime_sha = catalog.file_sha256(web / "js" / "binjgb.wasm")
     except OSError as error:
         raise PlayerError("The web build could not be verified.") from error
     return {
@@ -227,13 +227,13 @@ def demo_build() -> dict:
     rom = demo_rom()
     if rom is None:
         raise PlayerError("The demo ROM (the engine's hello-color example) is missing.")
-    rom_sha = library.file_sha256(rom)
+    rom_sha = catalog.file_sha256(rom)
     return {
         "web": web,
         "rom": rom,
         "romPath": DEMO_ROM_PATH,
         "romSha256": rom_sha,
-        "runtimeSha256": library.file_sha256(web / "js" / "binjgb.wasm"),
+        "runtimeSha256": catalog.file_sha256(web / "js" / "binjgb.wasm"),
         "sourceRevision": "hermes-demo-" + rom_sha[:16],
     }
 

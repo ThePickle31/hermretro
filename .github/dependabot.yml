@@ -3,19 +3,12 @@
 # bump on a branch from dev.
 #
 # The engine is hash-pinned (engine/contract/manifest.json) and its dependencies change only by hand, as an engine
-# change: no pull requests, security ones included (ignore "*" applies to both). tools/engine/npm holds the same
+# change: no pull requests, security ones included (ignore "*" applies to both). tools/npm holds the same
 # packages at the same versions (tests/tools/engine/test_engine_bundle.py) and moves with the engine.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /engine
-    schedule:
-      interval: monthly
-    open-pull-requests-limit: 0
-    ignore:
-      - dependency-name: "*"
-  - package-ecosystem: npm
-    directory: /tools/engine/npm
     schedule:
       interval: monthly
     open-pull-requests-limit: 0

@@ -3,9 +3,9 @@ import os
 import unittest
 from unittest import mock
 
-from backend import library
+from backend import catalog
 from backend.hermes import host
-from backend.library import layout, play
+from backend.catalog import layout, play
 from tests.support import isolated_home, make_installed_game, make_library_game, make_rom
 
 
@@ -14,12 +14,12 @@ class ShellRom(unittest.TestCase):
         self.home = isolated_home(self)
 
     def game(self, identifier):
-        [game] = [g for g in host._registry().library() if g["id"] == identifier]
+        [game] = [g for g in host.registry().library() if g["id"] == identifier]
         return game
 
     def test_a_game_without_its_source_plays_the_rom_its_install_checked(self):
         identifier, root = make_installed_game(self.home)
-        checked = library.install_record(root)["rom"]
+        checked = catalog.release.installed(root)["rom"]
         self.assertTrue(play.plays_in_shell(root))
         found = play.verified(root)
         self.assertEqual((found["relative"], found["sha256"]), (checked["path"], checked["sha256"]))
@@ -89,7 +89,7 @@ class ShellRom(unittest.TestCase):
 
         identifier, root = make_installed_game(self.home, chat="c1")
         with (
-            mock.patch.object(host, "_chat_project", lambda *_ids: str(root)),
+            mock.patch.object(host, "chat_project", lambda *_ids: str(root)),
             mock.patch.object(
                 library_tools.player_server, "get_server", **{"return_value.play_url.return_value": "http://x/"}
             ),

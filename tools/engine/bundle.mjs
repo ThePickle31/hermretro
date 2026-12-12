@@ -14,9 +14,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
-const TOOLS = path.join(ROOT, "tools", "engine", "npm");
+const TOOLS = path.join(ROOT, "tools", "npm");
 export const ENGINE = path.join(ROOT, "engine");
-const MISSING = "esbuild and the engine's packages were not found (npm ci --prefix tools/engine/npm --ignore-scripts)";
+const MISSING = "esbuild and the engine's packages were not found (npm ci --prefix tools/npm --ignore-scripts)";
 const NOTICES = path.join("licenses", "bundled-javascript.txt");
 const LOCK = path.join("scripts", "runtime-package-lock.json");
 // The names ModRetro's build looks for a package's licence under, in its order.
@@ -148,7 +148,8 @@ function refusals(stage, result, engine) {
   const notices = readFileSync(path.join(engine, NOTICES), "utf8");
   for (const { folder, name, version } of packages) {
     const which = `${name}@${version}`;
-    if (locked[folder]?.version !== version || !folder.endsWith(`node_modules/${name}`)) {
+    const entry = locked[folder] ?? locked[`node_modules/${name}`];
+    if (entry?.version !== version || !folder.endsWith(`node_modules/${name}`)) {
       problems.push(`${LOCK} does not name ${which}`);
       continue;
     }

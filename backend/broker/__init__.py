@@ -16,10 +16,13 @@ from .client import (
     try_connect,
 )
 
+LOG_FILES = ("broker.stderr.log", "broker.stderr.log.1", "trace.jsonl", "trace.jsonl.1")
+
 __all__ = [
     "BrokerNotRunning",
     "BrokerRestarting",
     "BrokerUnavailable",
+    "LOG_FILES",
     "OtherCopyBusy",
     "ensure_broker",
     "game_hold",

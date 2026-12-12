@@ -8,7 +8,7 @@ from unittest import mock
 from backend.broker.broker import Denied
 from backend.broker.lane import canonical_hash
 from backend.hermes import host
-from backend.library.install import install_build
+from backend.catalog.install import install_build
 from tests.backend.broker import test_installed_chat as shared
 from tests.support import FakeBrokerClient, make_installed_game
 
@@ -22,12 +22,12 @@ class HardwareOff(shared.Base):
                 with self.subTest(tool=tool, policy=policy):
                     self.refused("HARDWARE_DISABLED", "chat", tool, **policy)
         self.assertEqual(self.started, [])
-        self.assertEqual(self.broker.lanes, {})
-        self.assertFalse(self.broker.hardware_lock.locked())
+        self.assertEqual(self.broker.lanes.by_owner, {})
+        self.assertFalse(self.broker.device_flash.hardware_lock.locked())
 
     def test_a_chat_with_a_running_worker_is_refused_without_reaching_it(self):
         self.assertTrue(self.call("chat", "session_status")["ok"])
-        engine = self.broker.lanes[(host._profile_identity(), "chat")].engine
+        engine = self.broker.lanes.by_owner[(host.profile_identity(), "chat")].engine
         for tool in HARDWARE_TOOLS:
             self.refused("HARDWARE_DISABLED", "chat", tool)
         self.assertEqual([tool for tool, _arguments in engine.calls], ["session_status"])
@@ -66,7 +66,7 @@ class HandlerHardwareOff(shared.Base):
                     self.assertEqual((answer.get("code"), answer.get("dispatched")), ("HARDWARE_DISABLED", False))
                     self.assertIn("hardware_enabled", answer.get("error", ""))
         self.assertEqual(self.started, [])
-        self.assertEqual(self.broker.lanes, {})
+        self.assertEqual(self.broker.lanes.by_owner, {})
 
 
 class Engine(shared.Engine):
@@ -106,15 +106,15 @@ class EnginePin(shared.Base):
                 engine = self.engines[-1]
                 self.assertTrue(engine.closed)
                 self.assertEqual(engine.calls, [])
-                self.assertIsNone(self.broker.lanes[(host._profile_identity(), "chat")].engine)
+                self.assertIsNone(self.broker.lanes.by_owner[(host.profile_identity(), "chat")].engine)
         self.assertEqual(len(self.engines), len(self.drifts))
 
     def test_the_test_build_of_an_installed_game_is_refused_the_same_way(self):
         _game, root = make_installed_game(self.home, source=True, chat="st-src")
         install_build.allow(root)
         with mock.patch.object(Engine, "live", self.drifts["a tool changed"]), self.assertRaises(Denied) as refused:
-            self.broker.test_build({"root": os.path.realpath(root)})
+            self.broker.installed.test_build({"root": os.path.realpath(root)})
         self.assertEqual(refused.exception.code, "ENGINE_PIN_MISMATCH")
         self.assertTrue(self.engines[-1].closed)
         self.assertEqual(self.engines[-1].calls, [])
-        self.assertEqual(self.broker._live_holds(), {})
+        self.assertEqual(self.broker.holds.live_holds(), {})

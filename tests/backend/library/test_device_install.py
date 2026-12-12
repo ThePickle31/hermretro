@@ -6,7 +6,8 @@ from contextlib import nullcontext
 from unittest import mock
 
 from backend.hermes import host as hermes_host
-from backend.library import device_rpcs, layout
+from backend.library import device_rpcs
+from backend.catalog import layout
 from tests.support import isolated_home, make_installed_game, make_rom
 
 
@@ -41,7 +42,7 @@ class DeviceInstall(unittest.TestCase):
         self.assertEqual(action, "devices")
         self.assertEqual(fields["game"], self.game)
         self.assertEqual(fields["root"], str(self.root))
-        self.assertEqual(fields["profile"], hermes_host._profile_identity())
+        self.assertEqual(fields["profile"], hermes_host.profile_identity())
         self.assertNotIn("romPath", fields)
 
     def test_hardware_enabled_is_read_at_each_action(self):

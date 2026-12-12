@@ -4,7 +4,7 @@ import unittest.mock
 from pathlib import Path
 
 from backend import player
-from backend.library import PNG_MAGIC
+from backend.catalog import PNG_MAGIC
 from backend.system import paths
 from tests.support import isolated_home
 

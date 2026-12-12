@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 import json
-import os
 from pathlib import Path
 
-from .. import benchmark
+from .. import runs
 from . import host
 from .results import ADAPTER_ERROR_NEXT_STEP
 
@@ -26,19 +25,15 @@ NEXT_STEPS = {
 }
 
 
-def _same_folder(one, other) -> bool:
-    try:
-        return os.path.samefile(one, other)
-    except (OSError, ValueError):
-        return False
+from ..system.safe_io import same_folder as _same_folder
 
 
 def other_game_refusal(tool: str, folder: Path, conversation_id: str, session_id: str) -> str | None:
     """A library game is acted on only from its own conversation."""
-    registry = host._registry()
+    registry = host.registry()
     data = registry.load()
     ids = [value for value in (conversation_id, session_id) if value]
-    kind, bound = registry.binding_for(host._profile_identity(), ids, snapshot=data) if ids else (None, None)
+    kind, bound = registry.binding_for(host.profile_identity(), ids, snapshot=data) if ids else (None, None)
     other = registry.owning_game(str(folder), snapshot=data)
     if kind == "game":
         if other is not None and other["id"] == bound.get("id") and _same_folder(folder, other["projectRoot"]):
@@ -78,7 +73,7 @@ def tool_project(tool: str, args: dict, kwargs: dict) -> tuple[str | None, str |
     if project is not None and (not isinstance(project, str) or not project.strip()):
         return None, tool_error("project must be an absolute folder path.", "INVALID_ARGUMENTS")
     # A benchmark run's chat acts on its run's game only, and no other chat acts on a benchmark's game.
-    mine, refused = benchmark.project_refusal([conversation_id, session_id], project)
+    mine, refused = runs.project_refusal([conversation_id, session_id], project)
     if refused is not None:
         return None, tool_error(refused[1], refused[0], "Leave out project.")
     if mine is not None:
@@ -93,7 +88,7 @@ def tool_project(tool: str, args: dict, kwargs: dict) -> tuple[str | None, str |
         if refused:
             return None, refused
         return str(candidate), None
-    root = host._chat_project(conversation_id, session_id)
+    root = host.chat_project(conversation_id, session_id)
     if not root or not Path(root).is_dir():
         return None, tool_error(
             f"This chat has no current project. Select or create the game's project, then call {tool} again (or "

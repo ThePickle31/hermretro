@@ -3,7 +3,7 @@ import { HELPER_EVENTS, HELPER_NOTICE_KIND, helperNotice, isHelperNotice, reduce
 import { reportOf } from './report.js'
 import { stepArgs, stepInfo, toolFailed, withInfo } from './steps.js'
 import { thoughtBeforeWords } from './thoughts.js'
-import { unwrapCalls } from './tool-results.js'
+import { unwrapCalls } from '#app/tool-results.js'
 
 const lastItem = chat => chat.items[chat.items.length - 1]
 

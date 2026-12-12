@@ -3,7 +3,7 @@ import { Codicon, jsx, jsxs } from '#sdk'
 import { AGENT } from '#app/ids.js'
 import { moveFocus } from '#shared/ui/arrow-keys.js'
 import { BarMenu } from './menu.js'
-import { scaleLabel, SCALES } from './scale.js'
+import { scaleLabel, SCALES } from '#shared/player/scale.js'
 
 export function BarButton({ icon, label, text = null, onClick, pressed, disabled = false, primary = false, local = false }) {
   return jsxs('button', {

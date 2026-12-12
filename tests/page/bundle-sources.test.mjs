@@ -25,7 +25,7 @@ test('source edits mark stale the outputs whose source hashes cover them', async
   for (const file of ['page/frame/index.js', 'page/shared/player/protocol.js', 'page/shared/player/targets.js']) {
     assert.deepEqual(staleAfterEditing(file), ['desktop/plugin.js', 'player/frame-shim.js'], file)
   }
-  for (const file of ['page/shared/ui/text.js', 'page/shared/art/index.js']) {
+  for (const file of ['page/shared/ui/text.jsx', 'page/shared/art/index.js', 'page/app/tool-words.js']) {
     assert.deepEqual(staleAfterEditing(file), ['desktop/plugin.js'], file)
   }
 })

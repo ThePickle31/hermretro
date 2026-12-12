@@ -4,14 +4,14 @@ from unittest import mock
 from backend.history import listeners, moved, rpcs, snapshots
 from backend.history.rpcs import _snapshots_dir
 from backend.hermes import host
-from backend.library import game_card, layout
+from backend.catalog import game_card, layout
 from tests.support import isolated_home, make_library_game
 
 
 class MovedGame(unittest.TestCase):
     def setUp(self):
         self.home = isolated_home(self)
-        self.registry = host._registry()
+        self.registry = host.registry()
 
     def test_the_snapshots_move_with_the_game(self):
         old = _snapshots_dir() / "aaaaaaaaaaaa"

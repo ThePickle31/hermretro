@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from backend.library import device_records
+from backend.catalog import device_records
 
 FACTS = {"identity": "ab" * 16, "gameVersion": "0.1.0", "commit": None, "title": "Space Game", "via": "page",
          "romSha256": "c" * 64, "sizeBytes": 32768}  # fmt: skip

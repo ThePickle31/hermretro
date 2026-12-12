@@ -4,9 +4,11 @@ from contextlib import contextmanager
 from unittest import mock
 
 from backend.hermes import host as hermes_host
-from backend.library import delete_records, deletion, layout, play
-from backend.library.install import install_updates, installs
-from backend.library.install.install_locks import SwapError, id_lock
+from backend.library import delete_records
+from backend.catalog import layout, play
+from backend.catalog.install import install_locks, install_updates
+from backend.library.install import installs
+from backend.catalog.install.install_locks import SwapError, id_lock
 from backend.system import paths, trash
 from tests.backend.library.delete_case import DeleteCase
 from tests.support import bind_before, make_game_repo, make_installed_game, make_library_game
@@ -17,7 +19,7 @@ class Everything(DeleteCase):
         game, root = make_library_game(self.home, chat="chat-1")
         self.hermes.add(self.profile_home, "chat-1", "chat-1-delegate")
         self.registry.present(str(root))
-        snapshots = hermes_host._data_dir() / "snapshots" / game
+        snapshots = hermes_host.data_dir() / "snapshots" / game
         snapshots.mkdir(parents=True)
         done = self.delete(game, root, "everything")
         self.assertEqual(done["part"], "everything")
@@ -28,7 +30,7 @@ class Everything(DeleteCase):
         self.assertIsNone(self.registry.get(game))
         self.assertEqual(self.registry.presentations(), [])
         self.assertFalse(snapshots.exists())  # history's listener
-        fence = json.loads((hermes_host._data_dir() / "asset-versions" / "deleted.json").read_text())
+        fence = json.loads((hermes_host.data_dir() / "asset-versions" / "deleted.json").read_text())
         self.assertIn(str(root), fence)  # assets' listener
         self.assertEqual(self.workers.held, [])  # the reservation is released
         self.assertEqual(self.steps, ["checking", "deleting"])
@@ -58,7 +60,7 @@ class Everything(DeleteCase):
     def test_the_folder_name_is_not_free_until_the_records_are_gone(self):
         game, root = make_library_game(self.home)
         held = []
-        real_lock, real_remove = deletion.games_lock, self.registry.remove
+        real_lock, real_remove = install_locks.games_lock, self.registry.remove
 
         @contextmanager
         def lock(games):
@@ -71,7 +73,7 @@ class Everything(DeleteCase):
             held.append("remove")
             return real_remove(identifier)
 
-        with mock.patch.object(deletion, "games_lock", lock), mock.patch.object(self.registry, "remove", remove):
+        with mock.patch.object(install_locks, "games_lock", lock), mock.patch.object(self.registry, "remove", remove):
             self.delete(game, root, "everything")
         self.assertEqual(held, ["lock", "remove", "unlock"])
 
@@ -82,11 +84,11 @@ class Everything(DeleteCase):
         other, _ = make_library_game(self.home, "Other", chat="theirs")
         data = self.registry.load()  # a chat this game had and the other has now
         data["games"][game]["formerSessions"].append({"storedId": "theirs", "profile": self.profile, "aliases": []})
-        self.registry._save(data)
+        self.registry.save(data)
         self.registry.build_start("pending", self.profile)
         data = self.registry.load()
         data["games"][game]["formerSessions"].append({"storedId": "pending", "profile": self.profile, "aliases": []})
-        self.registry._save(data)
+        self.registry.save(data)
         for chat in ("first", "second", "theirs", "pending"):
             self.hermes.add(self.profile_home, chat)
         done = self.delete(game, root, "everything")
@@ -166,7 +168,7 @@ class GameAndSource(DeleteCase):
         for key in ("buildConsent", "testBuild", "sourceDigest"):
             self.assertNotIn(key, record)
         self.assertIsNotNone(play.rom_only_record(self.root))
-        from backend.library import release
+        from backend.catalog import release
 
         self.assertIs(release.local_edits(self.root), False)  # an untouched copy stays untouched
         entry = self.registry.get(self.game)
@@ -278,6 +280,13 @@ class Refusals(DeleteCase):
         (root / "build").symlink_to(self.home.base / "outside-build")
         self.refused("OUTSIDE_GAMES", game, root, "game")
         self.assertTrue((self.home.base / "outside-build" / "game.gbc").is_file())
+
+    def test_listener_preflight_preserves_everything_before_trash(self):
+        game, root = make_library_game(self.home)
+        with mock.patch("backend.library.deletion.events.listeners_ready", return_value=False):
+            self.refused("UNAVAILABLE", game, root, "everything")
+        self.assertTrue(root.is_dir())
+        self.assertEqual(self.trashed(), set())
 
     def test_no_trash_is_refused_before_anything_moves(self):
         game, root = make_library_game(self.home)

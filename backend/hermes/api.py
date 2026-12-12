@@ -12,12 +12,23 @@ import contextlib
 import functools
 import importlib
 import os
-import shutil
-import sys
 import threading
 from pathlib import Path
 
-from .api_chats import ChatDeleteError, chat_footprints, chat_usage, delete_chat  # noqa: F401 - re-exported
+from .api_chats import (  # noqa: F401 - re-exported
+    ChatDeleteError,
+    ChatStoreError,
+    all_session_ids,
+    chat_footprints,
+    chat_titles,
+    chat_usage,
+    delete_chat,
+    existing_sessions,
+    hermes_command,
+    lineage_tool_messages,
+    listed_chat_count,
+    root_chat_ids,
+)
 from .api_images import image_key_names, image_models, image_options, select_image  # noqa: F401 - re-exported
 
 # (module, attribute) for every Hermes name used below, in api_chats.py and in api_images.py; a dotted attribute is a
@@ -435,11 +446,6 @@ def broadcast(event: str, payload: dict) -> None:
         broadcast_plugin_event(PLUGIN_ID, event, payload)
     except Exception:  # an event is a prompt to read again, never the outcome itself
         pass
-
-
-def hermes_command() -> list[str]:
-    found = shutil.which("hermes")
-    return [found] if found else [sys.executable, "-m", "hermes_cli.main"]
 
 
 class GatewayError(Exception):

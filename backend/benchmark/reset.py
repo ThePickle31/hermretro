@@ -6,8 +6,8 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-from . import batches, deletions, store
-from .store import StoreError
+from ..runs import batches, deletions, store
+from ..runs import StoreError
 
 # What a reset leaves in the store: the lock every batch and reset takes, the chats still held to their run's rules,
 # which store this is since its last reset, and the deletions not finished (their chats still go) and the ids

@@ -7,8 +7,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-from backend import benchmark
-from backend.benchmark import batches, sessions
+from backend import runs
+from backend.runs import batches, sessions
 from backend.broker import broker as broker_module
 from backend.broker.broker import Denied, Lane
 from backend.hermes import host as hermes_host
@@ -16,11 +16,12 @@ from backend.hermes import api as hermes_api
 from backend.hermes import finite_chat
 from backend.hermes import tool_args
 from backend.benchmark import hooks
-from backend.library import games, report_tools
+from backend.catalog import games
+from backend.library.workflow import report_tools
 from backend.library.publish import publish_tools
 from backend.library import tools as library_tools
 from backend.setup import hooks as setup_hooks
-from backend.setup import provision
+from backend.toolchain import provision
 from backend.setup import tools as setup_tools
 from backend.system import paths
 from tests.backend.broker.bare import bare_broker
@@ -70,10 +71,10 @@ class WhichChats(SessionCase):
     def test_inside_the_benchmarks_folder_is_decided_by_the_folder_not_its_spelling(self):
         link = self.base / "shortcut"
         link.symlink_to(self.game.parent)
-        self.assertTrue(paths.in_benchmark(link / "game"))
-        self.assertTrue(paths.in_benchmark(self.game / "not" / "made" / "yet"))
-        self.assertFalse(paths.in_benchmark(self.frog))
-        self.assertFalse(paths.in_benchmark(self.base / "benchmark"))
+        self.assertTrue(runs.in_benchmark(link / "game"))
+        self.assertTrue(runs.in_benchmark(self.game / "not" / "made" / "yet"))
+        self.assertFalse(runs.in_benchmark(self.frog))
+        self.assertFalse(runs.in_benchmark(self.base / "benchmark"))
 
 
 class TheLibrary(SessionCase):
@@ -105,7 +106,7 @@ class TheBroker(SessionCase):
 
     def guard(self, conversation, tool, arguments):
         lane = Lane((PROFILE, conversation))
-        self.broker.guard_selection(lane.owner, lane, tool, arguments)
+        self.broker.selection.guard_selection(lane.owner, lane, tool, arguments)
 
     def denied(self, *args):
         with self.assertRaises(Denied) as refused:
@@ -399,6 +400,6 @@ class TheTools(SessionCase):
         self.assertEqual((root, json.loads(refused)["code"]), (None, "BENCHMARK_GAME"))
 
     def test_the_front_door_is_what_the_broker_and_the_tools_use(self):
-        self.assertIs(benchmark.session_of, sessions.session_of)
-        self.assertEqual(benchmark.destination(["bench-chat"]), str(self.game))
-        self.assertIsNone(benchmark.destination(["plain-chat"]))
+        self.assertIs(runs.session_of, sessions.session_of)
+        self.assertEqual(runs.destination(["bench-chat"]), str(self.game))
+        self.assertIsNone(runs.destination(["plain-chat"]))

@@ -1,6 +1,8 @@
 from unittest import mock
 
-from backend.setup import first_run, first_run_store as store, image_setup
+from backend.setup import first_run
+from backend.setup.providers import image_setup
+from backend.toolchain import first_run_store as store
 from tests.backend.setup.test_first_run import FirstRunFixture
 
 OPTIONS = {

@@ -29,7 +29,7 @@ class OtherCopyOfThePlugin(unittest.TestCase):
         with (
             mock.patch.object(hermes_host, "ensure_broker", busy),
             mock.patch.object(hermes_host, "try_connect", lambda _dir: (client, None)),
-            mock.patch.object(hermes_host, "_profile_identity", lambda: "/profiles/hermretro"),
+            mock.patch.object(hermes_host, "profile_identity", lambda: "/profiles/hermretro"),
         ):
             handler = hermes_host.make_tool_handler(self.ctx, {"name": "rom_build"})
             return json.loads(handler({}, conversation_id="chat-a", session_id="chat-a"))

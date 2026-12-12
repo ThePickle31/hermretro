@@ -1,9 +1,8 @@
 import { Button, Codicon, host, jsx, jsxs } from '#sdk'
 import { AGENT_SETTINGS_HREF } from '#app/ids.js'
-import { Chip } from '#shared/ui/chip.js'
 import { ExternalLink, LINKS } from '#shared/ui/links.js'
 import { PromptBlock } from '#app/prompt-block.js'
-import { Facts, Lede, Small } from '#shared/ui/text.js'
+import { Chip, Facts, Lede, Small } from '#shared/ui/text.jsx'
 import { MANUAL_STEPS } from './steps.js'
 
 export const DEVICE_CLI_PROMPT = "Install ModRetro's Chromatic device software for hermretro so I can use my physical Chromatic."

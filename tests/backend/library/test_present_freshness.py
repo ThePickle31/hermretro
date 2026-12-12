@@ -6,7 +6,7 @@ import unittest
 from unittest import mock
 
 from backend.hermes import host as hermes_host
-from backend.library import games
+from backend.catalog import games
 from backend.library import tools as library_tools
 from backend.system import paths
 from tests.support import isolated_home, make_library_game
@@ -95,7 +95,7 @@ class PresentFreshness(unittest.TestCase):
 
     def test_a_recorded_build_newer_than_its_copy_asks_for_the_copy_not_another_build(self):
         build = {"t": time.time(), "ok": True, "rom": None, "sha256": None, "error": None}
-        hermes_host._registry().upsert(str(self.root), build=build)
+        hermes_host.registry().upsert(str(self.root), build=build)
         fresh, why, next_step = self.freshness()
         self.assertFalse(fresh)
         self.assertIn("older than the last ROM build", why)
@@ -111,7 +111,7 @@ class PresentFreshness(unittest.TestCase):
 
     def test_a_failed_build_says_to_fix_it_first(self):
         build = {"t": time.time(), "ok": False, "rom": None, "sha256": None, "error": "x"}
-        hermes_host._registry().upsert(str(self.root), build=build)
+        hermes_host.registry().upsert(str(self.root), build=build)
         self.assertIn("Fix what the build reported first", self.freshness()[2])
 
     def export(self, arguments=None):
@@ -149,7 +149,7 @@ class PresentFreshness(unittest.TestCase):
     def test_a_missing_copy_of_a_current_build_asks_only_for_the_copy(self):
         shutil.rmtree(self.web)
         build = {"t": time.time(), "ok": True, "rom": None, "sha256": None, "error": None}
-        hermes_host._registry().upsert(str(self.root), build=build)
+        hermes_host.registry().upsert(str(self.root), build=build)
         self.assertIn("chromatic_web_preview", self.freshness()[2])
         self.assertNotIn("Run chromatic_rom_build", self.freshness()[2])
 

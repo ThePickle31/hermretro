@@ -1,3 +1,4 @@
+from contextlib import closing
 import sqlite3
 import subprocess
 import sys
@@ -45,12 +46,12 @@ class ChatFootprints(unittest.TestCase):
         self.home = isolated_home(self)
         self.profile = self.home.base / "profile"
         self.profile.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.profile / "state.db") as store:  # Hermes's two transcript guards
+        with closing(sqlite3.connect(self.profile / "state.db")) as store, store:  # Hermes's two transcript guards
             store.execute("CREATE TABLE session_turn_leases (conversation_id TEXT, holder TEXT, expires_at REAL)")
             store.execute("CREATE TABLE compression_locks (session_id TEXT, holder TEXT, expires_at REAL)")
 
     def guard(self, table, identifier, expires_in):
-        with sqlite3.connect(self.profile / "state.db") as store:
+        with closing(sqlite3.connect(self.profile / "state.db")) as store, store:
             store.execute(f"INSERT INTO {table} VALUES (?, 'pid=1:turn=a', ?)", (identifier, time.time() + expires_in))
 
     def read(self, store, ids):

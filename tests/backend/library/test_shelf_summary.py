@@ -4,9 +4,10 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 from backend.hermes import host
-from backend.library import game_card, game_cover, jobs, layout, licence, play, release, rpcs, shelf_reads
-from backend.library.install import install_build
-from backend.library.games import game_id
+from backend.catalog import game_card, game_cover, layout, licence, play, release, shelf_reads
+from backend.library import jobs, rpcs
+from backend.catalog.install import install_build
+from backend.catalog.games import game_id
 from backend.system import paths
 from tests.support import FakeBrokerClient, isolated_home, make_installed_game, make_library_game, make_project
 
@@ -14,7 +15,7 @@ from tests.support import FakeBrokerClient, isolated_home, make_installed_game, 
 class ShelfSummary(unittest.TestCase):
     def setUp(self):
         self.home = isolated_home(self)
-        self.registry = host._registry()
+        self.registry = host.registry()
         self.ctx = Mock()
         self.ctx.get_config.return_value = False
         self.games = rpcs.rpc_games(self.ctx)

@@ -3,7 +3,7 @@ import os
 import unittest
 from unittest import mock
 
-from backend.benchmark import store
+from backend.runs import store
 from tests.support import isolated_home
 
 

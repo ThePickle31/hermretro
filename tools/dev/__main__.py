@@ -78,7 +78,7 @@ def desktop_source(given: str | None) -> Path:
 
 
 def cmd_setup(args) -> int:
-    for folder in ("tools/npm", "tools/engine/npm"):
+    for folder in ("tools/npm",):
         lock = TOP / folder / "package-lock.json"
         installed = TOP / folder / "node_modules" / ".package-lock.json"
         if not installed.is_file() or installed.stat().st_mtime < lock.stat().st_mtime:

@@ -5,8 +5,9 @@ description: Working on the Hermes Desktop page (page/) and the player frame. Us
 
 # The page
 
-`page/` is the source; `node tools/bundle/bundle.mjs` builds `desktop/plugin.js` and `player/frame-shim.js`, which
-are committed and never edited by hand. Each page's own `README.md` (in `page/pages/<page>/`) says what it shows,
+`page/` is the source; `node tools/bundle/bundle.mjs` builds `desktop/plugin.js`,
+`player/frame-shim.js`, `page/app/rpc-names.js` and `page/app/tool-words.js`. Commit the generated files with
+their sources and never edit them by hand. Each page's own `README.md` (in `page/pages/<page>/`) says what it shows,
 its events, slots and tests.
 
 | Read | For |

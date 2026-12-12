@@ -92,6 +92,6 @@ class Guests(unittest.TestCase):
         self.assertEqual((fetch(self.guest["url"])[0], fetch(newest["url"])[0]), (404, 200))
 
     def test_what_is_no_cartridge_is_refused(self):
-        for rom in (b"", b"\0" * (player_server.library.MAX_ROM_BYTES + 1)):
+        for rom in (b"", b"\0" * (player_server.catalog.cartridge.MAX_ROM_BYTES + 1)):
             with self.assertRaises(player.PlayerError):
                 player.guest_url(rom, True)
