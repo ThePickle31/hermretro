@@ -38,8 +38,8 @@ await runScenario(async ({ act, buildScenario, check, mount, page, scenario, set
   })
   check('the loader is styled, and appears only after a moment', () => {
     const css = view.node.ownerDocument.querySelector('style')?.textContent ?? [...view.node.querySelectorAll('style')].map(node => node.textContent).join('')
-    assert.match(css, /\.cs-lem path \{ fill: none; \}/)
-    assert.match(css, /\.cs-watch \{[^}]*animation: cs-watch-in [^}]* \.3s backwards;/)
+    assert.match(css, /\.cs-lem path\{fill:none\}/)
+    assert.match(css, /\.cs-watch\{[^}]*animation:cs-watch-in [^}]* \.3s backwards;/)
   })
   await view.close()
 }, { liveQueries: ['games'] })

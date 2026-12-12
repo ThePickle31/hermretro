@@ -17,6 +17,7 @@ import { createRequire } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { cssMinify } from './css-minify.mjs'
 import { lineCount, lintSources, sourceFiles } from './lint.mjs'
 import { findModules, MISSING_HINT } from './node-modules.mjs'
 import { pageDeclarations } from './page-declarations.mjs'
@@ -92,6 +93,7 @@ const TARGETS = [
     // keepNames, so a stack's frames are named as in the source. The line limit keeps lines short for the install
     // scanner, which reads line by line.
     esbuild: { format: 'esm', external: EXTERNAL, minify: true, keepNames: true, lineLimit: 200 },
+    minifyCss: true,
     // Hermes's install scanner notes any single file over 1024 KB (MAX_PLUGIN_SINGLE_FILE_KB).
     maxBytes: 1_000_000,
     warnBytes: 900_000,
@@ -162,7 +164,7 @@ export const artDataUrl = {
   }
 }
 
-const options = target => ({
+const options = (target, tools) => ({
   absWorkingDir: ROOT,
   entryPoints: [target.entry],
   bundle: true,
@@ -176,16 +178,16 @@ const options = target => ({
   metafile: true,
   logLevel: 'warning',
   alias: Object.fromEntries(Object.entries(ALIASES).map(([alias, target]) => [alias, `./${target}`])),
-  plugins: [artDataUrl]
+  plugins: [artDataUrl, ...(target.minifyCss ? [cssMinify(tools.ts)] : [])]
 })
 
-const buildAll = tools => Promise.all(TARGETS.map(target => tools.esbuild.build(options(target))))
+const buildAll = tools => Promise.all(TARGETS.map(target => tools.esbuild.build(options(target, tools))))
 
 function sourcesHash(target) {
   const hash = createHash('sha256')
   const files = target.sources.flatMap(folder => sourceFiles(abs(folder)).map(name => `${folder}/${name}`))
 
-  for (const file of [...files, 'tools/bundle/bundle.mjs', 'tools/bundle/pixel-font.mjs'].sort()) {
+  for (const file of [...files, 'tools/bundle/bundle.mjs', 'tools/bundle/css-minify.mjs', 'tools/bundle/pixel-font.mjs'].sort()) {
     hash.update(file).update('\0').update(readFileSync(abs(file)))
   }
 
@@ -349,7 +351,7 @@ async function watch(tools) {
         emit(latest, tools)
       }
     }
-    const buildOptions = options(target)
+    const buildOptions = options(target, tools)
     buildOptions.plugins.push({ name: 'emit', setup: build => build.onEnd(onEnd) })
     const context = await tools.esbuild.context(buildOptions)
 
