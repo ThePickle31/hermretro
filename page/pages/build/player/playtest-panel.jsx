@@ -81,7 +81,10 @@ export function PlaytestPanel(props) {
   }
   const change = patch => {
     setChosen(item)
-    update(item.key, { item: general ? null : item, question: prompt.text, ...draft, ...patch })
+    const answer = { item: general ? null : item, question: prompt.text, outcome: 'issue', ...draft, ...patch }
+    const choice = answer.choice === 'Other' ? '' : answer.choice
+    answer.text = [choice, answer.note?.trim()].filter(Boolean).join(' · ')
+    update(item.key, answer)
   }
   const next = () => {
     if (following) select(following)
@@ -131,9 +134,10 @@ export function PlaytestPanel(props) {
     return watchSize(() => element.scrollIntoView?.({ block: 'nearest' }), element)
   }, [open])
 
+  const showingInput = general || draft.choice === 'Other' || draft.addNote || draft.image || editing
   useEffect(() => {
-    if (open && !busy && (general || draft.choice === 'Other')) input.current?.focus()
-  }, [open, busy, general, draft.choice, item.key])
+    if (open && showingInput && !busy && !review && !list) input.current?.focus()
+  }, [open, showingInput, busy, review, list, item.key])
 
   const reviewButton = count ? <button type="button" className="cs-b-link" onClick={showReview}>
     <Codicon name="note" size={14} /> Review ({count})
@@ -149,7 +153,6 @@ export function PlaytestPanel(props) {
     <button type="button" className="cs-ip-btn" disabled={busy} onClick={reportIssue}><Codicon name="flag" size={14} />Report issue</button>
   </div>
 
-  const showingInput = general || draft.choice || draft.image || draft.text
   const back = () => {
     if (unanswered.length) select(unanswered[0])
     else if (items.length) setPage('list')
@@ -178,7 +181,7 @@ export function PlaytestPanel(props) {
           <div className="cs-pt-row">
             {[...prompt.replies, 'Other'].map((label, i) =>
               <button key={label} type="button" className="cs-b-sugg-chip" aria-pressed={draft.choice === label}
-                onClick={() => change({ choice: label, text: label === 'Other' ? '' : label, outcome: i === 0 ? 'works' : 'issue' })}>
+                onClick={() => change({ choice: label, outcome: i === 0 ? 'works' : 'issue' })}>
                 {label}
               </button>
             )}
@@ -187,7 +190,7 @@ export function PlaytestPanel(props) {
         {showingInput ? <div className="cs-pt-entry">
           <Thumbnail answer={draft} />
           <textarea ref={input} aria-label="Playtest feedback" maxLength={1000} placeholder="What happened?" rows={2}
-            value={draft.text} onChange={event => change({ text: event.target.value })} />
+            value={draft.note ?? ''} onChange={event => change({ note: event.target.value, addNote: true })} />
           {draft.image ? <button type="button" className="cs-ip-btn" aria-label="Remove frame" onClick={() => change({ image: '', pin: null })}>
             <Codicon name="close" size={14} />
           </button> : null}
@@ -198,6 +201,9 @@ export function PlaytestPanel(props) {
           </button>
           {!draft.image ? <button type="button" className="cs-ip-btn" disabled={!ready} aria-label="Attach frame" onClick={() => void capture(false)}>
             <Codicon name="device-camera" size={14} />
+          </button> : null}
+          {!showingInput && draft.choice ? <button type="button" className="cs-ip-btn" onClick={() => change({ addNote: true })}>
+            <Codicon name="note" size={14} />Add note
           </button> : null}
           <span className="cs-grow" />
           {general ? <button type="button" className="cs-ip-btn" onClick={() => { update(null, null); setOpen(false); setChosen(null) }}>Cancel</button>
