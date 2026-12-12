@@ -161,8 +161,9 @@ reported `passed` with a `finishRun` that ended `passed`. An accepted report kee
 `.hermretro/playtest.json` `verified`, by check, with the ROM's hash and the check's words), and the gate counts them
 for both tools while the ROM and the words stay (`playtest.verified`), so a check no replay can judge is shown by a
 report and then presented. `nextStep` names what to do (no `chromatic_playtest` step for a game without a plan) and
-ends with the override: `unfinished` (1–160 characters), given only when the user asked for the game as it is (or, in
-a report, a failure the turn could not fix or a turn that built nothing), passes the gate; the game is shown with
+ends with the override. `unfinished` (1–160 characters) passes the gate when the user asked for the game as it is.
+Presentation alone also allows it for the first-level review. A report also allows it for a failure the turn could
+not fix or a turn that built nothing. The game is shown with
 `unfinished` (above), the report with `report.unfinished`, `report.notVerified` (the gate's `reasons`) and a warning,
 and the Build card shows both. In a report with other problems the gate's error and next step are one more problem
 (`INVALID_REPORT`).
