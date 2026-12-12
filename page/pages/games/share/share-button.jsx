@@ -191,7 +191,15 @@ function SharePanel({ ctx, game, close, opener }) {
     setBusy(false)
     setError('')
     setConfirmed(false)
-    setReport(old => old && { ...old, review: null, blocking: [], warnings: [], manifest: null, removed: [] })
+    // A contents change invalidates the package, but the sign-in panel owns a live device code and timer.
+    setReport(old => old && {
+      ...old,
+      review: null,
+      blocking: key === 'mode' ? old.blocking?.filter(setupProblem) : [],
+      warnings: [],
+      manifest: null,
+      removed: []
+    })
     setDraft(old => ({ ...old, [key]: value, ...(key === 'account' ? { repo: undefined, copyright: undefined } : {}) }))
     if (['mode', 'format', 'account', 'bump'].includes(key)) refresh()
   }
