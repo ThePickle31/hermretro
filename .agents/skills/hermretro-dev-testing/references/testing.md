@@ -289,7 +289,7 @@ is refused.
 each, naming no kind) goes at the same time to its own one-shot chat in the `hermretro` profile (`hermes -p hermretro
 chat --query-file <prompt> --oneshot -Q --reasoning high`), on the checkout that profile loads (`python tools/dev
 live`). Each prompt goes as written, and each chat makes its game in the kind the Labs switch Custom games names, as
-any studio chat with no game of its own does: its first turn keeps that kind for it, a C chat is told so, and the
+any studio chat with no game of its own does: its first turn keeps that kind for it, both kinds receive their creation and authoring rules, and the
 broker refuses it the other kind (`make_chat_context`, `backend/library/hooks.py`). `run` asks the gateway's `status`
 for the switch as it starts and `run.json` records that `kind`; to measure the other kind, turn the switch over first.
 Each chat starts in the profile's own working folder (its `terminal.cwd`), as a studio chat does: started in a

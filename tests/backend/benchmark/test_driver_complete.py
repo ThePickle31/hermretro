@@ -30,7 +30,7 @@ class Incomplete(DriverCase):
 
     def test_the_instruction_follows_the_prompt_after_a_blank_line(self):
         batch = {"prompt": {"text": "Make a platformer.\n\n"}}
-        self.assertEqual(told.sent(batch), "Make a platformer.\n\n" + ON_ITS_OWN)
+        self.assertEqual(told.sent(batch), "Make a platformer.\n\n" + ON_ITS_OWN + " " + told.kind_context("gbstudio"))
         for words in ("do not ask questions or wait for approval", "title screen to the ending", "build report"):
             self.assertIn(words, ON_ITS_OWN)
 

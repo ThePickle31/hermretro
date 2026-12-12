@@ -100,7 +100,9 @@ def build_context(session_id=None, is_first_turn=False, **_kwargs):
         root = bound.get("projectRoot")
         title = bound.get("title") or Path(root or "").name
         made_in = "gbdk" if root and catalog.project.written_in_c(Path(root)) else "gbstudio"
-        guidance = _game_guidance(bound, root, is_first_turn, plan_stages.own(bound, profile), made_in)
+        stages = plan_stages.own(bound, profile)
+        guidance = _game_guidance(bound, root, is_first_turn, stages, made_in)
+        report = "" if plan_stages.open_stage(stages) else " " + workflow.BUILD_REPORT_GUIDANCE
         return {
             "context": (
                 f"[hermretro] This is the Build conversation of the game \"{title}\" "
@@ -108,13 +110,12 @@ def build_context(session_id=None, is_first_turn=False, **_kwargs):
                 "call. This conversation works on this one game: do not create or open other "
                 "projects here; for another game the user uses New Game or picks it on the "
                 "hermretro Build page. "
+                + workflow.KIND_RULES[made_in]
+                + " "
                 + workflow.SHOW_ART_CONTEXT
                 + " "
                 + guidance
-                + " "
-                + workflow.BUILD_REPORT_GUIDANCE
-                + " "
-                + workflow.KIND_RULES[made_in]
+                + report
             )
         }
     if kind == "pending":
@@ -122,17 +123,18 @@ def build_context(session_id=None, is_first_turn=False, **_kwargs):
         called = f" called \"{name}\"" if name else ""
         made_in = bindings.new_game_kind(bound)
         if bound.get("plan") and plan_stages.state(bound):
-            start = ("; their message is the idea. " if is_first_turn else ". ") + _plan_guidance(bound, made_in)
+            start = ("Their message is the idea. " if is_first_turn else "") + _plan_guidance(bound, made_in)
         elif is_first_turn:
-            start = "; their message is the idea. " + workflow.BUILD_START
+            start = "Their message is the idea. " + workflow.BUILD_START
         else:
-            start = ". " + workflow.BUILD_CONTINUE
+            start = workflow.BUILD_CONTINUE
         return {
             "context": (
                 f"[hermretro] The user started a new Game Boy Color game{called} with New Game on the "
-                "hermretro Build page" + start + " Create exactly one new "
-                f"project ({bindings.NEW_PROJECT[made_in]}): it becomes this "
-                "conversation's game. " + workflow.KIND_RULES[made_in]
+                "hermretro Build page. "
+                + workflow.KIND_RULES[made_in]
+                + " When approved, create exactly one new project "
+                f"({bindings.NEW_PROJECT[made_in]}). " + start
             )
         }
     return None
@@ -141,9 +143,7 @@ def build_context(session_id=None, is_first_turn=False, **_kwargs):
 @hook("pre_llm_call", needs_ctx=True)
 def make_chat_context(ctx):
     def chat_context(session_id=None, **_kwargs):
-        """A chat with no game and no New Game record makes a new game of the kind Custom games names the first time
-        it is asked, kept for it; told only of C, since the system prompt's rules are GB Studio's. A benchmark run's
-        chat and a subagent's are left alone."""
+        """Keep the kind chosen on the first turn. Runs and child chats get their own instructions."""
         if not isinstance(session_id, str) or not session_id or host.is_child(session_id):
             return None
         try:
@@ -152,11 +152,11 @@ def make_chat_context(ctx):
             made_in = host.registry().chat_kind(host.profile_identity(), session_id, lambda: bindings.kind(ctx))
         except Exception:
             return None
-        if made_in != "gbdk":
+        if made_in is None:  # Already bound. build_context owns this turn.
             return None
         return {
-            "context": "[hermretro] A new game made in this chat is written in C: create its project with "
-            f"{bindings.NEW_PROJECT[made_in]}. " + workflow.C_GAME_RULES
+            "context": f"[hermretro] For a new game in this chat, use {bindings.NEW_PROJECT[made_in]} after approval. "
+            + workflow.KIND_RULES[made_in]
         }
 
     return chat_context

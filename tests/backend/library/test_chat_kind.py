@@ -1,6 +1,4 @@
-"""A studio chat with no game and no New Game record makes a new game of the kind Custom games names the first time its
-turn is read, kept for that chat: with the switch on its turns name the C template and the rules for C, with it off
-they add nothing to the system prompt's GB Studio rules, and the switch turned over afterwards changes neither."""
+"""An unbound chat keeps the project rules it received on its first turn."""
 
 import os
 import sqlite3
@@ -17,8 +15,12 @@ from backend.setup.reset import parts as reset
 from tests.support import isolated_home, make_library_game, registered_hook
 
 IN_C = (
-    '[hermretro] A new game made in this chat is written in C: create its project with chromatic_project_create, '
-    'template "c". ' + workflow.C_GAME_RULES
+    '[hermretro] For a new game in this chat, use chromatic_project_create, template "c" after approval. '
+    + workflow.C_GAME_RULES
+)
+IN_STUDIO = (
+    "[hermretro] For a new game in this chat, use chromatic_project_create or chromatic_project_create_blank "
+    "after approval. " + workflow.GAME_RULES
 )
 
 
@@ -42,10 +44,10 @@ class ChatKind(unittest.TestCase):
         self.assertEqual(self.turn("plain", on=True), IN_C)
         self.assertEqual(host.registry().kept_kind(host.profile_identity(), ["plain"]), "gbdk")
 
-    def test_switch_off_a_chat_hears_only_the_system_prompts_gb_studio_rules(self):
-        self.assertIsNone(self.turn("plain", on=False))
+    def test_switch_off_a_chat_gets_the_gb_studio_rules(self):
+        self.assertEqual(self.turn("plain", on=False), IN_STUDIO)
         self.assertEqual(host.registry().kept_kind(host.profile_identity(), ["plain"]), "gbstudio")
-        self.assertIn(workflow.GAME_RULES, workflow.SYSTEM_PROMPT_SECTION)
+        self.assertNotIn(workflow.GAME_RULES, workflow.SYSTEM_PROMPT_SECTION)
 
     def test_the_environment_turns_it_on(self):
         with mock.patch.dict(os.environ, {"HERMRETRO_FLAGS": "custom_games"}):
@@ -59,7 +61,7 @@ class ChatKind(unittest.TestCase):
                 self.settings["flag_custom_games"] = not on
                 with mock.patch.dict(os.environ, {"HERMRETRO_FLAGS": "" if on else "custom_games"}):
                     self.assertEqual(self.turn(chat), first)
-                    self.assertEqual(self.turn(f"new-{on}"), None if on else IN_C, "a new chat follows the switch")
+                    self.assertEqual(self.turn(f"new-{on}"), IN_STUDIO if on else IN_C, "a new chat follows the switch")
 
     def test_the_kept_kind_follows_the_conversation_through_every_compaction_into_its_next_session(self):
         compacted = registered_hook("post_compaction")
@@ -122,13 +124,13 @@ class ChatKind(unittest.TestCase):
         self.assertEqual(self.turn("plain", on=False), IN_C)
 
     def test_a_chat_that_made_a_game_and_compacted_keeps_its_kind_after_games_are_deleted(self):
-        self.assertIsNone(self.turn("plain", on=False))
+        self.assertEqual(self.turn("plain", on=False), IN_STUDIO)
         _, root = make_library_game(self.home, "Bee Run")
         host.registry().upsert(str(root), claim=(host.profile_identity(), "plain", ()))
         registered_hook("post_compaction")(session_id="plain-next", old_session_id="plain", kind="summarize")
         self.settings["flag_custom_games"] = True
         self.assertTrue(reset.clear("games", self.home.data, [])["ok"])
-        self.assertIsNone(self.turn("plain-next"))
+        self.assertEqual(self.turn("plain-next"), IN_STUDIO)
         self.assertEqual(list(self.kept()), ["plain"])
 
     def test_deleting_chats_drops_the_kinds_of_the_chats_that_went(self):

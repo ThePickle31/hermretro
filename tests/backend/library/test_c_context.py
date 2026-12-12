@@ -50,7 +50,7 @@ class CGameContext(unittest.TestCase):
         ):
             self.assertIn(rule, workflow.C_GAME_RULES)
         self.assertNotIn(workflow.C_GAME_RULES, workflow.SYSTEM_PROMPT_SECTION)
-        self.assertIn(workflow.GAME_RULES, workflow.SYSTEM_PROMPT_SECTION)
+        self.assertNotIn(workflow.GAME_RULES, workflow.SYSTEM_PROMPT_SECTION)
 
 
 if __name__ == "__main__":

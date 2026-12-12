@@ -3,8 +3,7 @@ starts it (the ``benchmark_run_start`` RPC, with Custom games on or off), driven
 for Hermes's gateway that plays the run's chat: it reads the text the driver sent and makes the calls it names through
 a broker of its own. With the switch on, GB Studio's creator is refused, the C template makes the game in the run's
 folder, the broker selects and builds it, a new broker selects it again, and the run's result names it, its ROM and
-its kind, so the page offers it, plays it and keeps it as a C game. With it off the chat hears what a run heard before
-kinds, the C template is refused and GB Studio's creator makes the run's game. In a home of its own: the suite's
+its kind, so the page offers it, plays it and keeps it as a C game. With it off the chat hears the GB Studio rules, the C template is refused and GB Studio's creator makes the run's game. In a home of its own: the suite's
 broker reads the user's hermretro home."""
 
 import hashlib
@@ -17,7 +16,7 @@ from unittest import mock
 from backend.benchmark import results, rpcs
 from backend.runs import batches, store
 from backend.broker.client import ensure_broker
-from backend.hermes.workflow import ON_ITS_OWN
+from backend.hermes.workflow import GAME_RULES, ON_ITS_OWN
 from backend.catalog import game_card
 from backend.system import paths
 from tests.acceptance.fixture import structured, toolchain_home
@@ -213,9 +212,10 @@ def gb_studio_run(suite, batch: str, folder: str, text: str, seen: dict) -> None
     result = batches.read_run(batch, folder, batches.RESULT)
     suite.check(
         "BK4",
-        "Custom games off as the batch starts: its run's chat hears what a run heard before kinds and nothing of C, "
+        "Custom games off as the batch starts: its run's chat hears the GB Studio rules and nothing of C, "
         "the C template is refused, and GB Studio's creator makes the run's game, which the result names as GB Studio",
-        text == PROMPT + "\n\n" + ON_ITS_OWN
+        text.startswith(PROMPT + "\n\n" + ON_ITS_OWN + " ")
+        and text.endswith(GAME_RULES)
         and not any(word in text for word in ("gbdk", 'template "c"', "c-game-development", "graphics_to_c"))
         and seen.get("refused") == "CUSTOM_GAMES_OFF"
         and not (seen.get("created", {}).get("result") or {}).get("isError")
