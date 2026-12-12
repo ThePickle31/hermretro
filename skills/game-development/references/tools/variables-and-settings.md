@@ -31,7 +31,7 @@ Creates a named global variable or renames an existing one. Returns its ID.
   `VARIABLE_LIMIT_EXCEEDED`: IDs 0 to 511 are all taken; give an explicit `variableId`. `STALE_RESOURCE`: the
   variables changed; inspect again.
 - **Example:** `chromatic_variable_set {"name": "coins"}`
-- **More:** [resource tools](../resource-tools.md#the-tools-by-resource).
+- **More:** [variable and event examples](../project-authoring.md#semantic-tool-calls).
 
 ## `chromatic_variable_delete`
 

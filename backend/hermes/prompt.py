@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 from . import workflow
@@ -9,13 +8,15 @@ from . import workflow
 SKILL_FOLDERS = (Path(__file__).parents[2] / "skills",)
 SECTIONS = (("hermretro.guide", workflow.SYSTEM_PROMPT_SECTION, {"position": "after_memory", "max_chars": 2000}),)
 
-
-def skill_description(path: Path) -> str:
-    """Hermes indexes what register_skill receives. Our front matter uses a single JSON string per description."""
-    with path.open(encoding="utf-8") as page:
-        for number, line in enumerate(page):
-            if number and line.strip() == "---":
-                break
-            if line.startswith("description: "):
-                return json.loads(line.removeprefix("description: "))
-    raise ValueError(f"Missing skill description in {path}")
+# Hermes indexes the description passed at registration. Keep it in the fingerprinted backend so a linked
+# checkout changing only a label still signals a reload. The registration test checks every entry page.
+SKILL_DESCRIPTIONS = {
+    "c-game-development": "Build and edit C games using GBDK and gbdk.json.",
+    "deployment": "Discover, capture, stream and flash a Chromatic.",
+    "game-development": "Build and edit GB Studio games. Find HermRetro tools.",
+    "game-planning": "Plan games, review stages and define acceptance tests.",
+    "hermretro-game-uploading": "Export locally or publish a game to GitHub.",
+    "pixel-art": "Create sprites, backgrounds, animations and covers.",
+    "rom-debugging": "Playtest ROMs, debug failures and verify game completion.",
+    "setup": "Install or repair compiler and emulator dependencies.",
+}

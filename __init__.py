@@ -45,7 +45,7 @@ def _register_agent(ctx, declared):
             emoji=tool.emoji,
         )
     for name, path in declared.skills:
-        ctx.register_skill(name, path, description=prompt.skill_description(path))
+        ctx.register_skill(name, path, description=prompt.SKILL_DESCRIPTIONS.get(name, ""))
     for name in declared.hook_names():
         ctx.register_hook(name, declared.hook(name, ctx))
     for name, text, options in declared.sections:

@@ -122,6 +122,8 @@ class Registration(unittest.TestCase):
         shipped = {
             path.name: path / "SKILL.md" for path in (ROOT / "skills").iterdir() if (path / "SKILL.md").is_file()
         }
+        index = plugin_module(self.plugin, "backend.hermes.prompt").SKILL_DESCRIPTIONS
+        self.assertEqual(set(index), set(shipped))
         self.assertEqual({name: path for name, (path, _) in given["skill"]}, shipped)
         for name, (path, description) in given["skill"]:
             with self.subTest(skill=name):
