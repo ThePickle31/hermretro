@@ -3,7 +3,6 @@ and the forced ROM path; its build asks for no browser copy, and the digest it r
 
 import json
 import os
-import threading
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -11,8 +10,8 @@ from unittest import mock
 from backend.broker.broker import Denied, Lane, game_rom_arguments
 from backend.broker.lane import canonical_descriptor, canonical_hash
 from backend.hermes import host
-from backend.library import BUILD_SOURCES, file_sha256, freshness, release
-from backend.library.install import install_build
+from backend.catalog import BUILD_SOURCES, file_sha256, freshness, release
+from backend.catalog.install import install_build
 from backend.system import paths
 from tests.backend.broker.bare import EngineStub, bare_broker
 from tests.support import isolated_home, make_c_game, make_library_game, make_rom
@@ -55,16 +54,14 @@ class CGameBroker(unittest.TestCase):
         self.home = isolated_home(self)
         self.engines = []
         self.broker = bare_broker(
-            games=host._registry(),
+            games=host.registry(),
             tools={t["name"] for t in PINNED},
             read_only=READ_ONLY,
-            hardware_lock=threading.Lock(),
-            prepare_lock=threading.Lock(),
             pinned_hash=canonical_hash([]),
             writer_handoff_idle=60.0,
         )
-        self.broker.owner_of = lambda request: (host._profile_identity(), request["conversation"])
-        self.broker.new_engine = self.new_engine
+        self.broker.owner_of = lambda request: (host.profile_identity(), request["conversation"])
+        self.broker.lanes.new_engine = self.new_engine
         self.id, self.root = make_library_game(self.home, "Dot Run", c=True, chat=CHAT)
         self.real = os.path.realpath(self.root)
         self.descriptor = str(Path(self.real) / "gbdk.json")
@@ -78,7 +75,7 @@ class CGameBroker(unittest.TestCase):
         return self.broker.call(request)
 
     def lane(self, conversation=CHAT) -> Lane:
-        return self.broker.lanes[(host._profile_identity(), conversation)]
+        return self.broker.lanes.by_owner[(host.profile_identity(), conversation)]
 
     def test_a_c_game_is_selected_for_its_chat_and_built_to_its_rom(self):
         answer = self.call("rom_build")
@@ -91,22 +88,22 @@ class CGameBroker(unittest.TestCase):
         lane = self.lane()
         self.assertEqual((lane.selected_root, lane.selected_project_path), (self.real, self.descriptor))
         self.assertIn("Dot Run", answer["notice"])
-        self.assertEqual(self.broker.writer_leases[self.real], lane.owner, "the writer lease is the chat's")
+        self.assertEqual(self.broker.lanes.writer_leases[self.real], lane.owner, "the writer lease is the chat's")
 
     def test_the_writer_lease_keeps_another_chat_out_while_it_writes(self):
         self.call("rom_build")
-        other = Lane((host._profile_identity(), "other-chat"))
+        other = Lane((host.profile_identity(), "other-chat"))
         other.selected_root = self.real
         self.lane().inflight_writes = 1
         with self.assertRaises(Denied) as refused:
-            self.broker.acquire_writer(other)
+            self.broker.lanes.acquire_writer(other)
         self.assertEqual(refused.exception.code, "PROJECT_WRITER_BUSY")
 
     def test_the_digest_it_reported_reaches_the_build_record_and_leaves_the_result(self):
         answer = self.call("rom_build", live_player=True)
         engine = self.engines[-1]
         self.assertEqual(answer["result"]["_meta"], {"other": 1})
-        last = host._registry().get(self.id)["lastBuild"]
+        last = host.registry().get(self.id)["lastBuild"]
         self.assertEqual(last["sources"], engine.reported)
         self.assertEqual(last["sha256"], file_sha256(self.root / "build" / "game.gbc"))
         self.assertNotIn("directPlayer", last)
@@ -148,48 +145,50 @@ class CGameBroker(unittest.TestCase):
         )
 
     def test_naming_gbdk_json_beside_a_gbsproj_is_refused(self):
-        lane = Lane((host._profile_identity(), "plain"))
+        lane = Lane((host.profile_identity(), "plain"))
         loose = make_c_game(self.home.base / "loose")
         lane.selected_root = None
         self.assertEqual(
-            self.broker.resolve_explicit_descriptor(lane, {"projectPath": str(loose)}), str(loose / "gbdk.json")
+            self.broker.selection.resolve_explicit_descriptor(lane, {"projectPath": str(loose)}),
+            str(loose / "gbdk.json"),
         )
         self.assertEqual(
-            self.broker.resolve_explicit_descriptor(lane, {"projectPath": str(loose / "gbdk.json")}),
+            self.broker.selection.resolve_explicit_descriptor(lane, {"projectPath": str(loose / "gbdk.json")}),
             str(loose / "gbdk.json"),
         )
         (loose / "dot-run.gbsproj").write_text("{}")
         with self.assertRaises(Denied) as refused:
-            self.broker.resolve_explicit_descriptor(lane, {"projectPath": str(loose / "gbdk.json")})
+            self.broker.selection.resolve_explicit_descriptor(lane, {"projectPath": str(loose / "gbdk.json")})
         self.assertEqual(refused.exception.code, "PROJECT_RESELECT_REQUIRED")
         self.assertIn("gbdk.json", str(refused.exception))
         self.assertEqual(
-            self.broker.resolve_explicit_descriptor(lane, {"projectPath": str(loose)}), str(loose / "dot-run.gbsproj")
+            self.broker.selection.resolve_explicit_descriptor(lane, {"projectPath": str(loose)}),
+            str(loose / "dot-run.gbsproj"),
         )
 
     def test_a_new_project_is_kept_out_of_a_c_games_folder(self):
         loose = make_c_game(self.home.base / "loose")  # one another chat is making: not in the library yet
         for target in (loose / "inner", self.root / "inner"):
             with self.subTest(target=target):
-                lane = Lane((host._profile_identity(), "plain"))
+                lane = Lane((host.profile_identity(), "plain"))
                 with self.assertRaises(Denied) as refused:
-                    self.broker.guard_selection(
+                    self.broker.selection.guard_selection(
                         lane.owner, lane, "project_create", {"name": "X", "destinationPath": str(target)}
                     )
                 self.assertEqual(refused.exception.code, "INSIDE_ANOTHER_GAME")
 
     def test_a_c_games_test_build_needs_an_install_with_its_source(self):
         with self.assertRaises(Denied) as refused:
-            self.broker.test_build({"root": self.real})
+            self.broker.installed.test_build({"root": self.real})
         self.assertEqual(refused.exception.code, "NOT_INSTALLED_WITH_SOURCE")
 
     def test_a_test_build_of_a_c_game_records_the_digest_it_reported(self):
         rom = {"path": "build/game.gbc", "sha256": file_sha256(self.root / "build" / "game.gbc")}
         release.record_install(self.root, source={"canonical": "x"}, commit="c" * 40, mode="game+source", rom=rom)
         install_build.allow(self.root)
-        built = self.broker.test_build({"root": self.real})
+        built = self.broker.installed.test_build({"root": self.real})
         self.assertTrue(built["ok"], built)
-        last = host._registry().get(self.id)["lastBuild"]
+        last = host.registry().get(self.id)["lastBuild"]
         self.assertEqual(last["sources"], self.engines[-1].reported)
         self.assertEqual(self.engines[-1].calls[0], ("project_select", {"projectPath": self.descriptor}))
 

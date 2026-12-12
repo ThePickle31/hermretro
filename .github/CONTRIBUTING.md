@@ -12,7 +12,7 @@ ModRetro Chromatic.
 4. A new feature needs the maintainer's yes first: open an issue with the idea. Bug fixes, skins, backgrounds,
    game-making skills, docs and tests need none.
 
-The agent guide (`AGENTS.md`, "Contributing from a fork") has the same steps in full, the commands for running
+The agent guide ([Contributing from a fork](../AGENTS.md#contributing-from-a-fork)) has the same steps in full, the commands for running
 the checks yourself, the map of the repository and the rules that protect users. The development skills in
 `.agents/skills/` hold how each kind of work is done. Linux and macOS are supported; Windows is not.
 
@@ -30,7 +30,7 @@ the checks yourself, the map of the repository and the rules that protect users.
    `profile/` is different: it holds templates that the page's setup copies into the `hermretro` profile when it
    makes it. A restart does not change a profile that already exists, and finishing setup again keeps its
    `SOUL.md` unless that file is an unedited older template (its hash is in `OLDER_SOULS` in
-   `backend/setup/studio_profile.py`). A changed `SOUL.md` adds its hash at the end of `SHIPPED_SOULS` there. Try a template change with a fresh studio profile in a throwaway Hermes
+   `backend/setup/profile/studio_profile.py`). A changed `SOUL.md` adds its hash at the end of `SHIPPED_SOULS` there. Try a template change with a fresh studio profile in a throwaway Hermes
    home (`HERMES_HOME=<temp folder>`).
 4. The plugin's tools, skills and prompt exist only in the profile named `hermretro` (the page's first setup step
    makes it). To try them from another profile, start the gateway with `HERMRETRO_EVERY_PROFILE=1` in its

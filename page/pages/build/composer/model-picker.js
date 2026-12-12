@@ -11,13 +11,12 @@ import {
 } from '#sdk'
 import { applyBuildPick, cancelBuildPick, hasFastMode, modelChoice, pickBuildModel } from '#pages/build/chat/model-pick.js'
 import { AGENT } from '#app/ids.js'
-import { remember, stored } from '#shared/storage.js'
-import { effortLabel, modelName, providerMark, providerMarks } from './model-names.js'
-import { ProviderMark } from './provider-logo.js'
-import { useModelOptions } from './model-options.js'
-import { effortReady, sessionProvider, signedInProviders } from './model-default.js'
-import { connectProvider } from './model-list.js'
-import { ModelBrowser, useModelBrowse } from './model-browser.js'
+import { effortLabel, modelName, providerMark, providerMarks } from '#app/models/names.js'
+import { ProviderMark } from '#app/models/provider-logo.js'
+import { useModelOptions } from '#app/models/options.js'
+import { effortReady, sessionProvider, signedInProviders } from '#app/models/default.js'
+import { connectProvider } from '#app/models/list.js'
+import { ModelBrowser, useModelBrowse, useModelStars } from '#app/models/browser.js'
 import { EffortColumn, SpeedBar } from './model-settings.js'
 import { later } from './later.js'
 
@@ -45,31 +44,6 @@ function panelArea(node) {
   }
 
   return { start, end, clip }
-}
-
-/** Starred models (`provider:model`), kept in the page's storage: Hermes's own starred list is not open to plugins. */
-export function useModelStars(ctx) {
-  const [stars, setStars] = useState(() => {
-    const saved = stored(ctx, 'buildModelStars', [])
-
-    return new Set(Array.isArray(saved) ? saved : [])
-  })
-
-  const toggle = key => {
-    const next = new Set(stars)
-
-    if (next.has(key)) {
-      next.delete(key)
-    } else {
-      next.add(key)
-    }
-
-    setStars(next)
-
-    remember(ctx, 'buildModelStars', [...next])
-  }
-
-  return [stars, toggle]
 }
 
 /** `pending` is a change not yet confirmed by Hermes (held for the turn's end, or on its way): the panel shows it, so

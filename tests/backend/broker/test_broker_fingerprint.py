@@ -48,9 +48,9 @@ class Running:
         threading.Thread(target=self._stop_when_asked, daemon=True).start()
 
     def _stop_when_asked(self):
-        self.broker.stopping.wait()
+        self.broker.lifecycle.stopping.wait()
         self.server.shutdown()
-        self.broker.close_all()
+        self.broker.controller.close_all()
         self.socket_path.unlink(missing_ok=True)
         (self.socket_path.parent / "broker.token").unlink(missing_ok=True)
         self.server.server_close()
@@ -58,7 +58,7 @@ class Running:
         self.stopped.set()
 
     def close(self):
-        self.broker.stopping.set()
+        self.broker.lifecycle.stopping.set()
         self.stopped.wait(5)
 
 

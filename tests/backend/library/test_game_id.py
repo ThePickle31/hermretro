@@ -1,6 +1,6 @@
 import unittest
 
-from backend.library import valid_id
+from backend.catalog import valid_id
 
 
 class GameId(unittest.TestCase):

@@ -9,11 +9,13 @@ import { inventoryProject } from "../../engine/src/project/project.js";
 import { ProjectWorldIndex } from "../../engine/src/world/project-world-index.js";
 
 const EXAMPLES = fileURLToPath(new URL("../../engine/examples/", import.meta.url));
+const FIXTURE_DIR = fileURLToPath(new URL("./fixtures/", import.meta.url));
 const json = (value) => JSON.parse(JSON.stringify(value));
 async function copy(t, name) {
   const folder = await mkdtemp(path.join(tmpdir(), "inv-"));
   t.after(() => rm(folder, { recursive: true, force: true }));
-  await cp(path.join(EXAMPLES, name), folder, { recursive: true });
+  const base = name === "dogfood-signal-lost" ? FIXTURE_DIR : EXAMPLES;
+  await cp(path.join(base, name), folder, { recursive: true });
   return folder;
 }
 async function edit(file, change) {

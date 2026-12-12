@@ -1,5 +1,5 @@
 // Feature flags: unfinished work on main, hidden from users until its flag is shipped. This is the only list of
-// them; .agents/skills/hermretro-dev-page/references/adding.md, "Behind a flag", walks through each step.
+// them; .agents/skills/hermretro-dev-page/references/adding.md#behind-a-flag, walks through each step.
 //
 //   add      one line below: `<snake_name>: { hides: '<what it hides>', setting: false },`
 //   hide     `flag: '<snake_name>'` in a page's or a tab's descriptor (app/registry.js checks the name)

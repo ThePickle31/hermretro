@@ -1,6 +1,6 @@
 import unittest
 
-from backend.library import game_card
+from backend.catalog import game_card
 from tests.support import complete_card, isolated_home, make_project
 
 

@@ -3,8 +3,9 @@ import threading
 import unittest
 from pathlib import Path
 
-from backend.library.install import install_locks
-from backend.library.publish import publish_game, publish_github
+from backend.catalog.install import install_locks
+from backend.library.publish import publish_game
+from backend.catalog.publish import publish_github
 from tests.backend.library.publish.publish_fakes import ACCOUNT, REPO, TOKEN, PublishBase
 from tests.support import isolated_home
 

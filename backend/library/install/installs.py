@@ -5,18 +5,15 @@ import os
 import tempfile
 from pathlib import Path
 
+from ... import catalog
 from ...system import paths
-from .. import game_card, layout, licence, release
-from . import install_check, install_conflict, install_stage, install_update
+from ...catalog import game_card, layout, licence, release
+from ...catalog import install_check, install_stage
+from . import install_conflict, install_update
 from . import install_steps as steps
-from ..descriptors import project_entries
-from ..games import Registry
-from ..project import written_in_c
+from ...catalog import Registry
 from .install_conflict import Conflict
-from .install_locks import games_lock, id_lock
-from .install_source import Source
 from .install_steps import InstallError, guard
-from .install_swap import unique_folder
 
 MAX_README_CHARS = 64 * 1024
 
@@ -35,7 +32,7 @@ def inspect(link, *, registry: Registry | None = None, allow_local: bool = False
             return {"ok": False, "source": source.record(), "commit": error.details.get("commit"), **error.details}
         folder, commit, card = fetched.folder, fetched.commit, fetched.card
         alone = _review(folder, workspace / "game", "game")
-        project = bool(project_entries(folder)[0])
+        project = bool(catalog.descriptors.project_entries(folder)[0])
         with_source = _review(folder, workspace / "game+source", "game+source") if project else None
         reported = (with_source or alone)[1]
         plugins = with_source[1].get("plugins", []) if with_source else []
@@ -55,7 +52,7 @@ def inspect(link, *, registry: Registry | None = None, allow_local: bool = False
             "mode": "game+source" if project else "game",
             "modes": {"game": alone[0], "game+source": with_source[0] if with_source else None},
             "containsCode": bool(plugins)
-            or (project and not written_in_c(folder) and (folder / "assets" / "engine").is_dir()),
+            or (project and not catalog.project.written_in_c(folder) and (folder / "assets" / "engine").is_dir()),
             "rom": alone[1].get("rom") or reported.get("rom"),
             "cover": _cover_url(folder),
             "readme": _readme(folder),
@@ -130,7 +127,7 @@ def install(
         identifier = card["id"]
         if identity is not None and identity != identifier:
             raise InstallError("CHANGED", "The game changed since it was read; read it again.")
-        with steps.entered(id_lock(games, identifier)):
+        with steps.entered(catalog.install_locks.id_lock(games, identifier)):
             holders = _holders(registry, identifier, source) or _recover_orphan(registry, games, identifier, source)
             same = [holder for holder in holders if holder["sameSource"]]
             if same:
@@ -157,8 +154,8 @@ def install(
                     game, conflict, holder, registry=registry, games=games, step=step
                 )
             step("installing")
-            with games_lock(games):
-                root = guard(lambda: unique_folder(games, title))
+            with catalog.install_locks.games_lock(games):
+                root = guard(lambda: catalog.install_locks.unique_folder(games, title))
                 os.rename(game, root)
             registry.upsert(str(root))  # a failure here leaves a folder the next install recovers
             done = {**steps.done(root, report["mode"], head, changed=True), **settled}
@@ -175,7 +172,7 @@ def go_back(root: Path | install_update.GoBackTarget, *, workers, **options) -> 
     return install_update.go_back(root, workers=workers, **options)
 
 
-def _holders(registry: Registry, identifier: str, source: Source) -> list[dict]:
+def _holders(registry: Registry, identifier: str, source: catalog.install_source.Source) -> list[dict]:
     found = []
     for library_id, entry in registry.load()["games"].items():
         stored = entry.get("projectRoot") if isinstance(entry, dict) else None
@@ -184,7 +181,9 @@ def _holders(registry: Registry, identifier: str, source: Source) -> list[dict]:
     return found
 
 
-def _recover_orphan(registry: Registry, games: Path, identifier: str, source: Source) -> list[dict]:
+def _recover_orphan(
+    registry: Registry, games: Path, identifier: str, source: catalog.install_source.Source
+) -> list[dict]:
     """A game folder an earlier install moved into place but did not register (it stopped in between): registered
     now, and answered as the holder, so the install becomes its update instead of a second copy."""
     for name in sorted(os.listdir(games)):
@@ -201,7 +200,7 @@ def _same_game(root: Path, identifier: str) -> bool:
     return identifier in (layout.game_identity(root), game_card.load(root).get("id"))
 
 
-def _holder(root: Path, source: Source, library_id: str | None) -> dict:
+def _holder(root: Path, source: catalog.install_source.Source, library_id: str | None) -> dict:
     record = release.installed(root)
     same = record is not None and record["source"].get("canonical") == source.canonical
     return {

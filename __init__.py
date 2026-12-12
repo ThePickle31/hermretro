@@ -4,10 +4,6 @@ the broker and engine workers start lazily on the first tool call.
 
 from __future__ import annotations
 
-import logging
-
-logger = logging.getLogger(__name__)
-
 # Linux and macOS only. Checked before the rest of the backend is imported (it uses POSIX-only modules), so
 # Windows gets one plain sentence in `hermes plugins list` instead of an import error. backend.system.host is
 # stdlib-only.
@@ -17,11 +13,9 @@ _UNSUPPORTED = unsupported_reason()
 
 if not _UNSUPPORTED:
     # backend.hermes first: importing it tells backend.system how to ask Hermes for its home.
-    from .backend.hermes import contracts, declare, host as hermes_host
-    from .backend.benchmark.rpcs import resume_deletions
+    from .backend.hermes import contracts, declare
     from .backend.features import FEATURES
-    from .backend.library import start_install_review_cleanup
-    from .backend.setup import studio_profile, studio_settings
+    from .backend.system import profiles
 
 
 def register(ctx):
@@ -34,12 +28,11 @@ def register(ctx):
     for name, factory in declared.rpcs:
         ctx.register_rpc(name, factory(ctx))
     profile = ctx.profile_name
-    if studio_profile.is_studio(profile):
+    if profiles.is_studio(profile):
         _register_agent(ctx, declared)
-    if profile == studio_profile.STUDIO_PROFILE:  # never another profile, even one opted in for development
-        _refresh_studio()
-        start_install_review_cleanup()
-        resume_deletions()
+    if profile == profiles.STUDIO_PROFILE:  # never another profile, even one opted in for development
+        for start in declared.studio_start:
+            start()
 
 
 def _register_agent(ctx, declared):
@@ -57,21 +50,3 @@ def _register_agent(ctx, declared):
         ctx.register_hook(name, declared.hook(name, ctx))
     for name, text, options in declared.sections:
         ctx.register_system_prompt_section(name, text, **options)
-
-
-def _refresh_studio():
-    """New chats read SOUL.md and the profile's config, so what an earlier release pinned there is replaced however the
-    plugin was updated. It never stops registration."""
-    for what, refresh in (
-        ("SOUL.md", studio_profile.refresh_soul),
-        ("compaction cap", studio_settings.refresh_compaction_cap),
-        ("disabled toolsets", studio_settings.refresh_disabled_toolsets),
-        ("turn limit", studio_settings.refresh_turn_limit),
-        ("memory settings", studio_settings.refresh_memory),
-    ):
-        try:
-            refresh(hermes_host._data_dir().parents[1])
-        except OSError:
-            logger.warning("hermretro could not update the hermretro profile's %s", what, exc_info=True)
-        except Exception:  # no Hermes storage or config to ask (an older Hermes, a test): it stays as it is
-            logger.debug("hermretro could not find the hermretro profile's %s", what, exc_info=True)

@@ -3,8 +3,8 @@
 from unittest import mock
 
 from backend.hermes import host
-from backend.library import game_card, release
-from backend.library.install import install_check
+from backend.catalog import game_card, release
+from backend.catalog.install import install_check
 from backend.library.publish import publish_git
 from tests.backend.library.publish.publish_fakes import NOREPLY, REPO, TOKEN, PublishBase
 from tests.support import git, make_installed_game, make_project
@@ -239,7 +239,7 @@ class Updates(PublishBase):
 
 class Refusals(PublishBase):
     def test_gh_missing_or_signed_out_is_step_two(self):
-        with mock.patch("backend.library.publish.publish_github.find_gh", return_value=None):
+        with mock.patch("backend.catalog.publish.publish_github.find_gh", return_value=None):
             checked = self.call(action="check")
         self.assertEqual(checked["github"]["installed"], False)
         self.assertIn("GH_MISSING", codes(checked))
@@ -272,10 +272,10 @@ class Refusals(PublishBase):
     def test_only_the_games_own_chat_publishes_and_a_push_needs_its_words(self):
         self.github_repo()
         self.assertEqual(self.call("another-chat", action="check")["code"], "NO_PROJECT")
-        with mock.patch.object(host, "_chat_project", return_value=str(self.root)):  # another chat that touched it
+        with mock.patch.object(host, "chat_project", return_value=str(self.root)):  # another chat that touched it
             self.assertEqual(self.call("another-chat", action="check")["code"], "GAME_CHAT_ONLY")
         loose = make_project(self.home.base, "Loose Game")  # selected on a lane, not in the library
-        with mock.patch.object(host, "_chat_project", return_value=str(loose)):
+        with mock.patch.object(host, "chat_project", return_value=str(loose)):
             self.assertEqual(self.call("another-chat", action="check")["code"], "GAME_CHAT_ONLY")
         self.assertEqual(self.call(action="push", repo=REPO)["code"], "INVALID_ARGUMENTS")
         self.assertEqual(

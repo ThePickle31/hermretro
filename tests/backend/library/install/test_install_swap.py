@@ -4,8 +4,9 @@ from contextlib import ExitStack
 from pathlib import Path
 from unittest import mock
 
-from backend.library.install import install_carry, install_locks, install_previous, install_swap
-from backend.library import layout
+from backend.library.install import install_carry, install_swap
+from backend.catalog.install import install_locks, install_previous
+from backend.catalog import layout
 from backend.library.install.install_swap import SwapError
 from backend.system import capture_lock, capture_staging
 from tests.backend.library.install.swap_fixture import FakeRegistry, SwapCase, files_everywhere, tree

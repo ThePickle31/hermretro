@@ -134,7 +134,7 @@ class ChatState(unittest.TestCase):
         with (
             mock.patch.object(host, "ensure_broker", lambda **_: FakeBrokerClient(step)),
             mock.patch.object(host, "_attach_images", lambda: True),
-            mock.patch.object(host, "_chat_project", return_value="/games/Lantern 2") as chat_project,
+            mock.patch.object(host, "chat_project", return_value="/games/Lantern 2") as chat_project,
         ):
             delivered = host.make_tool_handler(ctx, {"name": "emulator_step"})(
                 {"buttons": ["right"], "frames": 380}, session_id="s1", conversation_id="c1"

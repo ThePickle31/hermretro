@@ -1,5 +1,5 @@
 import { jsx, jsxs } from '#sdk'
-import { CartridgeButton } from '#pages/games/index.js'
+import { CartridgeButton } from '#app/games/cartridge.js'
 import { STAGE_NAMES } from './plan-view.js'
 
 const LETTERS = 'ABCDEFGHIJKL'

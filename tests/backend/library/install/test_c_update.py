@@ -5,8 +5,9 @@ import json
 import shutil
 from pathlib import Path
 
-from backend.library import descriptors, game_card, layout, ownership, project, release
-from backend.library.install import install_previous, installs
+from backend.catalog import descriptors, game_card, layout, ownership, project, release
+from backend.catalog.install import install_previous
+from backend.library.install import installs
 from tests.backend.library.install.test_installs import Base
 from tests.support import commit_all, make_game_repo
 

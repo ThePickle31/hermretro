@@ -4,7 +4,7 @@ from unittest import mock
 
 from backend.assets import rpcs as assets_rpcs
 from backend.hermes import host
-from backend.library import Registry
+from backend.catalog import Registry
 from tests.support import add_images, isolated_home, make_library_game
 
 
@@ -63,7 +63,7 @@ class AssetListLimit(unittest.TestCase):
         add_images(self.root, 1)
         nested = self.root / "assets" / "sprites" / "Nested"
         add_images(nested, 2)
-        self.assertIsNotNone(host._registry().upsert(str(nested)))
+        self.assertIsNotNone(host.registry().upsert(str(nested)))
         with mock.patch.object(assets_rpcs, "ASSET_LIST_LIMIT", 2):
             answer = assets_rpcs.rpc_assets(None)({"root": str(self.root)})
         self.assertTrue(answer["ok"], answer)

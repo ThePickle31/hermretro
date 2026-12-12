@@ -33,7 +33,7 @@ def moved(played: tuple) -> bool:
 
 
 def check(suite, client):
-    from backend.library import cartridge
+    from backend.catalog import cartridge
 
     root = suite.work / "projDotPublished"
     created = call(
@@ -89,7 +89,7 @@ def publish(suite, client, root: Path) -> tuple[str | None, str | None]:
     push: its files copied by the publish's own reads, the release written on that copy, and its readiness and install
     checks run there against the library's record of the build. The copy's files go to a local repository."""
     from backend.hermes import host
-    from backend.library import game_card, layout, release
+    from backend.catalog import game_card, layout, release
     from backend.library.publish import publish_copy
 
     complete_card(root)
@@ -99,7 +99,7 @@ def publish(suite, client, root: Path) -> tuple[str | None, str | None]:
     built = call(client, "rom_build", owner=OWNER_P)
     played = play(client, built.get("outputPath"), OWNER_P)
     call(client, "emulator_close", owner=OWNER_P)
-    registry = host._registry()
+    registry = host.registry()
     entry = registry.game_for_root(str(root)) or {}
     last = entry.get("lastBuild") or {}
     repo = suite.work / "published" / "dot"
@@ -142,11 +142,12 @@ def publish(suite, client, root: Path) -> tuple[str | None, str | None]:
 
 def install(suite, client, link: str, published: str) -> None:
     from backend.hermes import host
-    from backend.library import game_card, game_workers, release
+    from backend.catalog import game_card, release
+    from backend.library import game_workers
     from backend.library.install import installs
     from backend.system import paths
 
-    registry, workers = host._registry(), game_workers.BrokerWorkers()
+    registry, workers = host.registry(), game_workers.BrokerWorkers()
     found = installs.inspect(link, registry=registry, allow_local=True)
     done = installs.install(found["source"], found["commit"], workers=workers, registry=registry,
                             games_dir=paths.games_dir(create=True), allow_local=True)  # fmt: skip

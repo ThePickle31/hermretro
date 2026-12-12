@@ -1,7 +1,7 @@
 """Where a publish may go and what its summary says. GitHub is a fake gh and local bare repositories
 (publish_fakes.py)."""
 
-from backend.library import game_card, licence, release
+from backend.catalog import game_card, licence, release
 from backend.library.publish import publish_tools
 from tests.backend.library.publish.publish_fakes import REPO, PublishBase
 from tests.backend.library.publish.test_publish import codes

@@ -1,5 +1,5 @@
 import { Codicon, jsx, jsxs } from '#sdk'
-import { ProviderMark } from '#pages/build/composer/provider-logo.js'
+import { ProviderMark } from '#app/models/provider-logo.js'
 import { useHelperProvider } from './helper-provider.js'
 
 export function HelperAvatar({ status, model = null }) {

@@ -6,7 +6,7 @@ import subprocess
 from pathlib import Path
 
 REASONING = "high"
-# The studio profile's working folder when its terminal.cwd names none (backend/setup/studio_profile.py): a studio chat
+# The studio profile's working folder when its terminal.cwd names none (backend/setup/profile/studio_profile.py): a studio chat
 # starts there, so Hermes reads no project's guide into its system prompt, as it would in a checkout.
 WORKSPACE = "workspace"
 

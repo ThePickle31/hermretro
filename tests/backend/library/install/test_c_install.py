@@ -7,9 +7,10 @@ import shutil
 import zipfile
 from pathlib import Path
 
-from backend.library import ownership, project, release
-from backend.library.freshness import source_digest
-from backend.library.install import install_build, installs
+from backend.catalog import ownership, project, release
+from backend.catalog.freshness import source_digest
+from backend.catalog.install import install_build
+from backend.library.install import installs
 from backend.system import paths
 from backend.system.host import ignores_case
 from tests.backend.library.install.test_installs import Base

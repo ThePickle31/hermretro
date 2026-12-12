@@ -93,7 +93,7 @@ class BrokerImports(unittest.TestCase):
             "of the modules the broker imports",
         )
         self.assertEqual(
-            sorted(name for name in seen if name.rpartition(".")[2] in HERMES_SIDE),
+            sorted(name for name in seen if name.rpartition(".")[2] in HERMES_SIDE or name.endswith("_rpcs")),
             [],
             "the broker must not import a feature's rpcs.py, tools.py, hooks.py or listeners.py\nFIX: "
             "import the feature's front door (backend.<feature>), and keep that front door stdlib-only",

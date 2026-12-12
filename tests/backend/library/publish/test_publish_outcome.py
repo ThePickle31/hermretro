@@ -4,7 +4,7 @@
 from unittest import mock
 
 from backend.library.publish import publish_copy, publish_git, publish_tools
-from backend.library import release
+from backend.catalog import release
 from tests.backend.library.publish.publish_fakes import REPO, PublishBase
 from tests.backend.library.publish.test_publish import codes
 from tests.support import git

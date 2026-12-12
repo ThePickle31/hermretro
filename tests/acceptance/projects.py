@@ -10,9 +10,9 @@ import urllib.request
 from pathlib import Path
 from urllib.parse import urljoin
 
-from backend import library
+from backend import catalog
 from backend.broker.engine import EngineProcess
-from backend.library import game_card, layout, licence, project
+from backend.catalog import game_card, layout, licence, project
 from backend.player.server import PlayerServer
 from backend.system import paths
 from tests.acceptance import build_output
@@ -212,7 +212,7 @@ def check_builds(suite, client_a, client_b, rom_a, rom_b, hash_a, built_a):
 
 def live_player_sample(root: Path, identifier: str, registry, server: PlayerServer, response: dict) -> dict:
     last = (registry.get(identifier) or {}).get("lastBuild")
-    direct = library.playable_direct_player(root, last)
+    direct = catalog.direct_play.playable(root, last)
     ready = response.get("player") or {}
     url = server.direct_url(identifier, direct) if direct else None
     sample = {"mode": ready.get("mode"), "url": url, "ready": ready.get("ready")}
@@ -225,7 +225,7 @@ def live_player_sample(root: Path, identifier: str, registry, server: PlayerServ
             sample["config"] = json.load(config)
         with urllib.request.urlopen(urljoin(url, sample["config"]["rom"]), timeout=10) as binary:
             sample["played"] = hashlib.sha256(binary.read()).hexdigest()
-        sample["expected_route"] = "/direct-" in url and "url" not in ready and not library.has_web_export(root)
+        sample["expected_route"] = "/direct-" in url and "url" not in ready and not catalog.games.has_web_export(root)
     except OSError as error:
         sample["error"] = str(error)
     return sample
@@ -234,8 +234,8 @@ def live_player_sample(root: Path, identifier: str, registry, server: PlayerServ
 def check_live_builds(suite, client, plain: dict) -> tuple[dict, dict]:
     """An unchanged build keeps its frame URL. A supported toolchain skips the engine preview."""
     root = suite.project_a
-    identifier = library.game_id(root)
-    registry = library.Registry(suite.state)
+    identifier = catalog.game_id(root)
+    registry = catalog.Registry(suite.state)
 
     def last_build(game):
         return (registry.get(game) or {}).get("lastBuild")

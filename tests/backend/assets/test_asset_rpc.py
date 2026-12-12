@@ -22,7 +22,7 @@ class AssetRpc(unittest.TestCase):
         self.base, self.home = isolated.base, isolated.data  # self.home: the plugin data folder
         (self.home / "frames").mkdir(parents=True)
         self.frog = make_project(self.base, "Frog Post")
-        hermes_host._registry().upsert(str(self.frog))
+        hermes_host.registry().upsert(str(self.frog))
         rpc_asset = assets_rpcs.rpc_asset(mock.Mock())
         self.asset = lambda params: rpc_asset({"root": str(self.frog), **params})  # Frog Post's own Build page
 
@@ -120,13 +120,13 @@ class AssetRpc(unittest.TestCase):
         self.assertEqual(self.asset({"path": str(frame), "version": answer["versionId"]})["dataUrl"], answer["dataUrl"])
         self.assertEqual(self.asset({"path": str(unreported), "at": reported_at})["code"], "MISSING")
         other = make_project(self.base, "Toad Post")
-        hermes_host._registry().upsert(str(other))
+        hermes_host.registry().upsert(str(other))
         rpc_asset = assets_rpcs.rpc_asset(mock.Mock())
         self.assertEqual(rpc_asset({"root": str(other), "path": str(frame), "at": reported_at})["code"], "OTHER_GAME")
 
     def test_another_games_images_are_never_shown_on_this_games_page(self):
         cat = make_project(self.base, "Cat Field")
-        hermes_host._registry().upsert(str(cat))
+        hermes_host.registry().upsert(str(cat))
         theirs = cat / "cover.png"
         theirs.write_bytes(SPRITE_PNG)
         refused = self.asset({"path": str(theirs)})
@@ -149,7 +149,7 @@ class AssetRpc(unittest.TestCase):
         inner = self.frog / "Pond"
         (inner / "assets" / "sprites").mkdir(parents=True)
         (inner / "Pond.gbsproj").write_text("{}")
-        hermes_host._registry().upsert(str(inner))
+        hermes_host.registry().upsert(str(inner))
         sprite = inner / "assets" / "sprites" / "lily.png"
         sprite.write_bytes(SPRITE_PNG)
         self.assertEqual(self.asset({"path": str(sprite)})["code"], "OTHER_GAME", "Pond's sprite on Frog Post's page")
@@ -159,10 +159,10 @@ class AssetRpc(unittest.TestCase):
     def test_a_game_whose_details_cannot_be_read_still_owns_its_images(self):
         inner = self.frog / "Pond"
         inner.mkdir()
-        hermes_host._registry().upsert(str(inner))
+        hermes_host.registry().upsert(str(inner))
         sprite = inner / "lily.png"
         sprite.write_bytes(SPRITE_PNG)
-        with mock.patch.object(type(hermes_host._registry()), "library", return_value=[]):
+        with mock.patch.object(type(hermes_host.registry()), "library", return_value=[]):
             self.assertEqual(self.asset({"path": str(sprite)})["code"], "OTHER_GAME")
 
     def test_a_restore_never_writes_through_a_temporary_file_already_there(self):

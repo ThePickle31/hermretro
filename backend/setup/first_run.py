@@ -9,17 +9,10 @@ from pathlib import Path
 from ..hermes import api as hermes_api, host
 from ..system import file_identity, paths
 from ..system.profiles import STUDIO_PROFILE
-from . import (
-    first_run_adopt,
-    first_run_profile,
-    first_run_store as store,
-    image_setup,
-    profile_publication,
-    maintenance,
-    progress,
-    provider_import,
-    studio_profile,
-)
+from ..toolchain import first_run_store as store, progress
+from . import maintenance
+from .profile import first_run_adopt, first_run_profile, profile_publication, studio_profile
+from .providers import image_setup, provider_import
 
 
 def _target() -> Path:
@@ -268,7 +261,7 @@ def _handle(route, params, doctor, ensure_broker):
             ):
                 raise store.FirstRunError("SETUP_CHANGED", "The studio profile changed.")
             return studio_profile._finish_locked(
-                host._data_dir().parents[1],
+                host.profile_home(),
                 pinned,
                 None,
                 studio_profile.commands_in_profile(
@@ -285,7 +278,7 @@ def _handle(route, params, doctor, ensure_broker):
                 first_run_adopt.adopt(pinned, profiles, _profile(pinned), store.read(), params)
         return _view(route, target, _profile(target), store.read())
     if action == "profile":
-        first_run_profile.create(host._data_dir().parents[1], studio_profile.studio_dir(), params.get("session"))
+        first_run_profile.create(host.profile_home(), studio_profile.studio_dir(), params.get("session"))
         return _view(route, target, _profile(target), store.read())
     if action in ("install", "retry_install"):
         record = store.required(params.get("session"))

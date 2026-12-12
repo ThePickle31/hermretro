@@ -1,7 +1,7 @@
 // Shell fixtures for tests that render a page's own Page from page/ sources. slots.test.mjs checks pageShell() against
 // the real shell (page/app/studio-page.js), so a field the shell gains shows up as a failure, not as an undefined prop.
 
-import { createBuildPlayerVisit } from '../../page/pages/build/player/use-inline-player.js'
+import { createBuildPlayerVisit } from '../../page/app/player/inline-visit.js'
 
 export const answered = data => ({ data, isFetching: false, isPending: false })
 
@@ -13,6 +13,7 @@ export function ownPage(page) {
 
 export function pageShell(overrides = {}) {
   return {
+    ambientStudio: true,
     ctx: { storage: { get: (key, fallback) => fallback, set: noop }, os: {} },
     page: 'games',
     go: noop,

@@ -2,7 +2,7 @@
 variable is refused at binding, since no replay can read one, and a replay asked to read one says so; bound to the
 recording's frames, as the C skill says, it passes and the game is presented."""
 
-from backend.library import plan_checks, playtest
+from backend.catalog import plan_checks, playtest
 from tests.acceptance.studio import Stopped, step, studio_chat
 from tests.support import complete_card
 

@@ -6,7 +6,7 @@ import os
 import unittest
 from unittest import mock
 
-from backend.library import games, project
+from backend.catalog import games, project
 from tests.support import isolated_home, make_project
 
 

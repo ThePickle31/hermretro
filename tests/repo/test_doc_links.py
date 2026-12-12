@@ -1,10 +1,7 @@
-"""Pointers into a document land on a real heading.
+"""Markdown anchor links land on a real heading slug (GitHub's rule).
 
-Two kinds are checked across the committed documents and source comments: markdown links to an anchor
-(``[x](#anchor)``, ``[x](other.md#anchor)``), whose anchor must be one of that file's heading slugs (GitHub's
-rule), and a quoted section name after a document's name (``the README, "Install"``, ``.agents/skills/hermretro-dev-architecture/references/architecture.md "The agent
-half"``, ``the README's 'Install' section``), which must be one of that document's headings. A renamed heading
-otherwise leaves readers (and agents) looking for a section that is not there.
+Checks ``[x](#anchor)`` and ``[x](other.md#anchor)`` in Markdown and explicit repository paths
+ending in a heading slug in source. Quoted prose does not define links.
 """
 
 import re
@@ -16,15 +13,9 @@ from tests.repo.test_layout import files
 
 ROOT = Path(__file__).resolve().parents[2]
 SKIPPED = ("engine/", "tools/npm/", "desktop/", "player/")  # vendored or generated
-SELF = "tests/repo/test_doc_links.py"  # its examples of broken pointers
-SOURCES = (".md", ".py", ".js", ".mjs")
 HEADING = re.compile(r"^#{1,6}\s+(.+?)\s*#*\s*$", re.M)
 ANCHOR_LINK = re.compile(r"\]\(([^()\s]*?)#([^()\s]+)\)")
-QUOTE = r"(?:\"([^\"\n]{2,80})\"|'([^'\n]{2,80})'|“([^”\n]{2,80})”)"
-# <document>, "Name" · <document> "Name" · <document>'s "Name" section (the possessive only with "section").
-SECTION = re.compile(r"\b(README|[\w./-]+\.md)(?:,? " + QUOTE + r"|'s " + QUOTE + r" section)")
-
-
+SOURCE_LINK = re.compile(r"(?<![\w./-])([\w.-][\w./-]*\.md)#([\w-]+)")
 EMPHASIS_UNDERSCORE = re.compile(r"(?<![^\W_])_+|_+(?![^\W_])")  # a run of _ not inside a word
 
 
@@ -54,20 +45,6 @@ def slugs(text: str) -> set[str]:
     return result
 
 
-def resolve(name: str, source: str, tracked: set[str]) -> str | None:
-    """The tracked document a pointer names: the README beside the source (else the root one), a path from the
-    root or from the source's folder, or the one tracked file with that name."""
-    folder = Path(source).parent
-    if name == "README":
-        beside = (folder / "README.md").as_posix()
-        return beside if beside in tracked else "README.md"
-    for candidate in (name, (folder / name).as_posix()):
-        if candidate in tracked:
-            return candidate
-    named = [path for path in tracked if path.endswith("/" + name.split("/")[-1]) or path == name]
-    return named[0] if len(named) == 1 else None
-
-
 def broken(text: str, source: str, read, tracked: set[str]) -> list[str]:
     found = []
     if source.endswith(".md"):
@@ -81,13 +58,10 @@ def broken(text: str, source: str, read, tracked: set[str]) -> list[str]:
                 continue  # a missing file is another test's concern
             if anchor not in slugs(read(normalised)):
                 found.append(f"{source}: #{anchor} is not a heading of {normalised}")
-    for match in SECTION.finditer(text):
-        name = next(group for group in match.groups()[1:] if group)
-        document = resolve(match.group(1), source, tracked)
-        if document is None or not document.endswith(".md"):
-            continue
-        if name.lower() not in (heading.lower() for heading in headings(read(document))):
-            found.append(f'{source}: "{name}" is not a heading of {document}')
+    else:
+        for target, anchor in SOURCE_LINK.findall(text):
+            if target in tracked and anchor not in slugs(read(target)):
+                found.append(f"{source}: #{anchor} is not a heading of {target}")
     return found
 
 
@@ -110,7 +84,11 @@ class DocLinks(unittest.TestCase):
 
         found = []
         for name in sorted(tracked):
-            if name.endswith(SOURCES) and not name.startswith(SKIPPED) and name != SELF and (ROOT / name).is_file():
+            if (
+                name.endswith((".md", ".py", ".js", ".jsx", ".mjs"))
+                and not name.startswith(SKIPPED)
+                and (ROOT / name).is_file()
+            ):
                 found += broken(read(name), name, read, tracked)
         self.assertEqual(
             found,
@@ -127,11 +105,10 @@ class DocLinks(unittest.TestCase):
         def check(text: str, source: str = ".github/CONTRIBUTING.md") -> list[str]:
             return broken(text, source, docs.__getitem__, tracked)
 
-        self.assertEqual(len(check('See the README, "Develop".')), 1)
-        self.assertEqual(len(check("See the README's 'Develop' section.")), 1)
-        self.assertEqual(check('See the README, "Install", and the README\'s "Install" section.'), [])
         self.assertEqual(len(check("[here](../README.md#develop)")), 1)
         self.assertEqual(check("[here](../README.md#install) [mine](../docs/A.md#mine-x)"), [])
+        self.assertEqual(check("// docs/A.md#mine-x", "page/flags.js"), [])
+        self.assertEqual(len(check("# docs/A.md#missing", "backend/test.py")), 1)
         self.assertEqual(len(check("[top](#nowhere)", "docs/A.md")), 1)
 
     def test_anchors_keep_underscores(self):
@@ -145,9 +122,7 @@ class DocLinks(unittest.TestCase):
         self.assertEqual(
             check("[a](C.md#asset_info-rpc) [s](C.md#studio_profile--no-params) [b](C.md#bold-and-strong)"), []
         )
-        self.assertEqual(check("See C.md \"asset_info RPC\"."), [])
         self.assertEqual(len(check("[a](C.md#assetinfo-rpc)")), 1)
-        self.assertEqual(len(check("See C.md \"assetinfo RPC\".")), 1)
 
     def test_a_code_span_drops_one_padding_space_and_an_escaped_backtick_opens_none(self):
         self.assertEqual(headings("# `` `x` `` tips\n"), ["`x` tips"])

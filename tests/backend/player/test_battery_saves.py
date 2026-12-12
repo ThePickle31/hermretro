@@ -3,7 +3,7 @@ import re
 import unittest
 from pathlib import Path
 
-from backend.library import games
+from backend.catalog import games
 from backend.player import server as player_server
 from backend.system import paths
 from tests.backend.player.http_client import fetch

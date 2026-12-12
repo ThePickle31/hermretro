@@ -8,7 +8,8 @@ from __future__ import annotations
 
 from ..broker import page_flash_request
 from ..hermes import host
-from . import flash_rules, layout
+from ..hermes.declare import rpc
+from ..catalog import flash_rules, layout
 from .studio_rpcs import answered_with_ctx, bad, game_param, game_root
 
 ACTIONS = ("devices", "confirm", "flash", "status", "cancel", "check")
@@ -33,12 +34,13 @@ def _hardware(ctx) -> bool:
     return bool(ctx.get_config("hardware_enabled", False))
 
 
+@rpc("device_install")
 @answered_with_ctx
 def rpc_device_install(params: dict, ctx) -> dict:
     action = params.get("action")
     if action not in ACTIONS:
         return bad(f"action is one of {', '.join(ACTIONS)}.")
-    profile = host._profile_identity()
+    profile = host.profile_identity()
     if action == "status":
         return _broker("status")
     if action in ("devices", "check"):
@@ -52,7 +54,7 @@ def rpc_device_install(params: dict, ctx) -> dict:
                 "code": "HARDWARE_DISABLED",
                 "error": "Turn on Chromatic hardware in hermretro's settings.",
             }
-        entry = host._registry().get(game) or {}
+        entry = host.registry().get(game) or {}
         found = flash_rules.checked(root, entry.get("lastBuild"))
         if not found["ok"]:
             return found

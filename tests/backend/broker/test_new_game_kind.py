@@ -6,17 +6,16 @@ says."""
 
 import json
 import os
-import threading
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from backend import library
+from backend import catalog
 from backend.broker.broker import Denied
 from backend.broker.lane import canonical_hash
 from backend.hermes import host
 from backend.library import rpcs as library_rpcs
-from backend.library.project import game_kind
+from backend.catalog.project import game_kind
 from backend.system import paths
 from tests.backend.broker.bare import EngineStub, bare_broker
 from tests.support import isolated_home, make_c_game, make_library_game, make_project, registered_hook
@@ -68,17 +67,15 @@ class BrokerCase(unittest.TestCase):
         self.home = isolated_home(self)
         self.enterContext(mock.patch.dict(os.environ, {"HERMRETRO_FLAGS": ""}))
         self.broker = bare_broker(
-            games=host._registry(),
+            games=host.registry(),
             tools={t["name"] for t in PINNED},
             read_only=READ_ONLY,
-            hardware_lock=threading.Lock(),
-            prepare_lock=threading.Lock(),
             pinned_hash=canonical_hash([]),
             writer_handoff_idle=60.0,
         )
-        self.broker.owner_of = lambda request: (host._profile_identity(), request["conversation"])
+        self.broker.owner_of = lambda request: (host.profile_identity(), request["conversation"])
         self.engines = []
-        self.broker.new_engine = self.new_engine
+        self.broker.lanes.new_engine = self.new_engine
         self.settings = {}
         self.ctx = mock.Mock(get_config=lambda key, default=None: self.settings.get(key, default))
         self.chats = 0
@@ -103,7 +100,7 @@ class NewGameKind(BrokerCase):
         return chat
 
     def binding(self, chat):
-        return host._registry().binding_for(host._profile_identity(), [chat])
+        return host.registry().binding_for(host.profile_identity(), [chat])
 
     def create(self, chat, creator):
         tool, arguments = creator
@@ -166,12 +163,12 @@ class NewGameKind(BrokerCase):
                     self.made(chat, CREATORS[made_in][0], made_in)
 
     def test_a_pending_record_from_before_kinds_makes_a_gb_studio_game(self):
-        registry = host._registry()
-        registry.build_start("older", host._profile_identity())
-        with registry._locked():
+        registry = host.registry()
+        registry.build_start("older", host.profile_identity())
+        with registry.locked():
             data = registry.load()
             del data["pending"]["older"]["kind"]
-            registry._save(data)
+            registry.save(data)
         self.assertNotIn("kind", self.binding("older")[1])
         self.refused("older", CREATORS["gbdk"][0], "gbstudio")
         self.made("older", CREATORS["gbstudio"][1], "gbstudio")
@@ -213,7 +210,7 @@ class NewGameKind(BrokerCase):
             with self.assertRaises(Denied) as denied:
                 self.call(self.start(on), "project_select", {"projectPath": str(loose)})
             self.assertEqual(denied.exception.code, "NEW_GAME_ONLY")
-            self.assertIn(f"project with {library.NEW_PROJECT[made_in]}.", str(denied.exception))
+            self.assertIn(f"project with {catalog.bindings.NEW_PROJECT[made_in]}.", str(denied.exception))
 
     def test_a_games_own_conversation_selects_builds_and_edits_it_whatever_the_switch(self):
         games = {
@@ -225,7 +222,7 @@ class NewGameKind(BrokerCase):
             with mock.patch.dict(os.environ, {"HERMRETRO_FLAGS": flags}):
                 for kind, (_id, root) in games.items():
                     with self.subTest(flags=flags, kind=kind):
-                        project = library.game_project_file(root)
+                        project = catalog.game_project_file(root)
                         self.assertTrue(self.call(chats[kind], "project_select", {"projectPath": str(project)})["ok"])
                         self.assertTrue(self.call(chats[kind], "rom_build")["ok"])
                         self.assertTrue(self.call(chats[kind], *EDITS[kind])["ok"])

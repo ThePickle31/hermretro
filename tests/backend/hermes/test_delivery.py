@@ -16,7 +16,7 @@ class Delivery(unittest.TestCase):
 
     def deliver(self):
         with (
-            mock.patch.object(hermes_host, "_data_dir", return_value=Path("/nonexistent")),
+            mock.patch.object(hermes_host, "data_dir", return_value=Path("/nonexistent")),
             mock.patch.object(hermes_host, "_attach_images", return_value=False),
         ):
             return json.loads(hermes_host._deliver(self.RESPONSE, "chromatic_rom_build"))
@@ -37,7 +37,7 @@ class Delivery(unittest.TestCase):
 
     def test_a_call_that_never_ran_is_not_reported_as_run(self):
         with (
-            mock.patch.object(hermes_host, "_data_dir", return_value=Path("/nonexistent")),
+            mock.patch.object(hermes_host, "data_dir", return_value=Path("/nonexistent")),
             mock.patch.object(hermes_host, "_attach_images", return_value=False),
             mock.patch.object(results, "encode", side_effect=self.broken),
         ):

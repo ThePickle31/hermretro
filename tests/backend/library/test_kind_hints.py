@@ -11,7 +11,8 @@ from unittest import mock
 from backend.hermes import host as hermes_host
 from backend.hermes import results, workflow
 from backend.library import hooks as library_hooks
-from backend.library import plan_stages, stage_tools
+from backend.catalog import plan_stages
+from backend.library.workflow import stage_tools
 from backend.library import tools as library_tools
 from tests.backend.library.kind_words import foreign
 from tests.support import complete_card, isolated_home, make_library_game
@@ -51,8 +52,8 @@ class KindHints(unittest.TestCase):
         registry = mock.Mock()
         registry.binding_for.return_value = ("game", {"title": "Hint", "projectRoot": str(root), **entry})
         with (
-            mock.patch.object(hermes_host, "_registry", return_value=registry),
-            mock.patch.object(hermes_host, "_profile_identity", return_value=None),
+            mock.patch.object(hermes_host, "registry", return_value=registry),
+            mock.patch.object(hermes_host, "profile_identity", return_value=None),
             mock.patch.object(plan_stages, "answered"),
         ):
             return library_hooks.build_context(session_id=CHAT, is_first_turn=first)["context"]

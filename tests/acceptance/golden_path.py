@@ -1,10 +1,10 @@
 import json
 from pathlib import Path
 
-from backend import library
+from backend import catalog
 from backend.hermes import host
 from backend.history import snapshots
-from backend.library import layout, plan_checks
+from backend.catalog import layout, plan_checks
 from tests.acceptance.art import coin
 from tests.acceptance.audio import wav
 from tests.acceptance.studio import Stopped, step, studio_chat
@@ -89,7 +89,7 @@ def create(check, studio, root):
     )
     (root / plan_checks.PLAN_FILE).parent.mkdir(parents=True, exist_ok=True)
     (root / plan_checks.PLAN_FILE).write_text(PLAN)  # the agent's own file write, as game-planning has it
-    entry = host._registry().get(library.game_id(root)) or {}
+    entry = host.registry().get(catalog.game_id(root)) or {}
     plan = plan_checks.read_plan(root)
     check(
         not made.get("isError")
@@ -219,17 +219,17 @@ def apply(studio, root, scene, operations):
 def build(check, studio, root):
     built = studio.engine("chromatic_rom_build")
     rom = built.get("outputPath")
-    game = library.game_id(root)
-    entry = host._registry().get(game) or {}
-    kept = snapshots.list_snapshots(host._data_dir() / "snapshots", game)
+    game = catalog.game_id(root)
+    entry = host.registry().get(game) or {}
+    kept = snapshots.list_snapshots(host.data_dir() / "snapshots", game)
     check(
         built.get("success") is True
-        and rom == str(root / library.canonical_rom(root))
+        and rom == str(root / catalog.project.canonical_rom(root))
         and bool(built.get("debugArtifacts"))
         and (entry.get("lastBuild") or {}).get("ok") is True
         and (entry.get("lastBuild") or {}).get("rom") == rom
         and (entry.get("lastBuild") or {}).get("sha256") == (built.get("rom") or {}).get("sha256")
-        and (entry.get("lastBuild") or {}).get("sources") == library.source_digest(root)
+        and (entry.get("lastBuild") or {}).get("sources") == catalog.freshness.source_digest(root)
         and len(kept) == 1,
         build=built.get("error") or built.get("diagnostics"),
         last_build=entry.get("lastBuild"),
@@ -374,7 +374,7 @@ def present_unfinished(check, studio, root, finish):
     held = studio.call("chromatic_present_game", {"note": "Walk right."})
     unreported = studio.call("chromatic_build_report", {**CARD, "finishRun": finish})
     shown = studio.call("chromatic_present_game", {"note": "Walk right.", "unfinished": UNFINISHED})
-    entry = host._registry().get(library.game_id(root)) or {}
+    entry = host.registry().get(catalog.game_id(root)) or {}
     check(
         card.get("ok") is True
         and held.get("code") == unreported.get("code") == "PLAYTEST_FIRST"
@@ -399,7 +399,7 @@ def present_unfinished(check, studio, root, finish):
 def replay_plan(check, studio, root):
     ran = studio.call("chromatic_playtest")
     check(
-        (ran.get("rom") or {}).get("sha256") == library.file_sha256(root / library.canonical_rom(root))
+        (ran.get("rom") or {}).get("sha256") == catalog.file_sha256(root / catalog.project.canonical_rom(root))
         and ran.get("counts") == {"passed": 2, "sampled": 0, "failed": 0, "error": 0, "stale": 0, "unbound": 0},
         ran=ran.get("error") or ran.get("counts"),
         checks=[(entry.get("id"), entry.get("result"), entry.get("problems")) for entry in ran.get("checks") or []],
@@ -412,7 +412,7 @@ def replay_plan(check, studio, root):
 )
 def present(check, studio, root):
     shown = studio.call("chromatic_present_game", {"note": "Walk right."})
-    entry = host._registry().get(library.game_id(root)) or {}
+    entry = host.registry().get(catalog.game_id(root)) or {}
     check(
         shown.get("ok") is True
         and "unfinished" not in shown

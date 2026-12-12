@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from .. import library
+from .. import catalog
 from ..system import capture_lock, capture_staging as staging, paths
 from ..system.rename import rename_unoccupied
 from .capture_upload import CHUNK
@@ -48,7 +48,7 @@ def demo_captures_root() -> Path:
 def capture_root(identifier, game_root) -> Path | None:
     if is_demo(identifier):
         return demo_captures_root()
-    return game_root(identifier) if library.valid_id(identifier) else None
+    return game_root(identifier) if catalog.valid_id(identifier) else None
 
 
 def captures_dir(root: Path, identifier: str | None = None) -> Path:
@@ -122,14 +122,14 @@ class CaptureMedia:
         self.stream.write(chunk)
         self.digest.update(chunk)
         self.size += len(chunk)
-        self.prefix += bytes(chunk[: len(library.PNG_MAGIC) - len(self.prefix)])
+        self.prefix += bytes(chunk[: len(catalog.PNG_MAGIC) - len(self.prefix)])
 
     def extension(self, kind: str, media_type: str) -> str:
         if not re.fullmatch(r"[a-z][a-z0-9-]{0,31}", kind):
             raise PlayerError("Unknown capture kind.")
         if not self.size:
             raise PlayerError("Capture media is empty.")
-        if self.prefix == library.PNG_MAGIC:
+        if self.prefix == catalog.PNG_MAGIC:
             return ".png"
         if kind == "screenshot":
             raise PlayerError("A screenshot must be a PNG image.")

@@ -2,7 +2,7 @@
 
     "$HERMES_RUNTIME_PY" -I tools/ci/hermes_api_check.py      # in CI, with Hermes's own Python
     <python> tools/ci/hermes_api_check.py                     # locally, with your Hermes install's Python
-                                                              # (.agents/skills/hermretro-dev-testing/references/testing.md, "The Hermes names check")
+                                                              # (.agents/skills/hermretro-dev-testing/references/testing.md#the-hermes-names-check)
 
 It first makes sure this Python imports Hermes at all: a Python without Hermes's dependencies would otherwise report
 every name as missing.

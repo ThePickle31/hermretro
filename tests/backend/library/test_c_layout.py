@@ -1,12 +1,13 @@
 """A game written in C is laid out as a GB Studio one is, with its own source folders, kind and format
-(backend/library/layout.py), and deleted part by part by them (backend/library/deletion.py)."""
+(backend/catalog/layout.py), and deleted part by part by them (backend/library/deletion.py)."""
 
 import json
 import shutil
 import unittest
 from pathlib import Path
 
-from backend.library import deletion, game_card, layout, licence, release
+from backend.library import deletion
+from backend.catalog import game_card, layout, licence, release
 from tests.support import git, isolated_home, make_c_game, make_project
 
 

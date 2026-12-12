@@ -43,7 +43,7 @@ def guards_broker():
 def lane(broker, name, root="/games/one"):
     made = Lane(("profile", name))
     made.selected_root = root
-    broker.lanes[made.owner] = made
+    broker.lanes.by_owner[made.owner] = made
     return made
 
 
@@ -51,23 +51,23 @@ class WriterLease(unittest.TestCase):
     def test_a_quiet_holder_that_starts_writing_keeps_the_lease(self):
         broker = guards_broker()
         a, b = lane(broker, "a"), lane(broker, "b")
-        broker.acquire_writer(a)
+        broker.lanes.acquire_writer(a)
         a.last_write = time.monotonic() - 600  # quiet for ten minutes, nothing in flight
-        broker.acquire_writer(a)  # A begins a write; the in-flight count is not raised yet
+        broker.lanes.acquire_writer(a)  # A begins a write; the in-flight count is not raised yet
         with self.assertRaises(Denied) as refused:
-            broker.acquire_writer(b)  # B arrives in that gap
+            broker.lanes.acquire_writer(b)  # B arrives in that gap
         self.assertEqual(refused.exception.code, "PROJECT_WRITER_BUSY")
-        self.assertEqual(broker.writer_leases["/games/one"], a.owner)
+        self.assertEqual(broker.lanes.writer_leases["/games/one"], a.owner)
 
     def test_a_holder_that_really_is_quiet_still_hands_over(self):
         broker = guards_broker()
         a, b = lane(broker, "a"), lane(broker, "b")
-        broker.acquire_writer(a)
+        broker.lanes.acquire_writer(a)
         a.last_write = time.monotonic() - 600
-        broker.acquire_writer(b)
-        self.assertEqual(broker.writer_leases["/games/one"], b.owner)
+        broker.lanes.acquire_writer(b)
+        self.assertEqual(broker.lanes.writer_leases["/games/one"], b.owner)
         with self.assertRaises(Denied):
-            broker.acquire_writer(a)  # and B is now protected the same way
+            broker.lanes.acquire_writer(a)  # and B is now protected the same way
 
 
 class IdleClose(unittest.TestCase):
@@ -75,17 +75,17 @@ class IdleClose(unittest.TestCase):
         broker = guards_broker()
         a = lane(broker, "a")
         a.engine, a.last_used = FakeEngine(), time.monotonic() - 3600
-        broker.acquire_writer(a)
-        self.assertTrue(broker.close_lane_if_idle(a))
+        broker.lanes.acquire_writer(a)
+        self.assertTrue(broker.controller.close_lane_if_idle(a))
         self.assertTrue(a.engine.closed)
-        self.assertNotIn("/games/one", broker.writer_leases)
+        self.assertNotIn("/games/one", broker.lanes.writer_leases)
 
     def test_a_call_that_arrived_first_keeps_its_worker(self):
         broker = guards_broker()
         a = lane(broker, "a")
         a.engine, a.last_used = FakeEngine(), time.monotonic() - 3600
         a.last_used = time.monotonic()  # what a call does before it fetches the engine
-        self.assertFalse(broker.close_lane_if_idle(a))
+        self.assertFalse(broker.controller.close_lane_if_idle(a))
         self.assertFalse(a.engine.closed)
 
     def test_work_in_flight_or_a_live_player_is_never_closed(self):
@@ -95,7 +95,7 @@ class IdleClose(unittest.TestCase):
             a.engine, a.last_used = FakeEngine(), time.monotonic() - 3600
             a.inflight = inflight
             a.engine.status["webPreviewActive"] = not inflight
-            self.assertFalse(broker.close_lane_if_idle(a))
+            self.assertFalse(broker.controller.close_lane_if_idle(a))
             self.assertFalse(a.engine.closed)
 
     def test_an_unused_engine_preview_is_closed_after_its_own_idle_period(self):
@@ -105,8 +105,8 @@ class IdleClose(unittest.TestCase):
         a = lane(broker, "a")
         a.engine, a.preview_url = FakeEngine(), "http://127.0.0.1:1/x/"
         a.engine.status["webPreviewActive"] = True
-        a.last_used = time.monotonic() - broker.preview_idle - 1
-        self.assertTrue(broker.close_lane_if_idle(a))
+        a.last_used = time.monotonic() - broker.controller.preview_idle - 1
+        self.assertTrue(broker.controller.close_lane_if_idle(a))
         self.assertTrue(a.engine.closed)
         self.assertIsNone(a.preview_url)
 
@@ -124,14 +124,14 @@ class IdleClose(unittest.TestCase):
         ):
             with self.subTest(status=status):
                 a.engine.status = status
-                self.assertFalse(broker.close_lane_if_idle(a))
+                self.assertFalse(broker.controller.close_lane_if_idle(a))
         with mock.patch.object(a.engine, "call_tool", side_effect=EngineError("timeout")):
-            self.assertFalse(broker.close_lane_if_idle(a))
+            self.assertFalse(broker.controller.close_lane_if_idle(a))
         with (
             mock.patch.object(a.engine, "unconfirmed", return_value=True),
             mock.patch.object(a.engine, "call_tool") as probe,
         ):
-            self.assertFalse(broker.close_lane_if_idle(a))
+            self.assertFalse(broker.controller.close_lane_if_idle(a))
             probe.assert_not_called()
 
     def test_an_expired_preview_that_refuses_idle_close_keeps_its_worker(self):
@@ -144,7 +144,7 @@ class IdleClose(unittest.TestCase):
             "call_tool",
             side_effect=[{"structuredContent": a.engine.status}, {"structuredContent": {"idleClosed": False}}],
         ):
-            self.assertFalse(broker.close_lane_if_idle(a))
+            self.assertFalse(broker.controller.close_lane_if_idle(a))
         self.assertFalse(a.engine.closed)
 
     def test_a_call_reserving_the_lane_during_a_probe_wins(self):
@@ -163,14 +163,14 @@ class IdleClose(unittest.TestCase):
 
         def dispatch(*args):
             reserved.set()
-            self.assertEqual(broker.ensure_engine(a), a.engine)
+            self.assertEqual(broker.lanes.ensure_engine(a), a.engine)
             return {"ok": True}
 
         with (
             mock.patch.object(a.engine, "call_tool", side_effect=probe),
-            mock.patch.object(broker, "_call_reserved", side_effect=dispatch),
+            mock.patch.object(broker.dispatcher, "call_reserved", side_effect=dispatch),
         ):
-            thread = threading.Thread(target=lambda: result.append(broker.close_lane_if_idle(a)))
+            thread = threading.Thread(target=lambda: result.append(broker.controller.close_lane_if_idle(a)))
             thread.start()
             self.assertTrue(probing.wait(5))
             self.assertTrue(broker.call(request)["ok"])
@@ -181,7 +181,7 @@ class IdleClose(unittest.TestCase):
 
     def test_pressure_evicts_oldest_confirmed_idle_above_four_resident_workers(self):
         broker = guards_broker()
-        broker.connections = 1
+        broker.lifecycle.connections = 1
         now = time.monotonic()
         workers = [lane(broker, str(index)) for index in range(7)]
         for index, made in enumerate(workers):
@@ -190,33 +190,35 @@ class IdleClose(unittest.TestCase):
         workers[1].recording_until = now + 100
         workers[2].engine.status["webPreviewActive"] = True
         workers[6].last_used = now
-        broker.housekeeping()
+        broker.controller.housekeeping()
         self.assertEqual([lane.owner[1] for lane in workers if lane.engine.closed], ["3", "4", "5"])
 
     def test_a_delegated_read_reopens_the_exact_parent_project_after_worker_eviction(self):
         broker = guards_broker()
-        broker.lane_idle, broker.broker_idle, broker.connections = 300, 600, 0
-        broker.last_activity = time.monotonic() - 900
-        broker.install_busy = lambda: False
+        broker.controller.lane_idle, broker.controller.broker_idle, broker.lifecycle.connections = 300, 600, 0
+        broker.lifecycle.last_activity = time.monotonic() - 900
+        broker.installer.install_busy = lambda: False
         broker.tools = broker.read_only = {"session_status"}
         root = isolated_home(self).base.resolve()  # macOS has a link from /var to /private/var
         descriptor = root / "second.gbsproj"
         descriptor.touch()
         parent = lane(broker, "parent", str(root))
-        parent.engine, parent.last_used = FakeEngine(), broker.last_activity
+        parent.engine, parent.last_used = FakeEngine(), broker.lifecycle.last_activity
         parent.selected_project_path = str(descriptor)
 
-        broker.housekeeping()
+        broker.controller.housekeeping()
         self.assertTrue(parent.engine.closed)
-        self.assertFalse(broker.stopping.is_set())
+        self.assertFalse(broker.lifecycle.stopping.is_set())
 
         replacement = FakeEngine()
         replacement.pid, replacement.ready_seconds = 1, 0
         replacement.list_tools = lambda: ([], [])
         broker.pinned_hash = canonical_hash([])
-        broker.new_engine = lambda *args: replacement
-        broker.ownership_refusal = mock.Mock(return_value=None)
-        broker._call_reserved = lambda lane, *_args: broker.ensure_engine(lane).call_tool("session_status", {})
+        broker.lanes.new_engine = lambda *args: replacement
+        broker.selection.ownership_refusal = mock.Mock(return_value=None)
+        broker.dispatcher.call_reserved = lambda lane, *_args: broker.lanes.ensure_engine(lane).call_tool(
+            "session_status", {}
+        )
         request = {
             "owner": {"profile": "profile", "conversation_id": "parent"},
             "tool": "session_status",
@@ -231,7 +233,7 @@ class IdleClose(unittest.TestCase):
                 mock.call("session_status", {}),
             ],
         )
-        broker.ownership_refusal.assert_called_once_with(parent)
+        broker.selection.ownership_refusal.assert_called_once_with(parent)
 
     def test_a_build_also_reserves_its_worker_during_the_automatic_preview_refresh(self):
         broker = guards_broker()
@@ -239,8 +241,10 @@ class IdleClose(unittest.TestCase):
         a.engine = FakeEngine()
         a.engine.pid = 1
         broker.tools, broker.read_only = {"rom_build"}, set()
-        broker.rom_only_root = lambda lane: None
-        broker.select_bound_game = broker.guard_installed = broker.guard_ownership = mock.Mock()
+        broker.installed.rom_only_root = lambda lane: None
+        broker.selection.select_bound_game = broker.installed.guard_installed = broker.selection.guard_ownership = (
+            mock.Mock()
+        )
         request = {
             "owner": {"profile": "profile", "conversation_id": "a"},
             "tool": "rom_build",
@@ -249,13 +253,13 @@ class IdleClose(unittest.TestCase):
 
         def refresh(lane, engine):
             lane.last_used = time.monotonic() - 9000
-            self.assertFalse(broker.close_lane_if_idle(lane))
+            self.assertFalse(broker.controller.close_lane_if_idle(lane))
             with self.assertRaises(Denied) as refused:
                 broker.control({**request, "op": "close_lane"})
             self.assertEqual(refused.exception.code, "BUSY")
             return {"ready": True}
 
-        broker.refresh_player = refresh
+        broker.lanes.refresh_player = refresh
         self.assertTrue(broker.call(request)["player"]["ready"])
         self.assertEqual(a.inflight, 0)
         self.assertFalse(a.engine.closed)
@@ -265,9 +269,9 @@ class Selection(unittest.TestCase):
     def test_the_selected_root_can_be_taken_from_the_select_result(self):
         broker = guards_broker()
         a = lane(broker, "a", root=None)
-        broker._apply_selection(a, {"projectRoot": "/games/two", "projectPath": "/games/two/project.gbsproj"})
+        broker.lanes.apply_selection(a, {"projectRoot": "/games/two", "projectPath": "/games/two/project.gbsproj"})
         self.assertEqual(a.selected_root, "/games/two")
-        self.assertEqual(broker.writer_leases["/games/two"], a.owner)
+        self.assertEqual(broker.lanes.writer_leases["/games/two"], a.owner)
 
     def test_creating_a_project_without_selecting_it_does_not_change_the_selection(self):
         from backend.broker.broker import selects_project
@@ -310,7 +314,7 @@ class LivePlayer(unittest.TestCase):
         a = lane(broker, "a")
         a.preview_url = "http://127.0.0.1:1/old/"
         engine = ScriptedEngine(FAILED, CLOSED, opened("http://127.0.0.1:2/new/"))
-        player = broker.refresh_player(a, engine)
+        player = broker.lanes.refresh_player(a, engine)
         self.assertEqual(engine.calls, ["web_preview", "web_preview_close", "web_preview"])
         self.assertEqual((player["ready"], player["url"], player["moved"]), (True, "http://127.0.0.1:2/new/", True))
         self.assertEqual(a.preview_url, "http://127.0.0.1:2/new/")
@@ -320,7 +324,7 @@ class LivePlayer(unittest.TestCase):
         a = lane(broker, "a")
         a.preview_url = "http://127.0.0.1:1/old/"
         engine = ScriptedEngine(FAILED, FAILED)
-        player = broker.refresh_player(a, engine)
+        player = broker.lanes.refresh_player(a, engine)
         self.assertEqual((player["ready"], player["stale"]), (False, True))
         self.assertIn("UNKNOWN", player["error"])
         self.assertEqual(engine.calls, ["web_preview", "web_preview_close"])
@@ -330,7 +334,7 @@ class LivePlayer(unittest.TestCase):
         a = lane(broker, "a")
         a.preview_url = "http://127.0.0.1:1/same/"
         engine = ScriptedEngine(opened("http://127.0.0.1:1/same/"))
-        player = broker.refresh_player(a, engine)
+        player = broker.lanes.refresh_player(a, engine)
         self.assertEqual((player["ready"], player["moved"], player["first"]), (True, False, False))
         self.assertEqual(engine.calls, ["web_preview"])
 
@@ -340,9 +344,9 @@ class LivePlayer(unittest.TestCase):
         root = make_project(isolated_home(self).base, "Other Rom")
         broker = guards_broker()
         a = lane(broker, "a", root=str(root))
-        self.assertTrue(broker.refresh_player(a, ScriptedEngine(opened("http://127.0.0.1:1/x/")))["ready"])
+        self.assertTrue(broker.lanes.refresh_player(a, ScriptedEngine(opened("http://127.0.0.1:1/x/")))["ready"])
         (root / "build" / "game.gbc").write_bytes(b"\7" * 512)  # the web copy still plays the earlier bytes
-        player = broker.refresh_player(a, ScriptedEngine(opened("http://127.0.0.1:1/x/")))
+        player = broker.lanes.refresh_player(a, ScriptedEngine(opened("http://127.0.0.1:1/x/")))
         self.assertEqual(
             (player["ready"], player["error"]),
             (False, "The playable copy was made, but it does not play this build's ROM."),
@@ -351,7 +355,7 @@ class LivePlayer(unittest.TestCase):
     def test_a_first_preview_that_fails_leaves_nothing_stale(self):
         broker = guards_broker()
         a = lane(broker, "a")
-        player = broker.refresh_player(a, ScriptedEngine(FAILED))
+        player = broker.lanes.refresh_player(a, ScriptedEngine(FAILED))
         self.assertEqual((player["ready"], player["stale"]), (False, False))
 
 

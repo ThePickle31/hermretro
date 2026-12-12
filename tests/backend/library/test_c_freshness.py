@@ -7,7 +7,7 @@ import os
 import unittest
 from pathlib import Path
 
-from backend.library import freshness, games, pipeline
+from backend.catalog import freshness, games, pipeline
 from tests.support import isolated_home, make_c_game
 
 # tests/engine/c-build-sources.test.mjs: "the sources digest has the library's fixed value".

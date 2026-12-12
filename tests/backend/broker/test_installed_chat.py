@@ -2,7 +2,6 @@
 
 import json
 import os
-import threading
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -12,8 +11,8 @@ from backend.broker.broker import HARDWARE, Denied
 from backend.broker.installed import ROM_ONLY_TOOLS
 from backend.broker.lane import canonical_hash
 from backend.hermes import host
-from backend.library import game_card, layout, release
-from backend.library.install import install_build
+from backend.catalog import game_card, layout, release
+from backend.catalog.install import install_build
 from backend.system import paths
 from tests.backend.broker.bare import EngineStub, bare_broker
 from tests.backend.broker.test_leases import dead_pid, write_lease
@@ -50,16 +49,14 @@ class Base(unittest.TestCase):
         self.home = isolated_home(self)
         self.started = []
         self.broker = bare_broker(
-            games=host._registry(),
+            games=host.registry(),
             tools={t["name"] for t in PINNED},
             read_only=READ_ONLY,
-            hardware_lock=threading.Lock(),
-            prepare_lock=threading.Lock(),
             pinned_hash=canonical_hash([]),
         )
-        self.broker.owner_of = lambda request: (host._profile_identity(), request["conversation"])
-        self.broker.new_engine = self.new_engine
-        self.broker.install_worker_left = lambda: False
+        self.broker.owner_of = lambda request: (host.profile_identity(), request["conversation"])
+        self.broker.lanes.new_engine = self.new_engine
+        self.broker.installer.install_worker_left = lambda: False
 
     def new_engine(self, _name, workspace=None):
         self.started.append(workspace)
@@ -90,10 +87,12 @@ class WithoutSource(Base):
         self.sha = release.installed(self.root)["rom"]["sha256"]
 
     def test_only_reads_the_emulator_and_the_hardware_tools_run_there(self):
-        allowed = {name for name in self.broker.tools if self.broker.rom_only_allows(name)}
+        allowed = {name for name in self.broker.tools if self.broker.installed.rom_only_allows(name)}
         self.assertEqual(allowed, READ_ONLY | ROM_ONLY_TOOLS | HARDWARE)
         self.assertNotIn("emulator_recording", allowed)
-        self.assertFalse(self.broker.rom_only_allows("a_tool_added_later"))  # a new tool is refused by default
+        self.assertFalse(
+            self.broker.installed.rom_only_allows("a_tool_added_later")
+        )  # a new tool is refused by default
         for tool in ("variable_set", "rom_build", "asset_import", "toolchain_prepare", "emulator_recording"):
             self.refused("INSTALLED_WITHOUT_SOURCE", "st-rom", tool)
 
@@ -113,7 +112,7 @@ class WithoutSource(Base):
                 return answers.pop()
             return real_call(engine, tool, arguments, timeout)
 
-        self.broker.install_engine = None
+        self.broker.installer.engine = None
         with mock.patch.object(Engine, "call_tool", call_tool):
             answer = self.call("st-rom", "emulator_run", {"romPath": self.rom})
         self.assertFalse(answer["result"].get("isError"), answer)
@@ -142,32 +141,32 @@ class WithoutSource(Base):
         self.assertEqual(self.started, [None])
 
     def test_the_binding_is_checked_on_every_call_delegated_ones_too(self):
-        owner = (host._profile_identity(), "st-rom")
+        owner = (host.profile_identity(), "st-rom")
         self.call("st-rom", "rom_inspect", {"romPath": self.rom})
-        host._registry().unbind(self.game_id, "st-rom", host._profile_identity())
+        host.registry().unbind(self.game_id, "st-rom", host.profile_identity())
         self.call("st-rom", "rom_inspect", {"romPath": self.rom}, origin={"delegated": True, "task_id": "t"})
-        self.assertIsNone(self.broker.lanes[owner].rom_workspace)
+        self.assertIsNone(self.broker.lanes.by_owner[owner].rom_workspace)
         self.assertEqual(self.started, [self.real, None])
 
     def test_stop_editing_does_not_keep_the_game_busy(self):
         self.call("st-rom", "rom_inspect", {"romPath": self.rom})
-        host._registry().unbind(self.game_id, "st-rom", host._profile_identity())
-        self.broker._take_hold(self.real)  # the detached worker is closed, not waited for
-        self.assertTrue(self.broker.lanes[(host._profile_identity(), "st-rom")].engine.closed)
+        host.registry().unbind(self.game_id, "st-rom", host.profile_identity())
+        self.broker.holds.take_hold(self.real)  # the detached worker is closed, not waited for
+        self.assertTrue(self.broker.lanes.by_owner[(host.profile_identity(), "st-rom")].engine.closed)
 
     def test_an_open_workspace_and_a_held_game_refuse_each_other(self):
         self.call("st-rom", "rom_inspect", {"romPath": self.rom})
         with self.assertRaises(Denied) as busy:
-            self.broker._take_hold(self.real)
+            self.broker.holds.take_hold(self.real)
         self.assertEqual(busy.exception.code, "GAME_BUSY")
-        self.broker.lanes[(host._profile_identity(), "st-rom")].engine.closed = True
-        self.broker._take_hold(self.real)
+        self.broker.lanes.by_owner[(host.profile_identity(), "st-rom")].engine.closed = True
+        self.broker.holds.take_hold(self.real)
         self.refused("GAME_BUSY", "st-rom", "rom_inspect", {"romPath": self.rom})
 
     def test_holds_are_exclusive(self):
-        self.broker._take_hold(self.real)
+        self.broker.holds.take_hold(self.real)
         with self.assertRaises(Denied) as second:
-            self.broker._take_hold(self.real)
+            self.broker.holds.take_hold(self.real)
         self.assertEqual(second.exception.code, "GAME_BUSY")
 
 
@@ -193,39 +192,41 @@ class WithSource(Base):
 
     def test_the_test_build_needs_consent_and_records_under_its_hold(self):
         with self.assertRaises(Denied) as refused:
-            self.broker.test_build({"root": self.real})
+            self.broker.installed.test_build({"root": self.real})
         self.assertEqual(refused.exception.code, "BUILD_NOT_ALLOWED")
         install_build.allow(self.root)
-        built = self.broker.test_build({"root": self.real})  # the stub builds nothing new: the shipped ROM stays
+        built = self.broker.installed.test_build(
+            {"root": self.real}
+        )  # the stub builds nothing new: the shipped ROM stays
         record = release.installed(self.root)
         self.assertEqual(built["sha256"], record["rom"]["sha256"])
         self.assertTrue(built["matches"])
         self.assertEqual(record["testBuild"]["commit"], record["commit"])
-        last = host._registry().get(self.game_id)["lastBuild"]
+        last = host.registry().get(self.game_id)["lastBuild"]
         self.assertEqual((last["ok"], last["sha256"]), (True, built["sha256"]))
         # stamped like any build (build_record), and that is not the user's edit of the installed game
         self.assertEqual(game_card.load(self.root)["romSha256"], built["sha256"])
         self.assertIn("builtWith", game_card.load(self.root))
         self.assertIsNot(release.local_edits(self.root), True)
-        self.assertEqual(self.broker._live_holds(), {})  # released
+        self.assertEqual(self.broker.holds.live_holds(), {})  # released
 
     def test_the_test_build_waits_for_nothing_else_to_hold_the_game(self):
         install_build.allow(self.root)
-        self.broker._take_hold(self.real)
+        self.broker.holds.take_hold(self.real)
         with self.assertRaises(Denied) as busy:
-            self.broker.test_build({"root": self.real})
+            self.broker.installed.test_build({"root": self.real})
         self.assertEqual(busy.exception.code, "GAME_BUSY")
 
     def test_the_test_build_is_work_retirement_waits_for(self):
         self.enterContext(mock.patch.object(lifecycle, "RETIRE_RECHECK", 0.05))
-        self.broker.install_busy = lambda: False  # no page install: only the admitted work is waited for
-        self.assertTrue(self.broker.admit({"op": "test_build"}))
+        self.broker.installer.install_busy = lambda: False  # no page install: only the admitted work is waited for
+        self.assertTrue(self.broker.lifecycle.admit({"op": "test_build"}))
         with self.assertRaises(Denied) as waiting:
-            self.broker.retire()
+            self.broker.lifecycle.retire()
         self.assertEqual(waiting.exception.code, "RETIRING")
-        self.assertFalse(self.broker.stopping.wait(0.2), "it stopped under the test build it had admitted")
-        self.broker.answered({"ok": True}, delivered=True)
-        self.assertTrue(self.broker.stopping.wait(5.0))
+        self.assertFalse(self.broker.lifecycle.stopping.wait(0.2), "it stopped under the test build it had admitted")
+        self.broker.lifecycle.answered({"ok": True}, delivered=True)
+        self.assertTrue(self.broker.lifecycle.stopping.wait(5.0))
 
 
 class RemixOfImportedSource(Base):
@@ -244,7 +245,9 @@ class RemixOfImportedSource(Base):
         self.refused("INSTALLED_PLAYS_ROM", "st-remix", "web_preview")
         self.refused("BUILD_NOT_ALLOWED", "st-remix", "rom_build")
         with self.assertRaises(Denied) as refused:
-            self.broker.test_build({"root": os.path.realpath(self.root)})  # it is not an installed game any more
+            self.broker.installed.test_build(
+                {"root": os.path.realpath(self.root)}
+            )  # it is not an installed game any more
         self.assertEqual(refused.exception.code, "NOT_INSTALLED_WITH_SOURCE")
 
     def test_the_consent_it_was_edited_with_still_lets_it_build(self):

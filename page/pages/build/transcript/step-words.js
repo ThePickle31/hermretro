@@ -1,3 +1,4 @@
+import { TOOL_WORDS } from '#app/tool-words.js'
 import { baseName, isAbsolute, joinPath } from '#app/paths.js'
 
 const guideName = args => String(args?.name ?? 'a').replace(/^hermretro:/, '').replace(/[-_]/g, ' ')
@@ -19,6 +20,7 @@ const importWords = args => {
 
 // Tool → [while it runs, once it is done]. Chromatic tools go without their `chromatic_` prefix.
 const STEP_WORDS = {
+  ...TOOL_WORDS,
   project_create: ['Creating the project', 'Created the project'],
   project_create_blank: ['Creating the project', 'Created the project'],
   project_select: ['Opening the project', 'Opened the project'],
@@ -84,7 +86,6 @@ const STEP_WORDS = {
   web_build: ['Building the playable copy', 'Built the playable copy'],
   web_preview: ['Getting the player ready', 'Got the player ready'],
   web_preview_close: ['Closing the player', 'Closed the player'],
-  present_game: ['Handing you the game', 'Handed you the game'],
   emulator_run: ['Starting the emulator', 'Started the emulator'],
   emulator_replay: ['Replaying the playtest', 'Replayed the playtest'],
   emulator_step: ['Playing the game', 'Played the game'],
@@ -100,10 +101,6 @@ const STEP_WORDS = {
   emulator_close: ['Closing the emulator', 'Closed the emulator'],
   toolchain_prepare: ['Installing the toolchain', 'Installed the toolchain'],
   toolchain_doctor: ['Checking the toolchain', 'Checked the toolchain'],
-  studio_device_cli: ['Setting up the Chromatic tools', 'Set up the Chromatic tools'],
-  game_info: ['Writing the game card', 'Wrote the game card'],
-  playtest: ['Running the test plan', 'Ran the test plan'],
-  game_publish: ['Working with GitHub', 'Worked with GitHub'],
   device: ['Checking the Chromatic', 'Checked the Chromatic'],
   device_capture: ['Opening the Chromatic feed', 'Opened the Chromatic feed'],
   play: ['Streaming to the Chromatic', 'Streamed to the Chromatic'],
@@ -135,7 +132,10 @@ const STEP_WORDS = {
 }
 
 // Plumbing the user does not need to see as steps.
-export const HIDDEN_STEPS = new Set(['tool_describe', 'tool_search', 'todo', 'memory', 'skill_manage', 'skills_list', 'session_search', 'tool_call', 'session_status', 'build_report', 'plan_ask', 'plan_review', 'plan_progress'])
+export const HIDDEN_STEPS = new Set(['tool_describe', 'tool_search', 'todo', 'memory', 'skill_manage', 'skills_list', 'session_search', 'tool_call', 'session_status'])
+for (const [name, words] of Object.entries(TOOL_WORDS)) {
+  if (words === null) HIDDEN_STEPS.add(name)
+}
 export const BUILD_STEPS = new Set(['rom_build', 'web_build', 'web_preview', 'present_game'])
 export const IMAGE_FILE = /\.(png|gif|jpe?g|webp)$/i
 

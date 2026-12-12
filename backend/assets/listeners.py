@@ -12,9 +12,9 @@ def keep_reported_images(assets=(), **_payload):
 
 
 @on("library.game_moved")
-def follow_moved_game(old_root=None, new_root=None, **_payload):
+def follow_moved_game(old_root=None, new_root=None, on_undo=None, **_payload):
     if isinstance(old_root, str) and isinstance(new_root, str):
-        moved.move_game_versions(old_root, new_root)
+        moved.move_game_versions(old_root, new_root, on_undo=on_undo)
 
 
 @on("library.game_deleted")

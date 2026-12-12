@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from backend.setup import copy_lease
+from backend.toolchain import copy_lease
 
 
 class Lease(unittest.TestCase):
@@ -88,7 +88,7 @@ LAUNCHER = Path(__file__).resolve().parents[3] / "engine" / "scripts" / "start-m
 
 @unittest.skipUnless(shutil.which("node"), "node is missing")
 class Launcher(unittest.TestCase):
-    """The engine's launcher gives the server the lease's descriptor under the same number (mcpServerStdio)."""
+    """The engine's launcher gives the server the runtime and CLI descriptors (mcpServerStdio)."""
 
     def stdio(self, environment: dict, platform: str = "linux"):
         code = (
@@ -132,6 +132,12 @@ class Launcher(unittest.TestCase):
             )
             self.assertEqual(done.returncode, 0, done.stderr)
             self.assertEqual(int(done.stdout.strip()), os.fstat(lease).st_ino)
+
+    def test_cli_lease_is_optional_and_inherited_alongside_the_runtime(self):
+        self.assertEqual(
+            self.stdio({copy_lease.DESCRIPTOR_VARIABLE: "56", "HERMRETRO_CLI_LEASE_FD": "9"}),
+            ["inherit", "inherit", "inherit", 56, 9],
+        )
 
     def test_without_a_lease_the_server_gets_its_streams_only(self):
         for environment in ({}, {copy_lease.DESCRIPTOR_VARIABLE: "1"}, {copy_lease.DESCRIPTOR_VARIABLE: "five"}):

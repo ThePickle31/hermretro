@@ -1,13 +1,51 @@
 from __future__ import annotations
 
+import json
+import secrets
 import stat
 from pathlib import Path
 
-from .. import benchmark
+from .. import catalog
+from .. import runs
 from ..hermes import host, workflow
-from ..hermes.declare import hook
-from . import bindings, file_guard, plan_stages
-from .project import written_in_c
+from ..hermes.declare import hook, on_studio_start
+from ..catalog import bindings, plan_stages, release
+from . import file_guard
+from ..catalog import start_cleanup as _start_install_review_cleanup
+
+
+@on_studio_start
+def start_install_review_cleanup() -> None:
+    _start_install_review_cleanup()
+
+
+PUBLISH_TOOL = "chromatic_game_publish"
+
+
+@hook("pre_tool_call")
+def approve_publish(tool_name=None, args=None, **kwargs):
+    """A push to GitHub asks every time, whatever ``hardware_enabled`` says: the message names what goes out
+    (``release.publish_preview``), and the rule key is this tool call's own, so neither "session" nor "always"
+    covers another push. ``check`` changes nothing on GitHub and does not ask."""
+    if tool_name != PUBLISH_TOOL or not isinstance(args, dict) or args.get("action") != "push":
+        return None
+    bound = None
+    try:
+        bound = host.bound_game(str(kwargs.get("conversation_id") or ""), str(kwargs.get("session_id") or ""))
+        root = Path(bound["projectRoot"]) if bound and isinstance(bound.get("projectRoot"), str) else None
+        planned = release.publish_preview(root, args) if root is not None and root.is_dir() else {}
+    except Exception:  # the prompt still asks; the tool refuses what it cannot read
+        host.logger.debug("hermretro: could not read the publish for its approval", exc_info=True)
+        planned = {}
+    title = (bound or {}).get("title") or "this chat's game"
+    message = (
+        f"Publish {title} with its source to GitHub, as public files anyone can read. "
+        f"Repository: {planned.get('repo') or args.get('repo') or 'not named'}; "
+        f"version: {planned.get('version') or 'unknown'}; licence: {planned.get('licence') or args.get('license')}; "
+        f"changelog: {json.dumps(str(args.get('changes') or ''))}; files: {planned.get('files', 'unknown')}."
+    )
+    call = str(kwargs.get("tool_call_id") or "") or secrets.token_hex(16)
+    return {"action": "approve", "message": message, "rule_key": f"hermretro:{PUBLISH_TOOL}:{call}"}
 
 
 @hook("pre_tool_call")
@@ -15,7 +53,7 @@ def guard_game_record(tool_name=None, args=None, conversation_id=None, session_i
     if tool_name not in file_guard.FILE_WRITE_TOOLS or not isinstance(args, dict):
         return None
     ids = [str(value) for value in (conversation_id, session_id) if value]
-    message = file_guard.refusal(args, host._registry(), host._profile_identity(), ids)
+    message = file_guard.refusal(args, host.registry(), host.profile_identity(), ids)
     return {"action": "block", "message": message} if message else None
 
 
@@ -24,8 +62,8 @@ def guard_plan_stage(tool_name=None, conversation_id=None, session_id=None, **_k
     ids = [str(value) for value in (conversation_id, session_id) if value]
     if tool_name not in plan_stages.WAITS_FOR or not ids:
         return None
-    profile = host._profile_identity()
-    kind, bound = host._registry().binding_for(profile, ids)
+    profile = host.profile_identity()
+    kind, bound = host.registry().binding_for(profile, ids)
     message = plan_stages.refusal(plan_stages.own(bound, profile), tool_name) if kind else None
     return {"action": "block", "message": message} if message else None
 
@@ -35,16 +73,16 @@ def build_context(session_id=None, is_first_turn=False, **_kwargs):
     if not isinstance(session_id, str) or not session_id:
         return None
     try:
-        profile = host._profile_identity()
-        kind, bound = host._registry().binding_for(profile, [session_id])
+        profile = host.profile_identity()
+        kind, bound = host.registry().binding_for(profile, [session_id])
         if kind and plan_stages.owned(bound, profile) and plan_stages.public(bound):
-            plan_stages.answered(host._registry(), bindings.plan_in(profile, ids=[session_id]))
+            plan_stages.answered(host.registry(), bindings.plan_in(profile, ids=[session_id]))
     except Exception:
         return None
     if kind == "game":
         root = bound.get("projectRoot")
         title = bound.get("title") or Path(root or "").name
-        made_in = "gbdk" if root and written_in_c(Path(root)) else "gbstudio"
+        made_in = "gbdk" if root and catalog.project.written_in_c(Path(root)) else "gbstudio"
         guidance = _game_guidance(bound, root, is_first_turn, plan_stages.own(bound, profile), made_in)
         return {
             "context": (
@@ -89,12 +127,12 @@ def make_chat_context(ctx):
         """A chat with no game and no New Game record makes a new game of the kind Custom games names the first time
         it is asked, kept for it; told only of C, since the system prompt's rules are GB Studio's. A benchmark run's
         chat and a subagent's are left alone."""
-        if not isinstance(session_id, str) or not session_id or host._is_child(session_id):
+        if not isinstance(session_id, str) or not session_id or host.is_child(session_id):
             return None
         try:
-            if benchmark.session_of([session_id]) is not None:
+            if runs.session_of([session_id]) is not None:
                 return None
-            made_in = host._registry().chat_kind(host._profile_identity(), session_id, lambda: bindings.kind(ctx))
+            made_in = host.registry().chat_kind(host.profile_identity(), session_id, lambda: bindings.kind(ctx))
         except Exception:
             return None
         if made_in != "gbdk":
@@ -112,7 +150,7 @@ def follow_rotation(session_id=None, old_session_id=None, **_kwargs):
     """A compaction that moved the conversation into a new session: its game, New Game record or kept kind is found
     under the new id too, before that session's first turn, whose hooks know only that id."""
     try:
-        host._registry().note_alias(host._profile_identity(), str(old_session_id or ""), str(session_id or ""))
+        host.registry().note_alias(host.profile_identity(), str(old_session_id or ""), str(session_id or ""))
     except Exception:
         return None
 

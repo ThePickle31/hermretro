@@ -4,7 +4,8 @@ import os
 import re
 
 from ..system import paths
-from . import batches, kinds, results, store
+from . import results
+from ..runs import batches, kinds, store
 
 # The most steps answered; a run's later calls are counted in ``more``.
 MAX_STEPS = 500

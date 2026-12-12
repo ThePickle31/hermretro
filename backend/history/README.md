@@ -8,12 +8,12 @@ Only successful builds are kept here; whether each build passed is recorded by t
 
 - RPCs (`rpcs.py`): `builds`, `build_restore`.
 - Tools: none.
-- Hooks (`hooks.py`): `post_tool_call` — after a successful `chromatic_rom_build` of a library game, keeps a snapshot (chained after assets' `post_tool_call`). A C build's result names no `projectRoot`: its game is found from the chat's project or the ROM path. A folder below the game with a project file of its own (`library.is_project_name`: a `.gbsproj` or a `gbdk.json`, any case, a file or a link) is another game's, never kept or restored.
-- Events emitted: none. Listens to: `library.game_moved` (`listeners.py`, `moved.py`: an installed game's edited copy that became a game of its own takes its snapshots to its new library id, each labelled with the remix's library id and game id, whole or not at all, and back the same way when Keep both is undone; another game's snapshots at the old id keep theirs), `library.game_deleted` (a deleted game, or its deleted source, leaves no snapshots). A snapshot names its game's identity: another game that takes the folder later never lists or restores it, and a game without its source restores nothing (`NO_SOURCE`).
-- A restore holds the game folder's lock (`library.folder_lock`), so it never runs while an installed game's update replaces the game's files.
+- Hooks (`hooks.py`): `post_tool_call` — after a successful `chromatic_rom_build` of a library game, keeps a snapshot (chained after assets' `post_tool_call`). A C build's result names no `projectRoot`: its game is found from the chat's project or the ROM path. A folder below the game with a project file of its own (`catalog.descriptors.is_project_name`: a `.gbsproj` or a `gbdk.json`, any case, a file or a link) is another game's, never kept or restored.
+- Events emitted: none. Listens to: `library.game_moved` (`listeners.py`, `moved.py`: an installed game's edited copy that became a game of its own takes its snapshots to its new library id, each labelled with the remix's library id and game id, registering an undo callback when the folder moves, before publishing labels; another game's snapshots at the old id keep theirs), `library.game_deleted` (a deleted game, or its deleted source, leaves no snapshots). A snapshot names its game's identity: another game that takes the folder later never lists or restores it, and a game without its source restores nothing (`NO_SOURCE`).
+- A restore holds the game folder's lock (`catalog.game_card.folder_lock`), so it never runs while an installed game's update replaces the game's files.
 
 - Snapshots live in `<plugin data dir>/snapshots/<game>/<ms>/`, under the profile's Hermes plugin data folder
-  (`host._data_dir()`). Numeric snapshot folders use Unix milliseconds and are pruned to the newest 30, with
+  (`host.data_dir()`). Numeric snapshot folders use Unix milliseconds and are pruned to the newest 30, with
   the selected snapshot and backup protected during restore. In tests, `isolated_home(self)` from
   `tests/support.py` moves this folder.
 - A new snapshot can clone unchanged files of at least 4 KiB from the newest verified snapshot. Filesystems with
@@ -53,6 +53,9 @@ Selecting one restores that snapshot by ID through the same validation and backu
 
 `backend.history` exports nothing.
 
+Snapshot changes share the profile's `history.lock` with asset writers. History reset needs it exclusively
+before it can remove either store. The lock stays in the profile data folder throughout reset.
+
 ## Tests
 
 `tests/backend/history/` covers snapshots and builds, restore preflight and partial failures, and snapshot
@@ -60,9 +63,9 @@ limits; `test_c_snapshots.py` a game written in C.
 
 ## Adding here
 
-- an RPC: add the `@rpc("<name>")` handler in `rpcs.py` (a factory returning the handler `(params, **kwargs)` that answers `{ok, ...}` and never raises), its test, its `.agents/skills/hermretro-dev-architecture/references/contract.md` section and this README's line, then run `node tools/bundle/bundle.mjs` (it regenerates `page/app/rpc-names.js`). RPC names are global and flat (`plugin.hermretro.<name>`): pick one no other feature uses. An RPC about one game takes `game` (its library id) and answers `{ok: false, code: "NO_GAME"}` when `host._game_root(game)` is `None`, as `builds` does; its test gets a game from `make_library_game(isolated_home(self))` (`tests/support.py`).
-- a tool: add the schema, handler and `Tool(...)` entry (with its `step_words`) in `tools.py`, its test, the `plugin.yaml` line, the Build page's step words, a `.agents/skills/hermretro-dev-architecture/references/contract.md` line and this README's line (`tests/repo/test_lockstep.py`'s opening comment lists what must agree). A tool about the selected game takes a `project` argument and resolves it with `tool_project` from `backend/hermes/tool_args.py` (test it with a temp project and a missing one).
-- a hook: `@hook("post_tool_call")` on a callback in `hooks.py` (`needs_ctx=True` for a factory given the ctx). A hook name other features already use is chained after theirs in `backend/features.py` order; a new name goes under `provides_hooks` in `plugin.yaml`. On `post_tool_call`, assets' `keep_inspected_images` must run before history's `snapshot_after_build` (the images a build looked at are kept before the snapshot): that relative order is the rule, pinned by `tests/backend/history/test_snapshots.py`, and a callback added before, between or after them keeps it. A hook reads an engine tool's result with `host.tool_result_payload(result)` and finds the library game it touched with `host.library_game_for(paths)` (`backend/hermes/host.py`).
-- an event: declare `"history.<name>"` in this front door's `EVENTS` and call `emit("history.<name>", ...)` (`backend/system/events.py`) where it happens, its test, the `.agents/skills/hermretro-dev-architecture/references/contract.md` row and this README's line.
-- changing an event's payload: edit its `emit("history.<name>", ...)` call, the `EVENTS` description in `__init__.py` (each key with what it holds and its type, e.g. `root=<the real project folder, pathlib.Path>`), the `.agents/skills/hermretro-dev-architecture/references/contract.md` events row and the test that hears it.
-- a listener (reacting to another feature's event): add the `@on("<feature>.<event>")` function in this feature's `listeners.py` (made when missing; `backend/system/events.py` imports it), its test, this README's "Listens to", the `.agents/skills/hermretro-dev-architecture/references/contract.md` row's "Heard by" cell and the feature's row in `.agents/skills/hermretro-dev-architecture/references/architecture.md`. A listener logs with `host.logger` (`from ..hermes import host`), in every feature: `listeners.py` is Hermes-side and the broker never imports it (`tests/repo/test_broker_imports.py`); what stays standard library only is a front door the broker imports (`backend.library`, `backend.setup`: their `__init__.py` and what it imports), which never imports `listeners.py` or `backend.hermes`. Listeners run synchronously in the emitting process and thread on the Hermes side (the gateway, a plugin host or a turn process), so module state a listener keeps is that process's own; state other processes must read goes in a file under `backend.system.paths.hermretro_home()`, written atomically (a temp file, then `os.replace`), not in module state.
+Follow [Adding things](../../.agents/skills/hermretro-dev-architecture/references/architecture.md#adding-things) for changes to
+RPCs, tools, hooks, events or listeners. Update the relevant [contract reference](../../.agents/skills/hermretro-dev-architecture/references/contract.md)
+and this README with the tests.
+
+Document each event payload key and its type, including `Path` values for project folders.
+History readers and writers use the profile's history lock so reset cannot remove active data.

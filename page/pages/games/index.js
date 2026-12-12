@@ -5,9 +5,6 @@ import { Games, InstallButton } from './games-page.js'
 import { INSTALL_CSS } from './install/install.css.js'
 import { watchJobs } from './install/use-jobs.js'
 
-export { Cartridge, CartridgeButton } from './cartridge.js'
-export { GAME_STATES, KIND_LABELS } from './model.js'
-
 export const GAMES_PAGE = {
   id: 'games',
   label: 'Games',

@@ -4,7 +4,8 @@ from unittest import mock
 
 from backend.setup import plugin_settings
 from backend.setup import rpcs as setup_rpcs
-from backend.setup import studio_profile, studio_providers
+from backend.setup.profile import studio_profile
+from backend.setup.providers import studio_providers
 from tests.support import isolated_home
 
 

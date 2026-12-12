@@ -43,7 +43,7 @@ start" with Refresh when that RPC failed, and with Build it in chat when the gam
 loads but stays black, compare the game's `web.buildId` or `web.sha256` (`game_build_status`) with `buildId` or
 `romSha256` (`player`). When they differ after a successful status check, the bar offers "Load the new build"
 (`emulator-bar.js`). More in
-`.agents/skills/hermretro-dev-debugging/references/debugging.md`, "Common symptoms".
+[Common symptoms](../../../.agents/skills/hermretro-dev-debugging/references/debugging.md#common-symptoms).
 
 ## Adding a tab here
 
@@ -51,4 +51,4 @@ Make a folder `page/pages/emulator/<tab>/` with an `index.js` exporting `{ id, l
 `listens`, `slots`, `contributes`, `css` as a page has), then list it in `tabs: [...]` of
 `page/pages/emulator/index.js`. The shell draws the tab bar and remembers the chosen tab
 (`app/page-view.js`); `Page({ shell })` gets the same `shell` as the page. Full steps:
-`.agents/skills/hermretro-dev-page/references/adding.md`, "Adding to the page".
+[Adding to the page](../../../.agents/skills/hermretro-dev-page/references/adding.md#adding-to-the-page).

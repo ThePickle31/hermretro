@@ -1,6 +1,6 @@
 import { Codicon, jsx, jsxs, useId, useLayoutEffect, useRef, useState } from '#sdk'
 import { AssetImage } from '#pages/build/assets/images.js'
-import { Elapsed } from '#shared/ui/elapsed.js'
+import { Elapsed } from '#shared/ui/time.js'
 import { useKeptState } from '#shared/ui/kept-state.js'
 import { clock, spanWords } from '#shared/ui/time.js'
 import { watchSize } from '#shared/ui/watch-size.js'

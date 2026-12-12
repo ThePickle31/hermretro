@@ -6,7 +6,7 @@ from unittest import mock
 from backend.broker.broker import Lane, game_rom_arguments
 from backend.broker.lane import Denied
 from backend.hermes import tools as hermes_tools
-from backend.library import games
+from backend.catalog import games
 from tests.backend.broker.bare import EngineStub, bare_broker
 from tests.support import isolated_home, make_project
 
@@ -81,12 +81,12 @@ class GameRomPath(unittest.TestCase):
         engine.pid = 0
         lane = Lane(("/profiles/studio", "chat"))
         lane.selected_root, lane.engine = str(self.root), engine
-        broker = bare_broker(games=registry, tools={"rom_build"}, read_only=frozenset(), hardware_lock=None)
-        broker.lanes[lane.owner] = lane
+        broker = bare_broker(games=registry, tools={"rom_build"}, read_only=frozenset())
+        broker.lanes.by_owner[lane.owner] = lane
         broker.owner_of = lambda _request: lane.owner
-        broker.ensure_engine = lambda _lane, **_options: engine
-        broker.select_bound_game = lambda _lane, _engine: None
-        broker.acquire_writer = lambda _lane: None
+        broker.lanes.ensure_engine = lambda _lane, **_options: engine
+        broker.selection.select_bound_game = lambda _lane, _engine: None
+        broker.lanes.acquire_writer = lambda _lane: None
         self.call(broker, {})
         (self.root / "project" / "settings.gbsres").write_text(json.dumps({"colorMode": "mono"}))
         self.call(broker, {"captureDebugArtifacts": True})

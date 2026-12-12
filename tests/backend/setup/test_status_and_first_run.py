@@ -12,10 +12,10 @@ from backend.broker import engine
 from backend.broker import lane
 from backend.hermes import host as hermes_host
 from backend.system import host as host_os
-from backend.system import engine_check, fingerprint, node_discovery, paths
-from backend.setup import provision
-from backend.setup import studio_profile
-from backend.setup import studio_providers
+from backend.system import fingerprint, node_discovery, paths
+from backend.toolchain import provision
+from backend.setup.profile import studio_profile
+from backend.setup.providers import studio_providers
 from backend.library import rpcs as library_rpcs
 from backend.setup import rpcs as setup_rpcs
 from tests.support import throwaway_deps, throwaway_profile
@@ -129,11 +129,13 @@ class ProxySettingsReachDownloads(unittest.TestCase):
             # Popen is faked, but the broker still checks that its executable exists.
             broker = mock.Mock(node=sys.executable)
             with (
-                mock.patch.dict(os.environ, {**PROXY, "HERMES_GATEWAY_TOKEN": "secret"}),
+                mock.patch.dict(
+                    os.environ, {**PROXY, "HERMES_GATEWAY_TOKEN": "secret", "HERMRETRO_CHROMATIC_CLI_DIR": "foreign"}
+                ),
                 mock.patch.object(
-                    engine_check,
+                    lane.toolchain,
                     "select_engine",
-                    return_value={"root": root, "prepared": False, "check": {"verified": True}},
+                    return_value={"root": root, "prepared": True, "check": {"verified": True}},
                 ),
                 mock.patch.object(paths, "setup_root", return_value=Path(folder) / "toolchain"),
                 mock.patch.object(engine.subprocess, "Popen") as popen,
@@ -143,10 +145,11 @@ class ProxySettingsReachDownloads(unittest.TestCase):
                 popen.return_value.stdin = io.StringIO()
                 popen.return_value.stdout = io.StringIO("")
                 popen.return_value.stderr = io.StringIO("")
-                lane.LaneMixin.new_engine(broker, "test-client")
+                lane.LaneManager(broker).new_engine("test-client")
         env = popen.call_args.kwargs["env"]
         self.assertEqual({k: env.get(k) for k in PROXY}, PROXY)
         self.assertNotIn("HERMES_GATEWAY_TOKEN", env)
+        self.assertNotIn("HERMRETRO_CHROMATIC_CLI_DIR", env)
         self.assertEqual(env["CHROMATIC_DEVICE_SKINS"], str(paths.SKINS_DIR), "the engine's device art")
 
     def test_setup_scripts_get_them(self):

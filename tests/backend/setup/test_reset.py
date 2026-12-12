@@ -4,17 +4,21 @@ import os
 import sqlite3
 import threading
 import unittest
+from contextlib import closing
 from pathlib import Path
 from unittest import mock
 
-from backend import benchmark, library
-from backend.benchmark import batches as benchmark_batches
+from backend import runs, catalog
+from backend.assets import versions
+from backend.history import snapshots
+from backend.runs import batches as benchmark_batches
 from backend.benchmark import reset as benchmark_reset
-from backend.benchmark import store as benchmark_store
+from backend.runs import store as benchmark_store
 from backend.hermes import host as hermes_host
-from backend.library.install import install_locks
-from backend.library.games import VERSION
-from backend.setup import reset, reset_rpcs, studio_profile
+from backend.catalog.install import install_locks
+from backend.catalog.games import VERSION
+from backend.setup.profile import studio_profile
+from backend.setup.reset import parts as reset, rpcs as reset_rpcs
 from backend.system import paths
 from tests.support import FakeBrokerClient, isolated_home
 
@@ -164,9 +168,9 @@ class Reset(unittest.TestCase):
         with mock.patch.object(benchmark_batches, "MAX_HELD", 1):
             benchmark_batches.hold_session(batch, "after", "01-x")
         for session in ("earlier-0", "late", "orphan", "after"):
-            found = benchmark.session_of([session])
+            found = runs.session_of([session])
             self.assertEqual((found.batch, found.folder), (batch, "01-x"))
-            self.assertIsNotNone(benchmark.selection_refusal([session], str(self.frog)))
+            self.assertIsNotNone(runs.selection_refusal([session], str(self.frog)))
 
     def test_the_rpc_tells_the_open_benchmark_pages(self):
         self.benchmark()
@@ -217,11 +221,11 @@ class Reset(unittest.TestCase):
         self.assertEqual([place.name for place in library.iterdir()], ["games.lock"])
 
     def test_only_the_games_part_refuses_a_save_its_player_read_before(self):
-        read = library.save_epoch()
+        read = catalog.saves.save_epoch()
         reset.clear("logs", self.data, [])
-        self.assertEqual(library.save_epoch(), read)
+        self.assertEqual(catalog.saves.save_epoch(), read)
         self.assertTrue(reset.clear("games", self.data, [])["ok"])
-        self.assertNotEqual(library.save_epoch(), read)
+        self.assertNotEqual(catalog.saves.save_epoch(), read)
 
     def test_games_also_drop_the_update_cache(self):
         library = self.places.home / "library"
@@ -286,6 +290,23 @@ class Reset(unittest.TestCase):
             (False, "PARTLY_REMOVED", 0),
         )
 
+    def test_history_reset_refuses_live_snapshot_and_version_writers(self):
+        for guard in (
+            snapshots._locked(self.data / "snapshots" / "aaaaaaaaaaaa"),
+            versions._version_lock(self.frog / "sprite.png"),
+        ):
+            with guard:
+                answer = in_thread(lambda: reset.clear("history", self.data, []))
+                self.assertEqual(answer["code"], "GAME_BUSY")
+                self.assertTrue((self.data / "snapshots").exists())
+                self.assertTrue((self.data / "asset-versions").exists())
+        lock = self.data / "history.lock"
+        before = lock.stat().st_ino
+        self.assertTrue(reset.clear("history", self.data, [])["ok"])
+        self.assertEqual(before, lock.stat().st_ino)
+        self.assertFalse((self.data / "snapshots").exists())
+        self.assertFalse((self.data / "asset-versions").exists())
+
     def test_history_and_logs_delete_only_their_own(self):
         reset.clear("history", self.data, [])
         self.assertFalse((self.data / "snapshots").exists())
@@ -327,12 +348,25 @@ class Reset(unittest.TestCase):
 
     def _chats(self, rows):
         self.studio.mkdir()
-        with sqlite3.connect(self.studio / "state.db") as db:
+        with closing(sqlite3.connect(self.studio / "state.db")) as db, db:
             db.execute("CREATE TABLE sessions (id TEXT, parent_session_id TEXT, model_config TEXT)")
             db.executemany(
                 "INSERT INTO sessions VALUES (?, ?, ?)",
                 [(*row, "{}")[:3] if len(row) == 2 else row for row in rows],
             )
+
+    def test_failed_final_session_read_keeps_chat_links(self):
+        self._chats([])
+        with (
+            mock.patch.object(studio_profile, "studio_is_ours", return_value=True),
+            mock.patch.object(reset, "_chat_ids", return_value=[]),
+            mock.patch.object(reset, "_chat_count", return_value=0),
+            mock.patch.object(sqlite3, "connect", side_effect=sqlite3.OperationalError("busy")),
+            mock.patch.object(reset, "_forget_chats") as forget,
+        ):
+            answer = reset.clear("chats", self.data, [])
+        self.assertEqual(answer["code"], "CHATS_UNREADABLE")
+        forget.assert_not_called()
 
     def test_chats_are_deleted_with_hermes_own_command_forks_too_and_any_left_are_said(
         self,
@@ -357,7 +391,7 @@ class Reset(unittest.TestCase):
             ran.append(arguments[2])
             if arguments[2] == "b":
                 return  # refused
-            with sqlite3.connect(home / "state.db") as db:
+            with closing(sqlite3.connect(home / "state.db")) as db, db:
                 db.execute(
                     "DELETE FROM sessions WHERE id = ? OR id = ?",
                     (arguments[2], f"{arguments[2]}-sub"),
@@ -398,7 +432,7 @@ class Reset(unittest.TestCase):
     def test_a_linked_session_database_is_another_profiles_and_never_touched(self):
         other = self.places.base / "other"
         other.mkdir()
-        with sqlite3.connect(other / "state.db") as db:
+        with closing(sqlite3.connect(other / "state.db")) as db, db:
             db.execute("CREATE TABLE sessions (id TEXT, parent_session_id TEXT)")
             db.execute("INSERT INTO sessions VALUES ('x', NULL)")
         self.studio.mkdir()
@@ -416,7 +450,7 @@ class Reset(unittest.TestCase):
         self._chats(chain)
 
         def hermes(home, *arguments):
-            with sqlite3.connect(home / "state.db") as db:
+            with closing(sqlite3.connect(home / "state.db")) as db, db:
                 db.execute("DELETE FROM sessions WHERE id = ?", (arguments[2],))
                 db.execute(
                     "UPDATE sessions SET parent_session_id = NULL WHERE parent_session_id = ?",

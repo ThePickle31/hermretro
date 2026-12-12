@@ -18,10 +18,11 @@ import threading
 import time
 import uuid
 from collections.abc import Callable
-from .. import library
+from .. import catalog
 from ..system import paths
-from . import batches, kinds, store, told
-from .store import StoreError
+from . import told
+from ..runs import batches, kinds, store
+from ..runs import StoreError
 
 POLL_SECONDS = 2.0
 # A gateway that stops answering is asked again this many times (two seconds apart) before the run is given up.
@@ -276,7 +277,7 @@ def result_of(
     tools, mistakes = batches.tool_counts(batch_id, folder)
     game = batches.game_path(batch_id, folder)
     project = _project(batch_id, folder)
-    rom = game / library.canonical_rom(game) if project is not None else None
+    rom = game / catalog.project.canonical_rom(game) if project is not None else None
     return {
         "version": batches.VERSION,
         "state": state,
@@ -313,7 +314,7 @@ def _project(batch_id: str, folder: str):
     game = batches.game_path(batch_id, folder)
     if not batches.unlinked(batch_id, folder) or not game.is_dir():
         return None
-    project = library.game_project_file(game)
+    project = catalog.game_project_file(game)
     return None if project is None or project.is_symlink() else project
 
 
@@ -323,7 +324,7 @@ def _title(batch_id: str, folder: str, project) -> str:
     if handle is None:
         return project.stem
     with os.fdopen(handle, "rb") as reader:
-        return library.descriptor_name(reader.read(library.MAX_C_PROJECT_BYTES + 1)) or project.stem
+        return catalog.project.descriptor_name(reader.read(catalog.project.MAX_C_PROJECT_BYTES + 1)) or project.stem
 
 
 def _complete(batch_id: str, folder: str) -> bool:
@@ -331,10 +332,10 @@ def _complete(batch_id: str, folder: str) -> bool:
     if not batches.unlinked(batch_id, folder) or not game.is_dir():
         return False
     try:
-        built = (library.Registry(paths.library_dir()).entry_for(str(game)) or {}).get("lastBuild")
+        built = (catalog.Registry(paths.library_dir()).entry_for(str(game)) or {}).get("lastBuild")
         if not isinstance(built, dict) or not built.get("ok"):
             return False
-        where = library.pipeline_state(game, built)
+        where = catalog.pipeline_state(game, built)
     except Exception:  # a game that cannot be read is not shown to be complete
         logger.debug("hermretro: a benchmark run's game was not judged", exc_info=True)
         return False

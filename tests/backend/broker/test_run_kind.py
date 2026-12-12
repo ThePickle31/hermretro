@@ -8,11 +8,11 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from backend import library
-from backend.benchmark import batches
+from backend import catalog
+from backend.runs import batches
 from backend.broker.broker import Denied
 from backend.broker.selection import OTHER_KIND
-from backend.library.project import game_kind
+from backend.catalog.project import game_kind
 from tests.backend.broker.test_new_game_kind import CREATORS, EDITS, OTHER, REFUSAL, SWITCH, BrokerCase
 from tests.support import registered_hook
 
@@ -50,7 +50,7 @@ class RunKind(BrokerCase):
     def made(self, chat, creator, made_in):
         self.assertTrue(self.create(chat, creator)["ok"])
         self.assertEqual(game_kind(self.game), made_in)
-        project = library.game_project_file(self.game)
+        project = catalog.game_project_file(self.game)
         self.assertTrue(self.call(chat, "project_select", {"projectPath": str(project)})["ok"])
         self.assertTrue(self.call(chat, "rom_build")["ok"], "and builds it")
         self.assertTrue(self.call(chat, *EDITS[made_in])["ok"], "and edits it")

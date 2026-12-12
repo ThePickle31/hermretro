@@ -6,8 +6,8 @@ from pathlib import Path
 
 from backend.broker.broker import Denied
 from backend.hermes import host
-from backend.library import BUILD_SOURCES, freshness, game_card, release
-from backend.library.install import install_build
+from backend.catalog import BUILD_SOURCES, freshness, game_card, release
+from backend.catalog.install import install_build
 from tests.backend.broker.test_installed_chat import Base, Engine
 from tests.support import make_installed_game
 
@@ -48,17 +48,17 @@ class CWithSource(Base):
 
     def test_the_test_build_needs_consent_then_builds_its_gbdk_json(self):
         with self.assertRaises(Denied) as refused:
-            self.broker.test_build({"root": self.real})
+            self.broker.installed.test_build({"root": self.real})
         self.assertEqual(refused.exception.code, "BUILD_NOT_ALLOWED")
         self.assertEqual(self.started, [])
         install_build.allow(self.root)
-        built = self.broker.test_build({"root": self.real})
+        built = self.broker.installed.test_build({"root": self.real})
         record = release.installed(self.root)
         self.assertEqual((built["built"], built["matches"]), (True, True))
         self.assertEqual(record["testBuild"]["commit"], record["commit"])
         selected = [arguments for tool, arguments in self.broker_calls() if tool == "project_select"]
         self.assertEqual(selected, [{"projectPath": str(Path(self.real) / "gbdk.json")}])
-        last = host._registry().get(self.game_id)["lastBuild"]
+        last = host.registry().get(self.game_id)["lastBuild"]
         self.assertEqual((last["ok"], last["sources"]), (True, record["sourceDigest"]))
         self.assertIsNot(release.local_edits(self.root), True)
 
@@ -88,5 +88,5 @@ class CWithoutSource(Base):
         for tool in ("rom_build", "asset_import", "variable_set"):
             self.refused("INSTALLED_WITHOUT_SOURCE", "st-c-rom", tool)
         with self.assertRaises(Denied) as refused:
-            self.broker.test_build({"root": self.real})
+            self.broker.installed.test_build({"root": self.real})
         self.assertEqual(refused.exception.code, "NOT_INSTALLED_WITH_SOURCE")

@@ -11,7 +11,7 @@ from backend.broker.lane import Denied
 from backend.broker import operations_file
 from backend.broker.operations_file import scene_apply_arguments
 from backend.hermes import host as hermes_host
-from backend.library import games
+from backend.catalog import games
 from tests.backend.broker.bare import EngineStub, bare_broker
 from tests.support import isolated_home, make_project
 
@@ -174,13 +174,11 @@ class BrokerAndGateway(unittest.TestCase):
         broker = bare_broker(
             games=games.Registry(self.root.parent / "lib"), tools={"scene_apply"}, read_only=frozenset()
         )
-        broker.hardware_lock = None
-        broker.lanes[lane.owner] = lane
+        broker.lanes.by_owner[lane.owner] = lane
         broker.owner_of = lambda _request: lane.owner
-        broker.ensure_engine = lambda _lane, **_options: engine
-        broker.select_bound_game = lambda _lane, _engine: None
-        broker.acquire_writer = lambda _lane: None
-        broker.release_writer = lambda _lane: None
+        broker.lanes.ensure_engine = lambda _lane, **_options: engine
+        broker.selection.select_bound_game = lambda _lane, _engine: None
+        broker.lanes.acquire_writer = lambda _lane: None
         call = {"tool": "scene_apply", "arguments": {"sceneId": "s", "operationsPath": "ops.json"}}
         broker.call(call)
         self.assertEqual(engine.calls, [("scene_apply", {"sceneId": "s", "operations": OPERATIONS})])
@@ -196,11 +194,12 @@ class BrokerAndGateway(unittest.TestCase):
         ctx.get_config = lambda key, default=None: default
         with (
             mock.patch.object(hermes_host, "ensure_broker", lambda **_: contextlib.nullcontext(client)),
-            mock.patch.object(hermes_host, "_profile_identity", lambda: "/profiles/hermretro"),
+            mock.patch.object(hermes_host, "profile_identity", lambda: "/profiles/hermretro"),
             mock.patch.object(hermes_host.hermes_api, "scratch_dir", lambda: Path("/h/cache/scratch")),
-            mock.patch.object(hermes_host, "_deliver", lambda response, name: response),
+            mock.patch.object(hermes_host, "_deliver", lambda response, name, context, extra: response),
         ):
             for args in ({"sceneId": "s", "operationsPath": "ops.json"}, {"sceneId": "s", "operations": []}):
-                hermes_host.make_tool_handler(ctx, {"name": "scene_apply"})(args, conversation_id="c", session_id="c")
+                handler = hermes_host.make_tool_handler(ctx, {"name": "scene_apply"})
+                self.assertEqual(handler(args, conversation_id="c", session_id="c"), {"ok": True})
         self.assertEqual(sent[0][1]["scratch_dir"], "/h/cache/scratch")
         self.assertNotIn("scratch_dir", sent[1][1])

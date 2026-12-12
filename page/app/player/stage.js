@@ -4,7 +4,7 @@ import { chatless, openGameChat } from '#app/chat-insert.js'
 import { buildPrompt } from '#app/game-prompts.js'
 import { DEMO_ID } from '#app/ids.js'
 import { AsyncButton } from '#shared/ui/page.js'
-import { Lede } from '#shared/ui/text.js'
+import { Lede } from '#shared/ui/text.jsx'
 import { Working } from '#shared/ui/working.js'
 
 /** The last build's ROM for a backend that predates `web`. */

@@ -81,12 +81,15 @@ export function mcpLauncherSignals(platform = process.platform) {
   return platform === "win32" ? ["SIGINT", "SIGTERM"] : ["SIGINT", "SIGTERM", "SIGHUP"];
 }
 
-// HERMRETRO_COPY_LEASE_FD (backend/setup/copy_lease.py) becomes the server's descriptor 3: the prepared copy is not
-// removed while the server runs in it, even once this launcher has gone.
+// Keep the runtime and optional CLI leased even if the broker and this launcher exit before the server.
 export function mcpServerStdio(environment = process.env, platform = process.platform) {
-  const value = platform === "win32" ? undefined : environment.HERMRETRO_COPY_LEASE_FD;
-  if (!/^[0-9]+$/u.test(value ?? "") || Number(value) < 3) return "inherit";
-  return ["inherit", "inherit", "inherit", Number(value)];
+  const valid = (value) => /^[0-9]+$/u.test(value ?? "") && Number(value) >= 3;
+  const runtime = environment.HERMRETRO_COPY_LEASE_FD;
+  if (platform === "win32" || !valid(runtime)) return "inherit";
+  const streams = ["inherit", "inherit", "inherit", Number(runtime)];
+  const cli = environment.HERMRETRO_CLI_LEASE_FD;
+  if (valid(cli)) streams.push(Number(cli));
+  return streams;
 }
 
 /** Preserve enterprise registry/CA settings without inheriting executable hooks. */

@@ -6,7 +6,7 @@ from __future__ import annotations
 import threading
 from datetime import datetime, UTC
 
-from backend.library.device_records import operation_id
+from backend.catalog.device_records import operation_id
 
 DEVICE = {"player": 1, "location": {"bus_id": "1", "port_chain": [2, 3]}}
 

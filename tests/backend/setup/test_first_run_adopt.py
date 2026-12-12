@@ -2,7 +2,9 @@ import json
 import shutil
 from unittest import mock
 
-from backend.setup import first_run, first_run_adopt, first_run_profile, first_run_store as store, studio_profile
+from backend.setup import first_run
+from backend.setup.profile import first_run_adopt, first_run_profile, studio_profile
+from backend.toolchain import first_run_store as store
 from tests.backend.setup import test_first_run
 
 

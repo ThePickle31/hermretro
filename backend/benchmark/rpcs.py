@@ -1,11 +1,12 @@
 from __future__ import annotations
 
-from .. import library
+from .. import catalog
 from ..hermes import api as hermes_api
 from ..hermes import finite_chat, host
-from ..hermes.declare import rpc
+from ..hermes.declare import on_studio_start, rpc
 from ..system import flags, profiles
-from . import batches, driver, removal, report, results, store, transcript
+from . import driver, removal, report, results, transcript
+from ..runs import batches, store
 
 FLAG = "benchmark"
 
@@ -135,6 +136,7 @@ def _announce(payload: dict) -> None:
     hermes_api.broadcast("benchmark", payload)
 
 
+@on_studio_start
 def resume_deletions() -> None:
     """At the studio gateway's start, flag or not."""
     removal.resume(_Gateway(), _announce)
@@ -264,7 +266,7 @@ def _export(params: dict) -> dict:
 
 @rpc("benchmark_run_start")
 def rpc_benchmark_run_start(ctx):
-    return _switched_handler(ctx, lambda params, switched: _start(params, library.started_kind(switched)))
+    return _switched_handler(ctx, lambda params, switched: _start(params, catalog.started_kind(switched)))
 
 
 @rpc("benchmark_run_stop")

@@ -5,7 +5,7 @@ transcript (`transcript/`), the message box (`composer/`), the game playing insi
 art popup (`viewer/`), the image cache (`assets/`) and the `platformer` background behind New Game (`page/backgrounds/platformer/`, shown with `jsx(Background, { id: 'platformer' })`) with the shelf of games being worked on standing on its floor (`cart-shelf.js`) and the form as frosted glass over it (`new-game-glass.css.js`). `chat/` holds the conversations, the gateway events
 and the actions. While the hermretro profile is missing it shows `studio-needed.js` instead (the choice is the page's
 `Page`, `build-entry.js`). Descriptor: `index.js` (padding `build`, no footer, its stylesheet last). Its games are the `games` RPC's game
-objects ([.agents/skills/hermretro-dev-architecture/references/contract.md, "The game object"](../../../.agents/skills/hermretro-dev-architecture/references/contract.md#the-game-object)). A game's conversation is
+objects ([the game object](../../../.agents/skills/hermretro-dev-architecture/references/game-data.md#the-game-object)). A game's conversation is
 `BUILD_CHATS.get()[game.session.storedId]` (`chat/store.js`, inside this page); its `busy` is true while a turn runs.
 If the library read fails, the page shows the error and keeps the current selection (`selection.js`) and any cached
 games or conversations. The page also keeps a selected game listed as unavailable by the shelf. A successful
@@ -28,15 +28,27 @@ with `shell.go('build', game.id)`.
 
 **Slots:** declares none, contributes none.
 
-**Exposes** (`index.js`): `isBuildSession(runtimeId)`, `buildShowing()` and the tool-result helpers
-`toolResultObject`, `unwrapCalls`, for the Emulator page's tab beside the chat.
+**Exposes** (`index.js`): `isBuildSession(runtimeId)` and `buildShowing()`, for the Emulator page's tab beside the chat.
+(Tool-result helpers `toolResultObject` and `unwrapCalls` live in `#app/tool-results.js`.)
 
 **Starts with the plugin** (`register`): `watchBuildChats(ctx)`, the gateway listeners that keep a conversation
 streaming while the page is closed, and `restoreNewGameDraft(ctx)`, the New Game box's kept draft.
+Replacing the listeners preserves queued tokens, open-request checks and the retained profile connection.
+Final disposal cancels queued renders and prompt timers and releases each connection, including handles
+still being acquired. Replies from those checks cannot update the chat, apply held model choices or
+restart polling after disposal. Disposal also detaches live sessions and invalidates pending opens.
+Selecting a conversation again retains its current studio route and reloads the transcript. A failed
+submission stays available for retry with its attachments. Only an attached running turn can show
+prompt controls, and a fresh check restores questions and approvals that are still open.
+`transcript/step-words.js` reads backend tool labels and hidden steps from `#app/tool-words.js`. Change
+`Tool.step_words` on the backend declaration and run `node tools/bundle/bundle.mjs` to update it.
 
-**Other pages use:** the model panel's parts (`ModelBrowser` and `useModelBrowse` in `composer/model-browser.js`, `composer/model-names.js`, the starred models, `ProviderMark`) and the read of `model.options` (`catalogRead`, `composer/model-catalog.js`), from the front door: the Benchmark page picks its models with them. It draws a run's chat with the chat's own parts (`historyItems`, whose steps also keep the arguments they sent as `sent`, what came back as `returned` and the model's call they came in as `call` (`<n>:<id>`, the id's nth use), and which, for raw messages, can add a `call` item per model call; `unwrapCalls`; `deriveTurns`, `turnParts`, `Worked`, `TraceRow`, `Said`, `StepRow`, `AgentText`) and switches its readings with the model panel's `radioProps`, also from the front door.
+Build and Benchmark share `ModelBrowser`, starred models, provider logos and the model catalog in `page/app/models/`.
+The Benchmark page also draws a run's chat with the chat's own parts (`historyItems`, whose steps keep `sent`, `returned`
+and `call`; `deriveTurns`, `turnParts`, `Worked`, `TraceRow`, `Said`, `StepRow`, `AgentText`) and switches its readings
+with `radioProps` from `#shared/ui/arrow-keys.js`.
 
-**Uses from other pages:** `#pages/games/index.js` (game states, and the `Cartridge` of the New Game shelf), `#app/setup/index.js` (creating the studio
+**Shared modules** `#app/games/cartridge.js` and `#app/games/model.js` (game states, and the `Cartridge` of the New Game shelf), `#app/setup/index.js` (creating the studio
 profile).
 
 **Kept while the page lives** (in memory, `#shared/ui/kept-state.js` and `transcript/reading-place.js`): each
@@ -45,7 +57,7 @@ opened or folded, and the turn that was at the top of their view when they left 
 turn's key is its place among the turns (`deriveTurns`). A trace that opens or closes in view moves
 (`transcript/fold-body.js`); one already there when its turn is drawn does not.
 
-**Page state** (`shell.ctx.storage`, [.agents/skills/hermretro-dev-page/references/adding.md, "Adding to the page"](../../../.agents/skills/hermretro-dev-page/references/adding.md#adding-to-the-page)): `buildSelected`, `buildModel` (the model, effort and Fast new chats start on, shared live with the OPTIONS menu's Game tab through `useDraftPick`), `buildModelStars`, `buildNewGame` (the New Game draft), `buildStartWith` (`build` or `plan`, how New Game starts, set in the Game tab), `modelCatalogs` (the models each gateway last settled on, the Benchmark page's too), `inlinePlayer` (read and changed live by the OPTIONS menu's Player tab too, through `usePlayerPrefs`) and `playtest`.
+**Page state** (`shell.ctx.storage`, [Adding to the page](../../../.agents/skills/hermretro-dev-page/references/adding.md#adding-to-the-page)): `buildSelected`, `buildModel` (the model, effort and Fast new chats start on, shared live with the OPTIONS menu's Game tab through `useDraftPick`), `buildModelStars`, `buildNewGame` (the New Game draft), `buildStartWith` (`build` or `plan`, how New Game starts, set in the Game tab), `modelCatalogs` (the models each gateway last settled on, the Benchmark page's too), `inlinePlayer` (read and changed live by the OPTIONS menu's Player tab too, through `usePlayerPrefs`) and `playtest`.
 
 **Tests:** `tests/page/page-build.test.mjs` (New Game and the streamed conversation),
 `tests/page/page-build-transcript-media.test.mjs` (a turn's trace, build results, pictures, suggestions and mentions),
@@ -163,4 +175,4 @@ page's own (`build-entry.js`; the id `chat` is taken by the conversations folder
 `listens`, `slots`, `contributes`, `css` as a page has), then list it in `tabs: [...]` of
 `page/pages/build/index.js`. The shell draws the tab bar and remembers the chosen tab
 (`app/page-view.js`); `Page({ shell })` gets the same `shell` as the page. Full steps:
-`.agents/skills/hermretro-dev-page/references/adding.md`, "Adding to the page".
+[Adding to the page](../../../.agents/skills/hermretro-dev-page/references/adding.md#adding-to-the-page).

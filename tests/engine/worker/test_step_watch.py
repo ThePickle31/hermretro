@@ -131,6 +131,45 @@ class StepWatchTests(unittest.TestCase):
         self.folder = tempfile.TemporaryDirectory()
         self.addCleanup(self.folder.cleanup)
 
+    def test_recorded_step_returns_its_verified_final_frame(self):
+        worker = worker_for(StandInGame(lambda *_: None), self.folder.name)
+        recording = StandInRecording(60, 0)
+        worker.recording = recording
+        root = worker.project_root
+        retained = root / "frame.png"
+
+        def retain(image, **_kwargs):
+            with retained.open("wb") as stream:
+                image.save(stream, format="PNG")
+            sample = worker_module.png_sample(image)
+            recording.branches[recording.branch_id]["evidence"].append(
+                {
+                    "frame": worker.frame,
+                    "path": str(retained),
+                    "sha256": sample["sha256"],
+                    "rgbaSha256": sample["rgbaSha256"],
+                }
+            )
+
+        recording.record_frame = retain
+        answer = worker.play_step({"inputs": inputs(([], 2))})
+        self.assertEqual(answer["samples"][-1]["path"], str(retained))
+        evidence = recording.branches[recording.branch_id]["evidence"][-1]
+        self.assertEqual(worker.verified_evidence(evidence), evidence)
+        retained.write_bytes(b"changed")
+        with self.assertRaisesRegex(ValueError, "integrity"):
+            worker.verified_evidence(evidence)
+
+    def test_clip_destination_is_checked_against_the_recording_directory(self):
+        worker = worker_for(StandInGame(lambda *_: None), self.folder.name)
+        root = worker.project_root
+        recording = root / "recording"
+        recording.mkdir()
+        (root / "artifacts").mkdir()
+        worker.validate_clip_destination(root / "artifacts" / "clip.gif", recording)
+        with self.assertRaisesRegex(ValueError, "Clips must be written"):
+            worker.validate_clip_destination(root / "clip.gif", recording)
+
     def play(self, game: StandInGame, steps: list[dict], watch: dict, *, recording=None) -> dict:
         worker = worker_for(game, self.folder.name)
         worker.recording = recording

@@ -7,7 +7,7 @@ import os
 import unittest
 from unittest import mock
 
-from backend.setup import studio_profile as sp, studio_settings
+from backend.setup.profile import studio_profile as sp, studio_settings
 from tests.support import fake_profile_config, isolated_home
 
 OLDER = ["tts", "connections", "computer_use", "cronjob"]

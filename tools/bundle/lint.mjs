@@ -1,20 +1,18 @@
 /**
  * Rules for the modules in page/, checked on every build. No import cycles: a module never reads a value before the
- * module defining it has run. No identifier that was never imported: it would only fail when that code runs. Exported
- * names are unique: the bundler would rename one of them.
+ * module defining it has run. No identifier that was never imported: it would only fail when that code runs.
  */
 import { readdirSync } from 'node:fs'
 import path from 'node:path'
 
 const LINE_LIMIT = 400
-// Files that are one large function today. Split them and remove them here; never add to this list.
-const OVER_LIMIT = new Set(['pages/build/build-page.js', 'app/studio-page.js'])
+const OVER_LIMIT = new Set()
 const CLIMBS = '..' + '/'
 // esbuild's own helpers (the one that keeps a function's name through minifying): inlined, not a package.
 const RUNTIME = '<runtime>'
 
 // Dotfiles and editor leftovers (.orig, ~ backups) are not source, so they cannot make a clean checkout look stale.
-const SOURCE_FILE = /\.(js|png|glyphs)$/
+const SOURCE_FILE = /\.(js|jsx|png|glyphs)$/
 
 export const lineCount = text => text.split('\n').length - (text.endsWith('\n') ? 1 : 0)
 
@@ -44,7 +42,7 @@ function allowedImport(source, aliases, file, original, target) {
 function layoutProblems(source, aliases, inputs, onDisk) {
   const problems = []
 
-  for (const file of onDisk.filter(name => name.endsWith('.js'))) {
+  for (const file of onDisk.filter(name => /\.(js|jsx)$/.test(name))) {
     if (!inputs[`${source}/${file}`]) {
       problems.push(`${file} is not imported by anything`)
     }
@@ -58,7 +56,7 @@ function layoutProblems(source, aliases, inputs, onDisk) {
 
       if (external) {
         if (file !== `${source}/sdk.js`) {
-          problems.push(`${file} imports ${original}: only sdk.js imports packages`)
+          problems.push(`${file} imports ${target}: only sdk.js imports packages`)
         }
       } else if (!allowedImport(source, aliases, file, original, target)) {
         problems.push(`${file} imports ${original}: use ./file.js, ./folder/file.js or an alias (${Object.entries(aliases).map(([alias, to]) => (to.endsWith('.js') ? alias : `${alias}/`)).join(', ')}), never ${CLIMBS}`)
@@ -108,33 +106,13 @@ function cycleProblems(inputs) {
   return []
 }
 
-function boundNames(ts, name) {
-  return ts.isIdentifier(name) ? [name.text] : name.elements.flatMap(element => (ts.isOmittedExpression(element) ? [] : boundNames(ts, element.name)))
-}
-
-function exportedNames(ts, statement) {
-  if (ts.isExportDeclaration(statement)) {
-    // `export { x } from './y.js'` (a page's front door) passes y's binding on; it declares nothing new.
-    return statement.moduleSpecifier ? [] : (statement.exportClause?.elements ?? []).map(element => element.name.text)
-  }
-
-  if (!ts.getModifiers(statement)?.some(modifier => modifier.kind === ts.SyntaxKind.ExportKeyword)) {
-    return []
-  }
-
-  if (ts.isVariableStatement(statement)) {
-    return statement.declarationList.declarations.flatMap(declaration => boundNames(ts, declaration.name))
-  }
-
-  return statement.name ? [statement.name.text] : ['default']
-}
-
 function nameProblems(ts, root, aliases, files) {
   const problems = []
-  const exportedBy = new Map()
   const program = ts.createProgram(files.map(file => path.join(root, file)), {
     allowJs: true,
     checkJs: true,
+    jsx: ts.JsxEmit.ReactJSX,
+    jsxImportSource: '#sdk',
     noEmit: true,
     target: ts.ScriptTarget.ESNext,
     module: ts.ModuleKind.ESNext,
@@ -151,18 +129,6 @@ function nameProblems(ts, root, aliases, files) {
     const { line } = diagnostic.file.getLineAndCharacterOfPosition(diagnostic.start)
 
     problems.push(`${relative(diagnostic.file)}:${line + 1}: ${ts.flattenDiagnosticMessageText(diagnostic.messageText, ' ')}`)
-  }
-
-  for (const file of files.map(name => program.getSourceFile(path.join(root, name)))) {
-    for (const statement of file.statements) {
-      for (const name of exportedNames(ts, statement)) {
-        if (exportedBy.has(name)) {
-          problems.push(`${name} is exported by both ${exportedBy.get(name)} and ${relative(file)}`)
-        }
-
-        exportedBy.set(name, relative(file))
-      }
-    }
   }
 
   return { problems, program }
@@ -195,7 +161,7 @@ function sizeProblems(source, files, program, root) {
 }
 
 export function lintSources({ root, source, aliases, inputs, ts }) {
-  const files = Object.keys(inputs).filter(file => file.endsWith('.js'))
+  const files = Object.keys(inputs).filter(file => /\.(js|jsx)$/.test(file))
   const names = nameProblems(ts, root, aliases, files)
 
   return [

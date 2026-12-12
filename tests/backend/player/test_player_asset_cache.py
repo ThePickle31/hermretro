@@ -4,7 +4,7 @@ import shutil
 import unittest
 from unittest import mock
 
-from backend.library import game_id
+from backend.catalog import game_id
 from backend.player import assets, frame, skins
 from backend.player.server import PlayerServer
 from tests.backend.player.http_client import fetch

@@ -11,10 +11,10 @@ from unittest import mock
 from backend.hermes import workflow
 from backend.hermes import host as hermes_host
 from backend.hermes import results
-from backend.library import game_card, plan_stages
+from backend.catalog import game_card, plan_stages
 from backend.library import hooks as library_hooks
 from backend.library import tools as library_tools
-from backend.setup import studio_profile
+from backend.setup.profile import studio_profile
 
 # The steps in their order, as each source names them.
 ORDER = (
@@ -88,8 +88,8 @@ class OneWorkflow(unittest.TestCase):
         registry = mock.Mock()
         registry.binding_for.return_value = (kind, entry)
         with (
-            mock.patch.object(hermes_host, "_registry", return_value=registry),
-            mock.patch.object(hermes_host, "_profile_identity", return_value="p"),
+            mock.patch.object(hermes_host, "registry", return_value=registry),
+            mock.patch.object(hermes_host, "profile_identity", return_value="p"),
         ):
             return library_hooks.build_context(session_id="s", is_first_turn=first)["context"]
 

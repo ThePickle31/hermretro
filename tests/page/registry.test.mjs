@@ -25,7 +25,8 @@ const { createEvents, emit, on, PAGE_EVENTS } = await import('../../page/app/eve
 const { createSlots, Slot } = await import('../../page/app/slots.js')
 const { PageView } = await import('../../page/app/page-view.js')
 const { composeStyles } = await import('../../page/app/style.js')
-const { BUILD_CHATS, BUILD_INJECT, BUILD_PRESENTED, buildRuntime } = await import('../../page/pages/build/chat/store.js')
+const { BUILD_CHATS, BUILD_INJECT, buildRuntime } = await import('../../page/pages/build/chat/store.js')
+const { BUILD_PRESENTED } = await import('../../page/app/player/inline-visit.js')
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const Text = text => () => jsx('span', { children: text })
@@ -129,8 +130,11 @@ test('a listener that throws is logged and never stops the others', () => {
 })
 
 test('pages listen for their whole life: a cover request, an install request, a presentation and a delete reach Build', () => {
-  startPages({})
-  startPages({}) // registering again replaces the listeners: nothing is handled twice
+  const first = []
+  const second = []
+  startPages({ onDispose: stop => first.push(stop) })
+  startPages({ onDispose: stop => second.push(stop) })
+  first.forEach(stop => stop())
 
   emit('games.coverRequested', { game: { id: 'frog', source: true, session: { storedId: 'st-9', thisProfile: true, exists: true } }, prompt: 'Draw it' })
   assert.deepEqual(BUILD_INJECT.get()['st-9'], { seq: 1, text: 'Draw it' })
@@ -154,6 +158,14 @@ test('pages listen for their whole life: a cover request, an install request, a 
   assert.equal(buildRuntime.has('rt-9'), false)
   assert.equal(BUILD_CHATS.get()['st-1'].runtime, 'rt-1')
   assert.equal(buildRuntime.get('rt-1'), 'st-1')
+
+  second.forEach(stop => stop())
+  const detached = BUILD_CHATS.get()['st-1']
+  assert.equal(detached.runtime, null)
+  assert.equal(buildRuntime.has('rt-1'), false)
+  emit('games.removed', { id: 'toad', part: 'everything', deleted: ['st-1'] })
+  assert.equal(BUILD_CHATS.get()['st-1'], detached)
+  assert.ok(!detached.deleted)
 })
 
 test('an empty slot renders nothing', async () => {
@@ -189,7 +201,7 @@ test('an unknown slot fails: rendering it, or contributing to it', () => {
 })
 
 test('descriptors are checked: ids, labels, Page or tabs, unknown fields, descriptions', () => {
-  // A page whose tabs are the whole page drops its own Page (.agents/skills/hermretro-dev-page/references/adding.md, "A tab"): then each tab
+  // A page whose tabs are the whole page drops its own Page (.agents/skills/hermretro-dev-page/references/adding.md#a-tab): then each tab
   // needs one instead.
   const tabbedWithoutPage = { id: 'tabbed', label: 'Tabbed', tabs: [{ id: 'one', label: 'One' }] }
   const problems = pageProblems([{ id: 'Bad', label: '', colour: 'red', events: { 'Bad.x': '' } }, fakePage('dup'), fakePage('dup'), tabbedWithoutPage])

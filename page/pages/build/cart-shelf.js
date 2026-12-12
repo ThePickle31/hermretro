@@ -1,7 +1,7 @@
 // The level takes no notice of the shelf; it only keeps the ground under it flat (`data-at-flat`, read by
 // page/backgrounds/platformer/run.js).
 import { jsx, jsxs, useEffect, useRef, useState } from '#sdk'
-import { Cartridge } from '#pages/games/index.js'
+import { Cartridge } from '#app/games/cartridge.js'
 import { watchSize } from '#shared/ui/watch-size.js'
 import { statusMark } from './switcher.js'
 

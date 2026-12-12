@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Compare the live engine's tool contracts with the pinned baseline.
+"""Compare (or update with --write) the live engine's tool contracts against the pinned baseline.
 
 Starts one private engine process, enumerates every tool, and diffs name,
 description, inputSchema, outputSchema and annotations against the pinned file.
 The server's name and title are pinned there too.
 Exits non-zero on any missing, extra, duplicate or altered contract.
 
-    python tools/engine/reconcile_schemas.py engine/contract/tools.json [report.json]
+    python tools/engine/reconcile_schemas.py [--write] [engine/contract/tools.json] [report.json]
 """
 
 from __future__ import annotations
@@ -35,15 +35,21 @@ def live_contracts(root: Path) -> dict:
             "initialize": initialize,
             "tools": tools,
             "pages": pages,
-            "ready_seconds": engine.ready_seconds,
         }
     finally:
         engine.close()
 
 
+def pinned_document(live: dict) -> dict:
+    init = dict(live["initialize"])
+    server_info = {k: v for k, v in (init.get("serverInfo") or {}).items() if k != "version"}
+    init["serverInfo"] = server_info
+    return {"initialize": init, "tools": live["tools"], "pages": live["pages"]}
+
+
 def compare(pinned_doc: dict, live: dict, pinned_path: Path) -> dict:
     pinned = pinned_doc["tools"]
-    live_tools, server_info, ready = live["tools"], live["initialize"].get("serverInfo") or {}, live["ready_seconds"]
+    live_tools, server_info = live["tools"], live["initialize"].get("serverInfo") or {}
     pinned_names = [t["name"] for t in pinned]
     live_names = [t["name"] for t in live_tools]
     pinned_by = {t["name"]: t for t in pinned}
@@ -54,14 +60,17 @@ def compare(pinned_doc: dict, live: dict, pinned_path: Path) -> dict:
         extra_keys = sorted(set(pinned_by[name]) ^ set(live_by[name]))
         if fields or extra_keys:
             altered[name] = {"fields": fields, "key_difference": extra_keys}
+    try:
+        shown_path = pinned_path.resolve().relative_to(paths.PLUGIN_ROOT.resolve()).as_posix()
+    except ValueError:
+        shown_path = pinned_path.as_posix()
     report = {
-        "pinned_file": pinned_path.as_posix(),
+        "pinned_file": shown_path,
         "pinned_file_sha256": hashlib.sha256(pinned_path.read_bytes()).hexdigest(),
         "pinned_tools_canonical_sha256": canonical_hash(pinned),
         "live_tools_canonical_sha256": canonical_hash(live_tools),
         "live_server_info": {key: value for key, value in server_info.items() if key != "version"},
         "pinned_server_info": pinned_doc.get("initialize", {}).get("serverInfo"),
-        "engine_ready_seconds": round(ready, 3) if ready else None,
         "pages": live["pages"],
         "pinned_count": len(pinned_names),
         "live_count": len(live_names),
@@ -83,15 +92,31 @@ def compare(pinned_doc: dict, live: dict, pinned_path: Path) -> dict:
 
 
 def main() -> int:
-    if len(sys.argv) not in (2, 3):
+    argv = list(sys.argv[1:])
+    write_mode = "--write" in argv
+    argv = [a for a in argv if a != "--write"]
+    if len(argv) > 2:
         print(__doc__)
         return 2
-    pinned_path = Path(sys.argv[1])
-    report = compare(json.loads(pinned_path.read_text()), live_contracts(paths.ENGINE_ROOT), pinned_path)
+    pinned_path = Path(argv[0]) if argv else paths.ENGINE_ROOT / "contract" / "tools.json"
+    report_path = (
+        Path(argv[1])
+        if len(argv) == 2
+        else (paths.ENGINE_ROOT / "contract" / "schema-reconcile.json" if write_mode and not argv else None)
+    )
+    live = live_contracts(paths.ENGINE_ROOT)
+    if write_mode:
+        names = [tool["name"] for tool in live["tools"]]
+        if not names or len(set(names)) != len(names):
+            print("Refusing to pin an empty or duplicate tool list", file=sys.stderr)
+            return 1
+        doc = pinned_document(live)
+        pinned_path.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    report = compare(json.loads(pinned_path.read_text()), live, pinned_path)
     text = json.dumps(report, indent=2)
     print(text)
-    if len(sys.argv) == 3:
-        Path(sys.argv[2]).write_text(text + "\n")
+    if report_path is not None:
+        report_path.write_text(text + "\n", encoding="utf-8")
     return 0 if report["passed"] else 1
 
 

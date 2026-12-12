@@ -14,10 +14,10 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest import mock
 
-from backend.library import game_id
+from backend.catalog import game_id
 from backend.player import capture_upload, captures
 from backend.player.server import PlayerServer
-from backend.setup import reset
+from backend.setup.reset import parts as reset
 from backend.system import capture_lock, capture_staging
 from tests.backend.player.http_client import fetch, multipart
 from tests.backend.player.test_player_server import make_export
@@ -43,7 +43,7 @@ def reset_in_another_process():
         [
             sys.executable,
             "-c",
-            "from pathlib import Path\nfrom backend.setup.reset import clear\n"
+            "from pathlib import Path\nfrom backend.setup.reset.parts import clear\n"
             "assert clear('logs', Path('unused'), [])['ok']",
         ],
         cwd=Path(__file__).resolve().parents[3],

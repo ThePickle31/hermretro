@@ -850,7 +850,7 @@ export async function applySetup(options = {}) {
 }
 
 export const SETUP_USAGE = `hermretro engine packaged setup (installs dependencies only, never the plugin)
-Usage: node setup.mjs|setup.ps1 [doctor|plan|apply] [--root ABSOLUTE_PATH]
+Usage: node setup.mjs [doctor|plan|apply] [--root ABSOLUTE_PATH]
   --components runtime,build,emulator,desktop  Default: runtime,build,emulator
   --probes cli-version,gbdk-version,emulator-import  Doctor only; explicitly executes these checks
   --yes      Required by apply before downloads or changes

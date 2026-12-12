@@ -1,4 +1,4 @@
-"""One rule names a game's project file of either kind (backend/library/project.py), as the engine does
+"""One rule names a game's project file of either kind (backend/catalog/project.py), as the engine does
 (engine/src/project/project-descriptor.js): its .gbsproj, else its top-level gbdk.json."""
 
 import json
@@ -6,8 +6,8 @@ import os
 import sys
 import unittest
 
-from backend import library
-from backend.library import c_sources, layout, ownership, project, shelf_reads
+from backend import catalog
+from backend.catalog import c_sources, layout, ownership, project, shelf_reads
 from tests.support import isolated_home, make_c_game, make_project
 
 _opened: list[str] | None = None
@@ -36,28 +36,30 @@ class ProjectFileRule(unittest.TestCase):
         return root
 
     def assertRule(self, root, files, chosen, kind):
-        self.assertEqual(library.project_files(root), [root / name for name in files])
-        self.assertEqual(library.game_project_file(root), root / chosen if chosen else None)
+        self.assertEqual(catalog.descriptors.project_files(root), [root / name for name in files])
+        self.assertEqual(catalog.game_project_file(root), root / chosen if chosen else None)
         self.assertEqual(project.game_kind(root), kind)
 
     def test_only_a_gbsproj(self):
         root = self.folder("space.gbsproj")
         self.assertRule(root, ["space.gbsproj"], "space.gbsproj", "gbstudio")
-        self.assertEqual(library.project_file(root), root / "space.gbsproj")
-        self.assertFalse(library.written_in_c(root))
+        self.assertEqual(catalog.games.project_file(root), root / "space.gbsproj")
+        self.assertFalse(catalog.project.written_in_c(root))
 
     def test_only_a_gbdk_json(self):
         root = self.folder("gbdk.json")
         self.assertRule(root, ["gbdk.json"], "gbdk.json", "gbdk")
-        self.assertIsNone(library.project_file(root), "project_file keeps meaning the .gbsproj")
-        self.assertTrue(library.written_in_c(root))
+        self.assertIsNone(catalog.games.project_file(root), "project_file keeps meaning the .gbsproj")
+        self.assertTrue(catalog.project.written_in_c(root))
         self.assertEqual(project.project_kind(root), "gbdk")
 
     def test_both_is_a_gb_studio_game(self):
         root = self.folder("space.gbsproj", "gbdk.json")
         self.assertRule(root, ["space.gbsproj"], "space.gbsproj", "gbstudio")
-        self.assertTrue(library.is_project_file(root / "space.gbsproj"))
-        self.assertFalse(library.is_project_file(root / "gbdk.json"), "gbdk.json beside a .gbsproj is not one")
+        self.assertTrue(catalog.descriptors.is_project_file(root / "space.gbsproj"))
+        self.assertFalse(
+            catalog.descriptors.is_project_file(root / "gbdk.json"), "gbdk.json beside a .gbsproj is not one"
+        )
 
     def test_neither_takes_the_kind_its_card_records(self):
         root = self.folder("README.md", card={"kind": "gbstudio"})
@@ -72,12 +74,12 @@ class ProjectFileRule(unittest.TestCase):
                 root = self.folder("README.md", card=card, at=at)
                 self.assertRule(root, [], None, None)
                 self.assertEqual(project.project_kind(root), "gbdk")
-                self.assertFalse(library.written_in_c(root))
+                self.assertFalse(catalog.project.written_in_c(root))
 
     def test_the_name_is_compared_in_lower_case(self):
         root = self.folder("GBDK.JSON")
         self.assertRule(root, ["GBDK.JSON"], "GBDK.JSON", "gbdk")
-        self.assertTrue(library.is_project_file(root / "gbdk.json"), "its letter case aside")
+        self.assertTrue(catalog.descriptors.is_project_file(root / "gbdk.json"), "its letter case aside")
 
     def test_a_gbdk_json_in_a_subfolder_is_not_the_games(self):
         root = self.folder("assets/gbdk.json", "src/gbdk.json")
@@ -94,14 +96,16 @@ class ProjectFileRule(unittest.TestCase):
         self.assertRule(root, ["gbdk.json"], "gbdk.json", "gbdk")
         (root / "alias.gbsproj").symlink_to("real.gbsproj.json")
         self.assertRule(root, ["alias.gbsproj"], "alias.gbsproj", "gbstudio")
-        self.assertFalse(library.is_project_file(root / "real.gbsproj.json"), "what a link names is not one")
+        self.assertFalse(
+            catalog.descriptors.is_project_file(root / "real.gbsproj.json"), "what a link names is not one"
+        )
 
     def test_a_c_games_title_is_its_gbdk_json_name(self):
         root = make_c_game(self.base, "Dot Run")
         self.assertEqual(project.project_title(root), "Dot Run")
         (root / "gbdk.json").write_text(json.dumps({"name": "  Dot Run Deluxe "}))
         self.assertEqual(project.project_title(root), "Dot Run Deluxe")
-        self.assertEqual(library.canonical_rom(root), "build/game.gbc", "a C game is always a colour game")
+        self.assertEqual(catalog.project.canonical_rom(root), "build/game.gbc", "a C game is always a colour game")
 
 
 class GameCallers(unittest.TestCase):
@@ -177,7 +181,7 @@ class ProjectTitleReads(unittest.TestCase):
 
     def test_a_linked_gbsproj_is_read_as_on_dev(self):
         root = make_project(self.base, "Studio")
-        [descriptor] = library.project_files(root)
+        [descriptor] = catalog.descriptors.project_files(root)
         descriptor.unlink()
         descriptor.symlink_to(self.outside)
         self.assertEqual(project.project_title(root), "Elsewhere")

@@ -2,12 +2,13 @@
 
 import io
 import os
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
-from backend.system import paths
-from backend.setup import provision, seed
+from backend.system import node_discovery, paths
+from backend.toolchain import provision, seed
 from tests.support import registered_hook
 from tests.support import throwaway_deps
 
@@ -28,7 +29,7 @@ class ProvisionTests(unittest.TestCase):
         cache = paths.hermretro_home().resolve() / ".cache"
         self.assertEqual(paths.DEPS_ROOT, cache)
         self.assertEqual(paths.setup_root(), cache / "toolchain")
-        self.assertEqual(paths.PREPARED_ENGINE, cache / f"engine-{paths.ENGINE_IDENTITY}")
+        self.assertEqual(paths.PREPARED_ENGINE, cache / f"engine-runtime-{paths.ENGINE_IDENTITY}")
         for folder in (paths.DEPS_ROOT, paths.setup_root(), paths.PREPARED_ENGINE):
             self.assertFalse(folder.is_relative_to(paths.PLUGIN_ROOT), folder)
 
@@ -52,12 +53,32 @@ class ProvisionTests(unittest.TestCase):
             self.skipTest(host["reason"])
         size = provision._pins(host["target"])["package"]["bytes"]
         with tempfile.TemporaryDirectory() as scratch, throwaway_deps(Path(scratch)):
-            before = paths.PREPARED_ENGINE.exists(), provision.read_receipt()
+            root = provision.cli_root(host["target"], provision._pins(host["target"]))
+            before = root.exists(), provision.read_receipt(root)
             with self.assertRaises(provision.ProvisionError) as caught:
                 provision.install_device_cli(True, opener=lambda *a, **k: _Response(b"\0" * size))
             self.assertEqual(caught.exception.code, "CHECKSUM_MISMATCH")
-            self.assertEqual(before, (paths.PREPARED_ENGINE.exists(), provision.read_receipt()))
-            self.assertEqual(list(paths.DEPS_ROOT.glob("engine.staging-*")), [])
+            self.assertEqual(before, (root.exists(), provision.read_receipt(root)))
+            self.assertEqual(list(paths.DEPS_ROOT.glob("cli.staging-*")), [])
+
+    @unittest.skipUnless(node_discovery.find_node()["ok"], "no usable Node.js")
+    def test_offline_notices_follow_the_same_installation_and_still_require_the_pin(self):
+        with tempfile.TemporaryDirectory() as folder:
+            cli = Path(folder).resolve() / "CLI install"
+            notice = cli / "linux-x64-gnu/THIRD_PARTY_NOTICES.txt"
+            notice.parent.mkdir(parents=True)
+            notice.write_text("wrong notice")
+            runtime = paths.ENGINE_ROOT / "scripts/chromatic-runtime.mjs"
+            result = subprocess.run(
+                [node_discovery.find_node()["path"], str(runtime), "--notices", "linux-x64-gnu"],
+                env={"HERMRETRO_CHROMATIC_CLI_DIR": str(cli)},
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(f"Unsafe or changed Chromatic storage file: {notice}", result.stderr)
+            self.assertEqual(result.stdout, "")
 
     def test_cache_reuse_never_touches_an_existing_toolchain_or_a_foreign_folder(self):
         if os.environ.get("GB_STUDIO_SETUP_ROOT"):

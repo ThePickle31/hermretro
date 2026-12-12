@@ -5,7 +5,7 @@ import unittest
 import unittest.mock
 
 from backend.system import paths
-from backend.setup import studio_profile as sp
+from backend.setup.profile import studio_profile as sp
 from tests.backend.setup.studio_fixture import StudioFixture
 
 

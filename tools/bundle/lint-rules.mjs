@@ -3,7 +3,7 @@ import path from 'node:path'
 
 // app/ modules that are the shell itself: pages never import them (they would import every page back).
 const SHELL = new Set(['studio-page.js', 'nav.js', 'not-running.js', 'registry.js', 'page-view.js', 'shell.css.js', 'background-layer.js'])
-export const ALIAS = { '#sdk': 'page/sdk.js', '#app/': 'page/app/', '#pages/': 'page/pages/', '#shared/': 'page/shared/', '#frame/': 'page/frame/', '#backgrounds/': 'page/backgrounds/' }
+export const ALIAS = { '#sdk/jsx-runtime': 'page/sdk.js', '#sdk': 'page/sdk.js', '#app/': 'page/app/', '#pages/': 'page/pages/', '#shared/': 'page/shared/', '#frame/': 'page/frame/', '#backgrounds/': 'page/backgrounds/' }
 
 function target(file, spec) {
   for (const [alias, to] of Object.entries(ALIAS)) {
@@ -120,7 +120,7 @@ function problem(file, spec, root, node) {
   }
 
   if (from.layer === 'app' && dest.layer === 'page') {
-    return { message: `imports '${spec}': ${why.app}. Fix: re-export it from page/pages/index.js (from page/pages/${dest.page}/index.js), or make it part of the page's descriptor.` }
+    return { message: `imports '${spec}': ${why.app}. Fix: move shared code to page/app/ or page/shared/, or make it part of the page's descriptor.` }
   }
 
   if (from.layer === 'frame' && !(dest.layer === 'frame' || dest.layer === 'shared')) {

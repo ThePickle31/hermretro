@@ -71,7 +71,7 @@ class AssetVersions(unittest.TestCase):
         result = json.dumps(
             {"structuredContent": {"imported": [{"assetPath": "cover.png", "kind": "sprite"}, "x"], "count": 2}}
         )
-        with mock.patch.object(hermes_host, "_chat_project", lambda *_ids: str(self.game)):
+        with mock.patch.object(hermes_host, "chat_project", lambda *_ids: str(self.game)):
             assets_versions.keep_inspected_images(
                 tool_name="chromatic_asset_import",
                 args={"assets": [{"assetPath": "cover.png", "kind": "sprite"}]},
@@ -84,7 +84,7 @@ class AssetVersions(unittest.TestCase):
 
     def test_a_single_import_with_a_relative_path_is_kept(self):
         self.write(PNG_A, 1000)
-        with mock.patch.object(hermes_host, "_chat_project", lambda *_ids: str(self.game)):
+        with mock.patch.object(hermes_host, "chat_project", lambda *_ids: str(self.game)):
             assets_versions.keep_inspected_images(
                 tool_name="chromatic_asset_import",
                 args={"assetPath": "cover.png", "kind": "sprite"},
@@ -95,7 +95,7 @@ class AssetVersions(unittest.TestCase):
 
     def test_a_failed_import_keeps_nothing(self):
         self.write(PNG_A, 1000)
-        with mock.patch.object(hermes_host, "_chat_project", lambda *_ids: str(self.game)):
+        with mock.patch.object(hermes_host, "chat_project", lambda *_ids: str(self.game)):
             assets_versions.keep_inspected_images(
                 tool_name="chromatic_asset_import",
                 args={"assetPath": "cover.png", "kind": "sprite"},
@@ -284,7 +284,7 @@ class AssetVersions(unittest.TestCase):
             os.utime(lily, ns=(seconds * 10**9, seconds * 10**9))
             self.asset({"path": str(lily)})  # Cat Field's picture, shown on its page: both versions kept
         (pond / "pond.gbsproj").write_text("{}")
-        hermes_host._registry().upsert(str(pond))  # the folder is a game of its own now
+        hermes_host.registry().upsert(str(pond))  # the folder is a game of its own now
 
         pond_page = {"root": str(pond), "path": str(lily)}
         info = assets_rpcs.rpc_asset_info(None)(pond_page)
@@ -318,7 +318,7 @@ class AssetVersions(unittest.TestCase):
         pond = self.game / "pond"
         pond.mkdir()
         (pond / "pond.gbsproj").write_text("{}")
-        hermes_host._registry().upsert(str(pond))
+        hermes_host.registry().upsert(str(pond))
         lily = pond / "lily.png"
         lily.write_bytes(PNG_A)
         os.utime(lily, ns=(1000 * 10**9, 1000 * 10**9))

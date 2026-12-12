@@ -13,6 +13,7 @@ SENSITIVE_PATHS = (
     ("backend/system/paths.py", "the broker and its handshake"),
     ("backend/system/fingerprint.py", "the broker and its handshake"),
     ("backend/system/node_discovery.py", "the broker and its handshake"),
+    ("backend/toolchain/*", "the prepared engine copy, setup, removal and the factory reset"),
     ("backend/setup/*", "the prepared engine copy, setup, removal and the factory reset"),
     ("backend/system/engine_check.py", "the prepared engine copy, setup, removal and the factory reset"),
     ("backend/hermes/hooks.py", "the hardware approvals"),
@@ -29,6 +30,7 @@ GENERATED = (
     "desktop/plugin.js",
     "player/frame-shim.js",
     "page/app/rpc-names.js",
+    "page/app/tool-words.js",
     "engine/dist/server.js",
     "engine/contract/manifest.json",
 )

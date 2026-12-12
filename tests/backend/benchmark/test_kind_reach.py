@@ -3,8 +3,8 @@ import os
 import shutil
 from unittest import mock
 
-from backend import benchmark, library
-from backend.benchmark import batches, sessions
+from backend import runs, catalog
+from backend.runs import batches, sessions
 from backend.broker.broker import Denied, Lane
 from backend.hermes import host as hermes_host
 from backend.hermes import tool_args
@@ -27,10 +27,10 @@ class Reach(SessionCase):
                 batches.update(self.batch, lambda body, recorded=recorded: body.update(kind=recorded))
                 if recorded is None:
                     batches.update(self.batch, lambda body: body.pop("kind"))
-                self.assertEqual(benchmark.made_in(["bench-chat"]), kind)
+                self.assertEqual(runs.made_in(["bench-chat"]), kind)
                 shutil.rmtree(self.game, ignore_errors=True)
                 self.assertTrue(os.path.samefile(MAKERS[kind](self.game.parent), self.game))
-                yield kind, library.game_project_file(self.game)
+                yield kind, catalog.game_project_file(self.game)
 
     def test_a_new_broker_selects_the_runs_game_of_either_kind_again(self):
         for kind, descriptor in self.each_kind():
@@ -38,7 +38,7 @@ class Reach(SessionCase):
             for _broker in ("the first broker", "the broker after a restart"):
                 lane = Lane((PROFILE, "bench-chat"))
                 engine = lane.engine = EngineStub(self.game)
-                bare_broker(games=self.registry).select_bound_game(lane, engine)
+                bare_broker(games=self.registry).selection.select_bound_game(lane, engine)
                 self.assertEqual(engine.calls, [("project_select", {"projectPath": str(descriptor)})])
                 self.assertEqual(lane.selected_root, os.path.realpath(self.game))
 
@@ -48,7 +48,7 @@ class Reach(SessionCase):
         def refusal(conversation, target):
             lane = Lane((PROFILE, conversation))
             try:
-                broker.guard_selection(lane.owner, lane, "project_select", {"projectPath": str(target)})
+                broker.selection.guard_selection(lane.owner, lane, "project_select", {"projectPath": str(target)})
             except Denied as denied:
                 return denied.code
             return None

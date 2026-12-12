@@ -5,7 +5,7 @@ story events, actors or triggers. Use it as a starting point for your own game.
 
 The room, character, fixed-width font and dialogue UI are original artwork.
 See [sample provenance](../SAMPLE-PROVENANCE.json) and the
-[editable pixel sources](../original-art/README.md) for exact sources and hashes.
+[editable pixel sources](https://github.com/ThePickle31/hermretro/tree/engine-upstream-1.0.34/engine/modretro-chromatic/examples/original-art) for exact sources and hashes.
 The font covers printable ASCII; lowercase has a small-caps appearance and
 other characters use a question-mark fallback.
 

@@ -4,8 +4,8 @@ import { registerAliases } from './aliases.mjs'
 
 registerAliases()
 const { JSDOM } = await import('jsdom')
-const { stacksThatFit } = await import('#pages/benchmark/batch-shelf.js')
-const { SETUP_CSS } = await import('#pages/benchmark/setup.css.js')
+const { stacksThatFit } = await import('#pages/benchmark/batches/batch-shelf.js')
+const { SETUP_CSS } = await import('#pages/benchmark/setup/setup.css.js')
 
 const styled = html => {
   const dom = new JSDOM(`<!doctype html><style>${SETUP_CSS}</style>${html}`)

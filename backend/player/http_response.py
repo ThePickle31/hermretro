@@ -6,11 +6,12 @@ import json
 import mimetypes
 import os
 import re
-from http.server import BaseHTTPRequestHandler
+import socketserver
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from .. import library
+from .. import catalog
 from .assets import ASSET_VERSION_PARAM, IMMUTABLE, REVALIDATE, WEB_ASSET, digest, export_file, read_asset
 from .frame import SHELL_CONFIG
 
@@ -99,7 +100,7 @@ class PlayerHTTPResponse(BaseHTTPRequestHandler):
         except OSError:
             return self._text(404, "Not found.")
         if body is None:
-            if expected is None or (path.suffix == ".wasm" and library.file_sha256(path) == expected):
+            if expected is None or (path.suffix == ".wasm" and catalog.file_sha256(path) == expected):
                 return self._file(path)
             return self._text(404, "The player asset changed.")
         return self._asset(body, _mime(path), expected=expected)
@@ -144,3 +145,12 @@ class PlayerHTTPResponse(BaseHTTPRequestHandler):
                 self.close_connection = True
                 return
             remaining -= len(chunk)
+
+
+class LoopbackHTTPServer(ThreadingHTTPServer):
+    """ThreadingHTTPServer without HTTPServer.server_bind's socket.getfqdn(host): a reverse DNS lookup of
+    127.0.0.1 that took about 35 s on GitHub's Apple Silicon runners and can stall a Mac's first "show the game"."""
+
+    def server_bind(self):
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]

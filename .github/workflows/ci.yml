@@ -84,9 +84,7 @@ jobs:
         with:
           node-version: "24"
           cache: npm
-          cache-dependency-path: |
-            tools/npm/package-lock.json
-            tools/engine/npm/package-lock.json
+          cache-dependency-path: tools/npm/package-lock.json
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14"
@@ -95,7 +93,6 @@ jobs:
       - name: Install the pinned dev tools
         run: |
           npm ci --prefix tools/npm --ignore-scripts --no-audit --no-fund || { echo "FIX: install the pinned repository tools from tools/npm/package-lock.json"; exit 1; }
-          npm ci --prefix tools/engine/npm --ignore-scripts --no-audit --no-fund || { echo "FIX: install the pinned engine build tools from tools/engine/npm/package-lock.json"; exit 1; }
           python tools/py/setup.py
       - name: python tools/check.py finish
         run: |
@@ -212,7 +209,7 @@ jobs:
       - name: python -m unittest tests.backend.setup.test_disabled_toolsets.WhatHermesLeaves
         run: |
           "$HERMES_RUNTIME_PY" -I -c 'import hermes_cli' || { echo "FIX: this Python does not import Hermes, so the test would not read its toolsets: see what .github/actions/hermes built"; exit 1; }
-          "$HERMES_RUNTIME_PY" -m unittest tests.backend.setup.test_disabled_toolsets.WhatHermesLeaves || { echo "FIX: a failed assertion: bring DISABLED_TOOLSETS in backend/setup/studio_settings.py in line with the toolsets of Hermes at HERMES_REF; an error before any assertion: the test can not import this Hermes's toolsets (testing.md says what it needs)"; exit 1; }
+          "$HERMES_RUNTIME_PY" -m unittest tests.backend.setup.test_disabled_toolsets.WhatHermesLeaves || { echo "FIX: a failed assertion: bring DISABLED_TOOLSETS in backend/setup/profile/studio_settings.py in line with the toolsets of Hermes at HERMES_REF; an error before any assertion: the test can not import this Hermes's toolsets (testing.md says what it needs)"; exit 1; }
       # The same way: the image providers, their models and the writers are Hermes's own (backend/hermes/api_images.py).
       - name: python -m unittest tests.backend.hermes.test_image_api
         run: |

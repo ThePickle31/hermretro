@@ -8,8 +8,10 @@ import unittest
 from unittest import mock
 
 from backend.hermes import host
-from backend.library import games
-from backend.setup import reset, studio_profile, trees
+from backend.catalog import games
+from backend.setup.profile import studio_profile
+from backend.setup.reset import parts as reset
+from backend.system import safe_io as trees
 from backend.system import paths
 from tests.support import isolated_home, make_library_game
 
@@ -18,14 +20,14 @@ class GamesRegistry(unittest.TestCase):
     def setUp(self):
         self.home = isolated_home(self)
         self.enterContext(mock.patch.object(studio_profile, "studio_dir", lambda: self.home.base / "studio"))
-        self.registry = host._registry()
+        self.registry = host.registry()
         make_library_game(self.home, "Bee Run")
 
     def held(self) -> int:
         return trees.folder_bytes(paths.games_dir()) + trees.folder_bytes(paths.library_dir())
 
     def keep_a_kind(self, chat: str = "plain") -> None:
-        self.registry.chat_kind(host._profile_identity(), chat, lambda: "gbdk")
+        self.registry.chat_kind(host.profile_identity(), chat, lambda: "gbdk")
 
     def planned(self) -> int:
         return reset.plan(self.home.data)["parts"]["games"]["bytes"]
@@ -96,7 +98,7 @@ class GamesRegistry(unittest.TestCase):
             self.assertTrue(reset.clear("games", self.home.data, [])["ok"])
         for chat in waiting:
             self.keep_a_kind(chat)
-        self.assertEqual(self.registry.kept_kind(host._profile_identity(), ["plain"]), "gbdk")
+        self.assertEqual(self.registry.kept_kind(host.profile_identity(), ["plain"]), "gbdk")
 
 
 if __name__ == "__main__":

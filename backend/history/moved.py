@@ -12,10 +12,10 @@ from pathlib import Path
 from . import snapshots
 
 
-def follow(base: Path, old: str, new: str, *, was: str | None, now: str | None) -> None:
+def follow(base: Path, old: str, new: str, *, was: str | None, now: str | None, on_undo=None) -> bool:
     before, after = snapshots.game_dir(base, old), snapshots.game_dir(base, new)
     if not before.is_dir() or os.path.lexists(after):
-        return
+        return False
     with snapshots._locked(before):
         _publish(before, old)  # an earlier move into this folder that did not finish
         identifiers = snapshots._ids(before)
@@ -32,7 +32,15 @@ def follow(base: Path, old: str, new: str, *, was: str | None, now: str | None) 
                 for name in (_label(new), _label(new) + ".part"):
                     (before / identifier / name).unlink(missing_ok=True)
             raise
+        if on_undo:
+            on_undo(_undo, base, new, old, now, was)
         _publish(after, new)
+    return True
+
+
+def _undo(base: Path, old: str, new: str, was: str | None, now: str | None) -> None:
+    if not follow(base, old, new, was=was, now=now):
+        raise OSError("The moved snapshots could not be returned to their original folder.")
 
 
 def _label(game: str) -> str:

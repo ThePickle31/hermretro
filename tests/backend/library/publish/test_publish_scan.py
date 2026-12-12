@@ -3,8 +3,8 @@ import time
 from pathlib import Path
 from unittest import mock
 
-from backend.library import freshness, release
-from backend.library.install import install_check
+from backend.catalog import freshness, release
+from backend.catalog.install import install_check
 from backend.library.publish import publish_copy, publish_ready
 from tests.backend.library.publish.test_publish_ready import Base, codes
 from tests.support import make_rom

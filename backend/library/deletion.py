@@ -12,13 +12,15 @@ import os
 from contextlib import nullcontext
 from pathlib import Path
 
-from ..system import trash
+from .. import catalog
+from ..hermes import host
+from ..system import events, trash
+from ..system.locks import history_lock
 from ..system.capture_lock import capture_changes
 from ..system.capture_staging import cancel_copies, directory_identity
-from . import delete_chats, delete_records, layout, ownership, play, release
-from .descriptors import project_files
-from .install import install_previous, install_stage
-from .install.install_locks import games_lock
+from . import delete_chats, delete_records
+from ..catalog import layout, ownership, play, release
+from ..catalog import install_previous, install_stage
 from .install.install_swap import reserve
 
 PARTS = ("game", "source", "everything")
@@ -62,7 +64,7 @@ def paths_for(root: Path, part: str, slot: Path | None) -> list[Path]:
     elif part == "game":
         moved = [root / name for name in (*layout.GAME_ROMS, *layout.DEBUG_FOLDERS, "build/web")]
     else:
-        moved = [*project_files(root), *(root / name for name in layout.source_folders(root))]
+        moved = [*catalog.descriptors.project_files(root), *(root / name for name in layout.source_folders(root))]
     return [path for path in (*([slot] if slot else []), *moved) if os.path.lexists(path)]
 
 
@@ -165,13 +167,19 @@ def delete(
             raise DeleteError(chosen["code"], REASONS[chosen["code"]])
         if not now["trash"]["ok"]:
             raise DeleteError("NO_TRASH", now["trash"]["error"])
+        if part != "game" and not events.listeners_ready():
+            raise DeleteError("UNAVAILABLE", "The game history could not be loaded. Nothing was deleted.")
         edited = part == "source" and release.local_edits(root) is True  # measured with its source
         facts = {"identity": layout.game_identity(root), "shared": shared(identifier, root, data), "edited": edited}
         moving = paths_for(root, part, own_slot(identifier, root, data))
         step("deleting")
         trashed: list[str] = []
         # A full delete holds the games lock until the old folder's library records are gone.
-        with capture_changes(), games_lock(games) if part == "everything" else nullcontext():
+        with (
+            history_lock(host.data_dir()) if part != "game" else nullcontext(),
+            capture_changes(),
+            catalog.install_locks.games_lock(games) if part == "everything" else nullcontext(),
+        ):
             reviews_left = _move_and_forget(
                 moving, trashed, part, facts["identity"], root=root, capture_owner=capture_owner
             )

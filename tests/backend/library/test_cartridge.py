@@ -1,7 +1,7 @@
 import unittest
 from pathlib import Path
 
-from backend.library import cartridge
+from backend.catalog import cartridge
 from tests.support import make_rom
 
 

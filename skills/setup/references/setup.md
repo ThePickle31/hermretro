@@ -75,7 +75,7 @@ claim that every downloaded dependency or reused installation is byte-identical.
 
 ## Read doctor results correctly
 
-`scripts/doctor.mjs`, setup planning, and MCP `chromatic_toolchain_doctor` use the
+Setup planning and MCP `chromatic_toolchain_doctor` use the
 same dependency definitions. Default detection reads bounded files and version metadata; it
 does not run compilers, import Python packages, load a ROM, or install anything.
 

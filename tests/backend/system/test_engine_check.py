@@ -15,18 +15,16 @@ class PreparedEngine(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         base = Path(tmp.name)
         self.bundled, self.prepared = base / "bundled", base / "prepared"
-        self.manifest, receipt = base / "manifest.json", base / "receipt.json"
+        self.manifest = base / "manifest.json"
         for name, value in (
             ("ENGINE_ROOT", self.bundled),
             ("PREPARED_ENGINE", self.prepared),
             ("ENGINE_MANIFEST", self.manifest),
-            ("DEVICE_CLI_RECEIPT", receipt),
         ):
             patcher = mock.patch.object(paths, name, value)
             patcher.start()
             self.addCleanup(patcher.stop)
         self.release('{"name": "hermretro-engine", "bundledChromaticFormat": "packed"}')
-        receipt.write_text(json.dumps({"target": "linux-x64", "added": {}}))
 
     def release(self, package: str) -> None:
         """Ship a bundled engine with this package.json and prepare the copy from it, as provisioning does."""
@@ -40,7 +38,7 @@ class PreparedEngine(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
         self.prepared.mkdir(exist_ok=True)
-        (self.prepared / "package.json").write_bytes(engine_check.prepared_package_json("linux-x64"))
+        (self.prepared / "package.json").write_text(package)
 
     def test_the_copy_prepared_from_the_bundled_engine_verifies(self):
         self.assertEqual(engine_check.verify_prepared_engine(), {"present": True, "verified": True, "detail": ""})

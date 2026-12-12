@@ -2,7 +2,7 @@
 //
 //   node engine_served_files.mjs <tools> <module> <list> <folder> <bases> <ignores-query> <entries>
 //
-// <tools> holds the pinned parser (tools/engine/npm); <module> declares the list <list> of files, relative to
+// <tools> holds the pinned parser (tools/npm); <module> declares the list <list> of files, relative to
 // <folder>; <bases> are the folder URLs (JSON) the page serves them from; <ignores-query> is "yes" when its router
 // drops a query; <entries> are the page's entry scripts (JSON) as [page URL, folder URL, src]. Prints the listed files
 // and every import or entry script the browser would not find, each request resolved as the browser resolves it.

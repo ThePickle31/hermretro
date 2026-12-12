@@ -19,7 +19,7 @@
 //                       page can never be hidden: hidden pages fall back to it
 import { PAGES } from '#pages/index.js'
 import { FLAGS } from './flags.js'
-import { PAGE_EVENTS } from './events.js'
+import { createRegistration, PAGE_EVENTS } from './events.js'
 import { PAGE_SLOTS } from './slots.js'
 import { installPageStyles } from './style.js'
 
@@ -158,7 +158,7 @@ export function wirePages(pages, { events, slots }) {
   const problems = pageProblems(pages)
 
   if (problems.length) {
-    throw new Error(`the page registry has problems:\n  ${problems.join('\n  ')}\nFIX: see .agents/skills/hermretro-dev-page/references/adding.md, "Adding to the page"`)
+    throw new Error(`the page registry has problems:\n  ${problems.join('\n  ')}\nFIX: see .agents/skills/hermretro-dev-page/references/adding.md#adding-to-the-page`)
   }
 
   const items = pages.flatMap(page => [{ owner: page.id, item: page }, ...(page.tabs ?? []).map(tab => ({ owner: page.id, item: tab }))])
@@ -202,17 +202,18 @@ export function visiblePages(on, pages = NAV_PAGES) {
 }
 
 // The listeners of the last `register`: registering again replaces them, so no event is handled twice.
-let started = []
+const registerListeners = createRegistration()
 
 export function startPages(ctx) {
-  started.forEach(stop => stop())
-  started = []
+  const listeners = registerListeners(ctx)
 
   for (const register of REGISTRY.registers) {
     register(ctx)
   }
 
   for (const { name, fn } of REGISTRY.listeners) {
-    started.push(PAGE_EVENTS.on(name, payload => fn(payload, ctx)))
+    listeners.add(PAGE_EVENTS.on(name, payload => {
+      if (listeners.active()) fn(payload, ctx)
+    }))
   }
 }

@@ -19,8 +19,8 @@ class CGameContext(unittest.TestCase):
         registry = mock.Mock()
         registry.binding_for.return_value = ("game", {"title": "Dot Run", "projectRoot": str(root)})
         with (
-            mock.patch.object(hermes_host, "_registry", return_value=registry),
-            mock.patch.object(hermes_host, "_profile_identity", return_value="p"),
+            mock.patch.object(hermes_host, "registry", return_value=registry),
+            mock.patch.object(hermes_host, "profile_identity", return_value="p"),
         ):
             return library_hooks.build_context(session_id="s", is_first_turn=False)["context"]
 

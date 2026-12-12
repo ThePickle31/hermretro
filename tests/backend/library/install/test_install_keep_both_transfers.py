@@ -11,7 +11,7 @@ from backend.assets import fence, versions
 from backend.hermes import host
 from backend.history import rpcs, snapshots
 from backend.library.install import install_swap
-from backend.library import layout
+from backend.catalog import game_id, layout
 from backend.library.install.install_swap import SwapError
 from backend.system.events import emit
 from tests.backend.library.install.swap_fixture import SwapCase, install_record
@@ -23,7 +23,7 @@ IMAGES = ("hero.png", "foe.png")
 class Transfers(SwapCase):
     def setUp(self):
         super().setUp()
-        self.registry = host._registry()
+        self.registry = host.registry()
         self.old_id = self.registry.upsert(str(self.root))["id"]
         for now_ms in (1000, 2000, 3000):
             (self.root / "notes.txt").write_text(str(now_ms))  # a new version each time
@@ -36,7 +36,7 @@ class Transfers(SwapCase):
 
     def versions(self, root, name):
         real = Path(os.path.realpath(root))
-        return host._data_dir() / "asset-versions" / versions._digest(f"{real}\0{real / 'assets' / 'sprites' / name}")
+        return host.data_dir() / "asset-versions" / versions._digest(f"{real}\0{real / 'assets' / 'sprites' / name}")
 
     def builds(self, game):
         answer = rpcs.rpc_builds(None)({"game": game})
@@ -71,6 +71,36 @@ class Transfers(SwapCase):
         emit("library.game_deleted", id=self.old_id, root=str(self.root), part="everything")  # Delete the download
         self.assertEqual(self.builds(remix_id), ["3000", "2000", "1000"])
 
+    def test_rollback_leaves_preexisting_versions_at_the_destination(self):
+        remix = self.games / "Space Game (edited)"
+        name = "other.png"
+        (self.root / "assets" / "sprites" / name).write_bytes(b"png")
+        unrelated = self.versions(remix, name)
+        unrelated.mkdir()
+        (unrelated / "1.png").write_bytes(b"unrelated")
+        failure = self.failed_keep_both(mock.patch.object(snapshots, "_write_json", side_effect=OSError("full")))
+        self.assertEqual(failure.code, "SWAP_FAILED")
+        self.assertEqual((unrelated / "1.png").read_bytes(), b"unrelated")
+        self.assertFalse(self.versions(self.root, name).exists())
+
+    def test_rollback_leaves_preexisting_snapshots_at_the_destination(self):
+        remix = self.games / "Space Game (edited)"
+        before = snapshots.game_dir(rpcs._snapshots_dir(), self.old_id)
+        unrelated = snapshots.game_dir(rpcs._snapshots_dir(), game_id(remix))
+        before.rename(unrelated)
+        base = host.data_dir() / "asset-versions"
+        real = os.rename
+
+        def rename(source, target):
+            if Path(source).parent == base:
+                raise OSError("unavailable")
+            return real(source, target)
+
+        failure = self.failed_keep_both(mock.patch.object(os, "rename", side_effect=rename))
+        self.assertEqual(failure.code, "SWAP_FAILED")
+        self.assertTrue((unrelated / "3000" / "snapshot.json").is_file())
+        self.assertFalse(before.exists())
+
     def test_a_label_that_cannot_be_written(self):
         real, written = snapshots._write_json, []
 
@@ -98,7 +128,7 @@ class Transfers(SwapCase):
         self.assert_put_back_then_kept_whole(failure)
 
     def test_an_image_version_that_cannot_move(self):
-        real, base, moves = os.rename, host._data_dir() / "asset-versions", []
+        real, base, moves = os.rename, host.data_dir() / "asset-versions", []
 
         def rename(source, target):
             if Path(source).parent == base:
@@ -130,7 +160,7 @@ class Transfers(SwapCase):
             self.assertEqual(len(versions._kept_versions(self.versions(remix, name))), 1)
 
     def test_a_reversal_that_fails_too_names_each_part_and_leaves_the_old_place_to_the_copy(self):
-        real_write, real_rename, base, moves = snapshots._write_json, os.rename, host._data_dir() / "asset-versions", []
+        real_write, real_rename, base, moves = snapshots._write_json, os.rename, host.data_dir() / "asset-versions", []
 
         def write(path, value):
             if ".moved" in Path(path).name:

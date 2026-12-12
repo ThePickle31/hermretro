@@ -1,4 +1,4 @@
-"""One rule names a game's project file (backend/library/descriptors.py), and every consumer takes it from there: the
+"""One rule names a game's project file (backend/catalog/descriptors.py), and every consumer takes it from there: the
 library, the broker's selection of a game's conversation, the forced ROM path's project file, the layout check, the
 install's classification of a payload against its card, and what a publish carries."""
 
@@ -7,10 +7,10 @@ import os
 import shutil
 import unittest
 
-from backend import library
+from backend import catalog
 from backend.broker.broker import Denied, Lane, game_rom_arguments
-from backend.library import games, layout, project, release
-from backend.library.install import install_check
+from backend.catalog import games, layout, project, release
+from backend.catalog.install import install_check
 from backend.library.publish import publish_copy
 from tests.backend.broker.bare import EngineStub, bare_broker
 from tests.support import isolated_home, make_game_folder
@@ -107,7 +107,7 @@ class OneRule(unittest.TestCase):
                     self.skipTest("this filesystem does not keep the case of the names")
                 chosen = root / expected if expected else None
                 kind = None if expected is None else ("gbdk" if expected.lower() == "gbdk.json" else "gbstudio")
-                self.assertEqual(library.game_project_file(root), chosen)
+                self.assertEqual(catalog.game_project_file(root), chosen)
                 self.assertEqual(project.game_kind(root), kind)
                 selectable = chosen is not None and entries[expected] == FILE  # a link leads out of the game
                 self.assertEqual(self.selected(root, f"chat-{index}"), str(chosen) if selectable else "REFUSED")
@@ -127,7 +127,7 @@ class OneRule(unittest.TestCase):
         lane = Lane((PROFILE, conversation))
         engine = lane.engine = EngineStub(root)
         try:
-            self.broker.select_bound_game(lane, engine)
+            self.broker.selection.select_bound_game(lane, engine)
         except Denied as refused:
             self.assertEqual(refused.code, "PROJECT_RESELECT_REQUIRED")
             return "REFUSED"
@@ -154,7 +154,7 @@ class OneRule(unittest.TestCase):
         if problems:
             return problems[0]["code"]
         self.assertEqual(install_check.check(game)["mode"], taken)
-        carried = sorted(name for name in os.listdir(game) if library.is_project_name(name))
+        carried = sorted(name for name in os.listdir(game) if catalog.descriptors.is_project_name(name))
         return f"{taken} {' '.join(carried)}".strip()
 
     def published(self, root) -> str:
@@ -162,7 +162,7 @@ class OneRule(unittest.TestCase):
         problems, _digest = publish_copy.snapshot(root, self.base / f"copy-{root.name}")
         if problems:
             return problems[0]["code"]
-        return " ".join(name for name in release.files(root, source=True) if library.is_project_name(name))
+        return " ".join(name for name in release.files(root, source=True) if catalog.descriptors.is_project_name(name))
 
 
 if __name__ == "__main__":
