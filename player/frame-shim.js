@@ -3,8 +3,8 @@
  * Source: page/frame/. Rebuild: node tools/bundle/bundle.mjs
  * Inlined first in the player frame page by the player backend (backend/player/); imports nothing.
  * build: esbuild 0.28.2
- * sources: sha256 2d67e23f6881e4a4c7c574aded71b4a5718b3d5f466178b8958c23049eaa7744
- * body: sha256 2b15c9013633d7ac1109b8828c23b2498a05c274faea85e9a3a830bdef010a2a
+ * sources: sha256 eb6f2e3319b155a7a0791d9b2a0efe5e658acedd0c31041eecb7c1adf9363a93
+ * body: sha256 536e1ad3fad320526ea1cbd7fd5c1e8e4da91476d61318fc90d6b89fbb99e17f
  */
 (() => {
   // page/shared/player/protocol.js
@@ -29,6 +29,7 @@
     LISTENING: "listening",
     LOG: "log",
     FOCUS: "focus",
+    KEYS: "keys",
     SNAP: "snap",
     NOTE: "annotate",
     STATE: "state",
@@ -459,6 +460,49 @@ html[data-hr-ui=inline] .codex-game-view[data-annotating=true] .cgv-status{displ
     return { setActive, setColor, removeMark, takeMarks, isActive: () => active };
   }
 
+  // page/shared/player/keys.js
+  var defaults = {
+    Down: ["ArrowDown", "s"],
+    Left: ["ArrowLeft", "a"],
+    Right: ["ArrowRight", "d"],
+    Up: ["ArrowUp", "w"],
+    A: ["z", "j", "Alt"],
+    B: ["x", "k", "Control"],
+    Start: ["Enter"],
+    Select: ["Shift"]
+  };
+  var symbols = { arrowup: "↑", arrowdown: "↓", arrowleft: "←", arrowright: "→", enter: "Enter", " ": "Space" };
+  var cap = (key) => Object.hasOwn(symbols, key) ? symbols[key] : key.length === 1 ? key.toUpperCase() : key;
+  var modifiers = /* @__PURE__ */ new Set(["shift", "control", "alt", "meta", "tab", "escape"]);
+  function bindingsFor(custom) {
+    const owner = /* @__PURE__ */ new Map();
+    for (const [button, standard2] of Object.entries(defaults)) {
+      const override = custom?.[button.toLowerCase()];
+      const keys = Array.isArray(override) && override.length ? override : standard2;
+      for (const key of keys) {
+        if (typeof key === "string" && key && key.length <= 24 && !modifiers.has(key.toLowerCase())) owner.set(key.toLowerCase(), button);
+      }
+    }
+    owner.set("p", "Select");
+    const buttons = Object.fromEntries(Object.keys(defaults).map((name) => [name, []]));
+    for (const [key, button] of owner) buttons[button].push(cap(key));
+    for (const [button, primary, alias] of [["A", "Z", "J"], ["B", "X", "K"]]) {
+      if (buttons[button].includes(primary) && buttons[button].includes(alias)) {
+        buttons[button] = buttons[button].filter((key) => key !== alias);
+      }
+    }
+    return { buttons, owner };
+  }
+  var standard = bindingsFor();
+  var BUTTON_KEYS = standard.buttons;
+  function gameKey(key, bindings = standard) {
+    if (typeof key !== "string") return null;
+    const name = key.toLowerCase();
+    const button = bindings.owner.get(name);
+    if (!button) return null;
+    return cap(name);
+  }
+
   // page/frame/engine.js
   var ROOT = ".codex-game-view";
   var playerRoot = () => document.querySelector(ROOT);
@@ -489,14 +533,19 @@ html[data-hr-ui=inline] .codex-game-view[data-annotating=true] .cgv-status{displ
       recording: Boolean(indicator && !indicator.hidden)
     };
   }
-  function watchState() {
+  function watchState(onBindings = () => {
+  }) {
+    let controls;
+    document.defaultView?.addEventListener("hermretro-player-runtime", ({ detail }) => {
+      controls = detail.controls;
+    }, { once: true });
     let last = "";
     const report = (root) => {
       const state = readState(root);
       const key = JSON.stringify(state);
       if (key !== last) {
         last = key;
-        post({ cs: FROM_FRAME.STATE, ...state });
+        post({ cs: FROM_FRAME.STATE, ...state, controls: controls?.() });
       }
     };
     const watch = async (root) => {
@@ -504,6 +553,8 @@ html[data-hr-ui=inline] .codex-game-view[data-annotating=true] .cgv-status{displ
         await root.querySelector("img.cgv-shell")?.decode?.().catch(() => {
         });
       }
+      const custom = controls?.();
+      onBindings(bindingsFor(custom));
       const observer = new MutationObserver(() => report(root));
       observer.observe(root, { subtree: true, attributes: true, attributeFilter: ["data-paused", "data-muted", "data-annotating", "hidden"] });
       report(root);
@@ -560,9 +611,30 @@ html[data-hr-ui=inline] .codex-game-view[data-annotating=true] .cgv-status{displ
         handlers[data2.type]?.(data2);
       }
     });
+    let bindings;
+    const held = /* @__PURE__ */ new Set();
+    const publish = () => post({ cs: FROM_FRAME.KEYS, keys: [...held] });
+    const highlight = (event) => {
+      const key = gameKey(event.key, bindings);
+      if (!key || event.repeat) return;
+      if (event.type === "keydown") {
+        if (event.ctrlKey || event.altKey || event.metaKey || event.target?.closest?.("textarea,input,select,[contenteditable]")) return;
+        held.add(key);
+      } else if (!held.delete(key)) return;
+      publish();
+    };
+    addEventListener("keydown", highlight, true);
+    addEventListener("keyup", highlight, true);
+    addEventListener("blur", () => {
+      held.clear();
+      publish();
+    });
     addEventListener("focus", () => post({ cs: FROM_FRAME.FOCUS, value: true }));
     addEventListener("blur", () => post({ cs: FROM_FRAME.FOCUS, value: false }));
     post({ cs: FROM_FRAME.LISTENING, saves: Boolean(saves2) });
+    return (value) => {
+      bindings = value;
+    };
   }
 
   // page/frame/playback.js
@@ -802,6 +874,6 @@ html[data-hr-ui=inline] .codex-game-view[data-annotating=true] .cgv-status{displ
   installFetch();
   setView(params.get("view") || "full");
   installStyles();
-  listenForCommands("guest" in data ? null : installAnnotateHost(), saves, hold2);
-  watchState();
+  var setBindings = listenForCommands("guest" in data ? null : installAnnotateHost(), saves, hold2);
+  watchState(setBindings);
 })();

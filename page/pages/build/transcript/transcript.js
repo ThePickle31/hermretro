@@ -341,7 +341,7 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
               ? jsx('div', {
                   className: 'cs-b-her',
                   children: playerOpen
-                    ? jsx(InlinePlayer, { ctx, game, note: null, onClose: onClosePlayer, onFrame, stored }, `player:${game.id}`)
+                    ? jsx(InlinePlayer, { onSend, ctx, game, note: null, onClose: onClosePlayer, onFrame, stored }, `player:${game.id}`)
                     : jsx(PlayCard, { game, onPlay, state: 'ready' })
                 })
               : null,

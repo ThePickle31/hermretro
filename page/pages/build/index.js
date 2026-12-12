@@ -16,6 +16,7 @@ import { MODEL_PICKER_CSS } from './composer/model-picker.css.js'
 import { HEADER_CSS } from './header.css.js'
 import { HELPER_PANEL_CSS } from './helper-panel.css.js'
 import { NEW_GAME_CSS } from './new-game.css.js'
+import { PLAYTEST_CSS } from './player/playtest.css.js'
 import { INLINE_PLAYER_CSS } from './player/inline-player.css.js'
 import { BUILD_CARD_CSS } from './transcript/build-card.css.js'
 import { CARDS_CSS } from './transcript/cards.css.js'
@@ -71,6 +72,7 @@ export const BUILD_PAGE = {
     HELPER_PANEL_CSS,
     PLAN_CSS,
     ART_CARD_CSS,
+    PLAYTEST_CSS,
     BUILD_RESPONSIVE_CSS
   ],
   register: ctx => {

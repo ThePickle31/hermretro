@@ -121,6 +121,30 @@ BUILD_REPORT_TOOL = {
                 "One check.",
                 "What you did not check (sound, edge cases, the real Chromatic...).",
             ),
+            "questions": {
+                "type": "array",
+                "maxItems": 6,
+                "description": "Guided playtest for the user. Prioritize checks that need human judgement. "
+                "Use the exact untested line or check ID. Give a short question, one positive answer and one "
+                "or two specific problems as reply buttons, e.g. 'Can you hear the fanfare?', 'Clearly', "
+                "['Too quiet', 'No sound']. The page adds Other and Skip.",
+                "items": {
+                    "type": "object",
+                    "additionalProperties": False,
+                    "required": ["check", "question", "works", "issues"],
+                    "properties": {
+                        "check": {"type": "string", "minLength": 1, "maxLength": 80},
+                        "question": {"type": "string", "minLength": 1, "maxLength": 140},
+                        "works": {"type": "string", "minLength": 1, "maxLength": 32},
+                        "issues": {
+                            "type": "array",
+                            "minItems": 1,
+                            "maxItems": 2,
+                            "items": {"type": "string", "minLength": 1, "maxLength": 32},
+                        },
+                    },
+                },
+            },
             "checks": {
                 "type": "array",
                 "maxItems": REPORT_COUNTS["checks"],
@@ -274,6 +298,36 @@ def _report_checks(values, problems: list) -> list[dict]:
     return checks
 
 
+def _questions(values, report: dict, problems: list[str]) -> list[dict]:
+    if not isinstance(values, list) or len(values) > 6:
+        problems.append("questions must be a list of at most 6 questions.")
+        return []
+    available = set(report["untested"]) | {item["id"] for item in report["checks"]}
+    result = []
+    for index, item in enumerate(values, 1):
+        where = f"questions[{index}]"
+        if not isinstance(item, dict) or set(item) != {"check", "question", "works", "issues"}:
+            problems.append(f"{where} needs check, question, works and issues.")
+            continue
+        check = _report_text(item["check"], f"{where}.check", 80, problems)
+        if not check or check not in available:
+            problems.append(f"{where}.check must name a distinct untested line or check ID.")
+            continue
+        available.remove(check)
+        issues = item["issues"]
+        if not isinstance(issues, list) or not 1 <= len(issues) <= 2:
+            problems.append(f"{where}.issues needs one or two answers.")
+            continue
+        question = _report_text(item["question"], f"{where}.question", 140, problems)
+        works = _report_text(item["works"], f"{where}.works", 32, problems)
+        issues = [_report_text(issue, f"{where}.issues", 32, problems) for issue in issues]
+        choices = [works, *issues, "Other", "Skip"]
+        if len({(choice or "").casefold() for choice in choices}) != len(choices):
+            problems.append(f"{where} needs distinct answers, excluding Other and Skip.")
+        result.append({"check": check, "question": question, "works": works, "issues": issues})
+    return result
+
+
 def _tally(report: dict) -> dict:
     """What a reply may claim of this report: its checks' IDs by result, and how long a finish run that reached
     the ending played."""
@@ -374,6 +428,8 @@ def _checked_report(args: dict, root: Path | None, problems: list[str]) -> str:
                 for index, value in enumerate(values, 1)
             ]
     report["checks"] = _report_checks(args.get("checks", []), problems)
+    if "questions" in args:
+        report["questions"] = _questions(args["questions"], report, problems)
     report["difficulty"] = (
         _report_text(args["difficulty"], "difficulty", REPORT_LIMITS["difficulty"], problems)
         if "difficulty" in args

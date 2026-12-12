@@ -50,6 +50,7 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
 
   useEffect(() => setPopup(null), [shownStored, game?.id])
 
+  const sendFromTurn = (text, shown, attachments, options) => send(text, attachments ?? [], shown ?? text, options)
   const switcher = jsx(BuildSwitcher, {
     entries,
     library,
@@ -151,7 +152,7 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
             ? jsx('div', {
                 className: 'cs-b-her',
                 children: playerOpen
-                  ? jsx(InlinePlayer, { ctx, game, note: null, onClose: onClosePlayer, onFrame, stored: shownStored }, `player:${game.id}`)
+                  ? jsx(InlinePlayer, { ctx, game, onSend: sendFromTurn, note: null, onClose: onClosePlayer, onFrame, stored: shownStored }, `player:${game.id}`)
                   : jsx(PlayCard, { game, onPlay, state: 'ready' })
               })
             : null
@@ -167,7 +168,7 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
       onClosePlayer,
       onFrame,
       onPlay,
-      onSend: (text, shown, attachments) => void send(text, attachments ?? [], shown ?? text),
+      onSend: sendFromTurn,
       focusTurn: focusTurn?.stored === shownStored ? focusTurn : null,
       onFocusHandled: setFocusTurn,
       playerOpen,

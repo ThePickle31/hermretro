@@ -2,10 +2,15 @@ import { Button, Codicon, jsx, jsxs, Tip, useEffect, useLayoutEffect, useRef, us
 import { attachmentKey, mergeAttachments } from '#pages/build/chat/attachments.js'
 import { BUILD_INJECT } from '#pages/build/chat/store.js'
 import { AGENT } from '#app/ids.js'
-import { useKeptState } from '#shared/ui/kept-state.js'
+import { moveKeptState, useKeptState } from '#shared/ui/kept-state.js'
 import { AttachmentChip } from './attachment-chip.js'
 import { later } from './later.js'
 import { MENTION_AT, MentionPicker, useProjectAssets } from './mentions.js'
+
+export function moveBuildDraft(from, to) {
+  moveKeptState(`draft:${from}`, `draft:${to}`)
+  moveKeptState(`attached:${from}`, `attached:${to}`)
+}
 
 export function attachToBuild(stored, attachments, text = '') {
   const all = BUILD_INJECT.get()

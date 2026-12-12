@@ -114,8 +114,8 @@ Tested so far on Linux x64 (including the Desktop install above); macOS (Apple S
   - **Emulator**: ModRetro's real player, served by the plugin (`backend/player/server.py`).
     Personal finishes use the same `<id>/skin.webp` or `skin.png` and optional `skin.json` under `<hermretro home>/skins/`. A valid personal skin with the same ID overrides the bundled finish and survives plugin updates.
   - **Build**: one game, one conversation with HermRetro. Start with **Build it** or **Plan first**. When a turn has built the game, its picture
-    rests beside that turn's result with Play, and you play it right under the result, at a whole-number scale, with a play-test checklist from the build
-    report beside it and Annotate to point HermRetro at sprites and tiles in the game.
+    rests beside that turn's result. Play opens free play with PC controls beside the game. Playtest opens guided questions below it.
+    Review and send answers together, report an issue with a pinned screenshot, or use Annotate to point HermRetro at sprites and tiles.
 
   The page talks to the backend through `plugin.hermretro.*` RPCs, each declared by its backend feature
   in `rpcs.py` or `*_rpcs.py` at any depth in its folder. The [contract index](.agents/skills/hermretro-dev-architecture/references/contract.md)

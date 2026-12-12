@@ -56,3 +56,18 @@ test('a picture that cannot be decoded, or a player without one, still reports',
   await bare.tick()
   assert.equal(bare.posted.length, 1)
 })
+
+test('the frame reads bindings after the player loads its project settings', async () => {
+  const { dom, posted, tick } = frame('')
+  let bindings
+  let controls
+  watchState(value => { bindings = value })
+  dom.window.dispatchEvent(new dom.window.CustomEvent('hermretro-player-runtime', { detail: { controls: () => controls } }))
+  controls = { a: ['u'], b: ['p'], select: ['Shift'] }
+  document.body.innerHTML = '<section class="codex-game-view"></section>'
+  await tick()
+  assert.deepEqual(posted[0].controls, controls)
+  assert.deepEqual(bindings.buttons.A, ['U'])
+  assert.deepEqual(bindings.buttons.B, [])
+  assert.deepEqual(bindings.buttons.Select, ['P'])
+})

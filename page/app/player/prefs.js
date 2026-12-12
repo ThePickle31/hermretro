@@ -3,7 +3,7 @@ import { SCALES } from '#shared/player/scale.js'
 
 const KEY = 'inlinePlayer'
 
-const DEFAULTS = { view: 'screen', scale: 'fit', finish: '', panel: true }
+const DEFAULTS = { view: 'screen', scale: 'fit', finish: '', panel: false }
 
 const PREFS = atom(null)
 
@@ -14,7 +14,7 @@ function clean(saved) {
     view: value.view === 'device' ? 'device' : 'screen',
     scale: SCALES.includes(value.scale) ? value.scale : 'fit',
     finish: /^[a-z0-9-]{1,40}$/.test(String(value.finish)) ? value.finish : DEFAULTS.finish,
-    panel: value.panel !== false
+    panel: value.panel === true
   }
 }
 

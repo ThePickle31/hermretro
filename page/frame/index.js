@@ -20,5 +20,5 @@ setView(params.get('view') || 'full')
 installStyles()
 // A guest's frame (a game that is not in the library: backend/player/guests.py marks this script) registers no
 // annotation host, so the player offers nothing that asks Hermes about the game.
-listenForCommands('guest' in data ? null : installAnnotateHost(), saves, hold)
-watchState()
+const setBindings = listenForCommands('guest' in data ? null : installAnnotateHost(), saves, hold)
+watchState(setBindings)
