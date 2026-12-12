@@ -14,7 +14,11 @@ const boundedPath = pathSchema();
 const recordingPath = pathSchema();
 const recordingOptionsSchema = z
   .object({
-    outputPath: recordingPath.optional(),
+    outputPath: recordingPath
+      .optional()
+      .describe(
+        "A new folder directly inside artifacts/playtests or artifacts/playtest-runs (the default is artifacts/playtests/session-<id>). It is removed once the game goes idle unless a check binds it, a kept result or accepted report names it, or it is archived.",
+      ),
     sampleEveryFrames: z.number().int().min(1).max(3_600).optional(),
     recentFrameCount: z.number().int().min(1).max(64).optional().describe("Ignored."),
     maxBytes: z

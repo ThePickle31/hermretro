@@ -57,15 +57,20 @@ def rpc_asset(ctx):
             candidate = Path(raw).expanduser()
             if not raw or not candidate.is_absolute():
                 return {"ok": False, "code": "INVALID", "error": "An absolute image path is required."}
-            real = candidate.resolve(strict=True)
+            try:
+                real, gone = candidate.resolve(strict=True), False
+            except FileNotFoundError:
+                real, gone = candidate.resolve(), True
             mime = ASSET_SUFFIXES.get(real.suffix.lower())
-            if mime is None or not real.is_file():
+            if mime is None or not (gone or real.is_file()):
                 return {"ok": False, "code": "NOT_IMAGE", "error": "Not an image."}
             root = _image_root(real)
             if root is None:
                 return {"ok": False, "code": "OUTSIDE", "error": "Only images in your games are shown here."}
             if not _shown_in(root, params.get("root")):
                 return {"ok": False, "code": "OTHER_GAME", "error": "That image belongs to another game."}
+            if gone:
+                return _kept_copy(real, root, params, mime)
             with _preview_history(real, root) as folder:
                 stat = real.stat()
                 earlier = None
@@ -101,22 +106,11 @@ def rpc_asset(ctx):
                     data, stat = _read_image(real, ASSET_MAX_BYTES)
                 if folder is not None:
                     _try_keep_version(real, folder, protect=(earlier,))
-            width, height = _image_size(data)
-            relative = None if _is_frames(root) else real.relative_to(root).as_posix()
-            answer = {
-                "ok": True,
-                "path": str(real),
-                "relative": relative,
-                "name": real.name,
-                "kind": _asset_kind(relative) if relative else "frame",
-                "width": width,
-                "height": height,
-                "bytes": len(data),
-                "modifiedAt": (int(earlier.stem) / 1e9) if earlier else stat.st_mtime,
-                "earlier": earlier is not None,
-                "versionId": earlier.stem if earlier else str(stat.st_mtime_ns),
-                "dataUrl": f"data:{mime};base64,{base64.b64encode(data).decode('ascii')}",
-            }
+            answer = (
+                _image_answer(real, root, mime, data, int(earlier.stem) / 1e9, earlier.stem, True)
+                if earlier
+                else _image_answer(real, root, mime, data, stat.st_mtime, str(stat.st_mtime_ns), False)
+            )
             sidecar = real.with_name(real.name + ".gbsres")
             if answer["kind"] == "sprite" and sidecar.is_file() and sidecar.stat().st_size < 2 * 1024 * 1024:
                 try:
@@ -147,6 +141,42 @@ def rpc_asset(ctx):
             return {"ok": False, "code": "ERROR", "error": f"{type(error).__name__}: {error}"}
 
     return asset
+
+
+def _image_answer(real: Path, root: Path, mime: str, data: bytes, modified_at: float, version: str, earlier: bool):
+    width, height = _image_size(data)
+    relative = None if _is_frames(root) else real.relative_to(root).as_posix()
+    return {
+        "ok": True,
+        "path": str(real),
+        "relative": relative,
+        "name": real.name,
+        "kind": _asset_kind(relative) if relative else "frame",
+        "width": width,
+        "height": height,
+        "bytes": len(data),
+        "modifiedAt": modified_at,
+        "earlier": earlier,
+        "versionId": version,
+        "dataUrl": f"data:{mime};base64,{base64.b64encode(data).decode('ascii')}",
+    }
+
+
+def _kept_copy(real: Path, root: Path, params: dict, mime: str) -> dict:
+    """An image that is gone, as it was kept at the time asked (``at``) or by its version id: a build report's
+    picture whose recording was removed."""
+    with _preview_history(real, root) as folder:
+        wanted = str(params.get("version") or "")
+        if folder is None:
+            earlier = None
+        elif wanted.isdigit():
+            earlier = folder / f"{wanted}{real.suffix.lower()}"
+        else:
+            earlier = _version_at(real, folder, params.get("at"))
+        if earlier is None:
+            return {"ok": False, "code": "MISSING", "error": "The image is gone."}
+        data, _ = _read_image(earlier, ASSET_MAX_BYTES)
+    return _image_answer(real, root, mime, data, int(earlier.stem) / 1e9, earlier.stem, True)
 
 
 @rpc("asset_info")

@@ -818,7 +818,9 @@ dumps, arbitrary host files, or a shell.
 
 Use optional [recordings and checkpoints](recorded-playtesting.md) to preserve
 failure evidence, export retained input history, review an interval, or extract
-a supporting clip. Repeat the relevant steps from a comparable fresh boot
+a supporting clip. A recording goes in a new folder directly inside
+`artifacts/playtests/` or `artifacts/playtest-runs/`; hermretro removes the ones
+nothing binds, names or archives once the game goes idle. Repeat the relevant steps from a comparable fresh boot
 after editing and rebuilding. Checkpoints require matching ROM and worker
 identity: a rebuild with identical bytes takes them, and one that differs only
 in its save signature takes them when both builds' symbols were captured in

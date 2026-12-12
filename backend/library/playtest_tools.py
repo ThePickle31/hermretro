@@ -5,7 +5,7 @@ from pathlib import Path
 
 from ..hermes import host, results
 from ..hermes.declare import Tool
-from . import finish_run, plan_checks, playtest, playtest_run
+from . import finish_run, plan_checks, playtest, playtest_run, recordings
 from .tool_args import tool_error, tool_project
 
 logger = host.logger
@@ -241,7 +241,8 @@ def playtest_handler(args: dict, **kwargs) -> str:
         if action == "unbind":
             return _unbind(root, args)
         engine = _Engine(kwargs)
-        return _bind(root, args, engine) if action == "bind" else _run(root, args, engine)
+        with recordings.lock(Path(root)):
+            return _bind(root, args, engine) if action == "bind" else _run(root, args, engine)
     except host.OtherCopyBusy as error:
         return json.dumps(
             host.other_copy_busy(error, str(kwargs.get("conversation_id") or ""), str(kwargs.get("session_id") or ""))

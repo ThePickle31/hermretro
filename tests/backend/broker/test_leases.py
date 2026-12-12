@@ -122,3 +122,36 @@ class LeaseRecovery(unittest.TestCase):
 
     def test_no_lease_is_a_quiet_no(self):
         self.assertEqual(leases.reclaim_stale(self.root, set()), {"cleared": False, "reason": "no lease"})
+
+
+class BrokerLease(unittest.TestCase):
+    """The lease the broker holds while it prunes a game's recordings (``exclusive``)."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.access = Path(tmp.name) / "artifacts" / ".recording-access"
+        self.access.mkdir(parents=True)
+        self.fd = os.open(self.access, os.O_RDONLY | os.O_DIRECTORY)
+        self.addCleanup(os.close, self.fd)
+
+    def test_it_is_written_as_the_engine_writes_one_and_given_back(self):
+        with leases.exclusive(self.fd, set()) as held:
+            self.assertTrue(held)
+            _st, raw, record = leases._read(self.fd, (self.fd,))
+            self.assertEqual(record["pid"], os.getpid())
+            self.assertTrue(raw.endswith(b"\n"))
+            with leases.exclusive(self.fd, set()) as again:
+                self.assertFalse(again, "a lease held by a live process is never taken over")
+        self.assertFalse((self.access / "lease.json").exists())
+
+    def test_a_dead_owners_lease_is_cleared_first(self):
+        write_lease(self.access.parent.parent, dead_pid())
+        with leases.exclusive(self.fd, set()) as held:
+            self.assertTrue(held)
+
+    def test_a_write_that_fails_leaves_no_lease(self):
+        with mock.patch.object(leases.os, "fchmod", side_effect=OSError("disk full")), self.assertRaises(OSError):
+            with leases.exclusive(self.fd, set()):
+                pass
+        self.assertFalse((self.access / "lease.json").exists())

@@ -428,11 +428,17 @@ def _check_restore_source(real: Path, stat: os.stat_result, backed_up: bytes) ->
 
 
 def _version_at(real: Path, folder: Path, at_ms) -> Path | None:
+    """The version kept of the image as it was at ``at_ms``: None when the image is still that one. An image that is
+    gone (a report's frame, its recording removed) is only its kept versions."""
     try:
         at_ns = int(float(at_ms) * 1_000_000)
     except (OverflowError, TypeError, ValueError):
         return None
-    if at_ns <= 0 or real.stat().st_mtime_ns <= at_ns:
+    try:
+        current = real.stat().st_mtime_ns <= at_ns
+    except FileNotFoundError:
+        current = False
+    if at_ns <= 0 or current:
         return None
     return next((item for item in reversed(_kept_versions(folder)) if int(item.stem) <= at_ns), None)
 

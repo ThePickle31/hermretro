@@ -43,6 +43,7 @@ from tests.acceptance import (
     ownership,
     playtest,
     projects,
+    recordings_prune,
     recovery,
     repeatable,
     replay,
@@ -187,6 +188,7 @@ def play(suite, run):
     debugging.check_debug_fallbacks(suite, client_b)
     recovery.check_watched_folder_replaced(suite, client_b)
     playtest.check_playtest(suite, client_b)
+    recordings_prune.check(suite, client_b)
     audio.check_audio(suite, client_b)
     ownership.check_child_lease(suite, client_a, last_frame)
     client_c = run.connections.enter_context(BrokerClient(suite.state))

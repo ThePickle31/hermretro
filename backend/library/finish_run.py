@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import stat
 from pathlib import Path
 
 from .project import _game_rom, _legacy_rom, file_sha256
@@ -30,25 +31,33 @@ ELSEWHERE = (
 )
 
 
-def read_manifest(folder: Path) -> dict | None:
-    path = folder / MANIFEST
+def _open(folder: Path | int, name: str):
+    """``name`` in ``folder`` (a path, or a folder held open), as a regular file opened without following a link."""
+    flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC
+    fd = os.open(name, flags, dir_fd=folder) if isinstance(folder, int) else os.open(folder / name, flags)
+    handle = os.fdopen(fd, "rb")
+    if not stat.S_ISREG(os.fstat(fd).st_mode):
+        handle.close()
+        raise OSError(f"{name} is not a regular file")
+    return handle
+
+
+def read_manifest(folder: Path | int) -> dict | None:
     try:
-        if path.is_symlink() or not path.is_file() or path.stat().st_size > MAX_MANIFEST_BYTES:
-            return None
-        body = json.loads(path.read_bytes())
+        with _open(folder, MANIFEST) as handle:
+            if os.fstat(handle.fileno()).st_size > MAX_MANIFEST_BYTES:
+                return None
+            body = json.loads(handle.read())
     except (OSError, ValueError):
         return None
     return body if isinstance(body, dict) and body.get("kind") == MANIFEST_KIND else None
 
 
-def _journal_agrees(folder: Path, manifest: dict) -> bool:
+def _journal_agrees(folder: Path | int, manifest: dict) -> bool:
     """Whether the folder's ``events.jsonl`` is there and tells the same run as its ``recording.json``: its header
     names the same session and ROM and, once the attempt has ended, its finish row the same status and outcome."""
-    path = folder / JOURNAL
     try:
-        if path.is_symlink() or not path.is_file():
-            return False
-        with path.open("rb") as journal:
+        with _open(folder, JOURNAL) as journal:
             header = json.loads(journal.readline(MAX_MANIFEST_BYTES))
             if not isinstance(header, dict) or header.get("kind") != "header":
                 return False

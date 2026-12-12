@@ -133,6 +133,10 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
         self.lanes: dict[tuple[str, str], Lane] = {}
         self.writer_leases: dict[str, tuple[str, str]] = {}
         self.table_lock = threading.RLock()
+        # A game's last call from any chat (monotonic), None once a client that takes no recordings lock touched it.
+        self.idle_games: dict[str, float | None] = {}
+        self.pruning: set[str] = set()  # games whose recordings are being pruned (ControlMixin.prune_idle_games)
+        self.pruned = threading.Condition(self.table_lock)
         self.settled = threading.Condition(self.table_lock)  # notified as each admitted request is answered
         self.hardware_lock = threading.Lock()
         self.prepare_lock = threading.Lock()
@@ -312,6 +316,7 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
                 lane.inflight -= 1
                 lane.diagnostics_inflight -= int(tool in PROJECT_DIAGNOSTICS)
                 lane.last_used = time.monotonic()
+                self.game_used(lane, request.get("recordingsLock") is True)
                 if lane.inflight == 0:
                     lane.current_tool = None
 
@@ -352,6 +357,7 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
             explicit_selection=tool == "project_select",
             allow_unselected=tool in PROJECT_DIAGNOSTICS,
         )
+        self.wait_for_prune(lane)
         if select_bound:
             self.refuse_held(lane, None)  # the game it selects for this conversation may be held
         self.guard_installed(lane, tool, kind, arguments)  # again: the game may only now be selected (or reselected)
@@ -409,10 +415,11 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
                 )
                 if tool in ("flash", "device"):  # the flash receipts the Games page's Install dialog reads
                     self.note_device_call(lane, tool, arguments, result, started)
-                if leases.is_lease_conflict(result) and lane.selected_root:
+                game = lane.selected_root or lane.engine_workspace
+                if leases.is_lease_conflict(result) and game:
                     # The engine refused before starting anything. If the lease's owner is provably
                     # gone (killed without releasing it), clear it and run the call once more.
-                    reclaimed = leases.reclaim_stale(lane.selected_root, self.own_process_groups())
+                    reclaimed = leases.reclaim_stale(game, self.own_process_groups())
                     self.trace(event="stale_lease_check", **reclaimed, **base)
                     if reclaimed.get("cleared"):
                         result = engine.call_tool(

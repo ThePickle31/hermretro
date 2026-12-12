@@ -10,6 +10,7 @@ import {
   MAX_EMULATOR_RECORDING_WALL_MS,
 } from "./emulator-limits.js";
 import { assertRecordingPackageProtection, validateInteger } from "./emulator-validation.js";
+const RECORDING_FOLDERS = ["playtests", "playtest-runs"];
 export class EmulatorPaths {
   projectRoot;
   #platform;
@@ -142,10 +143,25 @@ export class EmulatorPaths {
     if (existsSync(outputPath))
       throw new EmulatorError("A recording output directory must be new; existing attempts are never overwritten");
     this.assertRecordingDestination(outputPath);
+    this.assertRecordingFolder(outputPath);
     return { ...value, outputPath };
+  }
+  /** Directly inside one of the folders whose attempts hermretro removes once nothing keeps them. */
+  assertRecordingFolder(outputPath) {
+    const parent = dirname(outputPath);
+    const allowed = RECORDING_FOLDERS.some((name) => {
+      const folder = resolve(this.projectRoot, "artifacts", name);
+      return isPathWithinRoot(folder, parent, this.#platform) && isPathWithinRoot(parent, folder, this.#platform);
+    });
+    if (!allowed)
+      throw new EmulatorError(
+        "A recording's outputPath must be a folder directly inside artifacts/playtests or artifacts/playtest-runs",
+      );
   }
   // Inside the recording or the artifacts folder, never from an archived recording, whose bytes stay as they are.
   assertClipDestination(recordingRoot, outputPath) {
+    if (isPathWithinRoot(resolve(this.projectRoot, "artifacts", ".recording-access"), outputPath, this.#platform))
+      throw new EmulatorError("Clips must not be written inside artifacts/.recording-access");
     if (this.#maintenance.isArchived(recordingRoot))
       throw new EmulatorError(
         "Restore an archived recording before creating derived clips; archive bytes are immutable",

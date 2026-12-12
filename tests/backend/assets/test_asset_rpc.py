@@ -1,8 +1,11 @@
 import json
 import os
+import shutil
+import time
 import unittest
 from unittest import mock
 
+from backend.assets import listeners
 from backend.assets import rpcs as assets_rpcs
 from backend.hermes import host as hermes_host
 from tests.support import isolated_home, make_project
@@ -100,6 +103,26 @@ class AssetRpc(unittest.TestCase):
         self.assertEqual(self.asset({"path": str(text)})["code"], "NOT_IMAGE")
         self.assertEqual(self.asset({"path": "assets/frog.png"})["code"], "INVALID")
         self.assertEqual(self.asset({"path": str(self.frog / "gone.png")})["code"], "MISSING")
+
+    def test_a_reported_frame_stays_on_its_build_card_after_its_recording_is_removed(self):
+        recording = self.frog / "artifacts" / "playtests" / "session-1"
+        frame = recording / "frames" / "f00d.png"
+        frame.parent.mkdir(parents=True)
+        frame.write_bytes(SPRITE_PNG)
+        listeners.keep_reported_images(assets=[str(frame)])
+        reported_at = time.time() * 1000
+        unreported = recording / "frames" / "other.png"
+        unreported.write_bytes(SPRITE_PNG)
+        shutil.rmtree(recording)
+        answer = self.asset({"path": str(frame), "at": reported_at})
+        self.assertTrue(answer["ok"], answer)
+        self.assertEqual((answer["width"], answer["height"], answer["earlier"]), (32, 16, True))
+        self.assertEqual(self.asset({"path": str(frame), "version": answer["versionId"]})["dataUrl"], answer["dataUrl"])
+        self.assertEqual(self.asset({"path": str(unreported), "at": reported_at})["code"], "MISSING")
+        other = make_project(self.base, "Toad Post")
+        hermes_host._registry().upsert(str(other))
+        rpc_asset = assets_rpcs.rpc_asset(mock.Mock())
+        self.assertEqual(rpc_asset({"root": str(other), "path": str(frame), "at": reported_at})["code"], "OTHER_GAME")
 
     def test_another_games_images_are_never_shown_on_this_games_page(self):
         cat = make_project(self.base, "Cat Field")

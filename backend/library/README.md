@@ -21,7 +21,9 @@
   took on their own evidence (`verified`, tied to the ROM and the check's words); `playtest_run.py` replays them
   on the game's ROM, one `emulator_replay` per check that judges and finishes itself in the engine. `pipeline.py` is
   the gate `chromatic_present_game` and `chromatic_build_report` hold a game to (its ROM the last build of its
-  sources, its bound checks and F1 passed on it) and what a build left to replay (`after_build`).
+  sources, its bound checks and F1 passed on it) and what a build left to replay (`after_build`). `recordings.py`
+  says which recordings are kept and prunes the rest once the broker finds the game idle (`prune_recordings`;
+  "A game's recordings, pruned" in the contract reference); the tools that read recordings hold its lock.
 - `install/installs.py` installs and updates a game from a link (below): `install/install_source.py` (links), `install/install_git.py` (git,
   and a GitHub game's card at a commit), `install/install_check.py` (what a fetched game must be), `cartridge.py` (a ROM a
   Chromatic cartridge can hold), `install/install_steps.py` (the fetch, payload and record steps an install and an update

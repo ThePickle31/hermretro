@@ -22,6 +22,7 @@ from tests.backend.library.playtest_fakes import (
     replayed,
     write_recording,
 )
+from tests.backend.library.recording_fakes import archived
 
 DENIED = {"ok": False, "dispatched": False, "denied": {"code": "LEASE_REQUIRED", "message": "Not from a subagent."}}
 
@@ -220,6 +221,20 @@ class FinishRun(PlaytestCase):
         self.assertNotIn("f1-20260101-000000-000000", left)
         for kept in ("f1-20250101-000000-000000", "f1-20250102-000000-000000", "mine"):
             self.assertIn(kept, left)
+
+    def test_room_is_never_made_from_what_the_prune_keeps(self):
+        old = "2026-01-01T00:00:00+00:00"
+        for index in range(2):  # two big replays made since, so the old ones are the first to go
+            write_recording(self.runs / f"f1-2026010{index}-000000-000000", limits={"maxBytes": 512 * MiB})
+        restored = write_recording(self.runs / "f1-20250101-000000-000000", createdAt=old)
+        archived(self.root, restored)
+        clipped = write_recording(self.runs / "f1-20250102-000000-000000", createdAt=old)
+        (clipped / "clip.gif").write_bytes(b"GIF89a")
+        self.play(FakeEngine(emulator_replay=[finished()]))
+        left = sorted(entry.name for entry in self.runs.iterdir())
+        self.assertIn("f1-20250101-000000-000000", left)
+        self.assertIn("f1-20250102-000000-000000", left)
+        self.assertNotIn("f1-20260100-000000-000000", left)
 
 
 class Report(PlaytestCase):
