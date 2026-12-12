@@ -9,7 +9,7 @@ Edit Build instructions in `workflow.py`. The system prompt, per-game hook and e
 - RPCs: none.
 - Tools (`tools.py`): every engine tool in `engine/contract/tools.json`, each as `chromatic_<name>`. `chromatic_graphics_reduce` first has its picture made one the engine can take (`picture_source.py`): one outside the game, a JPEG or WebP (read with Hermes's Pillow), or a PNG not named `.png`, goes in the call as a PNG's bytes (`sourcePng`, an argument the agent's schema leaves out), and the engine keeps it beside the output as `<output>.source.png`. Nothing is written before the broker lets the call through.
 - Hooks (`hooks.py`): `pre_tool_call` (hardware approvals; `image_generation.py`: Hermes's `image_generate` is blocked while the `image_generation` setting, "Image generation in the studio", is off, always in a benchmark run's chat, and in every studio chat while a `python tools/dev bench run` goes, each of which holds a lock on `paths.bench_lock()`), `subagent_start`, `subagent_stop`; `post_tool_call` and `post_compaction` (`chat_state.py`: after a context compaction, the chat's next engine tool result leads with `hermretroContext`, where it stands: project, last build, emulator ROM and frame, recording, skill pages; the engine tool handler adds it).
-- Skills and the prompt section (`prompt.py`): every `skills/<name>/SKILL.md`, the `hermretro.guide` section.
+- Skills and the prompt section (`prompt.py`): every `skills/<name>/SKILL.md` with the matching `SKILL_DESCRIPTIONS` entry for the Hermes index, and the `hermretro.guide` section.
 - Events: none.
 
 ## Front door

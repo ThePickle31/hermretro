@@ -22,8 +22,10 @@ cards with `skill_view("hermretro:game-development", file_path="references/tools
 
 - [Project](references/tools/project.md), [scenes and actors](references/tools/scenes.md),
   [events and dialogue](references/tools/scripts.md), [settings and variables](references/tools/variables-and-settings.md)
-- [Collision and tilemaps](references/tools/collision-and-tilemaps.md), [art](references/tools/art.md),
-  [sound and music](references/tools/sound.md), [build](references/tools/build.md)
+- [Collision and tilemaps](references/tools/collision-and-tilemaps.md), [sound and music](references/tools/sound.md),
+  [build](references/tools/build.md)
+- [Check PNGs, import and preview scenes](references/tools/art.md), [reduce and convert to C](references/tools/conversion.md),
+  [asset metadata](references/tools/assets.md), [sprites](references/tools/sprites.md), [palettes](references/tools/palettes.md)
 - [Emulator](references/tools/emulator.md), [recordings and tests](references/tools/recordings.md),
   [planning, delivery and publishing](references/tools/handing-over.md),
   [dependencies](references/tools/toolchain.md), [device](references/tools/hardware.md)
@@ -48,7 +50,8 @@ schemas needed next. For sibling references use their skill name and a path insi
 3. For a door, check both scene IDs and the landing collision, use `chromatic_script_transition`, then
    test both directions. Start from the [event cookbook](references/event-cookbook.md) or
    `chromatic_event_describe`. See [behaviour traps](references/gb-studio-behaviours.md) when a build
-   succeeds but play differs. Use [platformer](references/platformer.md), [top-down](references/top-down.md),
+   succeeds but play differs. Choose a [scene type](references/scene-types.md) or jump to
+   [platformer](references/platformer.md), [top-down](references/top-down.md),
    [scrolling shooter](references/shoot-em-up.md) or [projectiles](references/shooting.md) as needed.
    The [authoring index](references/authoring-index.md) covers other resources.
 4. Keep sources in `art/` mirroring `assets/`. Analyze before `chromatic_asset_import`.

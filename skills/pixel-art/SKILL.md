@@ -38,7 +38,7 @@ probe. Explain the fallback once if the user requested generation.
 
 Keep editable sources and drawing scripts together in `art/`, mirroring the asset path. Put the cover in
 `art/cover/`. Use lowercase filenames with dashes. Check source colours, tile budgets and palettes with
-[hardware guidance](references/hardware-and-imports.md) and `chromatic_graphics_analyze`. Fix violations
+[hardware guidance](references/hardware-and-imports.md) and [`chromatic_graphics_analyze`](../game-development/references/tools/art.md). Fix violations
 before importing. Specify `kind:"sprite"` for sprites and `kind:"background"` for backgrounds in both engines.
 Use the tool's tile count, which accounts for flips and hardware colour conversion.
 
@@ -47,7 +47,7 @@ Use the tool's tile count, which accounts for flips and hardware colour conversi
   a compatible same-size redraw. Check sprite palette entries 0, 1 and 3, metadata and the existing frame
   tiles. Use `chromatic_sprite_preview` or `chromatic_graphics_preview_scene` before building.
 - **C**. Put runtime PNGs under `assets/sprites/` or `assets/backgrounds/`. Omit `colorMode` in analysis.
-  Use `chromatic_graphics_to_c` and its returned drawing instructions. See [C art](../c-game-development/references/art.md).
+  Use [`chromatic_graphics_to_c`](../game-development/references/tools/conversion.md) and its returned drawing instructions. See [C art](../c-game-development/references/art.md).
   Reconvert after edits and check the running ROM.
 - **Cover**. Make an opaque, non-interlaced 160×144 PNG, 3–32 colours, at most 512 KiB. Keep the character
   and title readable. Never reuse an unchanged asset or title screen. Pass the approved file as `cover`

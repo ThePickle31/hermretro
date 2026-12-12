@@ -13,7 +13,7 @@ _UNSUPPORTED = unsupported_reason()
 
 if not _UNSUPPORTED:
     # backend.hermes first: importing it tells backend.system how to ask Hermes for its home.
-    from .backend.hermes import contracts, declare
+    from .backend.hermes import contracts, declare, prompt
     from .backend.features import FEATURES
     from .backend.system import profiles
 
@@ -45,7 +45,7 @@ def _register_agent(ctx, declared):
             emoji=tool.emoji,
         )
     for name, path in declared.skills:
-        ctx.register_skill(name, path)
+        ctx.register_skill(name, path, description=prompt.SKILL_DESCRIPTIONS.get(name, ""))
     for name in declared.hook_names():
         ctx.register_hook(name, declared.hook(name, ctx))
     for name, text, options in declared.sections:

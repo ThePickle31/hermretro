@@ -60,8 +60,8 @@ class Recorder:
     def register_tool(self, name, toolset=None, emoji=None, handler=None, **_kwargs):
         self._note("tool", name, handler)
 
-    def register_skill(self, name, path):
-        self._note("skill", name, Path(path))
+    def register_skill(self, name, path, *, description=""):
+        self._note("skill", name, (Path(path), description))
 
     def register_rpc(self, name, handler):
         self._note("rpc", name, handler)
@@ -122,7 +122,15 @@ class Registration(unittest.TestCase):
         shipped = {
             path.name: path / "SKILL.md" for path in (ROOT / "skills").iterdir() if (path / "SKILL.md").is_file()
         }
-        self.assertEqual(dict(given["skill"]), shipped, "each skill under its folder's name, pointing at its SKILL.md")
+        index = plugin_module(self.plugin, "backend.hermes.prompt").SKILL_DESCRIPTIONS
+        self.assertEqual(set(index), set(shipped))
+        self.assertEqual({name: path for name, (path, _) in given["skill"]}, shipped)
+        for name, (path, description) in given["skill"]:
+            with self.subTest(skill=name):
+                self.assertTrue(description.strip())
+                self.assertLessEqual(len(description), 60)  # default Hermes index limit
+                head = path.read_text().split("\n---\n", 1)[0]
+                self.assertIn(f"\ndescription: {json.dumps(description, ensure_ascii=False)}\n", head + "\n")
         for name, (text, options) in given["section"]:
             self.assertLessEqual(len(text), options["max_chars"], f"{name}: Hermes skips a section over max_chars")
             named = set(re.findall(r"hermretro:([\w-]+)", text))
