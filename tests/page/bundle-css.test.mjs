@@ -5,9 +5,8 @@ import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import { ALIASES, artDataUrl } from '../../tools/bundle/bundle.mjs'
+import { ALIASES, artDataUrl, EXTERNAL } from '../../tools/bundle/bundle.mjs'
 import { cssMinify, minifyCssModule } from '../../tools/bundle/css-minify.mjs'
-import { sourceFiles } from '../../tools/bundle/lint.mjs'
 import { findModules, MISSING_HINT } from '../../tools/bundle/node-modules.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -20,6 +19,12 @@ const ts = require('typescript')
 const minified = text => minifyCssModule(esbuild, ts, text, 'test.css.js')
 const evaluate = async code => import(`data:text/javascript,${encodeURIComponent(code)}`)
 const canonical = async css => (await esbuild.transform(css, { loader: 'css', minify: true, charset: 'utf8' })).code
+const sameCss = async source => {
+  const [before, after] = await Promise.all([source, await minified(source)].map(evaluate))
+
+  assert.equal(await canonical(after.CSS), await canonical(before.CSS))
+}
+const alias = Object.fromEntries(Object.entries(ALIASES).map(([name, target]) => [name, `./${target}`]))
 
 test('a template is minified and each interpolation kept, as a value, a name or a whole declaration', async () => {
   const source = [
@@ -44,9 +49,26 @@ test('a template is minified and each interpolation kept, as a value, a name or 
   assert.equal(await canonical((await evaluate(out)).CSS), await canonical((await evaluate(source)).CSS))
 })
 
+test('an interpolation in a quoted string or url keeps its quotes', async () => {
+  await sameCss([
+    'const IMAGE = "/art/cover image.png"',
+    'const LABEL = \'Press "A"\'',
+    'export const CSS = `.a { background-image: url("${IMAGE}"); } .b::before { content: \'${LABEL} or ${LABEL}\'; }`'
+  ].join('\n'))
+})
+
+test('an interpolated declaration keeps the semicolon after it, and a comment before it changes nothing', async () => {
+  await sameCss([
+    "const BORDER = 'border: 0'",
+    "const GLASS = 'background: red; opacity: .5;'",
+    'export const CSS = `.a { ${BORDER} ; color: red; } .b { /* glass */ ${GLASS} border-radius: 2px; }`'
+  ].join('\n'))
+})
+
 test('an interpolation the minifier would lose fails instead of shipping', async () => {
   await assert.rejects(minified("const X = 'a'\nexport const CSS = `.a { color: red; } ${X}`"), /CSS minifier warns/)
-  await assert.rejects(minified("const X = 'a'\nexport const CSS = `.a {} .b { color: x }/* ${X} */`"), /did not survive/)
+  await assert.rejects(minified("const X = 'a'\nexport const CSS = `.a {} .b { color: x }/* ${X} */`"), /inside a CSS comment/)
+  await assert.rejects(minified("const X = 'a'\nexport const CSS = `.a::before { content: '__hrp0__'; } .b { color: ${X} }`"), /placeholder spelling/)
 })
 
 test('backslashes, backticks and dollar signs in the CSS stay as written', async () => {
@@ -56,9 +78,10 @@ test('backslashes, backticks and dollar signs in the CSS stay as written', async
   assert.equal(await canonical((await evaluate(out)).CSS), await canonical((await evaluate(source)).CSS))
 })
 
-test('every CSS module of the page means the same once minified', async () => {
-  const files = sourceFiles(path.join(root, 'page')).filter(file => file.endsWith('.css.js'))
-  const contents = files.map((file, index) => `export * as m${index} from './page/${file}'`).join('\n')
+test('every CSS module the bundle loads means the same once minified', async () => {
+  const loaded = await esbuild.build({ absWorkingDir: root, entryPoints: ['page/index.js'], bundle: true, format: 'esm', external: EXTERNAL, write: false, metafile: true, logLevel: 'silent', alias, plugins: [artDataUrl] })
+  const files = Object.keys(loaded.metafile.inputs).filter(file => file.endsWith('.css.js'))
+  const contents = files.map((file, index) => `export * as m${index} from './${file}'`).join('\n')
   const build = plugins =>
     esbuild.build({
       absWorkingDir: root,
@@ -67,7 +90,7 @@ test('every CSS module of the page means the same once minified', async () => {
       format: 'esm',
       write: false,
       logLevel: 'silent',
-      alias: Object.fromEntries(Object.entries(ALIASES).map(([alias, target]) => [alias, `./${target}`])),
+      alias,
       plugins: [artDataUrl, ...plugins]
     })
   const [before, after] = await Promise.all([build([]), build([cssMinify(ts)])])
