@@ -3,8 +3,8 @@
  * Source: page/frame/. Rebuild: node tools/bundle/bundle.mjs
  * Inlined first in the player frame page by the player backend (backend/player/); imports nothing.
  * build: esbuild 0.28.2
- * sources: sha256 2d67e23f6881e4a4c7c574aded71b4a5718b3d5f466178b8958c23049eaa7744
- * body: sha256 2b15c9013633d7ac1109b8828c23b2498a05c274faea85e9a3a830bdef010a2a
+ * sources: sha256 70e0021b0358336f0faf73ad6fc7fb483e5a8d622dc4f2fb9346e3ad699e32cc
+ * body: sha256 a842f75b730531587a27b35bee0256a72ceeb807e671a2c49a1de10e55c04ad5
  */
 (() => {
   // page/shared/player/protocol.js
@@ -29,6 +29,7 @@
     LISTENING: "listening",
     LOG: "log",
     FOCUS: "focus",
+    KEYS: "keys",
     SNAP: "snap",
     NOTE: "annotate",
     STATE: "state",
@@ -459,6 +460,25 @@ html[data-hr-ui=inline] .codex-game-view[data-annotating=true] .cgv-status{displ
     return { setActive, setColor, removeMark, takeMarks, isActive: () => active };
   }
 
+  // page/shared/player/keys.js
+  var BUTTON_KEYS = {
+    Up: ["↑", "W"],
+    Down: ["↓", "S"],
+    Left: ["←", "A"],
+    Right: ["→", "D"],
+    A: ["Z"],
+    B: ["X"],
+    Start: ["Enter"],
+    Select: ["P"]
+  };
+  var arrows = { ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→" };
+  var caps = new Set(Object.values(BUTTON_KEYS).flat());
+  function gameKey(key) {
+    if (typeof key !== "string") return null;
+    const cap = key.length === 1 ? key.toUpperCase() : arrows[key] ?? key;
+    return caps.has(cap) ? cap : null;
+  }
+
   // page/frame/engine.js
   var ROOT = ".codex-game-view";
   var playerRoot = () => document.querySelector(ROOT);
@@ -559,6 +579,23 @@ html[data-hr-ui=inline] .codex-game-view[data-annotating=true] .cgv-status{displ
       if (event.source === parent && data2 && data2.cs === TO_FRAME) {
         handlers[data2.type]?.(data2);
       }
+    });
+    const held = /* @__PURE__ */ new Set();
+    const publish = () => post({ cs: FROM_FRAME.KEYS, keys: [...held] });
+    const highlight = (event) => {
+      const key = gameKey(event.key);
+      if (!key || event.repeat) return;
+      if (event.type === "keydown") {
+        if (event.ctrlKey || event.altKey || event.metaKey || event.target?.closest?.("textarea,input,select,[contenteditable]")) return;
+        held.add(key);
+      } else if (!held.delete(key)) return;
+      publish();
+    };
+    addEventListener("keydown", highlight, true);
+    addEventListener("keyup", highlight, true);
+    addEventListener("blur", () => {
+      held.clear();
+      publish();
     });
     addEventListener("focus", () => post({ cs: FROM_FRAME.FOCUS, value: true }));
     addEventListener("blur", () => post({ cs: FROM_FRAME.FOCUS, value: false }));

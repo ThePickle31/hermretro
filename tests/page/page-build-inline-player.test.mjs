@@ -217,25 +217,33 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
     assert.match(ip().querySelector('iframe').getAttribute('src'), /index\.html\?view=screen&color=hermes-midnight$/)
     assert.equal(ip().querySelector('.cs-ip-screen').dataset.view, 'screen')
   })
-  check('one bar: Fit and whole-number sizes, Chromatic, Play-test, Annotate and Close', () => {
-    assert.deepEqual([...ip().querySelectorAll('.cs-ip-seg [role=radio]')].map(node => [node.textContent, node.getAttribute('aria-checked')]), [['Fit', 'true'], ['2×', 'false'], ['3×', 'false'], ['4×', 'false']])
-    for (const label of ['Show the Chromatic around the game', 'Close the game']) assert.ok(ip().querySelector(`.cs-ip-bar button[aria-label="${label}"]`), label)
-    assert.ok([...ip().querySelectorAll('.cs-ip-bar button')].some(node => /^Annotate/.test(node.getAttribute('aria-label') ?? '')))
-    assert.ok([...ip().querySelectorAll('.cs-ip-bar button')].some(node => node.textContent === 'Play-test'))
+  check('free play has a compact toolbar, keyboard reference and one pending check', () => {
+    for (const label of ['Show the Chromatic around the game', 'Close the game', 'More']) assert.ok(ip().querySelector(`.cs-ip-bar button[aria-label="${label}"]`), label)
+    assert.ok(ip().querySelector('.cs-ip-bar button[aria-label^="Annotate"]'))
+    assert.equal(ip().querySelector('.cs-pt-badge').textContent, '1')
+    assert.ok(!ip().querySelector('.cs-pt-panel'))
+    assert.match(ip().querySelector('.cs-pc').textContent, /A buttonZB buttonXStartEnterSelectP/)
   })
-  const checkRows = () => [...ip().querySelectorAll('.cs-ip-check')].map(node => [node.querySelector('.cs-ip-check-text').textContent, node.dataset.state])
-  check('the panel opens with the report\'s checks, what was not tested first', () => {
-    assert.ok(ip().querySelector('.cs-ip-panel'))
-    assert.deepEqual(checkRows(), [['Sound', 'untested'], ['Robin faces where it flies', 'todo'], ['Camera follows', 'todo']])
-    assert.match(ip().querySelector('.cs-ip-panel').textContent, /Try this\s*0\/3/)
+  globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window)
+  await act(async () => { dom.window.dispatchEvent(new dom.window.MessageEvent('message', { source: ip().querySelector('iframe').contentWindow, data: { cs: 'state' } })) })
+  delete globalThis.getComputedStyle
+  await act(async () => { ip().querySelector('[aria-label="More"]').click() })
+  assert.deepEqual([...ip().querySelectorAll('[role=menuitemradio]')].map(node => [node.textContent, node.getAttribute('aria-checked')]), [['Fit', 'true'], ['2×', 'false'], ['3×', 'false'], ['4×', 'false']])
+  await act(async () => { ip().querySelector('[aria-label="More"]').click() })
+  await act(async () => { ip().querySelector('[aria-label="Playtest"]').click() })
+  check('Playtest opens on the untested item, with simple replies for an older report', () => {
+    assert.equal(ip().querySelector('.cs-pt-question').textContent, 'Sound')
+    assert.deepEqual([...ip().querySelectorAll('.cs-b-sugg-chip')].map(node => node.textContent), ['Works', 'Something’s wrong', 'Other'])
   })
-  await act(async () => { ip().querySelectorAll('.cs-ip-check input')[1].click() })
-  await settle()
-  check('a tick is the user\'s, kept for this game and build', () => {
-    assert.equal(checkRows()[1][1], 'done')
-    assert.deepEqual(Object.keys(scenario.storage.playtest ?? {}), ['fff666fff666'])
-    assert.match(JSON.stringify(scenario.storage.playtest), /robin faces where it flies/)
+  await click('All checks (3)', ip())
+  check('all checks remain accessible without checkboxes', () => {
+    assert.deepEqual([...ip().querySelectorAll('.cs-pt-check')].map(node => node.textContent), ['Sound', 'Robin faces where it flies', 'Camera follows'])
+    assert.ok(!ip().querySelector('input[type=checkbox]'))
   })
+  await click('Robin faces where it flies', ip())
+  await click('Works', ip())
+  assert.equal(scenario.storage.playtest, undefined)
+  await act(async () => { ip().querySelector('[aria-label="Back to free play"]').click() })
   await act(async () => { ip().querySelector('.cs-ip-bar button[aria-label="Show the Chromatic around the game"]').click() })
   await settle()
   check('Chromatic shows the handheld around the game and is remembered for every game', () => {
@@ -248,18 +256,15 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
     await act(async () => { controls.node.querySelector(`.cs-opt-box [aria-label="${change} Playtest panel"]`).click() })
     await act(async () => { controls.node.querySelector('.cs-opt-box').dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })) })
   }
-  const panelButton = () => ip().querySelector('.cs-ip-bar button[aria-label="Play-test panel"]')
   await options('Next')
-  check('Playtest panel Closed in Settings folds the open player\'s panel', () => {
-    assert.equal(scenario.storage.inlinePlayer.panel, false)
-    assert.ok(!ip().querySelector('.cs-ip-panel'))
-    assert.equal(panelButton().getAttribute('aria-pressed'), 'false')
+  check('Open in Settings opens the panel', () => {
+    assert.equal(scenario.storage.inlinePlayer.panel, true)
+    assert.ok(ip().querySelector('.cs-pt-panel'))
   })
   await options('Next')
-  check('Open in Settings opens it again', () => {
-    assert.equal(scenario.storage.inlinePlayer.panel, true)
-    assert.ok(ip().querySelector('.cs-ip-panel'))
-    assert.equal(panelButton().getAttribute('aria-pressed'), 'true')
+  check('Closed in Settings folds the panel', () => {
+    assert.equal(scenario.storage.inlinePlayer.panel, false)
+    assert.ok(ip().querySelector('[aria-label="Playtest"]'))
   })
   scenario.optionSkins = answered({ ok: true, url: 'http://127.0.0.1:4567/tok/demo/index.html', skins: [...skins, { id: 'mine', name: 'Mine', swatch: '#123456' }], skin: 'hermes-midnight' })
   const finishShown = () => ip().querySelector('.cs-ip-bar button[aria-label="Chromatic finish"] .cs-ip-lbl')?.textContent

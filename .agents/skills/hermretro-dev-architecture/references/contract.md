@@ -207,7 +207,7 @@ prompt's GB Studio rules.
 `game_build_status` also returns `UNAVAILABLE` if an existing web export's ROM cannot be read.
 
 Desktop calls both readers with `summary: true`. The shelf summary supplies `imageVersion` (a version string or null) in
-place of `thumb`, and keeps the display card fields `title, tagline, description, genres, complete, hasCover`. Its cover flags are
+place of `thumb`, and keeps the display card fields `title, tagline, description, genres, controls, complete, hasCover`. Its cover flags are
 provisional until `game_image` validates the image. Both summary readers include only `commit, mode, update, previous,
 repair` under `install`. The selected game summary also supplies `imageVersion, displayTitle, job, deviceOp` and confirms registration with the
 broker when needed. It returns `UNAVAILABLE` while a job has the folder away or artwork metadata cannot be read.

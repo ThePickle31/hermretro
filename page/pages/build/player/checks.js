@@ -43,7 +43,7 @@ export function checklist(report, n, saved = {}) {
 
       if (!settled && !keys.has(key)) {
         keys.add(key)
-        items.push({ key, text, state: own.ticks[key] ? 'done' : 'fixed', from: Number(from) })
+        items.push({ key, text, state: own.ticks[key] ? 'done' : own.reported[key] ? 'reported' : 'fixed', from: Number(from) })
       }
     }
   }

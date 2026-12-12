@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from '#sdk'
 import { backgroundOf } from '#shared/ui/background.js'
 import { cleanImage, cleanMarks, cleanNote } from './frame-values.js'
+import { gameKey } from './keys.js'
 import { savers } from './live.js'
 import { CMD, FROM_FRAME, TO_FRAME } from './protocol.js'
 
 // Keys typed on the page (not inside the frame) still reach the game.
-const GAME_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'w', 'W', 'a', 'A', 's', 'S', 'd', 'D', 'z', 'Z', 'x', 'X', 'Enter', 'p', 'P'])
 // Where a key keeps its own meaning: typing; Enter on any control (it presses it); arrows in tabs,
 // radio groups and menus (they move between the choices).
 const TYPING = 'input, textarea, select, [contenteditable]'
@@ -32,7 +32,7 @@ function themeCss({ accent, background, ink }) {
 export function forwardsGameKey(event) {
   const target = event.target
 
-  if (!GAME_KEYS.has(event.key) || event.metaKey || event.ctrlKey || event.altKey || target?.closest?.(TYPING)) {
+  if (!gameKey(event.key) || event.metaKey || event.ctrlKey || event.altKey || target?.closest?.(TYPING)) {
     return false
   }
 

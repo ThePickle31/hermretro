@@ -152,7 +152,10 @@ def describe(
         card = game_card.public(root, cover_candidate=artwork.cover)
         image = {"imageVersion": artwork.version, "cover": artwork.cover}
         if card:
-            card = {key: card[key] for key in ("title", "tagline", "description", "genres", "complete", "hasCover")}
+            card = {
+                key: card[key]
+                for key in ("title", "tagline", "description", "genres", "controls", "complete", "hasCover")
+            }
     else:
         card = game_card.public(root)
         cover = game_card.cover_data_url(root) if card and card["hasCover"] else None

@@ -19,12 +19,6 @@ async function attachFrame({ game, stored, image, text, canUseBackend }) {
   }
 }
 
-export async function reportCheck({ bridge, game, stored, playtest, item, canUseBackend }) {
-  if (!canUseBackend()) return
-  playtest.report(item.key, item.text)
-  await attachFrame({ game, stored, canUseBackend, image: await bridge.snap(), text: `When I tried \u201c${item.text}\u201d, ` })
-}
-
 export async function askAboutMoment({ bridge, game, stored, canUseBackend }) {
   if (!canUseBackend()) return
   await attachFrame({ game, stored, canUseBackend, image: await bridge.snap(), text: `About what ${game.title} shows here: ` })

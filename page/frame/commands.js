@@ -1,3 +1,4 @@
+import { gameKey } from '#shared/player/keys.js'
 import { CMD, FROM_FRAME, TO_FRAME } from '#shared/player/protocol.js'
 import { frameImage } from './crop.js'
 import { chooseFinish, gameCanvas, press } from './engine.js'
@@ -48,6 +49,25 @@ export function listenForCommands(annotate, saves, hold) {
     }
   })
 
+  // Both forwarded and native keys pass through the frame. Never forward text entry.
+  const held = new Set()
+  const publish = () => post({ cs: FROM_FRAME.KEYS, keys: [...held] })
+  const highlight = event => {
+    const key = gameKey(event.key)
+    if (!key || event.repeat) return
+    if (event.type === 'keydown') {
+      if (event.ctrlKey || event.altKey || event.metaKey || event.target?.closest?.('textarea,input,select,[contenteditable]')) return
+      held.add(key)
+    } else if (!held.delete(key)) return
+    publish()
+  }
+
+  addEventListener('keydown', highlight, true)
+  addEventListener('keyup', highlight, true)
+  addEventListener('blur', () => {
+    held.clear()
+    publish()
+  })
   addEventListener('focus', () => post({ cs: FROM_FRAME.FOCUS, value: true }))
   addEventListener('blur', () => post({ cs: FROM_FRAME.FOCUS, value: false }))
   post({ cs: FROM_FRAME.LISTENING, saves: Boolean(saves) })

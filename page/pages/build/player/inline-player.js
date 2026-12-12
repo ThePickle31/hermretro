@@ -7,18 +7,19 @@ import { CMD } from '#shared/player/protocol.js'
 import { PlayerAway, PlayerNotice, PlayerStage } from '#app/player/stage.js'
 import { AnnotateBar, AnnotatePanel } from './annotate-panel.js'
 import { sendMarks, useAnnotate } from './annotate.js'
-import { BarButton, ControlBar } from './control-bar.js'
-import { FoldedPanel, KeyHints, PlaytestPanel } from './playtest-panel.js'
+import { ControlBar } from './control-bar.js'
+import { PlaytestPanel } from './playtest-panel.jsx'
+import { PinEditor } from './pin-editor.jsx'
+import { PcControls } from './pc-controls.jsx'
 import { usePlayerPrefs } from '#app/player/prefs.js'
-import { askAboutMoment, reportCheck } from './report-flow.js'
+import { askAboutMoment } from './report-flow.js'
 import { playerSize } from '#shared/player/scale.js'
-import { usePlaytest } from './use-playtest.js'
 import { PlanView } from '#pages/build/plan/plan-view.js'
 import { watchSize } from '#shared/ui/watch-size.js'
 
 const PANEL_WIDTH = 300
 const ASIDE_WIDTH = 220
-const FOLD_WIDTH = 34
+const KEYS_WIDTH = 176
 const STAGE_PAD = 16
 const NARROW = 760
 const HEIGHT_SHARE = 0.74
@@ -62,7 +63,7 @@ function useFullScreen(ref) {
   return full
 }
 
-export function InlinePlayer({ ctx, game, stored, note, report, build, onClose, onFrame }) {
+export function InlinePlayer({ ctx, game, stored, note, report, build, onSend, onClose, onFrame }) {
   const surface = `build:${game.id}`
   const owner = useValue(LIVE_PLAYER)
   const live = owner === surface
@@ -114,18 +115,18 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onClose, 
     }
   }, [frameId, requestsAllowed])
 
-  const bridge = usePlayerBridge({ ctx, frameKey: frameId, frameRef, scopeRef: rootRef, visible: live })
+  const [mark, setMark] = useState(null)
+  const pin = mark && mark.frame === frameId && live ? mark : null
+  const bridge = usePlayerBridge({ ctx, frameKey: frameId, frameRef, scopeRef: rootRef, visible: live && !pin })
   const annotate = useAnnotate(bridge)
-  const playtest = usePlaytest(ctx, game.id, build?.n ?? null, report)
   const { aside } = useContext(PlanView)
-  const [panelOpen, setPanelOpen] = useState(() => !aside && (playtest.counts.left > 0 || (prefs.panel && !playtest.counts.complete)))
+  const [panelOpen, setPanelOpen] = useState(() => !aside && prefs.panel)
   const [sending, setSending] = useState(false)
   const room = useRoom(rootRef)
   const full = useFullScreen(screenRef)
-  const showPanel = annotate.active || panelOpen
-  const beside = Boolean(aside) && !showPanel
-  const narrow = !beside && room.width > 0 && room.width < NARROW
-  const complete = playtest.counts.complete
+  const beside = Boolean(aside) && !annotate.active && !panelOpen
+  const narrow = room.width < (annotate.active ? NARROW : KEYS_WIDTH + 320 + 2 * STAGE_PAD)
+  const sessionKey = JSON.stringify([target, game.id, stored, build?.n, player.data?.buildId ?? player.data?.romSha256])
   const chosenPanel = useRef(prefs.panel)
 
   useEffect(() => {
@@ -135,12 +136,7 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onClose, 
     }
   }, [prefs.panel])
 
-  // Ticking the last check folds the panel; the game takes the room.
-  useEffect(() => {
-    if (complete) {
-      setPanelOpen(false)
-    }
-  }, [complete])
+  useEffect(() => setMark(null), [frameId, sessionKey])
 
   // While annotating, Esc on the page ends it too (inside the frame the engine handles it).
   useEffect(() => {
@@ -182,10 +178,11 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onClose, 
     }
   }, [ready, prefs.view, finish])
 
-  const side = beside ? ASIDE_WIDTH : narrow ? 0 : showPanel ? PANEL_WIDTH : FOLD_WIDTH
+  const testing = panelOpen && !pin && !annotate.active
+  const side = narrow ? 0 : beside ? ASIDE_WIDTH : annotate.active ? PANEL_WIDTH : KEYS_WIDTH
   const box = full
     ? { width: screen.width, height: screen.height }
-    : { width: Math.max(160, room.width - side - 2 * STAGE_PAD), height: Math.max(144, Math.round(room.height * HEIGHT_SHARE)) }
+    : { width: Math.max(160, room.width - side - 2 * STAGE_PAD), height: Math.max(144, Math.round(room.height * (testing ? 0.38 : HEIGHT_SHARE))) }
   const size = playerSize(prefs.view, prefs.scale, box)
   useEffect(() => {
     if (beside) {
@@ -193,10 +190,6 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onClose, 
     }
   }, [beside, size.height])
 
-  const togglePanel = () => {
-    setPanelOpen(!panelOpen)
-    setPrefs({ panel: !panelOpen })
-  }
   const actions = {
     onAsk: () => void askAboutMoment({ bridge, game, stored, canUseBackend }),
     onAnnotate: annotate.start,
@@ -218,23 +211,16 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onClose, 
     }
   }
 
+  const keys = jsx(PcControls, { controls: game.card?.controls, frameRef, active: ready && !pin && !bridge.frame.paused }, frameKey)
   const panel = annotate.active
     ? jsx(AnnotatePanel, { annotate, layout: narrow ? 'tabs' : 'side' })
-    : panelOpen
-      ? jsx(PlaytestPanel, {
-          ...actions,
-          build: build?.n ?? null,
-          layout: narrow ? 'tabs' : 'side',
-          note,
-          onWrong: item => void reportCheck({ bridge, game, item, playtest, stored, canUseBackend }),
-          playtest,
-          ready
-        })
-      : beside
-        ? jsxs('div', { className: 'cs-ip-aside', children: [jsx(KeyHints, {}), aside] })
-        : narrow
-          ? null
-          : jsx(FoldedPanel, { counts: playtest.counts, onOpen: togglePanel })
+    : beside ? jsxs('div', { className: 'cs-ip-aside', children: [keys, aside] }) : keys
+
+  const feedback = jsx(PlaytestPanel, {
+    bridge, build: build?.n, canUseBackend, ctx, enabled: requestsAllowed && ready, frameRef,
+    game, note, onSend, open: panelOpen, ready, report, sessionKey, setOpen: setPanelOpen,
+    onPin: capture => setMark({ ...capture, frame: frameId })
+  }, sessionKey)
 
   const bar = annotate.active
     ? jsx(AnnotateBar, { busy: sending, count: annotate.marks.length, onCancel: annotate.cancel, onDone: () => void done(), title: game.title })
@@ -243,11 +229,10 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onClose, 
         fits: size.fits,
         finish,
         frame: bridge.frame,
-        hint: bridge.focused ? 'keys go to the game' : 'click the game to play',
+        build: build?.n,
         onClose,
         onFull: () => void screenRef.current?.requestFullscreen?.()?.catch?.(() => {}),
         onMore: id => (id === 'restart' ? bridge.press('restart') : bridge.press('record-video')),
-        panelToggle: jsx(BarButton, { icon: 'checklist', label: 'Play-test panel', onClick: togglePanel, pressed: panelOpen, text: 'Play-test' }),
         prefs,
         ready,
         setPrefs,
@@ -257,33 +242,35 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onClose, 
 
   const stage = live
     ? jsxs('div', {
-        className: 'cs-ip-stage',
+        className: pin ? 'cs-ip-stage marking' : 'cs-ip-stage',
         children: [
           jsx(PlayerNotice, { game, onRefresh: () => setReload(value => value + 1), player, refreshing: player.isFetching }),
           // The screen element goes full screen; the game inside it keeps a whole-number size.
           jsx('div', {
             className: 'cs-ip-screen',
             'data-view': prefs.view,
+            inert: pin ? true : undefined,
             ref: screenRef,
             children: jsx('div', {
               className: 'cs-ip-fit',
               style: { width: `${size.width}px`, height: `${size.height}px` },
               children: jsx(PlayerStage, { ctx, frameKey, frameRef: setFrame, game, player, query, ready, visible: true })
             })
-          })
+          }),
+          pin ? jsx(PinEditor, { capture: pin, cancel: () => setMark(null) }) : null
         ]
       })
     : jsx(PlayerAway, { onBring: () => claimLive(surface), where: 'Playing beside the chat' })
 
   return jsxs('div', {
     'aria-label': `Play ${game.title}`,
-    className: narrow ? 'cs-ip narrow' : 'cs-ip',
+    className: `cs-ip${narrow ? ' narrow' : ''}${testing ? ' testing' : ''}`,
     ref: rootRef,
     children: [
-      bar,
+      pin ? null : bar,
       jsxs('div', { className: 'cs-ip-body', children: [stage, narrow ? null : panel] }),
       narrow ? panel : null,
-      showPanel || beside ? null : jsx(KeyHints, {})
+      jsx('div', { hidden: Boolean(pin || annotate.active || !live), children: feedback })
     ]
   })
 }

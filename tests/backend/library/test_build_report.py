@@ -309,6 +309,28 @@ class BuildReport(unittest.TestCase):
             hermes_host.on_subagent_stop(child_session_id="child-1")
         self.assertEqual(answer["code"], "PARENT_ONLY")
 
+    def test_guided_questions_are_bound_to_real_checks_with_distinct_replies(self):
+        question = {
+            "check": "Sound",
+            "question": "Can you hear the robin?",
+            "works": "Clearly",
+            "issues": ["Too quiet", "No sound"],
+        }
+        planned = dict(question, check="T1")
+        answer = self.report(
+            dict(GOOD, checks=[{"id": "T1", "text": "Music", "result": "needs review"}], questions=[question, planned])
+        )
+        self.assertEqual(answer["report"]["questions"], [question, planned])
+        for invalid in (
+            [question, question],
+            [planned],
+            [dict(question, issues=[])],
+            [dict(question, works="too quiet")],
+            ["Sound"],
+        ):
+            with self.subTest(questions=invalid):
+                self.assertEqual(self.report(dict(GOOD, questions=invalid))["code"], "INVALID_REPORT")
+
     def test_the_handler_never_raises(self):
         with mock.patch.object(report_tools, "_report_text", side_effect=RuntimeError("bad")):
             self.assertEqual(self.report(dict(GOOD))["code"], "ADAPTER_ERROR")
@@ -329,6 +351,7 @@ class BuildReport(unittest.TestCase):
                 "changes",
                 "tested",
                 "untested",
+                "questions",
                 "checks",
                 "difficulty",
                 "finishRun",

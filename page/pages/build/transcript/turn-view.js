@@ -101,7 +101,7 @@ function TurnView({ turn, live, turnStartedAt = null, previousModel = null, chat
     if (chatBusy) {
       playLabel = carded ? jsx('span', { children: `Playable again when ${AGENT} finishes` }) : null
     } else if (inlinePlaying) {
-      play = jsx(InlinePlayer, { build, ctx, game, note: parts.note, onClose: onClosePlayer, onFrame, report, stored }, `player:${game.id}`)
+      play = jsx(InlinePlayer, { onSend, build, ctx, game, note: parts.note, onClose: onClosePlayer, onFrame, report, stored }, `player:${game.id}`)
     } else if (canPlayInBuild(game)) {
       play = jsx(PlayCard, { game, onPlay, state: 'ready' })
     } else {
