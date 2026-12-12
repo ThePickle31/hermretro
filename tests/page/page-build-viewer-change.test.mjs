@@ -31,11 +31,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, emit, hol
     return { ok: true, path, kind: 'ui', name: path.split('/').at(-1), width: 16, height: 16, versionId,
       dataUrl: `data:image/png;base64,${Buffer.from(`${path}#${versionId}`).toString('base64')}` }
   }
-  scenario.byMethod['plugin.hermretro.asset_info'] = ({ path }) => ({ ok: true, path, kind: 'ui',
-    versions: ['1', '2', ...(live.get(path) === '3' ? ['3'] : [])].map(version => ({ id: version, at: Number(version) * 1_000_000,
-      file: `/kept/${version}.png`, current: version === live.get(path) })) })
-  const restores = []
-  scenario.byMethod['plugin.hermretro.asset_restore'] = params => { restores.push(params); return { ok: true, path: params.path } }
+  scenario.byMethod['plugin.hermretro.asset_info'] = ({ path }) => ({ ok: true, path, kind: 'ui', versions: [] })
   const submits = []
   let admit
   const receipt = new Promise(resolve => { admit = resolve })
@@ -43,9 +39,8 @@ await runScenario(async ({ act, answered, buildScenario, check, click, emit, hol
 
   const view = await mount(page)
   const dialog = () => view.node.querySelector('.cs-v')
-  const control = label => [...dialog().querySelectorAll('button')].find(button => button.textContent.includes(label))
+  const send = () => [...dialog().querySelectorAll('button')].find(button => button.textContent === 'Send')
   const shownPath = () => dialog().querySelector('.cs-v-name').title
-  const shownVersion = () => dialog().querySelector('.cs-v-ver[aria-pressed="true"]')?.textContent
   await settle()
   const card = view.node.querySelector('.cs-b-bc')
   await click('Details', card)
@@ -54,48 +49,43 @@ await runScenario(async ({ act, answered, buildScenario, check, click, emit, hol
   assert.ok(opener)
   await act(async () => opener.click())
   await settle()
+  check('the report\u2019s pictures are this turn\u2019s', () => {
+    assert.deepEqual([...dialog().querySelectorAll('.cs-v-list small')].map(node => node.textContent), ['This turn'])
+    assert.deepEqual([...dialog().querySelectorAll('.cs-v-row')].map(node => node.textContent), ['frame.png', 'icons.png'])
+  })
   await publish('message.start', { turn_id: 'unrelated-turn' })
-  check('Restore is disabled during an unrelated Build turn', () => assert.equal(control('Restore v1')?.disabled, true))
-  await click('Restore v1', dialog())
-  check('a disabled Restore makes no RPC', () => assert.deepEqual(restores, []))
+  check('Send is disabled during an unrelated Build turn', () => assert.equal(send().disabled, true))
   await publish('message.complete', { text: 'Finished the other work.' })
-  check('Restore is available again after the unrelated turn', () => assert.equal(control('Restore v1')?.disabled, false))
+  check('Send is available again after the unrelated turn', () => assert.equal(send().disabled, false))
 
-  await click('Change', dialog())
-  await typeInto(dialog().querySelector('textarea'), 'Redraw the frame')
-  await click('Send to HermRetro', dialog())
-  check('the pending Change is shown on its own asset', () => {
-    assert.match(dialog().querySelector('.cs-v-pane').textContent, /You askedRedraw the frame/)
+  await typeInto(dialog().querySelector('.cs-v-input'), 'Redraw the frame')
+  await click('Send', dialog())
+  check('the change is asked for its own picture, which shows the agent working on it', () => {
+    assert.ok(dialog().querySelector('.cs-v-working'))
     assert.equal(submits.length, 1)
-    assert.match(submits[0].text, /frame\.png:\nRedraw the frame/)
+    assert.match(submits[0].text, /frame\.png:\nRedraw the frame$/)
   })
-  await key('keydown', 'ArrowRight', dialog())
-  await typeInto(dialog().querySelector('textarea'), 'Redraw the icons')
-  check('another asset stays navigable with Change disabled during submission', () => {
+  await key('keydown', 'ArrowDown', dialog())
+  check('another picture stays reachable, with Send disabled during the change', () => {
     assert.equal(shownPath(), second)
-    assert.equal(control('Send to HermRetro')?.disabled, true)
-    assert.doesNotMatch(dialog().querySelector('.cs-v-pane').textContent, /You asked|Redraw the frame/)
+    assert.equal(send().disabled, true)
+    assert.ok(!dialog().querySelector('.cs-v-working'))
   })
-  await click('Send to HermRetro', dialog())
   await act(async () => admit({ status: 'queued' }))
   await publish('message.start', { turn_id: 'frame-change' })
-  await key('keydown', 'Enter', dialog().querySelector('textarea'))
-  check('an admitted viewer change still prevents another submission during the turn', () => {
-    assert.equal(control('Send to HermRetro')?.disabled, true)
+  await key('keydown', 'Enter', dialog().querySelector('.cs-v-input'))
+  check('an admitted change still prevents another one during the turn', () => {
+    assert.equal(send().disabled, true)
     assert.equal(submits.length, 1)
   })
 
   live.set(first, '3')
   await publish('message.complete', { text: 'Redrew the frame.' })
-  check('the other image keeps its selected historical version and can now be changed', () => {
-    assert.equal(shownVersion(), 'v1')
-    assert.equal(control('Send to HermRetro')?.disabled, false)
-  })
-  await key('keydown', 'ArrowLeft', dialog())
+  check('the other picture can be changed again once the turn ends', () => assert.equal(send().disabled, false))
+  await key('keydown', 'ArrowUp', dialog())
   await settle()
-  check('returning to the changed asset shows its refreshed live image', () => {
+  check('returning to the changed picture shows its new version', () => {
     assert.equal(shownPath(), first)
-    assert.equal(shownVersion(), 'v3')
     assert.ok(imageRequests.some(request => request.path === first && !request.at && !request.version && request.versionId === '3'))
   })
   await view.close()

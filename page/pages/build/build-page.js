@@ -37,6 +37,9 @@ import { CartShelf } from './cart-shelf.js'
 import { usePlanSession } from './plan/plan-session.js'
 import { PlanView } from './plan/plan-view.js'
 import { useBuildSelection } from './selection.js'
+import { sendAssetChange } from './assets/changes.js'
+import { AssetPopup } from './viewer/asset-popup.js'
+import { OpenAsset } from './viewer/open-asset.js'
 
 export function BuildPage({ ctx, games, selection, onSelect, pendingGames, localPending, changePending, loaded, libraryError, unavailable = [], onLibraryChanged, playerVisit, hardwareOn = false, backendReady = true, updating = false }) {
   const chats = useValue(BUILD_CHATS)
@@ -243,6 +246,9 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
   const [focusTurn, setFocusTurn] = useState(null)
   // The New Game shelf's All games tile opens the switcher: { view, seq }, a new seq each time.
   const [switcherRequest, setSwitcherRequest] = useState(null)
+  const [popup, setPopup] = useState(null)
+
+  useEffect(() => setPopup(null), [shownStored, game?.id])
 
   // The conversation's builds, worked out between turns (never while a reply streams).
   const settledItems = useRef(null)
@@ -552,9 +558,18 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
           children: [
             header,
             libraryNotice,
-            ...(plan
-              ? [jsxs('div', { className: 'cs-b-plan', children: [jsxs('div', { className: 'cs-b-plan-main', children: [jsx(PlanView.Provider, { value: plan.view, children: body }, 'body'), composer] }, 'main'), plan.sheet] }, 'plan')]
-              : [body, composer])
+            jsxs('div', {
+              className: 'cs-b-body',
+              children: [
+                ...(plan
+                  ? [jsxs('div', { className: 'cs-b-plan', children: [jsxs('div', { className: 'cs-b-plan-main', children: [jsx(PlanView.Provider, { value: plan.view, children: body }, 'body'), composer] }, 'main'), plan.sheet] }, 'plan')]
+                  : [body, composer]),
+                popup
+                  ? jsx(AssetPopup, { ...popup, chat: shownChat, game, notes: popup.plan ? plan?.notes : null, onClose: () => setPopup(null), onNotes: popup.plan ? plan?.onNotes : null,
+                      onSend: shownStored ? (...args) => sendAssetChange(shownStored, ...args) : null }, 'popup')
+                  : null
+              ]
+            })
           ]
         })
 
@@ -564,5 +579,5 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
     ? jsx(HelperPanel, { chat: shownChat, onWidth: setHelperWidth, picked: helperPanel, stored: shownStored, width: helperWidth }, `helper:${shownStored}:${helperPanel.key}`)
     : null
   // The game whose images this page shows (the backend answers no other game's).
-  return jsx(AssetGame.Provider, { value: rootOf(game, shownChat?.items ?? []), children: jsxs('div', { className: 'cs-b', 'data-helper': panel ? 'true' : undefined, style: panel ? widthStyle(helperWidth) : undefined, children: [main, panel] }) })
+  return jsx(AssetGame.Provider, { value: rootOf(game, shownChat?.items ?? []), children: jsx(OpenAsset.Provider, { value: setPopup, children: jsxs('div', { className: 'cs-b', 'data-helper': panel ? 'true' : undefined, style: panel ? widthStyle(helperWidth) : undefined, children: [main, panel] }) }) })
 }

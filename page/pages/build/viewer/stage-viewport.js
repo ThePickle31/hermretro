@@ -1,87 +1,47 @@
-import { Codicon, jsx, jsxs, useRef } from '#sdk'
+import { Codicon, jsx, jsxs, useEffect, useRef } from '#sdk'
 import { AGENT } from '#app/ids.js'
-import { stepWords } from '#pages/build/transcript/step-words.js'
-import { SpriteFrameCanvas } from './sprite-canvas.js'
+import { zoomIn, zoomOut } from './stage.js'
 
-export function StageViewport({ area, children, kind, picking, running, shownView, stageRef, working, playback, scenePicker }) {
+function ZoomControl({ scale, setZoom }) {
+  return jsxs('div', {
+    className: 'cs-v-float br cs-v-seg',
+    children: [
+      jsx('button', { 'aria-label': 'Zoom out', className: 'cs-v-b', onClick: () => setZoom(zoomOut(scale)), type: 'button', children: '−' }),
+      jsx('button', { className: 'cs-v-b wide', onClick: () => setZoom('fit'), title: 'Fit', type: 'button', children: `${Math.round(scale * 10) / 10}×` }),
+      jsx('button', { 'aria-label': 'Zoom in', className: 'cs-v-b', onClick: () => setZoom(zoomIn(scale)), type: 'button', children: '+' })
+    ]
+  })
+}
+
+export function StageViewport({ children, dark, frameTag, onStep, scale, setZoom, stageRef, working, zoomable }) {
   const pan = useRef(null)
-  const { animation, animations, colors, frame, frames, image, onion, playing, setAnimationIndex, setFrame, setOnion, setPlaying, sprite } = playback
-  const { scene, scenes, setSceneIndex } = scenePicker
-  const chips = []
 
-  if (shownView === 'Animation' && animations.length) {
-    chips.push(
-      jsx('div', {
-        className: 'cs-v-float tl',
-        children: animations.map((entry, position) =>
-          jsx('button', { 'aria-pressed': entry === animation, className: `cs-v-chip${entry === animation ? ' on' : ''}`, onClick: () => setAnimationIndex(position), type: 'button', children: entry.name }, entry.slot)
-        )
-      }, 'anims'),
-      jsxs('div', {
-        className: 'cs-v-float tr',
-        children: [
-          jsx('button', { 'aria-label': playing ? 'Pause' : 'Play', className: 'cs-v-chip', onClick: () => setPlaying(value => !value), type: 'button', children: jsx(Codicon, { name: playing ? 'debug-pause' : 'play', size: 12 }) }),
-          jsx('span', { className: 'cs-v-chip quiet', title: 'The speed the game plays it at', children: sprite?.animSpeed != null && Number(sprite.animSpeed) < 255 ? `${Math.round((60 / (Number(sprite.animSpeed) + 1)) * 10) / 10} fps` : 'Not animated in game' }),
-          jsx('button', { 'aria-pressed': onion, className: `cs-v-chip${onion ? ' on' : ''}`, onClick: () => setOnion(value => !value), type: 'button', children: 'Onion skin' })
-        ]
-      }, 'play'),
-      frames.length > 1
-        ? jsx('div', {
-            className: 'cs-v-float bottom',
-            children: frames.map((tiles, position) =>
-              jsx('button', {
-                'aria-label': `Frame ${position + 1}`,
-                'aria-pressed': position === frame,
-                className: `cs-v-frame${position === frame ? ' on' : ''}`,
-                onClick: () => {
-                  setPlaying(false)
-                  setFrame(position)
-                },
-                type: 'button',
-                children: jsx(SpriteFrameCanvas, { colors, flip: animation.flip, image, scale: Math.max(1, Math.floor(36 / Math.max(sprite.canvasWidth, sprite.canvasHeight))), sprite, tiles })
-              }, position)
-            )
-          }, 'frames')
-        : null
-    )
-  }
+  useEffect(() => {
+    const element = stageRef.current
 
-  if (shownView === 'In game' && kind !== 'cover' && scenes.length) {
-    chips.push(
-      jsxs('div', {
-        className: 'cs-v-float tl',
-        children: [
-          ...scenes.map((entry, position) =>
-            jsx('button', { 'aria-pressed': entry === scene, className: `cs-v-chip${entry === scene ? ' on' : ''}`, onClick: () => setSceneIndex(position), type: 'button', children: entry.name }, entry.id ?? position)
-          )
-        ]
-      }, 'scenes'),
-      jsx('span', { className: 'cs-v-float br cs-v-chip quiet', children: 'As the scene starts, from the project files' }, 'note')
-    )
-  }
+    if (!element || !zoomable) {
+      return undefined
+    }
 
-  if (picking && !area) {
-    chips.push(jsx('span', { className: 'cs-v-float bottom cs-v-chip quiet', children: 'Drag on the picture to mark the area to change' }, 'hint'))
-  }
+    const onWheel = event => {
+      event.preventDefault()
+      setZoom(event.deltaY < 0 ? zoomIn(scale) : zoomOut(scale))
+    }
 
-  if (working) {
-    chips.push(
-      jsxs('div', {
-        className: 'cs-v-working',
-        children: [jsx('span', { className: 'cs-b-spin' }), jsx('span', { children: running ? `${AGENT}: ${stepWords(running)[0]}` : `${AGENT} is working on it` })]
-      }, 'working')
-    )
-  }
+    element.addEventListener('wheel', onWheel, { passive: false })
+
+    return () => element.removeEventListener('wheel', onWheel)
+  }, [zoomable, scale])
 
   return jsxs('div', {
-    className: `cs-v-stage${kind === 'sprite' && shownView !== 'In game' ? ' checker' : ''}`,
+    className: `cs-v-stage${dark ? ' dark' : ''}`,
     children: [
       jsx('div', {
-        className: `cs-v-scroll${picking ? '' : ' pannable'}`,
+        className: 'cs-v-scroll',
         onPointerDown: event => {
           const element = stageRef.current
 
-          if (picking || event.button !== 0 || !element || (element.scrollWidth <= element.clientWidth && element.scrollHeight <= element.clientHeight)) {
+          if (event.button !== 0 || !element || (element.scrollWidth <= element.clientWidth && element.scrollHeight <= element.clientHeight)) {
             return
           }
 
@@ -102,7 +62,17 @@ export function StageViewport({ area, children, kind, picking, running, shownVie
         ref: stageRef,
         children: jsx('div', { className: 'cs-v-stage-in', children })
       }),
-      ...chips
+      onStep
+        ? [
+            jsx('button', { 'aria-label': 'Previous piece', className: 'cs-v-arrow left', onClick: () => onStep(-1), type: 'button', children: jsx(Codicon, { name: 'chevron-left', size: 18 }) }, 'left'),
+            jsx('button', { 'aria-label': 'Next piece', className: 'cs-v-arrow right', onClick: () => onStep(1), type: 'button', children: jsx(Codicon, { name: 'chevron-right', size: 18 }) }, 'right')
+          ]
+        : null,
+      frameTag ? jsx('span', { className: 'cs-v-float tl cs-v-tag', children: frameTag }) : null,
+      zoomable ? jsx(ZoomControl, { scale, setZoom }) : null,
+      working
+        ? jsxs('div', { className: 'cs-v-working', children: [jsx('span', { className: 'cs-b-spin' }), jsx('span', { children: `${AGENT} is working on it` })] })
+        : null
     ]
   })
 }

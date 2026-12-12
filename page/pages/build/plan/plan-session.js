@@ -80,11 +80,13 @@ export function usePlanSession({ ctx, game, pending, chat, send, onPlay, playing
   if (plan.building) {
     tail = jsx(BuildProgress, { busy, chat, ctx, game, hardwareOn, onPlay, plan })
   } else if (reviewing && !(playing && tuning.length)) {
-    tail = jsx(StageCard, { game, notes, onNotes: setNotes, onPick: setPick, pick, plan })
+    tail = jsx(StageCard, { game, notes, onPick: setPick, pick, plan })
   }
 
   return {
     ask: plan.questions.length && !busy ? jsx(QuestionForm, { onSend: text => void send(text), questions: plan.questions }, plan.questions.join('\n')) : null,
+    notes,
+    onNotes: setNotes,
     placeholder: reviewing ? 'Or say what to change…' : null,
     review: reviewing
       ? jsx(ReviewBar, {

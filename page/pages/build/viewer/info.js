@@ -3,7 +3,7 @@ import { AssetGame, subscribeAsset, usePutBack } from '#pages/build/assets/cache
 import { callStudioOnly } from '#app/backend.js'
 import { RPC_ASSET_INFO } from '#app/rpc.js'
 
-export function useAssetInfo(path, refresh, edit) {
+export function useAssetInfo(path, refresh) {
   const root = useContext(AssetGame)
   const [result, setResult] = useState(null)
 
@@ -23,7 +23,7 @@ export function useAssetInfo(path, refresh, edit) {
     return () => {
       live = false
     }
-  }, [path, root, refresh, edit])
+  }, [path, root, refresh])
 
   return result && result.path === path && result.root === root ? result.answer : null
 }

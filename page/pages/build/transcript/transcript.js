@@ -18,10 +18,9 @@ import { waitingMessages } from '#pages/build/chat/reducer.js'
 import { useUpdating } from '#app/update/lock.js'
 import { InlinePlayer } from '#pages/build/player/inline-player.js'
 import { canPlayInBuild, PlayCard } from '#pages/build/player/play-card.js'
-import { AssetViewer } from '#pages/build/viewer/asset-viewer.js'
+import { OpenAsset } from '#pages/build/viewer/open-asset.js'
 import { AGENT } from '#app/ids.js'
 import { AssetGame } from '#pages/build/assets/cache.js'
-import { sendAssetChange } from '#pages/build/assets/changes.js'
 import { findHelper, helperGroups } from './helpers/helper-groups.js'
 import { HelperProviders, useHelperProviders } from './helpers/helper-provider.js'
 import { firstSend, keepPlace, placeLimit, readingPlace, returnToPlace, settleEntries } from './reading-place.js'
@@ -77,7 +76,6 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
   const [behind, setBehind] = useState(false)
   const [limit, setLimit] = useState(() => placeLimit(stored, turns, TURN_PAGE) ?? TURN_PAGE)
   const returning = useRef(false)
-  const [viewer, setViewer] = useState(null)
   const busy = Boolean(chat?.busy)
 
   // A conversation starts at its end with the page size reset, or where the reader left it.
@@ -88,7 +86,6 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
     stuck.current = kept === null
     setLimit(kept ?? TURN_PAGE)
     setBehind(kept !== null)
-    setViewer(null)
   }, [stored])
 
   // What the conversation already held is there at once, an earlier page of it too: only what arrives comes in.
@@ -238,7 +235,8 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
     }
   }, [highlight])
 
-  const openAsset = useCallback((assets, index, opener) => setViewer({ assets, index, opener }), [])
+  const open = useContext(OpenAsset)
+  const openAsset = useCallback((assets, index, opener) => open({ assets, index, opener }), [open])
   const latestBuild = useMemo(() => {
     for (let index = turns.length - 1; index >= 0; index -= 1) {
       if (turnBuilt(turns[index])) {
@@ -351,23 +349,7 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
           ]
         })
       }),
-      behind ? jsxs('button', { className: 'cs-b-jump', onClick: jump, type: 'button', children: [jsx(Codicon, { name: 'arrow-down', size: 12 }), 'Latest'] }) : null,
-      viewer
-        ? jsx(AssetViewer, {
-            assets: viewer.assets,
-            chat,
-            ctx,
-            game,
-            index: viewer.index,
-            onClose: () => setViewer(null),
-            onIndex: index => setViewer(current => ({ ...current, index })),
-            onSend: stored ? (...args) => sendAssetChange(stored, ...args) : null,
-            opener: viewer.opener,
-            root,
-            stored,
-            turns
-          })
-        : null
+      behind ? jsxs('button', { className: 'cs-b-jump', onClick: jump, type: 'button', children: [jsx(Codicon, { name: 'arrow-down', size: 12 }), 'Latest'] }) : null
     ]
   })
   })

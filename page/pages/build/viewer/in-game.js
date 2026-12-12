@@ -2,9 +2,9 @@ import { jsx, jsxs, useLayoutEffect, useRef } from '#sdk'
 import { drawSpriteFrame, paintSheet, spriteOriginX } from '#pages/build/assets/sprite.js'
 import { useImages } from './info.js'
 
-export function SceneCanvas({ scene, scale, highlight, refresh }) {
+export function SceneCanvas({ scene, scale, highlight }) {
   const paths = [...new Set([scene.background, ...(scene.actors ?? []).map(actor => actor.sprite)].filter(Boolean))]
-  const images = useImages(paths, `scene:${refresh}`)
+  const images = useImages(paths, 'scene')
   const ref = useRef(null)
   const width = (Number(scene.width) || 20) * 8
   const height = (Number(scene.height) || 18) * 8
@@ -57,7 +57,7 @@ export function SceneCanvas({ scene, scale, highlight, refresh }) {
         context.restore()
       }
     }
-  }, [scene, images, scale, highlight, refresh, width, height])
+  }, [scene, images, scale, highlight, width, height])
 
   return jsx('canvas', { className: 'cs-v-px', ref })
 }
@@ -75,7 +75,7 @@ export function CoverInGame({ image, game }) {
           jsxs('div', {
             className: 'cs-v-gcard',
             children: [
-              src ? jsx('img', { alt: '', src }) : jsx('span', { className: 'cs-v-ver-ph' }),
+              src ? jsx('img', { alt: '', src }) : jsx('span', { className: 'cs-v-ph' }),
               jsxs('div', {
                 className: 'cs-col',
                 style: { gap: 3, padding: '9px 11px' },

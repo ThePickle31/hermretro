@@ -11,7 +11,7 @@ const brief = {
 }
 const art = (name, kind) => ({ name, kind, path: `/home/u/games/FrogPost/assets/${kind}/${name}.png`, modifiedAt: 1 })
 
-await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit, mount, page, scenario, settle, typeInto }) => {
+await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit, key, mount, page, scenario, settle, typeInto }) => {
   buildScenario({ selected: 'fff666fff666' })
   const sent = []
   let plan = session({ shown: 'brief', cards: { brief } })
@@ -54,23 +54,34 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   })
   await click('Backgrounds', view.node)
   check('a tab shows its own pieces', () => assert.deepEqual(tiles(), ['Pond']))
-  find('.cs-b-tx').getBoundingClientRect = () => ({ bottom: 600, right: 700 })
-  await act(async () => { find('.cs-b-pm-asset').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, clientX: 650, clientY: 500 })) })
-  check('a note near the transcript’s edges opens inside them', () => {
-    assert.equal(find('.cs-b-pm-note').style.top, '324px'); assert.equal(find('.cs-b-pm-note').style.left, '428px')
+  await act(async () => { find('.cs-b-pm-asset').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
+  await settle()
+  const popup = () => find('.cs-v')
+  check('clicking a piece opens the art popup over the whole page body, on that piece, to note it', () => {
+    assert.ok(popup().closest('.cs-b-body').contains(find('.cs-b-plan')))
+    assert.equal(popup().querySelector('.cs-v-name').textContent, 'Pond')
+    assert.deepEqual([...popup().querySelectorAll('.cs-v-list small')].map(node => node.textContent), ['Sprites', 'Backgrounds'])
+    assert.equal(popup().querySelector('.cs-v-input').placeholder, 'Note on this piece')
   })
-  await click('Cancel', view.node)
-  await act(async () => { find('.cs-b-pm-asset').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, clientX: 120, clientY: 90 })) })
-  check('clicking a piece opens its note where it was clicked', () => {
-    assert.match(find('.cs-b-pm-note').textContent, /Note on Pond/)
-    assert.equal(find('.cs-b-pm-note').style.left, '120px'); assert.equal(find('.cs-b-pm-note').style.top, '90px')
-  })
-  await typeInto(find('.cs-b-pm-note textarea'), 'More reeds')
-  await click('Add note', view.node)
-  check('a noted piece is counted and Approve becomes Send', () => {
-    assert.ok(!find('.cs-b-pm-note'))
+  await typeInto(popup().querySelector('.cs-v-input'), 'More reeds')
+  await click('Save note', popup())
+  check('a saved note marks its piece in the list and on the card, and Approve becomes Send', () => {
+    assert.ok(popup().querySelector('.cs-v-row.on em'))
     assert.match(tabs()[1].textContent, /1 · 1 noted/)
     assert.equal([...view.node.querySelectorAll('.cs-b-pm-review button')].some(button => button.textContent === 'Approve'), false)
+  })
+  await key('keydown', 'ArrowUp', popup())
+  await key('keydown', 'ArrowDown', popup())
+  check('the note is there again when its piece comes back', () => assert.equal(popup().querySelector('.cs-v-input').value, 'More reeds'))
+  await typeInto(popup().querySelector('.cs-v-input'), '')
+  await click('Save note', popup())
+  check('saving it empty removes the note', () => assert.match(tabs()[1].textContent, /^Backgrounds1$/))
+  await typeInto(popup().querySelector('.cs-v-input'), 'More reeds')
+  await act(async () => { popup().querySelector('.cs-v-input').form.requestSubmit() })
+  await key('keydown', 'Escape', popup())
+  check('Escape closes the popup and the note stays', () => {
+    assert.ok(!popup())
+    assert.match(tabs()[1].textContent, /1 · 1 noted/)
   })
   await click('Send 1 note', view.node)
   await settle()
